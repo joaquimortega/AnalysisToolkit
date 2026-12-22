@@ -56,6 +56,8 @@ theorem fderiv_apply_eq_dz_dbar (f : ℂ → ℂ) (z w : ℂ) :
     fderiv ℝ f z w = dz f z * w + dbar f z * conj w :=
   clm_apply_eq_wirtinger _ w
 
+/-- A real differentiable function is complex differentiable at `z` if and only if `∂̄f(z) = 0`: the
+Cauchy–Riemann equations. -/
 theorem differentiableAt_iff_dbar_eq_zero {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     DifferentiableAt ℂ f z ↔ dbar f z = 0 := by
   rw [differentiableAt_complex_iff_differentiableAt_real, smul_eq_mul]

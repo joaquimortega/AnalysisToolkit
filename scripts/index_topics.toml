@@ -1,0 +1,60 @@
+[[topic]]
+title = "Wirtinger calculus"
+intro = "`dz`, `dbar` for `ℂ → ℂ`, `ddbar = ∂∂̄ = ¼ Δ` for real functions. `cplx φ` is the real function `φ` with complex values."
+modules = ["Complex.Wirtinger.Defs", "Complex.Wirtinger.Basic", "Complex.Wirtinger.Laplacian", "Complex.Wirtinger.IntegrationByParts"]
+related = [
+  { names = ["TauCeti.wirtingerDeriv", "TauCeti.conjWirtingerDeriv"], module = "TauCeti.Analysis.Complex.Wirtinger.Basic", text = "the same operators for functions between complex normed spaces, as continuous linear maps, with their calculus" },
+  { names = ["InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane"], module = "Mathlib.Analysis.InnerProductSpace.Laplacian", text = "the Laplacian `Laplacian.laplacian` (notation `Δ`), without the factor `¼`" },
+]
+
+[[topic]]
+title = "Weak solutions of the d-bar equation"
+modules = ["Complex.WeakDbar"]
+related = [
+  { names = ["TauCeti.HasWeakConjWirtingerDerivOn"], module = "TauCeti.Analysis.Complex.Wirtinger.Weak", text = "the weak equation with real test functions, for vector values" },
+  { names = ["TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.Weyl", text = "Weyl's lemma for `∂̄`" },
+]
+
+[[topic]]
+title = "Cauchy transform and Pompeiu's formula"
+intro = "The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ f z`."
+modules = ["Complex.CauchyTransform"]
+related = [
+  { names = ["TauCeti.cauchyTransform", "HasCompactSupport.cauchyTransform_conjWirtingerDeriv", "HasCompactSupport.conjWirtingerDeriv_cauchyTransform", "HasCompactSupport.contDiff_cauchyTransform", "TauCeti.differentiableOn_cauchyTransform_compl_tsupport"], module = "TauCeti.Analysis.Complex.Pompeiu.Basic", text = "definition, Pompeiu's formula, smoothness, holomorphy off the support" },
+  { names = ["Complex.locallyIntegrable_sub_inv", "TauCeti.setLIntegral_enorm_sub_inv_le", "TauCeti.integral_norm_sub_inv_closedBall_le"], module = "TauCeti.Analysis.Complex.CauchyKernel", text = "integrability of the kernel `(w - z)⁻¹`, with bounds" },
+  { names = ["TauCeti.continuous_cauchyTransform_of_norm_le"], module = "TauCeti.Analysis.Complex.Pompeiu.Pointwise", text = "continuity for bounded data" },
+]
+
+[[topic]]
+title = "Polar coordinates and radial integrals"
+modules = ["Complex.Polar"]
+related = [
+  { names = ["MeasureTheory.Integrable.integral_eq_integral_circleMap", "TauCeti.integral_annulus_eq_integral_circleMap", "TauCeti.integral_fun_norm_complex"], module = "TauCeti.MeasureTheory.Integral.PolarCoord", text = "Bochner integrals in polar coordinates" },
+  { names = ["TauCeti.setLIntegral_closedBall_enorm_sub_rpow", "TauCeti.setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior"], module = "TauCeti.MeasureTheory.Integral.NormRpow", text = "integrals of powers of `‖z - a‖` over balls, finite and infinite" },
+  { names = ["Complex.volume_ball"], module = "Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls", text = "area of discs" },
+]
+
+[[topic]]
+title = "Weak Laplacian and logarithmic potentials"
+modules = ["Complex.WeakLaplacian", "Complex.LogPotential"]
+related = [
+  { names = ["TauCeti.WeaklyHarmonicOn", "TauCeti.WeaklyHarmonicOn.exists_harmonicOnNhd_ae_eq", "TauCeti.harmonicOnNhd_iff_weaklyHarmonicOn"], module = "TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl", text = "weakly harmonic functions and Weyl's lemma for `Δ`" },
+  { names = ["TauCeti.integral_laplacian_mul_planarNewtonianKernel_sub"], module = "TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian", text = "`-(2π)⁻¹ log ‖z‖` is a fundamental solution of `-Δ`" },
+  { names = ["TauCeti.locallyIntegrable_log_norm_sub"], module = "TauCeti.Analysis.SpecialFunctions.Integrability.Log", text = "local integrability of the logarithmic kernel" },
+  { names = ["MeasureTheory.Measure.integral_laplacian_mul_logarithmicPotential"], module = "TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic", text = "distributional Laplacian of the logarithmic potential of a finite measure" },
+]
+
+[[topic]]
+title = "Local estimates of holomorphic functions"
+modules = ["Complex.LocalEstimates", "Complex.RemovableSingularity"]
+related = [
+  { names = ["AnalyticOnNhd.norm_rpow_le_circleAverage"], module = "TauCeti.Analysis.Complex.JensenFormula", text = "sub-mean value inequality for `|f|^p`, scalar values" },
+  { names = ["Complex.norm_deriv_le_of_forall_mem_sphere_norm_le"], module = "Mathlib.Analysis.Complex.Liouville", text = "Cauchy's estimate for the derivative" },
+]
+
+[[topic]]
+title = "Weighted L² theory of the d-bar operator"
+modules = ["Dbar.Duality", "Dbar.Hormander", "Dbar.Approximation"]
+related = [
+  { names = ["LinearMap.exists_comp_eq_of_norm_le"], module = "TauCeti.Analysis.Normed.Operator.Extend", text = "a functional bounded by `‖A d‖` factors through `A`" },
+]
