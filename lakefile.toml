@@ -25,3 +25,10 @@ name = "AnalysisToolkit"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Self-contained statements of the main theorems and their solution, for `lake comparator`.
+[[lean_lib]]
+name = "AnalysisToolkitChallenge"
+
+[[lean_lib]]
+name = "AnalysisToolkitSolution"

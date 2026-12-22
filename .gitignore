@@ -5,3 +5,4 @@ scratch/
 .claude/
 STATE.md
 __pycache__/
+comparator/last_run.log

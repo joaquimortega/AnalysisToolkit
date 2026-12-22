@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "AnalysisToolkit"
+  description: >-
+    A Lean 4 library, on top of Mathlib and Tau Ceti, with the tools of complex analysis in one variable
+    that the formalizations of the papers of J. Ortega-Cerdà and coauthors have in common: calculus with
+    ∂ and ∂̄, weak solutions of the d-bar equation, Weyl's lemma, Cauchy transform and Pompeiu's formula,
+    polar coordinates, weak Laplacian and logarithmic potentials, local estimates of holomorphic
+    functions, and Hörmander's weighted L² theorem in one variable.
+
+    It is not the formalization of a paper. A result enters if at least two papers need it and neither
+    Mathlib nor Tau Ceti has it. INDEX.md lists all the definitions and theorems.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources: []
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Wirtinger derivatives, Weyl's lemmas, Cauchy transform,
+      Newtonian kernel in the plane, polar coordinates, pseudohyperbolic distance.
+
+classification:
+  arxiv: ["math.CV", "math.CA"]
+  msc2020: ["30-04", "30E20", "31A05", "32W05"]
+
+status:
+  scope: >-
+    Everything in INDEX.md is proved, without hypotheses taken from the literature. No sorry, axiom or
+    native_decide; no linter warning with the Mathlib standard set. The theorems in
+    comparator/challenge.json are checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]

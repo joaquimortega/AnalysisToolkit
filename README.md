@@ -1,0 +1,54 @@
+# AnalysisToolkit
+
+A Lean 4 library of tools of complex and harmonic analysis in one variable, common to the formalizations of the papers of J. Ortega-Cerdà and
+coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem.
+
+**[INDEX.md](INDEX.md) lists every definition and theorem with a one-line statement**, and the results of Mathlib and Tau Ceti on the same topics.
+Look there first.
+
+It is built on [Mathlib](https://github.com/leanprover-community/mathlib4) and [Tau Ceti](https://github.com/TauCetiProject/TauCeti), at the commits fixed in
+`lakefile.toml`, with Lean `v4.37.0-rc2`. There is no `sorry`, and the only axioms are `propext`, `Classical.choice` and `Quot.sound`.
+
+## What is in it, and what is not
+
+A result enters if **at least two papers need it** and **neither Mathlib nor Tau Ceti has it**. When they have it, the library uses their version and the index
+points to it. The main theorems of the papers stay in their own repositories. Plans and what was left out: [ROADMAP.md](ROADMAP.md).
+
+The contents were extracted from finished formalizations and generalized a little; each file says where it comes from.
+
+## Conventions
+
+- `dz` and `dbar` have the factor `1/2`; `ddbar φ = ∂²φ/∂z∂z̄` is **one quarter** of Mathlib's Laplacian `Δ`. Many papers write `Δ` for `ddbar`: check it.
+- `IsWeakDbarSol Ω u g` is `∂̄u = g` in the sense of distributions: `∫ u ∂̄α = -∫ g α`. It agrees with `TauCeti.HasWeakConjWirtingerDerivOn`.
+- The Cauchy transform is Tau Ceti's, `π⁻¹ ∫ (w - z)⁻¹ f z`, so that `∂̄` of it is `f`.
+- Quantities that may be infinite are in `ℝ≥0∞` (`∫⁻`), so that an infinite integral is not `0`.
+- There is one definition for each notion, with its normalization in the docstring; variants are related by lemmas.
+- Every module imports the whole of Mathlib, on purpose: a definition then elaborates to the same term in a file that imports only Mathlib, which is
+  what the self-contained statement files of the papers need.
+
+## Use
+
+```toml
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.1.0"
+```
+
+The project must have the same toolchain. Releases are tags and are never moved. After `v0.1.0` public names are only added; a name that changes keeps a
+deprecated alias. See [CHANGELOG.md](CHANGELOG.md).
+
+`consumer/` has scripts for the papers: a build wrapper, and the generator of the self-contained statement file for `lake comparator`, which copies the
+definitions that the statements need from the paper, from this library and from Tau Ceti.
+
+## Maintenance
+
+`scripts/gen_index.py` writes the index and fails if a public declaration is missing or has no docstring; `scripts/check_release.sh` runs all the checks that
+a release must pass.
+
+## How to cite
+
+J. Ortega-Cerdà, *AnalysisToolkit: a Lean 4 library of tools of complex analysis in one variable*, version of the tag used,
+https://github.com/joaquimortega/AnalysisToolkit.
+
+The proofs were written by Claude (Anthropic) under the direction of J. Ortega-Cerdà. License: Apache-2.0.

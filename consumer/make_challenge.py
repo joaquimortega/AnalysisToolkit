@@ -79,6 +79,10 @@ def skeleton(mod, keep, decls, sorry=()):
             opened.append(m.group(1))
         elif re.match(r"^end\b", l):
             opened.pop()
+    # Drop the inner sections in which no declaration is left.
+    empty = re.compile(r"^section( \S+)?\n(?:\n|(?:open|variable|universe)\b[^\n]*\n(?:  [^\n]*\n)*)*end\1\n", re.M)
+    while empty.search(text):
+        text = empty.sub("", text)
     text += "".join(f"\nend {x}".rstrip() + "\n" for x in reversed(opened))
     return f"section\n\n{text}\nend\n"
 
