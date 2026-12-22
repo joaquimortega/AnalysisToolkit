@@ -5,16 +5,15 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Laplacian
-public import Mathlib.MeasureTheory.Function.LocallyIntegrable
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib
 
 /-!
 # The operators `∂`, `∂̄` and `∂∂̄` in one variable
 
 Elementary definitions, in terms of `fderiv` and of Mathlib's Laplacian only, so that they can be
-copied to a file that imports just Mathlib.
+copied to a file that imports just Mathlib. (The library imports the whole of Mathlib, always in the
+first place, for the same reason: with fewer imports Lean finds other instances, and the copy is not
+the same term.)
 
 * `AnalysisToolkit.dz`, `AnalysisToolkit.dbar`: the Wirtinger derivatives of `f : ℂ → ℂ`, with the
   factor `1/2`: `∂f = ½ (∂f/∂x - i ∂f/∂y)` and `∂̄f = ½ (∂f/∂x + i ∂f/∂y)`.

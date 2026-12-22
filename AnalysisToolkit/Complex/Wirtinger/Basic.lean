@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AnalysisToolkit.Complex.Wirtinger.Defs
-public import Mathlib
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 
 /-!

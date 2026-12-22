@@ -17,7 +17,8 @@ mostly on Lean v4.36.0; the library is on v4.37.0-rc2 and uses the module system
 ## Form of a file
 Copy the header, `module`, `public import`s and layout of `AnalysisToolkit/Complex/Wirtinger/IntegrationByParts.lean`. Files with definitions that others unfold start with
 `@[expose] public noncomputable section`; the others with `public section`. Module docstring: title, main definitions and results, `**Provenance.**` (project, file, what changed).
-Files below 600 lines, one topic each, imports only what is needed. `python3 scripts/decls.py list|get|except FILE NAME…` lists and extracts declarations.
+Files below 600 lines, one topic each. Imports: first `public import Mathlib` (the whole of it, needed so that definitions elaborate to the same terms as in a file that imports only Mathlib;
+it comes for free through a module of the library), then only the modules of Tau Ceti and of the library that are needed. `python3 scripts/decls.py list|get|except FILE NAME…` lists and extracts declarations.
 No `sorry`, `axiom`, `native_decide`; no `set_option linter…`, no `maxHeartbeats` above 400000; no linter warning: correct the code.
 
 ## Mechanics
