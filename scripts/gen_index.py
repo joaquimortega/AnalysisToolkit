@@ -3,8 +3,9 @@
 
 The topics and the related results of Mathlib and Tau Ceti are in `scripts/index_topics.toml`; the
 declarations, with the first sentence of their docstrings, come from the sources. The script fails
-if a public declaration has no docstring or is missing, if a module is in no topic, or if a result quoted from
-Mathlib or Tau Ceti does not exist in the sources of the pinned packages.
+if a public declaration has no docstring or is missing, if a module is in no topic, if a result quoted from
+Mathlib or Tau Ceti does not exist in the sources of the pinned packages, or if the text does not say that a
+module of Tau Ceti is not compiled there.
 """
 import pathlib, re, subprocess, sys, tomllib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -75,6 +76,9 @@ for t in topics:
         out += ["### In Mathlib and Tau Ceti", ""]
         for r in t["related"]:
             external += [(n, r["module"]) for n in r["names"]]
+            built = ROOT / ".lake/packages/TauCeti/.lake/build/lib/lean" / pathlib.Path(*r["module"].split(".")).with_suffix(".olean")
+            if r["module"].startswith("TauCeti") and built.exists() == ("(not compiled" in r["text"]):
+                errors.append(f"{r['module']}: the text must say '(not compiled in the package store)' exactly when it is not")
             out.append("- " + ", ".join(f"`{n}`" for n in r["names"]) + f": {r['text']} (`{r['module']}`)")
         out.append("")
 for p in (ROOT / "AnalysisToolkit").rglob("*.lean"):

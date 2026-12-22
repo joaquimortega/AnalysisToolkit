@@ -9,7 +9,8 @@ related = [
 
 [[topic]]
 title = "Weak solutions of the d-bar equation"
-modules = ["Complex.WeakDbar"]
+modules = ["Complex.WeakDbar", "Measures.LayerCakeExp"]
+intro = "`lintegral_exp_neg_measure_sublevel_le_one` is the measure-theoretic step of the `L^∞` estimate of P. Jones for a Carleson measure as datum."
 related = [
   { names = ["TauCeti.HasWeakConjWirtingerDerivOn"], module = "TauCeti.Analysis.Complex.Wirtinger.Weak", text = "the weak equation with real test functions, for vector values" },
   { names = ["TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.Weyl", text = "Weyl's lemma for `∂̄`" },
@@ -55,6 +56,15 @@ related = [
 ]
 
 [[topic]]
+title = "Jensen's inequality for finitely many zeros"
+intro = "For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le` under Paley–Wiener spaces."
+modules = ["Complex.JensenZeros"]
+related = [
+  { names = ["AnalyticOnNhd.circleAverage_log_norm"], module = "Mathlib.Analysis.Complex.JensenFormula", text = "Jensen's formula, with the divisor of the function" },
+  { names = ["AnalyticOnNhd.sum_divisor_le_log_div_log"], module = "TauCeti.Analysis.Complex.JensenFormula", text = "the number of zeros in a smaller disc" },
+]
+
+[[topic]]
 title = "Weighted L² theory of the d-bar operator"
 modules = ["Dbar.Duality", "Dbar.Hormander", "Dbar.Approximation"]
 related = [
@@ -92,10 +102,11 @@ related = [
 [[topic]]
 title = "Separated sequences, Carleson measures and densities"
 intro = "The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases."
-modules = ["Sequences.Separated", "Sequences.Carleson", "Sequences.CarlesonLine", "Sequences.Density", "Sequences.Variants"]
+modules = ["Sequences.Separated", "Sequences.Carleson", "Sequences.CarlesonLine", "Sequences.Density", "Sequences.Variants", "Sequences.SeparatedReal"]
 related = [
   { names = ["Metric.IsSeparated"], module = "Mathlib.Topology.MetricSpace.MetricSeparated", text = "separated sets in a metric space, with strict inequality" },
   { names = ["Delone.DeloneSet"], module = "Mathlib.Analysis.AperiodicOrder.Delone.Basic", text = "sets that are uniformly discrete and relatively dense, with their radii" },
+  { names = ["TauCeti.exists_strictMono_isKuratowskiLimit", "TauCeti.IsKuratowskiLimit.unique"], module = "TauCeti.Topology.Sets.KuratowskiLimit", text = "weak limits of sequences of sets: every sequence of subsets of a second countable space has a convergent subsequence (not compiled in the package store)" },
 ]
 
 [[topic]]
@@ -116,4 +127,32 @@ related = [
   { names = ["InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_re_eq_of_isSimplyConnected"], module = "TauCeti.Analysis.Complex.Harmonic.Conjugate", text = "a harmonic function on a simply connected open set is a real part" },
   { names = ["Multiset.mul_esymm_eq_sum"], module = "TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities", text = "Newton's identities for a multiset" },
   { names = ["Sym.exists_esymm_eq"], module = "TauCeti.RingTheory.Polynomial.SymmetricPower", text = "points with prescribed elementary symmetric functions" },
+]
+
+[[topic]]
+title = "Comparison of dimensions"
+intro = "The inequalities in Hilbert space behind the necessary density conditions for sampling and interpolation (Ramanathan and Steger)."
+modules = ["Sequences.DimensionComparison"]
+related = []
+
+[[topic]]
+title = "Paley–Wiener spaces"
+intro = "`paleyWienerLp t p` is the space `PW_t^p`, `0 < p ≤ ∞`, of the entire functions of exponential type at most `t` with restriction to `ℝ` in `L^p`; `p = ∞` is Bernstein's space. The type is in radians: `PW^p` of the papers with type `π` is `paleyWienerLp π p`, and type `π τ` is `paleyWienerLp (π * τ) p`. **The theorem of Tau Ceti `TauCeti.exists_paleyWienerFunction_of_exp_type` (module `Analysis.Fourier.PaleyWiener.Converse`) says the same as `IsExpTypeLE.exists_paleyWienerFunction` and is not used on purpose**: its proof goes through the residue theorem for cycles (`TauCeti.Contour.Cycle.isLocallyConstant_windingNumber`), so expensive to check again in the kernel that the comparator runs out of memory. The theorem here uses only Cauchy's theorem for a rectangle. The modules `Analysis.Fourier.PaleyWiener`, `PaleyWiener.Space` and `PaleyWiener.Reconstruction` of Tau Ceti can be used, through `paleyWienerLp_two`; `Multiplication` and `MeasureUniqueness` are not compiled in the package store, and the second one imports `Converse`. For functions of `L^p(ℝⁿ)` with spectrum in a ball, Tau Ceti has a theory of band-limited tempered distributions, not compiled in the package store either: ask the maintainer to build the modules."
+modules = ["PaleyWiener.ExpType", "PaleyWiener.Theorem", "PaleyWiener.PlancherelPolya", "PaleyWiener.PlancherelPolyaBounds", "PaleyWiener.Spectrum", "PaleyWiener.Lattice", "PaleyWiener.Zeros"]
+related = [
+  { names = ["TauCeti.paleyWienerFunction", "TauCeti.integral_paleyWienerFunction_mul_conj", "TauCeti.norm_paleyWienerFunction_le_sqrt", "TauCeti.paleyWienerKernel", "TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel", "TauCeti.integral_norm_paleyWienerKernel_ofReal_sq"], module = "TauCeti.Analysis.Fourier.PaleyWiener", text = "the transform of a density in `L²(-t, t)`, Plancherel's identity, the reproducing kernel and its norm" },
+  { names = ["TauCeti.paleyWienerSpace", "TauCeti.paleyWienerBoundary", "TauCeti.isClosed_paleyWienerBoundarySpace"], module = "TauCeti.Analysis.Fourier.PaleyWiener.Space", text = "the space defined by densities, and as a closed subspace of `L²(ℝ)`" },
+  { names = ["TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp"], module = "TauCeti.Analysis.Complex.PhragmenLindelof.Basic", text = "the Phragmén–Lindelöf theorem behind `IsExpTypeLE.norm_le_mul_exp_abs_im`" },
+  { names = ["TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier", "TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier"], module = "TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein", text = "functions of `L^p(ℝⁿ)`, `1 ≤ p ≤ ∞`, whose Fourier transform vanishes outside a ball: they are in `L^q`, `q ≥ p`, with their derivatives (constant not sharp) (not compiled in the package store)" },
+  { names = ["MeasureTheory.Lp.isVanishingOn_fourier_smul"], module = "TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum", text = "the spectrum of a product (not compiled in the package store)" },
+]
+
+[[topic]]
+title = "Polynomials on the unit circle"
+intro = "Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`."
+modules = ["CirclePolynomials.Basic", "CirclePolynomials.Mahler", "CirclePolynomials.Bernstein", "CirclePolynomials.Hardy", "CirclePolynomials.Dilation", "CirclePolynomials.RieszRealPart", "CirclePolynomials.RieszAnalyticPart", "CirclePolynomials.Riesz", "CirclePolynomials.RieszProjections", "CirclePolynomials.Arcs", "CirclePolynomials.PlancherelPolya"]
+related = [
+  { names = ["Polynomial.sum_sq_norm_coeff_eq_circleAverage"], module = "Mathlib.Analysis.Polynomial.Fourier", text = "Parseval's identity for a polynomial" },
+  { names = ["TauCeti.exists_eLpNorm_rieszTransform_le"], module = "TauCeti.Analysis.Fourier.RieszTransform.Basic", text = "the `L^p` bound for the Riesz transforms on `ℝⁿ` (not compiled in the package store)" },
+  { names = ["AddCircle.integral_haarAddCircle_comp_toCircle"], module = "TauCeti.MeasureTheory.Integral.Circle.Haar", text = "circle averages as integrals over `AddCircle`" },
 ]

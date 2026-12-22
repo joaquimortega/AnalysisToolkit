@@ -2,7 +2,8 @@
 
 A Lean 4 library of tools of complex and harmonic analysis in one variable, common to the formalizations of the papers of J. Ortega-Cerdà and
 coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem, subharmonic weights and
-their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities and doubling measures.
+their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities, doubling measures, Paley–Wiener spaces and
+polynomials on the circle.
 
 **[INDEX.md](INDEX.md) lists every definition and theorem with a one-line statement**, and the results of Mathlib and Tau Ceti on the same topics.
 Look there first.
@@ -15,7 +16,8 @@ It is built on [Mathlib](https://github.com/leanprover-community/mathlib4) and [
 A result enters if **at least two papers need it** and **neither Mathlib nor Tau Ceti has it**. When they have it, the library uses their version and the index
 points to it. The main theorems of the papers stay in their own repositories. Plans and what was left out: [ROADMAP.md](ROADMAP.md).
 
-The contents were extracted from finished formalizations and generalized a little; each file says where it comes from.
+The contents were extracted from finished formalizations and generalized a little; each file says where it comes from. A few classical results that several
+papers wait for, such as the Plancherel–Pólya inequality for all exponents, were proved here; their files say so.
 
 ## Conventions
 
@@ -27,6 +29,7 @@ The contents were extracted from finished formalizations and generalized a littl
   measures in the disc, or use the type `PoincareDisc`.
 - The upper and lower densities have one definition, for a quotient that depends on a centre and a scale, a set of centres and a filter of scales. The densities of
   the finished papers are special cases, with a lemma for each in `Sequences/Variants.lean`.
+- Exponential type is in radians: `paleyWienerLp t p` has the functions of type at most `t`, `|f(z)| ≤ C_ε e^{(t+ε)|z|}`; many papers write `PW_τ` for `t = π τ`.
 - Quantities that may be infinite are in `ℝ≥0∞` (`∫⁻`), so that an infinite integral is not `0`.
 - There is one definition for each notion, with its normalization in the docstring; variants are related by lemmas.
 - Every module imports the whole of Mathlib, on purpose: a definition then elaborates to the same term in a file that imports only Mathlib, which is
@@ -38,7 +41,7 @@ The contents were extracted from finished formalizations and generalized a littl
 [[require]]
 name = "AnalysisToolkit"
 git = "https://github.com/joaquimortega/AnalysisToolkit"
-rev = "v0.2.0"
+rev = "v0.3.0"
 ```
 
 The project must have the same toolchain. Releases are tags and are never moved. After `v0.1.0` public names are only added; a name that changes keeps a

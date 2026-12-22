@@ -9,6 +9,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Polar coordinates and radial integrals](#polar-coordinates-and-radial-integrals)
 - [Weak Laplacian and logarithmic potentials](#weak-laplacian-and-logarithmic-potentials)
 - [Local estimates of holomorphic functions](#local-estimates-of-holomorphic-functions)
+- [Jensen's inequality for finitely many zeros](#jensens-inequality-for-finitely-many-zeros)
 - [Weighted L² theory of the d-bar operator](#weighted-l-theory-of-the-d-bar-operator)
 - [Subharmonic weights](#subharmonic-weights)
 - [Averaging kernels and potentials](#averaging-kernels-and-potentials)
@@ -16,6 +17,9 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Separated sequences, Carleson measures and densities](#separated-sequences-carleson-measures-and-densities)
 - [Locally doubling measures and the radius of mass one](#locally-doubling-measures-and-the-radius-of-mass-one)
 - [Holomorphic functions with prescribed modulus and zeros](#holomorphic-functions-with-prescribed-modulus-and-zeros)
+- [Comparison of dimensions](#comparison-of-dimensions)
+- [Paley–Wiener spaces](#paleywiener-spaces)
+- [Polynomials on the unit circle](#polynomials-on-the-unit-circle)
 
 ## Wirtinger calculus
 
@@ -135,6 +139,8 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 
 ## Weak solutions of the d-bar equation
 
+`lintegral_exp_neg_measure_sublevel_le_one` is the measure-theoretic step of the `L^∞` estimate of P. Jones for a Carleson measure as datum.
+
 ### `AnalysisToolkit.Complex.WeakDbar`
 
 - `isWeakDbarSol_of_contDiffOn`: A `C¹` function on an open set solves `∂̄u = dbar u` in the sense of distributions.
@@ -153,6 +159,10 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - `IsWeakDbarSol.differentiableOn`: A continuous weak solution of `∂̄u = 0` on an open set is holomorphic there.
 - `dbar_mul_of_differentiableOn`: `∂̄(H α) = H ∂̄α` everywhere, for `H` holomorphic on an open set containing the topological support of `α`.
 - `IsWeakDbarSol.mul_of_differentiableOn`: A weak solution of `∂̄u = g` times a holomorphic function `H` solves `∂̄(H u) = H g`.
+
+### `AnalysisToolkit.Measures.LayerCakeExp`
+
+- `lintegral_exp_neg_measure_sublevel_le_one`: **Bound for the integral of `e^{-F}`**, `F` a distribution function: `∫ exp(-m{h ≤ h a}) dm(a) ≤ 1` for a finite measure `m` and a measurable function `h`.
 
 ### In Mathlib and Tau Ceti
 
@@ -257,6 +267,22 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 - `AnalyticOnNhd.norm_rpow_le_circleAverage`: sub-mean value inequality for `|f|^p`, scalar values (`TauCeti.Analysis.Complex.JensenFormula`)
 - `InnerProductSpace.HarmonicOnNhd.setIntegral_ball_eq`: mean value property on balls for harmonic functions (`TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`)
 - `Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`: Cauchy's estimate for the derivative (`Mathlib.Analysis.Complex.Liouville`)
+
+## Jensen's inequality for finitely many zeros
+
+For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le` under Paley–Wiener spaces.
+
+### `AnalysisToolkit.Complex.JensenZeros`
+
+- `sum_log_div_norm_add_le_circleAverage`: **Jensen's inequality** for a finite set `Z` of zeros in the disc `|z - c| ≤ R`.
+- `sum_log_div_norm_comp_add_le_circleAverage`: **Jensen's inequality** for zeros `ζ i`, `i ∈ s`, pairwise distinct, in the disc `|z - c| ≤ R`.
+- `circleAverage_add_mul_abs_im`: The mean of `a + b |Im z|` on a circle centred at a real point.
+- `circleAverage_abs_im`: The mean of `|Im z|` on a circle of radius `R` centred at a real point is `2|R|/π`.
+
+### In Mathlib and Tau Ceti
+
+- `AnalyticOnNhd.circleAverage_log_norm`: Jensen's formula, with the divisor of the function (`Mathlib.Analysis.Complex.JensenFormula`)
+- `AnalyticOnNhd.sum_divisor_le_log_div_log`: the number of zeros in a smaller disc (`TauCeti.Analysis.Complex.JensenFormula`)
 
 ## Weighted L² theory of the d-bar operator
 
@@ -717,10 +743,17 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 - `iSup_limsup_encard_rect_eq_upperDensity`: MR1682065 (`OCS.upperDensity Λ`, with `rect` and `nPlus` unfolded).
 - `iSup_liminf_encard_rect_eq_lowerDensity`: MR1682065 (`OCS.lowerDensity Λ`, with `rect` and `nMinus` unfolded).
 
+### `AnalysisToolkit.Sequences.SeparatedReal`
+
+- `sum_inv_sq_le_of_separated`: The sum of `θ⁻²` over a finite family of `δ`-separated real numbers with `|θ| ≥ ρ` is at most `2 (ρ⁻² + (ρδ)⁻¹)`.
+- `summable_inv_sq_of_separated`: The family `θ⁻²` is summable if the `θ j` are `δ`-separated and `|θ j| ≥ ρ > 0`.
+- `tsum_inv_sq_le_of_separated`: The sum of `θ⁻²` over a family of `δ`-separated real numbers with `|θ| ≥ ρ` is at most `2 (ρ⁻² + (ρδ)⁻¹)`.
+
 ### In Mathlib and Tau Ceti
 
 - `Metric.IsSeparated`: separated sets in a metric space, with strict inequality (`Mathlib.Topology.MetricSpace.MetricSeparated`)
 - `Delone.DeloneSet`: sets that are uniformly discrete and relatively dense, with their radii (`Mathlib.Analysis.AperiodicOrder.Delone.Basic`)
+- `TauCeti.exists_strictMono_isKuratowskiLimit`, `TauCeti.IsKuratowskiLimit.unique`: weak limits of sequences of sets: every sequence of subsets of a second countable space has a convergent subsequence (not compiled in the package store) (`TauCeti.Topology.Sets.KuratowskiLimit`)
 
 ## Locally doubling measures and the radius of mass one
 
@@ -829,3 +862,212 @@ The two general tools behind the construction of multipliers: from `Δv = 2π Σ
 - `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_re_eq_of_isSimplyConnected`: a harmonic function on a simply connected open set is a real part (`TauCeti.Analysis.Complex.Harmonic.Conjugate`)
 - `Multiset.mul_esymm_eq_sum`: Newton's identities for a multiset (`TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities`)
 - `Sym.exists_esymm_eq`: points with prescribed elementary symmetric functions (`TauCeti.RingTheory.Polynomial.SymmetricPower`)
+
+## Comparison of dimensions
+
+The inequalities in Hilbert space behind the necessary density conditions for sampling and interpolation (Ramanathan and Steger).
+
+### `AnalysisToolkit.Sequences.DimensionComparison`
+
+- `sum_one_sub_le_finrank_of_biorthogonal`: Comparison of dimensions on the side of interpolation: if the `k i`, `i ∈ S`, have a biorthogonal system `F` bounded by `C`, then `∑_{i ∈ S} (1 - C dist (k i, W)) ≤ dim W` for every finite-dimensional subspace `W`; here `dist (k i, W) = ‖k i - W.starProjection (k i)‖`.
+- `card_mul_one_sub_le_card_of_biorthogonal`: Comparison of dimensions on the side of interpolation: if the `k i`, `i ∈ S`, have a biorthogonal system bounded by `C` and are at distance at most `ε` from linear combinations of the vectors `e γ`, `γ ∈ J`, then `#S (1 - C ε) ≤ #J`.
+- `card_mul_one_sub_sq_le_card_of_forall_orthogonal`: Comparison of dimensions on the side of sampling: if every `g` with `‖g‖ ≤ 1` orthogonal to the `k i`, `i ∈ S`, satisfies `|⟪e γ, g⟫| ≤ ε` for `γ ∈ J`, where the `e γ`, `γ ∈ J`, are orthonormal, then `#J (1 - ε²) ≤ #S`.
+- `finrank_mul_one_sub_sq_le_card_of_forall_orthogonal`: Comparison of dimensions on the side of sampling, for a finite-dimensional subspace `W`: if every `g` with `‖g‖ ≤ 1` orthogonal to the `k i`, `i ∈ S`, satisfies `|⟪w, g⟫| ≤ ε` for the unit vectors `w` of `W`, then `dim W (1 - ε²) ≤ #S`.
+
+### In Mathlib and Tau Ceti
+
+
+## Paley–Wiener spaces
+
+`paleyWienerLp t p` is the space `PW_t^p`, `0 < p ≤ ∞`, of the entire functions of exponential type at most `t` with restriction to `ℝ` in `L^p`; `p = ∞` is Bernstein's space. The type is in radians: `PW^p` of the papers with type `π` is `paleyWienerLp π p`, and type `π τ` is `paleyWienerLp (π * τ) p`. **The theorem of Tau Ceti `TauCeti.exists_paleyWienerFunction_of_exp_type` (module `Analysis.Fourier.PaleyWiener.Converse`) says the same as `IsExpTypeLE.exists_paleyWienerFunction` and is not used on purpose**: its proof goes through the residue theorem for cycles (`TauCeti.Contour.Cycle.isLocallyConstant_windingNumber`), so expensive to check again in the kernel that the comparator runs out of memory. The theorem here uses only Cauchy's theorem for a rectangle. The modules `Analysis.Fourier.PaleyWiener`, `PaleyWiener.Space` and `PaleyWiener.Reconstruction` of Tau Ceti can be used, through `paleyWienerLp_two`; `Multiplication` and `MeasureUniqueness` are not compiled in the package store, and the second one imports `Converse`. For functions of `L^p(ℝⁿ)` with spectrum in a ball, Tau Ceti has a theory of band-limited tempered distributions, not compiled in the package store either: ask the maintainer to build the modules.
+
+### `AnalysisToolkit.PaleyWiener.ExpType`
+
+- **`IsExpTypeLE`**: `f` has *exponential type at most `t`*: for every `ε > 0` there is a constant `C` with `‖f z‖ ≤ C e^{(t + ε) ‖z‖}` for all `z`.
+- `IsExpTypeLE.exists_pos`: The bound of the definition with a positive constant.
+- `isExpTypeLE_of_norm_le`: A function with `‖f z‖ ≤ C e^{t ‖z‖}` has exponential type at most `t`.
+- `isExpTypeLE_of_norm_le_im`: A function with `‖f z‖ ≤ C e^{t |Im z|}` has exponential type at most `t ≥ 0`.
+- `IsExpTypeLE.mono`: A function of type at most `s ≤ t` has type at most `t`.
+- `isExpTypeLE_of_forall_lt`: A function of type at most `t'` for all `t' > t` has type at most `t`.
+- `isExpTypeLE_zero`: The zero function has type at most `t`, for every real `t`.
+- `isExpTypeLE_const`: A constant has type at most `t`, for `t ≥ 0`.
+- `IsExpTypeLE.add`: The sum of two functions of type at most `t`.
+- `IsExpTypeLE.neg`: The opposite of a function of type at most `t`.
+- `IsExpTypeLE.sub`: The difference of two functions of type at most `t`.
+- `isExpTypeLE_cexp_mul`: The function `e^{a z}` has type at most `|a|`.
+- `IsExpTypeLE.comp_const_mul`: If `f` has type at most `t`, then `z ↦ f (a z)` has type at most `|a| t`.
+- `IsExpTypeLE.comp_add_const`: The type does not change in a translation.
+- `IsExpTypeLE.const_smul`: A multiple of a function of type at most `t`.
+- `IsExpTypeLE.smul`: The product of a scalar function of type at most `s` and a function of type at most `t` has type at most `s + t`.
+- `IsExpTypeLE.mul`: The product of two functions of types at most `s` and `t` has type at most `s + t`.
+- `IsExpTypeLE.pow`: If `f` has type at most `t`, then `f ^ n` has type at most `n t`.
+- `IsExpTypeLE.prod`: A finite product of functions of types at most `t i` has type at most `∑ t i`.
+- `IsExpTypeLE.conj_conj`: The type does not change in the reflection `z ↦ conj (f (conj z))`.
+- `IsExpTypeLE.norm_le_mul_exp_abs_im`: **Phragmén–Lindelöf.** An entire function of exponential type at most `t`, bounded by `M` on the real line, satisfies `‖f z‖ ≤ M e^{t |Im z|}`.
+- `isExpTypeLE_iff_exists_norm_le_im`: For an entire function that is bounded on `ℝ`, the two usual definitions of exponential type at most `t` agree.
+- `IsExpTypeLE.deriv`: The derivative of an entire function has the same type.
+- `IsExpTypeLE.eq_zero_of_neg`: The only entire function of negative exponential type is zero.
+- **`paleyWienerLp`**: The space `PW_t^p`: the entire functions of exponential type at most `t` (in radians) whose restriction to the real line is in `L^p`, `0 < p ≤ ∞`.
+- `mem_paleyWienerLp_iff`: The definition of `PW_t^p`.
+- `mem_paleyWienerLp_top_iff`: `PW_t^∞` is Bernstein's space: the entire functions of type at most `t` bounded on `ℝ`.
+- `mem_paleyWienerLp_of_norm_le_im`: An entire function with `‖f z‖ ≤ C e^{t |Im z|}`, `t ≥ 0`, and with restriction in `L^p` is in `PW_t^p`.
+- `paleyWienerLp_mono_type`: `PW_s^p ⊆ PW_t^p` for `s ≤ t`.
+- `paleyWienerLp_exponent_zero`: For the exponent `0` the space is trivial: in Mathlib `MemLp f 0` says that the support of `f` has finite measure.
+- `comp_ofReal_mul_mem_paleyWienerLp`: If `f ∈ PW_t^p` and `a ≠ 0` is real, then `z ↦ f (a z)` is in `PW_{|a| t}^p`.
+- `mul_mem_paleyWienerLp`: The product of functions of `PW_s^p` and `PW_t^q` is in `PW_{s+t}^r`, where `1/r = 1/p + 1/q`.
+- `comp_add_ofReal_mem_paleyWienerLp`: `PW_t^p` is invariant under real translations.
+- `conj_conj_mem_paleyWienerLp`: `PW_t^p` is invariant under `f ↦ conj (f (conj z))`.
+
+### `AnalysisToolkit.PaleyWiener.Theorem`
+
+- `IsExpTypeLE.exists_paleyWienerFunction`: **The Paley–Wiener theorem.** An entire function of exponential type at most `t ≥ 0` whose restriction to the real line is in `L²` is `z ↦ ∫_{-t}^{t} φ(s) e^{isz} ds` with `φ ∈ L²(-t, t)`.
+- `paleyWienerFunction_mem_paleyWienerLp`: The Paley–Wiener transform of a function of `L²(-t, t)` is in `PW_t²`.
+- `mem_paleyWienerLp_two_iff`: The Paley–Wiener theorem: the entire functions of type at most `t` in `L²(ℝ)` are the Paley–Wiener transforms of the functions of `L²(-t, t)`.
+- `paleyWienerLp_two`: The space `PW_t²`, defined by growth, is Tau Ceti's `paleyWienerSpace`, defined by densities.
+- `ae_fourier_eq_zero_of_mem_paleyWienerLp_two`: The Fourier transform of a function of `PW_t²` vanishes almost everywhere outside the band `2π|ξ| ≤ t`.
+
+### `AnalysisToolkit.PaleyWiener.PlancherelPolya`
+
+- `le_of_forall_le_circleAverage`: **Maximum principle** (the Phragmén–Lindelöf step).
+- `IsExpTypeLE.lintegral_enorm_rpow_line_le`: **Plancherel–Pólya inequality.** For `f` entire of exponential type at most `t` and `0 < p`, `∫ ‖f (x + i y)‖ ^ p dx ≤ e^{p t |y|} ∫ ‖f x‖ ^ p dx`.
+
+### `AnalysisToolkit.PaleyWiener.PlancherelPolyaBounds`
+
+- `IsExpTypeLE.lintegral_enorm_rpow_strip_le`: The integral of `‖f‖ ^ p` over the strip `{z | Im z ∈ (y - r, y + r)}` is at most `2 r e^{p t |y|} e^{p |t| r} ∫ ‖f x‖ ^ p dx`.
+- `IsExpTypeLE.enorm_rpow_le_lintegral`: **Pointwise bound** in terms of the `L^p` norm on the real line: for every `r > 0`, `‖f z‖ ^ p ≤ (2 e^{p |t| r} / (π r)) e^{p t |Im z|} ∫ ‖f x‖ ^ p dx`.
+- `eLpNorm_le_of_mem_paleyWienerLp`: **The spaces `PW_t^p` increase with `p`**, with the norm inequality `‖f‖_q ≤ (2 e^{p |t| ρ} / (π ρ)) ^ (1/p - 1/q) ‖f‖_p` on the real line, `0 < p ≤ q ≤ ∞`, for every `ρ > 0`; a good choice is `ρ = 1 / (p |t|)`.
+- `paleyWienerLp_mono_exponent`: `PW_t^p ⊆ PW_t^q` for `p ≤ q ≤ ∞`.
+- `paleyWienerLp_le_top`: The functions of `PW_t^p` are bounded on the real line: `PW_t^p` is contained in Bernstein's space `PW_t^∞`.
+- `mem_paleyWienerLp_iff_exists_norm_le_im`: The other usual definition of `PW_t^p`, with the growth condition `‖f z‖ ≤ C e^{t |Im z|}`.
+- `eLpNorm_line_le_of_mem_paleyWienerLp`: The Plancherel–Pólya inequality for the functions of `PW_t^p`, `p ≤ ∞`, as an inequality of norms: `‖f (· + i y)‖_p ≤ e^{t |y|} ‖f‖_p`.
+- `IsExpTypeLE.tsum_enorm_rpow_le_lintegral`: **Plancherel–Pólya inequality for separated sets.** For a `δ`-separated set `Λ ⊆ ℝ`, `∑_{a ∈ Λ} ‖f a‖ ^ p ≤ (4 e^{p |t| δ / 2} / (π δ)) ∫ ‖f x‖ ^ p dx`.
+- `IsExpTypeLE.tsum_enorm_deriv_rpow_le_lintegral`: **Plancherel–Pólya inequality for the derivative** on a `δ`-separated set `Λ ⊆ ℝ`.
+- `IsExpTypeLE.tsum_enorm_rpow_comp_le_lintegral`: **Plancherel–Pólya inequality** for a family of real points `x i` with `|x i - x j| ≥ δ`, `i ≠ j`: the form of `IsExpTypeLE.tsum_enorm_rpow_le_lintegral` for sequences.
+- `IsExpTypeLE.tsum_enorm_deriv_rpow_comp_le_lintegral`: **Plancherel–Pólya inequality for the derivative** for a family of real points `x i` with `|x i - x j| ≥ δ`, `i ≠ j`.
+- `exists_tsum_enorm_rpow_le_of_isSeparatedFor`: The Plancherel–Pólya inequality for a set of real points that is uniformly separated for the distance of `ℝ`: the constant depends only on `t`, `p` and the set.
+- `IsExpTypeLE.lintegral_enorm_deriv_rpow_le`: **Bernstein's inequality in `L^p`**, `0 < p < ∞`, with a constant that is not sharp: `∫ ‖f' x‖ ^ p dx ≤ 16 (4 / r) ^ p e^{p |t| r} ∫ ‖f x‖ ^ p dx` for every `r > 0`.
+- `eLpNorm_deriv_le_of_mem_paleyWienerLp`: The bound for the derivative of a function of `PW_t^p`, `0 < p ≤ ∞`, on the real line: `‖f'‖_p ≤ (16 ^ (1/p) (4 / ρ) e^{|t| ρ}) ‖f‖_p` for every `ρ > 0`.
+- `deriv_mem_paleyWienerLp`: **The spaces `PW_t^p` are stable under differentiation**.
+
+### `AnalysisToolkit.PaleyWiener.Spectrum`
+
+- `IsExpTypeLE.integral_fourier_smul_eq_zero`: A bounded entire function of exponential type at most `t` is orthogonal on the real line to the Fourier transform of every Schwartz function whose support is disjoint from the band `|ξ| ≤ t / (2π)`.
+- `isVanishingOn_fourier_of_mem_paleyWienerLp`: **The spectrum of a function of `PW_t^p`.** The Fourier transform of the tempered distribution defined by the restriction to `ℝ` of `f ∈ PW_t^p` vanishes outside the closed ball of radius `t / (2π)`.
+- `exists_mem_paleyWienerLp_ae_eq_of_isVanishingOn`: **The converse.** A function of `L^p`, `1 ≤ p ≤ ∞`, whose Fourier transform vanishes outside the closed ball of radius `t / (2π)` is almost everywhere equal to the restriction of a function of `PW_t^p`.
+- `isVanishingOn_fourier_iff_exists_mem_paleyWienerLp`: **The Paley–Wiener theorem in `L^p`.** For `g ∈ L^p(ℝ)`, `1 ≤ p ≤ ∞`, the Fourier transform of `g` vanishes outside the closed ball of radius `t / (2π)` if and only if `g` is almost everywhere the restriction of a function of `PW_t^p`.
+- `fourier_eq_zero_of_mem_paleyWienerLp_one`: The Fourier integral of a function of `PW_t^1` vanishes at every point outside the band `2π|ξ| ≤ t`.
+
+### `AnalysisToolkit.PaleyWiener.Lattice`
+
+- `hasSum_norm_sq_paleyWienerFunction_lattice`: Parseval's identity on the lattice `a + (π/t)ℤ` for the Paley–Wiener transform of a density `φ ∈ L²(-t, t)`.
+- `hasSum_norm_sq_lattice_of_mem_paleyWienerLp_two`: **Sampling identity** on a lattice: for `f ∈ PW_t²`, a spacing `h > 0` with `h t ≤ π` and a shift `a`, `∑_k |f(a + kh)|² = h⁻¹ ∫_ℝ |f|²`.
+- `ofReal_mul_tsum_enorm_sq_lattice_of_mem_paleyWienerLp_two`: **Sampling identity** on a lattice, with Lebesgue integrals: for `f ∈ PW_t²`, a spacing `h > 0` with `h t ≤ π` and a shift `a`, `h ∑_k |f(a + kh)|² = ∫_ℝ |f|²`.
+- `exists_hilbertBasis_paleyWienerFunction`: There is a Hilbert basis of `L²(-t, t)` in which the coordinates of a density are the normalized values of its Paley–Wiener transform on the lattice `a + (π/t)ℤ`.
+- `existsUnique_mem_paleyWienerLp_two_lattice`: **Interpolation** on the lattice of spacing `π / t`: for `v ∈ ℓ²(ℤ)` there is exactly one `f ∈ PW_t²` with `f(a + kπ/t) = v k` for all `k`.
+
+### `AnalysisToolkit.PaleyWiener.Zeros`
+
+- `IsExpTypeLE.sum_log_div_norm_add_le`: **Jensen's inequality for functions of exponential type.** `f` entire of type at most `t`, bounded by `M` on `ℝ`, `f x ≠ 0` at a real point `x`, and `Z` a finite set of zeros of `f` in the disc `|z - x| ≤ R`.
+- `eq_zero_of_mem_paleyWienerLp_top_of_forall_exists_zeros`: **Too many zeros.** A function of `PW_t^∞` that for every `J` has `J` distinct zeros `ζ_j` with `‖ζ_j‖ ≤ (j + 1) / (2 D) + C`, where `t < π D`, is zero.
+- `eq_zero_of_mem_paleyWienerLp_top_of_perturbed_lattice`: **Uniqueness for perturbed lattices.** A function of `PW_t^∞` that vanishes on an injective family `γ_k`, `k ∈ ℤ`, with `‖γ_k - k / D‖ ≤ L` and `t < π D`, is zero.
+- `IsExpTypeLE.dslope`: The difference quotient of an entire function of type at most `t` has type at most `t`.
+- `dslope_mem_paleyWienerLp`: **Division by a zero.** If `f ∈ PW_t^p` and `f α = 0`, the difference quotient `f z / (z - α)` (with the value `f' α` at `α`) is in `PW_t^p`.
+- `sub_mul_dslope_mem_paleyWienerLp`: **Moving a zero.** If `f ∈ PW_t^p` and `f α = 0`, then `(z - β) f z / (z - α)` is in `PW_t^p`; it vanishes at `β`, and `sub_mul_dslope_of_ne` gives its values.
+- `sub_mul_dslope_of_ne`: The value of `(z - β) * dslope f α z` away from the zero `α` of `f`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.paleyWienerFunction`, `TauCeti.integral_paleyWienerFunction_mul_conj`, `TauCeti.norm_paleyWienerFunction_le_sqrt`, `TauCeti.paleyWienerKernel`, `TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`, `TauCeti.integral_norm_paleyWienerKernel_ofReal_sq`: the transform of a density in `L²(-t, t)`, Plancherel's identity, the reproducing kernel and its norm (`TauCeti.Analysis.Fourier.PaleyWiener`)
+- `TauCeti.paleyWienerSpace`, `TauCeti.paleyWienerBoundary`, `TauCeti.isClosed_paleyWienerBoundarySpace`: the space defined by densities, and as a closed subspace of `L²(ℝ)` (`TauCeti.Analysis.Fourier.PaleyWiener.Space`)
+- `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp`: the Phragmén–Lindelöf theorem behind `IsExpTypeLE.norm_le_mul_exp_abs_im` (`TauCeti.Analysis.Complex.PhragmenLindelof.Basic`)
+- `TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier`, `TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier`: functions of `L^p(ℝⁿ)`, `1 ≤ p ≤ ∞`, whose Fourier transform vanishes outside a ball: they are in `L^q`, `q ≥ p`, with their derivatives (constant not sharp) (not compiled in the package store) (`TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein`)
+- `MeasureTheory.Lp.isVanishingOn_fourier_smul`: the spectrum of a product (not compiled in the package store) (`TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum`)
+
+## Polynomials on the unit circle
+
+Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`.
+
+### `AnalysisToolkit.CirclePolynomials.Basic`
+
+- `circleMap_zero_eq_mul_circleExp`: `circleMap 0 r θ` in terms of `Circle.exp`.
+- `circleAverage_zero_one_eq_integral_circleExp`: The circle average on the unit circle as `(2π)⁻¹ ∫₀^{2π} f(e^{iθ}) dθ`.
+- `integral_circle_eq_circleAverage`: The integral for a Haar probability measure of `Circle` is the circle average on the unit circle.
+- `eLpNorm_comp_toCircle_eq_circleAverage`: The `L^p` seminorm of a continuous function of the circle, on `AddCircle T` with its normalized Haar measure, in terms of the circle average.
+- `circleAverage_comp_circle_mul`: Circle averages on the unit circle are invariant under rotations.
+- `continuous_norm_rpow_sub_two_mul`: The map `z ↦ |z| ^ (p - 2) z` is continuous for `p > 1`.
+- `norm_norm_rpow_sub_two_mul`: The modulus of `|z| ^ (p - 2) z` is `|z| ^ (p - 1)`, `p ≠ 1`.
+- `mul_conj_norm_rpow_sub_two_mul`: The pairing of `z` with `|z| ^ (p - 2) z` is `|z| ^ p`, `p ≠ 0`.
+- `exists_trigPoly_norm_sub_le`: A function continuous on the circle is a uniform limit of trigonometric polynomials (Weierstrass).
+- `continuous_eval_circleExp`: A polynomial is continuous on the circle, as a function of the angle.
+- `norm_eval_le_of_forall_circle`: The maximum principle: a bound for a polynomial on the circle holds in the closed disc.
+- `eval_eq_eval_reflect_mul_pow`: The value of `q` in terms of the reflected polynomial `z ^ n q(1 / z)`.
+- `norm_eval_reflect_inv`: On the circle the reflected polynomial has the modulus of `q` at the conjugate point.
+- `norm_eval_le_mul_pow_of_forall_circle`: A polynomial of degree at most `n`, bounded by `M` on the circle, is bounded by `M |z| ^ n` outside the disc.
+- `norm_eval_le_mul_div_pow_of_forall_sphere`: A polynomial of degree at most `n`, bounded by `M` on the circle of radius `r`, is bounded by `M (|z| / r) ^ n` outside that disc.
+
+### `AnalysisToolkit.CirclePolynomials.Mahler`
+
+- `mahlerMeasure_derivative_le`: **Mahler's inequality** `M(q') ≤ n M(q)` for the Mahler measure of the derivative of a polynomial of degree at most `n`.
+
+### `AnalysisToolkit.CirclePolynomials.Bernstein`
+
+- `circleAverage_posLog_norm_eval_derivative_le`: **Bernstein's inequality for `log⁺`**: `avg log⁺ (|q'| / (n a)) ≤ avg log⁺ (|q| / a)` on the unit circle, for every `a > 0` and every polynomial `q` of degree at most `n`.
+- `circleAverage_norm_eval_derivative_rpow_le`: **Bernstein's inequality in `L^p` of the circle** (Zygmund for `p ≥ 1`, Arestov for `p < 1`), `0 < p < ∞`, with the sharp constant: `‖q'‖_p ≤ n ‖q‖_p` for the polynomials `q` of degree at most `n`.
+- `norm_eval_derivative_le_of_forall_circle`: **Bernstein's inequality in the sup norm**: if a polynomial of degree at most `n` is bounded by `M` on the unit circle, then its derivative is bounded there by `n M`.
+
+### `AnalysisToolkit.CirclePolynomials.Hardy`
+
+- `monotoneOn_circleAverage_norm_rpow`: **Hardy's monotonicity theorem**: the integral means of `|f| ^ p` on the circles of radius `r`, `f` holomorphic in the disc of radius `R`, are nondecreasing for `r ∈ [0, R)`.
+
+### `AnalysisToolkit.CirclePolynomials.Dilation`
+
+- `circleAverage_norm_eval_rpow_le_pow_mul`: For `r ≥ 1` and a polynomial `q` of degree at most `n`, `‖q(r ·)‖_p ≤ r ^ n ‖q‖_p`.
+- `circleAverage_norm_eval_rpow_le_div_pow_mul`: Two radii: `‖q‖_p` on `|z| = s` is at most `(s / r) ^ n` times `‖q‖_p` on `|z| = r`, `0 < r ≤ s`, for the polynomials of degree at most `n`.
+- `circleAverage_norm_eval_rpow_le_exp_mul`: For `r ≤ 1 + γ / n` the mean of `|q| ^ p` on `|z| = r` is at most `e ^ (p γ)` times its mean on the unit circle.
+- `circleAverage_norm_eval_rpow_one_le_exp_mul`: For `r ≥ n / (n + γ)` the mean of `|q| ^ p` on the unit circle is at most `e ^ (p γ)` times its mean on `|z| = r`.
+- `exists_inv_mul_circleAverage_le_setIntegral_annulus_le`: The `p`-th power of the norm of a polynomial `q` of degree at most `n` on the unit circle is comparable with `n` times the area integral of `|q| ^ p` over the annulus `1 - 1 / n < |z| < 1 + 1 / n`, with a constant depending only on `p`.
+
+### `AnalysisToolkit.CirclePolynomials.RieszRealPart`
+
+- `circleAverage_norm_eval_rpow_le_re`: A holomorphic polynomial `F` with `F(0)` real is controlled in `L^p` of the circle by its real part, `1 < p ≤ 2`, with constant `2 / (p - 1)` for the `p`-th powers.
+
+### `AnalysisToolkit.CirclePolynomials.RieszAnalyticPart`
+
+- `exists_circleAverage_norm_eval_divByMonic_rpow_le_of_le_two`: The analytic part `Q /ₘ X ^ m` of `z ^ (-m) Q(z)` is bounded in `L^p` of the circle, `1 < p ≤ 2`, uniformly in `m` and `Q`.
+
+### `AnalysisToolkit.CirclePolynomials.Riesz`
+
+- `exists_circleAverage_norm_sum_fourierCoeff_rpow_le`: **Theorem of Marcel Riesz.** For a continuous function `g` on the circle, the analytic partial sums satisfy `‖∑_{k=0}^n ĝ(k) z^k‖_p^p ≤ C ‖g‖_p^p`, `1 < p < ∞`, with `C` depending only on `p`.
+- `circleAverage_sum_fourierCoeff_mul_conj_comm`: The partial sum operator is self-adjoint: for functions `f`, `g` continuous on the circle and a finite set `s` of frequencies, `⟨S_s f, g⟩ = ⟨f, S_s g⟩` in `L^2` of the circle.
+
+### `AnalysisToolkit.CirclePolynomials.RieszProjections`
+
+- `exists_circleAverage_norm_sum_Icc_fourierCoeff_rpow_le`: **Theorem of Marcel Riesz.** For a continuous function `g` on the circle, the partial sums of its Fourier series over an interval `[a, b]` of frequencies satisfy `‖∑ ĝ(k) z^k‖_p^p ≤ C ‖g‖_p^p`, `1 < p < ∞`, with `C` depending only on `p`.
+- `exists_circleAverage_norm_sum_filter_Icc_zpow_rpow_le`: **Theorem of Marcel Riesz.** For trigonometric polynomials, the projection onto the frequencies of an interval `[a, b]` is bounded in `L^p` of the circle, `1 < p < ∞`, uniformly in the interval.
+- `exists_circleAverage_norm_sum_filter_le_zpow_rpow_le`: **Theorem of Marcel Riesz.** The analytic projection `∑ c_n z^n ↦ ∑_{n ≥ a} c_n z^n` of the trigonometric polynomials is bounded in `L^p` of the circle, `1 < p < ∞`, uniformly in `a`.
+- `exists_circleAverage_norm_eval_divByMonic_rpow_le`: The analytic part `Q /ₘ X ^ m` of `z ^ (-m) Q(z)` is bounded in `L^p` of the circle, `1 < p < ∞`, uniformly in `m` and `Q`.
+- `exists_eLpNorm_sum_filter_fourier_le`: **Theorem of Marcel Riesz.** The symmetric partial sums of the trigonometric polynomials on `AddCircle T` are uniformly bounded in `L^p`, `1 < p < ∞`.
+
+### `AnalysisToolkit.CirclePolynomials.Arcs`
+
+- `norm_circleExp_sub_circleExp_le`: A chord of the circle is at most as long as the arc.
+- `two_div_pi_mul_abs_le_norm_circleExp_sub_one`: **Jordan's inequality** for chords: a chord is at least `2 / π` times the shorter arc.
+- `exists_eq_mul_circleExp_of_norm_le`: A point at distance at most `δ` of `z` is `z e^{it}` with `|t| ≤ π δ / 2`.
+- `ncard_arc_le_mul`: If every arc of length `L'` contains at most `A` points of a finite family, then an arc of length `L < N L'` contains at most `N A`.
+- `ncard_arc_le_of_separated`: An arc of length `L` contains at most `L / δ + 1` points of a `δ`-separated family.
+
+### `AnalysisToolkit.CirclePolynomials.PlancherelPolya`
+
+- `exists_sum_norm_eval_rpow_le_of_ncard_ball_le`: **The Plancherel-Pólya inequality for polynomials, points near the circle**: if the points `z_j` lie in the annulus `||z| - 1| ≤ γ / n` and every disc of radius `1 / n` contains at most `A` of them, then `∑ |q(z_j)| ^ p ≤ C A n ‖q‖_p ^ p` for the polynomials of degree at most `n`, with `C` depending only on `p` and `γ`.
+- `exists_sum_norm_eval_rpow_le_of_ncard_arc_le`: **The Plancherel-Pólya inequality for polynomials**: if every arc of length `1 / n` contains at most `A` of the points `z_j`, then `∑ |q(z_j)| ^ p ≤ C A n ‖q‖_p ^ p` for the polynomials of degree at most `n`, with `C` depending only on `p`.
+- `exists_sum_norm_eval_rpow_le_of_separated`: The Plancherel-Pólya (upper Marcinkiewicz-Zygmund) inequality for separated points: if the points `z_j` are at distance at least `δ / n` from each other, then `∑ |q(z_j)| ^ p ≤ C (1 + δ⁻¹) n ‖q‖_p ^ p` for the polynomials of degree at most `n`.
+- `exists_norm_eval_rpow_le_mul_circleAverage`: **Nikolskii's inequality**: `|q(w)| ^ p ≤ C (n + 1) ‖q‖_p ^ p` on the unit circle, for the polynomials of degree at most `n`.
+- `exists_circleAverage_norm_eval_rpow_le_rpow_mul`: **Nikolskii's inequality** between two exponents `p ≤ s`, for the polynomials of degree at most `n`, with `C` depending only on `p`.
+- `circleAverage_norm_eval_rpow_pos`: The `L^p` norm on the circle of a nonzero polynomial is positive.
+- `exists_ncard_arc_le_of_sum_norm_eval_rpow_le`: The converse of the Plancherel-Pólya inequality, `0 < p`: if `∑ |q(z_j)| ^ p ≤ B ‖q‖_p ^ p` for the polynomials of degree at most `n`, then every arc of length `1 / n` contains at most `C B / n` points.
+
+### In Mathlib and Tau Ceti
+
+- `Polynomial.sum_sq_norm_coeff_eq_circleAverage`: Parseval's identity for a polynomial (`Mathlib.Analysis.Polynomial.Fourier`)
+- `TauCeti.exists_eLpNorm_rieszTransform_le`: the `L^p` bound for the Riesz transforms on `ℝⁿ` (not compiled in the package store) (`TauCeti.Analysis.Fourier.RieszTransform.Basic`)
+- `AddCircle.integral_haarAddCircle_comp_toCircle`: circle averages as integrals over `AddCircle` (`TauCeti.MeasureTheory.Integral.Circle.Haar`)

@@ -55,8 +55,10 @@ theorem BallGeometry.exists_dist_eq (x : X) {r : ℝ} (hr : 0 ≤ r) : ∃ y, di
   obtain ⟨m, hm1, hm2⟩ := BallGeometry.exists_between x y r hr hy
   exact ⟨m, le_antisymm hm1 (by linarith [dist_triangle x m y])⟩
 
-/-- A space with `BallGeometry` is second countable. -/
-instance (priority := 100) BallGeometry.secondCountableTopology : SecondCountableTopology X := by
+/-- A space with `BallGeometry` is second countable. The priority is low because the instance
+applies to every metric space, `ℂ` included: a definition must find the instance of Mathlib first,
+as in a file that imports only Mathlib. -/
+instance (priority := 10) BallGeometry.secondCountableTopology : SecondCountableTopology X := by
   refine secondCountable_of_almost_dense_set fun ε hε ↦ ?_
   rcases isEmpty_or_nonempty X with h | ⟨⟨x₀⟩⟩
   · exact ⟨∅, countable_empty, fun x ↦ (h.false x).elim⟩

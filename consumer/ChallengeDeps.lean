@@ -10,7 +10,7 @@ Which definitions of the project and of its libraries do the statements of some 
 
 `lake env lean --run ChallengeDeps.lean ROOT PREFIX,PREFIX,… THEOREM…` loads the module `ROOT` and
 follows the statements of the theorems through the types and values of the definitions that live in
-modules with one of the prefixes. It prints, separated by tabs:
+modules with one of the prefixes, and through the proofs that these definitions contain. It prints, separated by tabs:
 
 * `need KIND NAME MODULE FIRST LAST`: a declaration that is needed, with its lines;
 * `decl NAME MODULE FIRST LAST`: every declaration of the modules that appear above;
@@ -30,10 +30,12 @@ partial def sourceOf (n : Name) : CoreM (Option (Name × DeclarationRanges)) := 
   if n.isAtomic || n.isAnonymous then return none
   sourceOf (privateToUserName n).getPrefix
 
-/-- The constants in the type and the value (for definitions) of `c`. -/
+/-- The constants in the type and the value of `c`. The proofs count: a definition can contain one, for
+instance the closure properties of a submodule, and the lemmas used there are then needed too. -/
 def usedBy (c : ConstantInfo) : Array Name :=
   let v := match c with
     | .defnInfo d => d.value.getUsedConstants
+    | .thmInfo d => d.value.getUsedConstants
     | .opaqueInfo d => d.value.getUsedConstants
     | .inductInfo d => d.ctors.toArray
     | _ => #[]
@@ -50,7 +52,7 @@ unsafe def main (args : List String) : IO UInt32 := do
     (((rest.headD "").splitOn ",").map String.toName, rest.tail)
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let env ← importModules #[{ module := root.toName }] {} (loadExts := true)
+  let env ← importModules #[{ module := root.toName, importAll := true }] {} (loadExts := true)
   let ctx : Core.Context := { fileName := "", fileMap := default }
   let go : CoreM Unit := do
     let env ← getEnv
@@ -80,7 +82,7 @@ unsafe def main (args : List String) : IO UInt32 := do
       let some m := mine n | continue
       let some c := env.find? n | continue
       todo := todo ++ usedBy c
-      let some (src, r) ← sourceOf n | IO.eprintln s!"no source position: {n}"; continue
+      let some (src, r) ← sourceOf n | throwError "no source position for {n}: restate the definition that uses it"
       if needed.contains src then continue
       needed := needed.insert src
       mods := mods.insert m
