@@ -2,6 +2,7 @@ module
 
 public import AnalysisToolkit.Complex.CauchyTransform
 public import AnalysisToolkit.Complex.LogPotential
+public import AnalysisToolkit.Complex.Polar
 public import AnalysisToolkit.Complex.WeakDbar
 public import AnalysisToolkit.Complex.WeakLaplacian
 public import AnalysisToolkit.Complex.Wirtinger.Basic
