@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# lake build with a memory cap, one Lean build at a time for this project (all worktrees share the
+# lock).  Usage, from the root of a worktree: scripts/lbuild <lake build args>
+# `scripts/lbuild --file F.lean` elaborates a single file (scratch work) under the same lock.
+set -uo pipefail
+exec 9>/tmp/AnalysisToolkit-lean-build.lock
+flock 9
+if [ "${1:-}" = "--file" ]; then set -- env lean "$2"; else set -- build "$@"; fi
+# If .lake/packages is a symlink to a shared directory, mount it read-only, so that a build can never
+# write there (lake would otherwise store the output of dependencies compiled for the first time).
+guard=()
+if [ -L .lake/packages ]; then
+  pkgs="$(readlink -f .lake/packages)"
+  guard=(bwrap --dev-bind / / --ro-bind "$pkgs" "$pkgs" --die-with-parent)
+fi
+exec systemd-run --user --scope -q -p MemoryMax=7G -p MemorySwapMax=0 \
+  nice -n 19 env LEAN_NUM_THREADS=2 "${guard[@]}" lake "$@"
