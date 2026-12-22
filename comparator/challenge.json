@@ -16,6 +16,21 @@
     "AnalysisToolkit.differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top",
     "AnalysisToolkit.integral_norm_dbar_sq_mul_exp",
     "AnalysisToolkit.exists_isWeakDbarSol_setLIntegral_le",
-    "AnalysisToolkit.exists_differentiableOn_setLIntegral_sub_le"
+    "AnalysisToolkit.exists_differentiableOn_setLIntegral_sub_le",
+    "AnalysisToolkit.IsSubharmonicWeight.exists_differentiableOn_re_approx",
+    "AnalysisToolkit.IsSubharmonicWeight.ofReal_norm_rpow_mul_exp_le_setLIntegral_ball",
+    "AnalysisToolkit.IsSubharmonicWeight.measure_unique",
+    "AnalysisToolkit.isSubharmonicWeight_four_smul_iff",
+    "AnalysisToolkit.IsSubharmonicWeight.add_localPotential",
+    "AnalysisToolkit.integral_planarPotential_mul_laplacian",
+    "AnalysisToolkit.IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp_ball",
+    "AnalysisToolkit.hyperbolicArea_dBall_hyperbolicDist",
+    "AnalysisToolkit.isFiniteUnionSeparatedFor_iff",
+    "AnalysisToolkit.upperDensity_closedBallDivBallQuotient_eq",
+    "AnalysisToolkit.limsup_tsum_div_log_eq_upperDensity",
+    "AnalysisToolkit.IsCarlesonWith.lintegral_poisson_le_three_mul",
+    "AnalysisToolkit.IsPorous.measure_eq_zero",
+    "AnalysisToolkit.exists_setLIntegral_massRadius_div_max_pow_le",
+    "AnalysisToolkit.exists_multiset_annulus_integral_eval_eq_sum"
   ]
 }

@@ -10,7 +10,9 @@ project:
     that the formalizations of the papers of J. Ortega-Cerdà and coauthors have in common: calculus with
     ∂ and ∂̄, weak solutions of the d-bar equation, Weyl's lemma, Cauchy transform and Pompeiu's formula,
     polar coordinates, weak Laplacian and logarithmic potentials, local estimates of holomorphic
-    functions, and Hörmander's weighted L² theorem in one variable.
+    functions, Hörmander's weighted L² theorem in one variable, subharmonic weights with their Riesz
+    measure, functions with prescribed modulus, geometry of the disc, separated sequences, Carleson
+    measures, Beurling densities and locally doubling measures.
 
     It is not the formalization of a paper. A result enters if at least two papers need it and neither
     Mathlib nor Tau Ceti has it. INDEX.md lists all the definitions and theorems.
@@ -35,7 +37,7 @@ related_formalizations:
 
 classification:
   arxiv: ["math.CV", "math.CA"]
-  msc2020: ["30-04", "30E20", "31A05", "32W05"]
+  msc2020: ["30-04", "30E05", "30E20", "30H20", "31A05", "32W05"]
 
 status:
   scope: >-

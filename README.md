@@ -1,7 +1,8 @@
 # AnalysisToolkit
 
 A Lean 4 library of tools of complex and harmonic analysis in one variable, common to the formalizations of the papers of J. Ortega-Cerdà and
-coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem.
+coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem, subharmonic weights and
+their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities and doubling measures.
 
 **[INDEX.md](INDEX.md) lists every definition and theorem with a one-line statement**, and the results of Mathlib and Tau Ceti on the same topics.
 Look there first.
@@ -21,6 +22,11 @@ The contents were extracted from finished formalizations and generalized a littl
 - `dz` and `dbar` have the factor `1/2`; `ddbar φ = ∂²φ/∂z∂z̄` is **one quarter** of Mathlib's Laplacian `Δ`. Many papers write `Δ` for `ddbar`: check it.
 - `IsWeakDbarSol Ω u g` is `∂̄u = g` in the sense of distributions: `∫ u ∂̄α = -∫ g α`. It agrees with `TauCeti.HasWeakConjWirtingerDerivOn`.
 - The Cauchy transform is Tau Ceti's, `π⁻¹ ∫ (w - z)⁻¹ f z`, so that `∂̄` of it is `f`.
+- `hyperbolicDist` (Tau Ceti) is `artanh` of the pseudohyperbolic distance, and `hyperbolicArea` is `(1-|z|²)⁻² dA`, **without** the factor `1/π`.
+- Tau Ceti's `hyperbolicDist` and `pseudoHyperbolicExpr` are functions on `ℂ × ℂ` that mean something only in the unit disc. Use them with sets, centres and
+  measures in the disc, or use the type `PoincareDisc`.
+- The upper and lower densities have one definition, for a quotient that depends on a centre and a scale, a set of centres and a filter of scales. The densities of
+  the finished papers are special cases, with a lemma for each in `Sequences/Variants.lean`.
 - Quantities that may be infinite are in `ℝ≥0∞` (`∫⁻`), so that an infinite integral is not `0`.
 - There is one definition for each notion, with its normalization in the docstring; variants are related by lemmas.
 - Every module imports the whole of Mathlib, on purpose: a definition then elaborates to the same term in a file that imports only Mathlib, which is
@@ -32,7 +38,7 @@ The contents were extracted from finished formalizations and generalized a littl
 [[require]]
 name = "AnalysisToolkit"
 git = "https://github.com/joaquimortega/AnalysisToolkit"
-rev = "v0.1.0"
+rev = "v0.2.0"
 ```
 
 The project must have the same toolchain. Releases are tags and are never moved. After `v0.1.0` public names are only added; a name that changes keeps a

@@ -60,3 +60,60 @@ modules = ["Dbar.Duality", "Dbar.Hormander", "Dbar.Approximation"]
 related = [
   { names = ["LinearMap.exists_comp_eq_of_norm_le"], module = "TauCeti.Analysis.Normed.Operator.Extend", text = "a functional bounded by `‖A d‖` factors through `A`" },
 ]
+
+[[topic]]
+title = "Subharmonic weights"
+intro = "A weight is a pair `(φ, μ)` with `Δφ = μ` for the standard Laplacian. If a paper has `¼ Δφ = μ`, use `4 • μ`."
+modules = ["Weights.Subharmonic", "Weights.LocalApprox", "Weights.LocalEstimates"]
+
+[[topic]]
+title = "Averaging kernels and potentials"
+intro = "Radial kernels of mass one, their potentials (`Δ potential = kernel - Dirac mass`), averages of a weight, and regularization of a weight by local potentials, and potentials of measures on `ℂ` and on the disc."
+modules = ["Weights.RadialKernel", "Weights.AveragingKernel", "Weights.Mollifier", "Weights.Averages", "Weights.LocalPotential", "Weights.LocalPotentialLaplacian", "Weights.GlobalPotential", "Weights.GlobalPotentialDisc"]
+
+[[topic]]
+title = "Geometry of the unit disc"
+intro = "The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbolic one is `TauCeti.hyperbolicDist` (`artanh` of it). `discInvolution a z = (a - z)/(1 - conj a z)`."
+modules = ["Disc.PseudoHyperbolic", "Disc.Hyperbolic", "Disc.Area"]
+related = [
+  { names = ["TauCeti.pseudoHyperbolicExpr", "TauCeti.pseudoHyperbolicExpr_comm", "TauCeti.one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero"], module = "TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic", text = "definition, symmetry, the identity for `1 - ρ²`" },
+  { names = ["TauCeti.unitDiscMoebius"], module = "TauCeti.Analysis.Complex.Conformal.Moebius", text = "Möbius maps of the disc" },
+  { names = ["TauCeti.unitDiscStandardAutomorphismEquiv"], module = "TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Basic", text = "automorphisms of the disc" },
+  { names = ["TauCeti.pseudoHyperbolicExpr_map_le"], module = "TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic", text = "Schwarz–Pick lemma" },
+  { names = ["TauCeti.pseudoHyperbolicExpr_unitDiscMoebius"], module = "TauCeti.Analysis.Complex.Conformal.SchwarzPick.Isometry", text = "invariance under Möbius maps" },
+  { names = ["TauCeti.hyperbolicDist"], module = "TauCeti.Analysis.Complex.Conformal.Hyperbolic.Distance", text = "hyperbolic distance" },
+  { names = ["TauCeti.hyperbolicDist_mul_ofReal_of_norm_eq_one"], module = "TauCeti.Analysis.Complex.Conformal.Poincare.Geodesic", text = "distances along a diameter, the general form of `hyperbolicDist_radial` (not compiled in the package store)" },
+  { names = ["TauCeti.pseudoHyperbolicExpr_le_add_div_one_add_mul", "TauCeti.pseudoHyperbolicExpr_triangle", "TauCeti.hyperbolicDist_triangle"], module = "TauCeti.Analysis.Complex.Conformal.Hyperbolic.Triangle", text = "triangle inequalities, the strong one included" },
+  { names = ["TauCeti.sep_ball_pseudoHyperbolicExpr_lt_eq_ball", "TauCeti.sep_ball_hyperbolicDist_lt_eq_ball", "TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh"], module = "TauCeti.Analysis.Complex.Conformal.Poincare.Ball", text = "hyperbolic discs are euclidean discs" },
+  { names = ["TauCeti.PoincareDisc"], module = "TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace", text = "the disc as a metric space" },
+  { names = ["TauCeti.laplacian_comp_eq_norm_deriv_sq_smul"], module = "TauCeti.Analysis.Complex.Conformal.Laplacian", text = "Laplacian of the composition with a holomorphic function" },
+]
+
+[[topic]]
+title = "Separated sequences, Carleson measures and densities"
+intro = "The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases."
+modules = ["Sequences.Separated", "Sequences.Carleson", "Sequences.CarlesonLine", "Sequences.Density", "Sequences.Variants"]
+related = [
+  { names = ["Metric.IsSeparated"], module = "Mathlib.Topology.MetricSpace.MetricSeparated", text = "separated sets in a metric space, with strict inequality" },
+  { names = ["Delone.DeloneSet"], module = "Mathlib.Analysis.AperiodicOrder.Delone.Basic", text = "sets that are uniformly discrete and relatively dense, with their radii" },
+]
+
+[[topic]]
+title = "Locally doubling measures and the radius of mass one"
+intro = "Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one."
+modules = ["Measures.BallGeometry", "Measures.PoincareDisc", "Measures.LocallyDoubling", "Measures.Porous", "Measures.MassRadius", "Measures.DoublingIntegrals"]
+related = [
+  { names = ["IsUnifLocDoublingMeasure"], module = "Mathlib.MeasureTheory.Measure.Doubling", text = "uniformly locally doubling measures" },
+  { names = ["IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div"], module = "Mathlib.MeasureTheory.Covering.DensityTheorem", text = "Lebesgue's density theorem" },
+]
+
+[[topic]]
+title = "Holomorphic functions with prescribed modulus and zeros"
+intro = "The two general tools behind the construction of multipliers: from `Δv = 2π Σ n(a) δ_a` to `h` with `|h| = e^v`, and points with the same moments as a measure."
+modules = ["Complex.LogModulus", "Measures.MomentMatching"]
+related = [
+  { names = ["TauCeti.exists_holomorphic_with_zero_orders"], module = "TauCeti.Analysis.Complex.PrescribedZeros", text = "a holomorphic function with prescribed zeros on an open set" },
+  { names = ["InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_re_eq_of_isSimplyConnected"], module = "TauCeti.Analysis.Complex.Harmonic.Conjugate", text = "a harmonic function on a simply connected open set is a real part" },
+  { names = ["Multiset.mul_esymm_eq_sum"], module = "TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities", text = "Newton's identities for a multiset" },
+  { names = ["Sym.exists_esymm_eq"], module = "TauCeti.RingTheory.Polynomial.SymmetricPower", text = "points with prescribed elementary symmetric functions" },
+]

@@ -10,6 +10,12 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Weak Laplacian and logarithmic potentials](#weak-laplacian-and-logarithmic-potentials)
 - [Local estimates of holomorphic functions](#local-estimates-of-holomorphic-functions)
 - [Weighted L² theory of the d-bar operator](#weighted-l-theory-of-the-d-bar-operator)
+- [Subharmonic weights](#subharmonic-weights)
+- [Averaging kernels and potentials](#averaging-kernels-and-potentials)
+- [Geometry of the unit disc](#geometry-of-the-unit-disc)
+- [Separated sequences, Carleson measures and densities](#separated-sequences-carleson-measures-and-densities)
+- [Locally doubling measures and the radius of mass one](#locally-doubling-measures-and-the-radius-of-mass-one)
+- [Holomorphic functions with prescribed modulus and zeros](#holomorphic-functions-with-prescribed-modulus-and-zeros)
 
 ## Wirtinger calculus
 
@@ -274,3 +280,552 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 ### In Mathlib and Tau Ceti
 
 - `LinearMap.exists_comp_eq_of_norm_le`: a functional bounded by `‖A d‖` factors through `A` (`TauCeti.Analysis.Normed.Operator.Extend`)
+
+## Subharmonic weights
+
+A weight is a pair `(φ, μ)` with `Δφ = μ` for the standard Laplacian. If a paper has `¼ Δφ = μ`, use `4 • μ`.
+
+### `AnalysisToolkit.Weights.Subharmonic`
+
+- **`IsSubharmonicWeight`**: `φ` is a *continuous subharmonic weight on `Ω` with Riesz measure `μ`*: `φ` is continuous on `Ω`, `μ` is a measure carried by `Ω` and finite on the compact subsets of `Ω`, and `Δφ = μ` on `Ω` in the sense of distributions: `∫ φ Δχ dm = ∫ χ dμ` for every smooth real `χ` with compact support in `Ω`.
+- `Continuous.integrable_of_measure_tsupport_lt_top`: A continuous function with compact support is integrable for a measure which is finite on its support.
+- `IsSubharmonicWeight.integrable_test`: A test function on `Ω` is integrable for the Riesz measure of a weight on `Ω`.
+- `IsSubharmonicWeight.sigmaFinite`: The Riesz measure of a weight on an open set is σ-finite.
+- `IsSubharmonicWeight.isLocallyFiniteMeasure`: The Riesz measure of a weight on the whole plane is locally finite.
+- `IsSubharmonicWeight.congr`: A weight may be changed, on `Ω`, into any function equal to it there.
+- `IsSubharmonicWeight.mono`: Restriction of a weight to a smaller open set.
+- `IsSubharmonicWeight.add`: The sum of two weights.
+- `IsSubharmonicWeight.smul`: A nonnegative multiple of a weight.
+- `IsSubharmonicWeight.add_harmonicOnNhd`: Adding a harmonic function does not change the Riesz measure.
+- `IsSubharmonicWeight.harmonicOnNhd_sub`: Two weights with the same Riesz measure differ by a harmonic function.
+- `IsSubharmonicWeight.measure_unique`: **Uniqueness of the Riesz measure.**
+- `IsSubharmonicWeight.integral_mul_laplacian_of_contDiff`: The distributional equation of a weight on an open set holds for every test function of class `C²`, not only for the smooth ones.
+- `isSubharmonicWeight_const`: A constant is a weight, with Riesz measure `0`.
+- `isSubharmonicWeight_of_harmonicOnNhd`: A harmonic function on the open set `Ω` is a weight on `Ω`, with Riesz measure `0`.
+- `isSubharmonicWeight_of_contDiffOn`: A `C²` function with `Δu ≥ 0` on the open set `Ω` is a weight on `Ω`, with Riesz measure `Δu dm`.
+- `isSubharmonicWeight_four_smul_iff`: **The normalization `∂∂̄φ = μ`.** A continuous `φ` on `Ω`, with a measure `μ` carried by `Ω` and finite on its compact subsets such that `∫ φ ∂∂̄χ dm = ∫ χ dμ` for all test functions (`∂∂̄ = ¼ Δ`, `ddbar`), is the same as a weight with Riesz measure `4 μ` for the standard Laplacian.
+
+### `AnalysisToolkit.Weights.LocalApprox`
+
+- `setLIntegral_ball_log_div_norm_sub_le`: The local logarithmic potential of the area measure on a disc of radius `R` is at most `2 π R²`.
+- `IsSubharmonicWeight.exists_harmonicOnNhd_sub_ae_eq`: **Riesz decomposition** on a disc of finite mass: up to a harmonic function, a weight is the logarithmic potential `(2π)⁻¹ ∫ log (‖z - ζ‖ / (2R)) dμ(ζ) ≤ 0` of its measure on the disc.
+- `IsSubharmonicWeight.exists_differentiableOn_le_re`: On a disc of finite mass a weight lies below the real part of a holomorphic function.
+- `IsSubharmonicWeight.exists_differentiableOn_re_approx`: **Local holomorphic approximation** of a weight: if the local logarithmic potential of its measure is at most `A` on the disc, the weight is the real part of a holomorphic function up to an error `A / (2π)`.
+- `setLIntegral_ball_log_div_norm_sub_le_of_le_smul`: The local logarithmic potential of a measure with density at most `M` on a disc of radius `R` is at most `2 π M R²`.
+- `IsSubharmonicWeight.exists_differentiableOn_re_approx_of_le_smul`: **Local holomorphic approximation** of a weight with `Δφ ≤ M` on the disc `ball a R`: there is a holomorphic `g` with `Re g - M R² ≤ φ ≤ Re g` and `φ - Re g` is `4 M R`-Lipschitz.
+
+### `AnalysisToolkit.Weights.LocalEstimates`
+
+- `IsSubharmonicWeight.ofReal_norm_rpow_mul_exp_le_setLIntegral_ball_of_potential_le`: **Sub-mean-value inequality** for `‖f‖ ^ p e^{-pφ}`, `p ≥ 0`, when the local logarithmic potential of the measure is at most `A`.
+- `IsSubharmonicWeight.ofReal_norm_rpow_mul_exp_le_setLIntegral_ball`: **Sub-mean-value inequality** for `‖f‖ ^ p e^{-pφ}`, `p ≥ 0`, when `Δφ ≤ M` on the disc.
+- `IsSubharmonicWeight.ofReal_abs_norm_rpow_mul_exp_sub_le_setLIntegral_ball`: **Lipschitz estimate** for `‖f‖ ^ p e^{-pφ}`, `p ≥ 1`, when `Δφ ≤ M` on the disc: on the closed disc of radius `R / 4` the Lipschitz constant is controlled by the weighted integral over the disc of radius `R`.
+- `IsSubharmonicWeight.ofReal_norm_fderiv_norm_rpow_mul_exp_le_setLIntegral_ball`: **Gradient estimate** for `‖f‖ ^ p e^{-pφ}`, `p ≥ 1`, when `Δφ ≤ M` on the disc.
+- `IsSubharmonicWeight.tsum_ofReal_norm_rpow_mul_exp_le_setLIntegral`: **Plancherel–Pólya inequality**: the sum of `‖f‖ ^ p e^{-pφ}`, `p ≥ 0`, over a `δ`-separated set is controlled by the weighted integral over the `δ / 2`-neighbourhood of the set, if `Δφ ≤ M` on the discs of radius `δ / 2` centred at its points.
+
+## Averaging kernels and potentials
+
+Radial kernels of mass one, their potentials (`Δ potential = kernel - Dirac mass`), averages of a weight, and regularization of a weight by local potentials, and potentials of measures on `ℂ` and on the disc.
+
+### `AnalysisToolkit.Weights.RadialKernel`
+
+- **`IsRadialProfile`**: The standing hypotheses on a radial profile `p` (a function of `t = |z|²`) with support bound `b`: smooth, nonnegative, zero on `[b, ∞)`, constant near and below `0` (so that `z ↦ p(|z|²)` and the mean of `p` are smooth) and of mass `∫₀ᵇ p = 1`.
+- **`profileMean`**: The mean `∫₀¹ p(tu) du` of the profile `p` on `[0, t]`; for `t ≠ 0` it is `t⁻¹ ∫₀ᵗ p`.
+- **`regularizedNegLog`**: The smooth function `-log b + ∫ₜᵇ profileMean p`, which equals `-log t` for `t ≥ b`.
+- **`radialKernel`**: The radial kernel `z ↦ p(|z|²) / π`, of total mass `1` when `p` is a radial profile.
+- **`radialPotential`**: The potential of `radialKernel p - δ₀`: the function `-(4π)⁻¹ (log |z|² + regularizedNegLog p b (|z|²))`.
+- `profileMean_eq_of_lt`: If `p = p 0` on `(-∞, c)`, then `profileMean p = p 0` on `(-∞, c)`.
+- `antitone_profileMean`: The mean of a continuous antitone profile is antitone.
+- `IsRadialProfile.continuous`: A radial profile is continuous.
+- `IsRadialProfile.mono`: A support bound may be enlarged.
+- `IsRadialProfile.profileMean_of_ge`: The mean of a radial profile is `t⁻¹` for `t ≥ b`.
+- `IsRadialProfile.profileMean_le_inv`: `profileMean p t ≤ t⁻¹` for `t > 0`.
+- `IsRadialProfile.contDiff_regularizedNegLog`: `regularizedNegLog p b` is smooth.
+- `IsRadialProfile.regularizedNegLog_of_ge`: `regularizedNegLog p b t = -log t` for `t ≥ b`.
+- `IsRadialProfile.regularizedNegLog_le_of_profileMean_le`: Comparison of potentials: if the mean of `p₂` is at most that of `p₁` on `[t, ∞)`, then the same holds for the regularized logarithms at `t`.
+- `IsRadialProfile.contDiff_radialKernel`: The radial kernel is smooth.
+- `IsRadialProfile.radialKernel_nonneg`: The radial kernel is nonnegative.
+- `IsRadialProfile.radialKernel_eq_zero`: The radial kernel vanishes for `|z|² ≥ b`.
+- `IsRadialProfile.radialKernel_eq_zero_of_sqrt_le`: The radial kernel vanishes for `|z| ≥ √b`.
+- `IsRadialProfile.hasCompactSupport_radialKernel`: The radial kernel has compact support.
+- `IsRadialProfile.integrable_radialKernel`: The radial kernel is integrable.
+- `IsRadialProfile.integral_radialKernel`: The radial kernel has total mass `1`.
+- `IsRadialProfile.integral_radialKernel_sub`: The translates of the radial kernel have total mass `1`.
+- `IsRadialProfile.laplacian_regularizedNegLog_norm_sub_sq`: `Δ (regularizedNegLog p b (|z - ζ|²)) = -4π radialKernel p (z - ζ)`.
+- `IsRadialProfile.radialPotential_nonneg`: The potential is nonnegative (off the pole).
+- `IsRadialProfile.radialPotential_eq_zero`: The potential vanishes for `|z|² ≥ b`.
+- `IsRadialProfile.radialPotential_eq_zero_of_sqrt_le`: The potential vanishes for `|z| ≥ √b`.
+- `IsRadialProfile.contDiffOn_radialPotential`: The potential is smooth off the pole.
+- `IsRadialProfile.laplacian_radialPotential`: `Δ (radialPotential p b) = radialKernel p` off the pole.
+- `IsRadialProfile.exists_radialPotential_le`: Away from a disc around the pole the potential is bounded.
+- `IsRadialProfile.integrable_radialPotential`: The potential is integrable.
+- `IsRadialProfile.integral_radialPotential_mul_laplacian`: **`Δ G(· - ζ) = k(· - ζ) - δ_ζ`** in the sense of distributions, for the potential `G` and the kernel `k` of a radial profile.
+
+### `AnalysisToolkit.Weights.AveragingKernel`
+
+- **`smoothCutoff`**: The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`, nonincreasing (for `a < b`).
+- **`averagingProfile`**: The normalized cut-off `smoothCutoff a b / ∫₀ᵇ smoothCutoff a b`, a radial profile with support bound `b` when `0 < a < b`.
+- **`averagingKernel`**: The smooth radial averaging kernel of the radii `√a < √b`: `z ↦ σ(|z|²) / (π ∫₀ᵇ σ)`, with `σ = smoothCutoff a b`.
+- `contDiff_smoothCutoff`: The cut-off is smooth.
+- `smoothCutoff_of_le`: The cut-off is `1` on `(-∞, a]`.
+- `smoothCutoff_of_ge`: The cut-off is `0` on `[b, ∞)`.
+- `smoothCutoff_mem_Icc`: The cut-off takes values in `[0, 1]`.
+- `isRadialProfile_averagingProfile`: `averagingProfile a b` is a radial profile with support bound `b`.
+- `antitone_averagingProfile`: The averaging profile is antitone.
+- `regularizedNegLog_averagingProfile_anti`: For separated radii the regularized logarithms are ordered: a wider kernel gives a smaller function.
+- `contDiff_averagingKernel`: The averaging kernel is smooth, for all `a`, `b`.
+- `averagingKernel_le`: `averagingKernel a b ≤ (π a)⁻¹`.
+- `averagingKernel_le_indicator`: The averaging kernel is at most `(π a)⁻¹` times the indicator of the disc of radius `√b`.
+- `indicator_le_averagingKernel`: The averaging kernel is at least `(π b)⁻¹` times the indicator of the disc of radius `√a`.
+- `smoothCutoff_scale`: Dilation of the cut-off: the squared radii `a`, `b` are multiplied by `ε ^ 2`.
+- `averagingKernel_scale`: Dilation of the averaging kernel: the kernel of the squared radii `ε ^ 2 * a`, `ε ^ 2 * b`, that is of the radii `ε √a < ε √b`, is the `L¹` dilate of the one of the radii `√a < √b`.
+- `regularizedNegLog_scale`: Dilation of the regularized logarithm: the squared radii `a`, `b` are multiplied by `ε ^ 2`.
+
+### `AnalysisToolkit.Weights.Mollifier`
+
+- **`mollifierKernel`**: The smooth radial probability density `averagingKernel (s²/4) s²`, supported in the disc of radius `s`.
+- **`mollifierPotential`**: The smoothed point mass at scale `s`: the potential `radialPotential` of `mollifierKernel s`.
+- `isRadialProfile_mollifier`: The profile of `mollifierKernel s` is a radial profile with support bound `s²`.
+- `contDiff_mollifierKernel`: The kernel is smooth (for every `s`).
+- `mollifierKernel_nonneg`: The kernel is nonnegative.
+- `mollifierKernel_eq_zero`: The kernel vanishes for `|z| ≥ s`.
+- `hasCompactSupport_mollifierKernel`: The kernel has compact support.
+- `integral_mollifierKernel_sub`: The kernel has total mass `1`.
+- `mollifierKernel_le_indicator`: `mollifierKernel s ≤ 4 (π s²)⁻¹ 1_{|z| < s}`.
+- `indicator_le_mollifierKernel`: `(π s²)⁻¹ 1_{|z| < s/2} ≤ mollifierKernel s`.
+- `measurable_mollifierKernel`: Joint measurability of the kernel in the scale and the point.
+- `mollifierKernel_scale`: Dilation of the kernel: `mollifierKernel (ε * s)` is the `L¹` dilate by `ε` of `mollifierKernel s`.
+- `integrable_mollifierKernel_mul`: `mollifierKernel s (· - ζ) f` is integrable if `f` is integrable on a disc of radius `≥ s`.
+- `tendsto_integral_mollifierKernel_mul`: **Approximate identity**: `∫ mollifierKernel s (z - ζ) f z → f ζ` as `s → 0⁺`, at a point of continuity `ζ` of a function integrable near `ζ`.
+- `mollifierPotential_nonneg`: The smoothed point mass is nonnegative (off the pole).
+- `mollifierPotential_eq_zero`: The smoothed point mass vanishes for `|z| ≥ s`.
+- `integral_mollifierPotential_mul_laplacian`: `Δ (mollifierPotential s (· - ζ)) = mollifierKernel s (· - ζ) - δ_ζ` weakly.
+- `mollifierPotential_eq_inv_smul`: Scaling: `mollifierPotential s x = mollifierPotential 1 (s⁻¹ • x)` for `x ≠ 0`.
+- `exists_mollifierPotential_le_log`: Logarithmic bound: `mollifierPotential s x ≤ (4π)⁻¹ (log (s² / |x|²) + C)` for `0 < |x| < s`, with a universal `C`.
+- `continuousOn_mollifierPotential`: Joint continuity of the smoothed point mass off the pole.
+- `measurable_mollifierPotential`: Joint measurability of the smoothed point mass in the scale and the point.
+- `exists_integral_abs_mollifierPotential_le`: `∫ |mollifierPotential s| ≤ C s²` with a universal `C ≥ 0`; in particular it is integrable.
+
+### `AnalysisToolkit.Weights.Averages`
+
+- `IsSubharmonicWeight.measure_singleton`: The Riesz measure of a continuous weight has no atoms.
+- `IsSubharmonicWeight.integrable_radialPotential_sub`: The potential of a radial kernel centred at `z` is integrable for the Riesz measure of a weight, if the closed disc of radius `√b` around `z` lies in its domain.
+- `IsSubharmonicWeight.integral_radialKernel_mul_sub`: **Averages of a subharmonic weight.** If the closed disc of radius `√b` around `z` lies in the domain of the weight, then `∫ k (w - z) φ w dw - φ z = ∫ G (ζ - z) dμ ζ`, with `k = radialKernel p` and `G = radialPotential p b`.
+- `IsSubharmonicWeight.le_integral_radialKernel_mul`: **Sub-mean value inequality** for a subharmonic weight against a radial kernel.
+
+### `AnalysisToolkit.Weights.LocalPotential`
+
+- **`smoothedDensity`**: Density of the smoothed measure `σ̃ = ∫ mollifierKernel_{s(ζ)}(· − ζ) dσ(ζ)`.
+- **`localPotential`**: The local potential `V(z) = ∫ G_{s(ζ)}(z − ζ) dσ(ζ)`, with `ΔV = σ̃ − σ`.
+- **`IsLocalPotentialData`**: The hypotheses for the local potential of `(Ω, σ, s)`: `Ω` is open and `σ` is carried by `Ω`; the radius function `s` is measurable, bounded, positive on `Ω`, with `D(ζ, s ζ) ⊆ Ω` for `ζ ∈ Ω`; for `K ⊆ Ω` compact, the set of `ζ` whose disc `D(ζ, s ζ)` meets `K` has finite measure, and `∫_{D(z,δ)} (1 + log 1/|z-ζ|) dσ(ζ)` is small, uniformly in `z ∈ K`, for small `δ`.
+- `measurable_mollifierKernel_sub`: The smoothing kernel of variable radius is jointly measurable.
+- `measurable_mollifierPotential_sub`: The smoothed point mass of variable radius is jointly measurable.
+- `IsLocalPotentialData.of_le_smul`: A constructor: `σ` with a bounded density.
+- `IsLocalPotentialData.ae_mem`: `σ` is carried by `Ω`: almost every point is in `Ω`.
+- `IsLocalPotentialData.measure_singleton`: `σ` has no atoms.
+- `IsLocalPotentialData.ae_ne`: Almost every point is different from `z`.
+- `IsLocalPotentialData.measure_lt_top`: `σ` is finite on compact subsets of `Ω`.
+- `IsLocalPotentialData.sigmaFinite`: `σ` is σ-finite.
+- `IsLocalPotentialData.measurableSet_nbhd`: The set `A_K = {ζ | ∃ z ∈ K, dist z ζ < s ζ}` is measurable for compact `K`.
+- `IsLocalPotentialData.measurable_smoothedDensity`: The density of the smoothed measure is measurable.
+- `IsLocalPotentialData.smoothedDensity_eq_zero`: The smoothed measure is carried by `Ω`.
+- `IsLocalPotentialData.lintegral_smoothedDensity_lt_top`: The smoothed measure is finite on compact subsets of `Ω`.
+- `IsLocalPotentialData.localPotential_nonneg`: The local potential is nonnegative.
+- `IsLocalPotentialData.integrable_mollifierPotential`: At a point of `Ω` the integral which defines the local potential converges.
+- `IsLocalPotentialData.continuousOn_localPotential`: The local potential is continuous on `Ω`.
+
+### `AnalysisToolkit.Weights.LocalPotentialLaplacian`
+
+- `IsLocalPotentialData.integral_localPotential_mul_laplacian`: **`ΔV = σ̃ − σ` weakly**: with `V = localPotential σ s` and `σ̃` the measure with density `smoothedDensity σ s`, `∫ V Δχ = ∫ χ dσ̃ - ∫ χ dσ` for `χ` of class `C²` with compact support in `Ω`.
+- `IsSubharmonicWeight.add_localPotential`: **Regularization of a weight**: adding the local potential of the Riesz measure `μ` of a weight gives a weight whose measure is the smoothed measure, which has a density.
+- `exists_localPotential_le`: **Pointwise bound**: there is a universal `C₀ ≥ 0` (that of `exists_mollifierPotential_le_log`) such that, under `IsLocalPotentialData Ω σ s`, at every `z`, `V(z) ≤ ∫_{|z-ζ|<s(ζ)} (4π)⁻¹ (log (s(ζ)²/|z-ζ|²) + C₀) dσ(ζ)`, with `V = localPotential σ s`.
+
+### `AnalysisToolkit.Weights.GlobalPotential`
+
+- **`planarPotentialKernel`**: The potential kernel of the plane: `(4π)⁻¹ log |z - ζ|²`, corrected for `|ζ| ≥ 1` by `-(2π)⁻¹ (log |ζ| - Re (z/ζ) - Re (z²/2ζ²))`.
+- **`planarPotential`**: The potential `∫ K(z, ζ) dμ(ζ)` of a measure on the plane, `K = planarPotentialKernel`.
+- `integral_planarPotentialKernel_mul_laplacian`: `Δ_z K(·, ζ) = δ_ζ` for the potential kernel of the plane.
+- `abs_planarPotentialKernel_le`: Decay of the potential kernel of the plane: `|K(z, ζ)| ≤ (3π)⁻¹ |z/ζ|³` for `|ζ| ≥ 1` and `|z| ≤ |ζ|/2`.
+- `measurable_planarPotentialKernel`: The potential kernel of the plane is measurable.
+- `exists_setIntegral_abs_planarPotentialKernel_le`: **Local `L¹` bound**: for every `r` there is `C` with `∫_{|z| ≤ r} |K(z, ζ)| dz ≤ C (1 + |ζ|)⁻³` for every `ζ`.
+- `integrable_uncurry_planarPotentialKernel`: If `∫ (1 + |ζ|)⁻³ dμ < ∞`, the potential kernel of the plane is integrable on `{|z| ≤ r} × ℂ` for `dz dμ(ζ)`.
+- `locallyIntegrable_planarPotential`: **Potentials on the plane.** If `∫ (1 + |ζ|)⁻³ dμ < ∞`, then `planarPotential μ` is locally integrable.
+- `integral_planarPotential_mul_laplacian`: **`Δ (planarPotential μ) = μ`** on the plane, in the sense of distributions, whenever `∫ (1 + |ζ|)⁻³ dμ < ∞`.
+
+### `AnalysisToolkit.Weights.GlobalPotentialDisc`
+
+- **`discPotentialKernel`**: The potential kernel of the unit disc: `(2π)⁻¹ log ρ(ζ, z) + (4π)⁻¹ (1 - |ζ|²) Re ((1 + ζ̄z)/(1 - ζ̄z))`, with `ρ` the pseudo-hyperbolic distance.
+- **`discPotential`**: The potential `∫_𝔻 K(z, ζ) dμ(ζ)` of a measure on the unit disc.
+- `discPotentialKernel_eq`: The potential kernel of the disc in the form which shows its decay: with `ρ = ρ(ζ, z)`, `4π K(z, ζ) = log ρ² + (1 - ρ²) + |z|² ((1 - |ζ|²)/|1 - ζ̄z|)²`.
+- `abs_discPotentialKernel_le`: **Andersson–Pascuas estimate**: `|K(z, ζ)| ≤ (4/π) ((1 - |ζ|²)/|1 - ζ̄z|)² (1 + log (1/ρ(ζ, z)))` for `z`, `ζ` in the disc.
+- `integral_discPotentialKernel_mul_laplacian`: `Δ_z K(·, ζ) = δ_ζ` on the disc for the potential kernel of the disc.
+- `measurable_discPotentialKernel`: The potential kernel of the disc is measurable.
+- `exists_setIntegral_abs_discPotentialKernel_le`: **Local `L¹` bound**: for `r < 1` there is `C` with `∫_{|z| ≤ r} |K(z, ζ)| dz ≤ C (1 - |ζ|²)²` for every `ζ` in the disc.
+- `integrable_uncurry_discPotentialKernel`: If `∫_𝔻 (1 - |ζ|²)² dμ < ∞`, the potential kernel of the disc is integrable on `{|z| ≤ r} × 𝔻` for `dz dμ(ζ)`, `r < 1`.
+- `integrableOn_discPotential`: **Potentials on the disc.** If `∫_𝔻 (1 - |ζ|²)² dμ < ∞`, then `discPotential μ` is integrable on the discs `|z| ≤ r < 1`.
+- `locallyIntegrableOn_discPotential`: If `∫_𝔻 (1 - |ζ|²)² dμ < ∞`, then `discPotential μ` is locally integrable on the disc.
+- `integral_discPotential_mul_laplacian`: **`Δ (discPotential μ) = μ`** on the disc, in the sense of distributions, whenever `∫_𝔻 (1 - |ζ|²)² dμ < ∞`.
+
+## Geometry of the unit disc
+
+The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbolic one is `TauCeti.hyperbolicDist` (`artanh` of it). `discInvolution a z = (a - z)/(1 - conj a z)`.
+
+### `AnalysisToolkit.Disc.PseudoHyperbolic`
+
+- **`discInvolution`**: The automorphism `z ↦ (a - z) / (1 - ā z)` of the unit disc, `|a| < 1`: an involution which exchanges `0` and `a`.
+- `discInvolution_eq_neg`: `discInvolution a` is the opposite of the Möbius factor `(z - a) / (1 - ā z)` of Tau Ceti.
+- `discInvolution_coe`: On the bundled unit disc, `discInvolution a` is `-TauCeti.unitDiscMoebius a`.
+- `discInvolution_self`: `discInvolution a` sends `a` to `0`.
+- `discInvolution_zero_right`: `discInvolution a` sends `0` to `a`.
+- `discInvolution_zero_left`: `discInvolution 0` is `z ↦ -z`.
+- `norm_discInvolution`: `|discInvolution a z|` is the pseudohyperbolic distance from `z` to `a`.
+- `mapsTo_discInvolution`: `discInvolution a` maps the unit disc into itself.
+- `discInvolution_discInvolution`: `discInvolution a` is an involution of the closed disc.
+- `bijOn_discInvolution`: `discInvolution a` is a bijection of the unit disc.
+- `one_sub_norm_sq_discInvolution`: `1 - |discInvolution a z|² = (1 - |a|²) (1 - |z|²) / |1 - ā z|²`.
+- `hasDerivAt_discInvolution`: The derivative of `discInvolution a` where its denominator does not vanish.
+- `differentiableOn_discInvolution`: `discInvolution a` is holomorphic in the unit disc.
+- `norm_deriv_discInvolution`: `|φ'(z)| = (1 - |φ z|²) / (1 - |z|²)` for `φ = discInvolution a`.
+- `pseudoHyperbolicExpr_discInvolution`: The pseudohyperbolic distance is invariant under `discInvolution a`.
+- `image_discInvolution_ball_zero`: The pseudohyperbolic disc of radius `t ≤ 1` around `a` is the image under `discInvolution a` of the disc of radius `t` around `0`.
+- `norm_sub_le_of_pseudoHyperbolicExpr_le`: A point at pseudohyperbolic distance at most `t < 1` from `a` is at Euclidean distance at most `t (1 - |a|²) / (1 - t)` from `a`.
+- `setOf_pseudoHyperbolicExpr_lt_subset_ball`: The pseudohyperbolic disc of radius `t < 1` around `a` is contained in the Euclidean disc of radius `t (1 - |a|²) / (1 - t)`.
+- `ball_subset_setOf_pseudoHyperbolicExpr_lt`: The pseudohyperbolic disc of radius `t ≤ 1` around `a` contains the Euclidean disc of radius `t (1 - |a|²) / 2`.
+- `mul_one_sub_norm_sq_le_of_pseudoHyperbolicExpr_le`: **Comparability of `1 - |z|²`**, lower bound: `1 - |w|² ≥ (1 - t) / (1 + t) * (1 - |a|²)` if the pseudohyperbolic distance from `w` to `a` is at most `t`.
+- `one_sub_norm_sq_le_mul_of_pseudoHyperbolicExpr_le`: **Comparability of `1 - |z|²`**, upper bound: `1 - |w|² ≤ (1 + t) / (1 - t) * (1 - |a|²)` if the pseudohyperbolic distance from `w` to `a` is at most `t < 1`.
+- `norm_one_sub_conj_mul_le_of_pseudoHyperbolicExpr_le`: **Comparability of `|1 - z̄ w|`** in the second variable, for `z` in the closed disc: moving `w` by at most `t < 1` in the pseudohyperbolic distance changes it at most by the factor `(1 + t) / (1 - t)`.
+
+### `AnalysisToolkit.Disc.Hyperbolic`
+
+- `tanh_hyperbolicDist`: `tanh` of the hyperbolic distance is the pseudohyperbolic distance.
+- `hyperbolicDist_discInvolution`: The hyperbolic distance is invariant under `discInvolution a`.
+- `hyperbolicDist_radial`: Hyperbolic distances add up along a radius: `β(s u, t u) = artanh t - artanh s` for `|u| = 1` and `0 ≤ s ≤ t < 1`.
+- `continuousOn_hyperbolicDist`: The hyperbolic distance is continuous on the product of the disc with itself.
+- `setOf_hyperbolicDist_lt_subset_ball`: For `r ≤ 1`, the hyperbolic disc of radius `r` around `a` is contained in the Euclidean disc of radius `18 r (1 - |a|)`.
+- `ball_subset_setOf_hyperbolicDist_lt`: For `r ≤ 1`, the hyperbolic disc of radius `r` around `a` contains the Euclidean disc of radius `r (1 - |a|) / 10`.
+- `norm_one_sub_conj_mul_le_exp_of_hyperbolicDist_le`: **Comparability of `|1 - z̄ w|`**: for `z` in the closed disc, moving `w` a hyperbolic distance at most `s` changes `|1 - z̄ w|` at most by the factor `e^{2s}`.
+
+### `AnalysisToolkit.Disc.Area`
+
+- **`hyperbolicArea`**: The hyperbolic area `dA(z) / (1 - |z|²)²` of the unit disc, `dA` the Lebesgue measure.
+- `sigmaFinite_hyperbolicArea`: The hyperbolic area is `σ`-finite.
+- `lintegral_hyperbolicArea`: The lower integral for the hyperbolic area.
+- `integral_hyperbolicArea`: The Bochner integral for the hyperbolic area.
+- `hyperbolicArea_apply_of_subset`: The hyperbolic area of a measurable subset of the disc.
+- `ae_mem_ball_hyperbolicArea`: The hyperbolic area is carried by the unit disc.
+- `lintegral_hyperbolicArea_comp_discInvolution`: **Möbius invariance** of the hyperbolic area, for lower integrals.
+- `integral_hyperbolicArea_comp_discInvolution`: **Möbius change of variables** for the hyperbolic area.
+- `measurePreserving_discInvolution`: `discInvolution a` preserves the hyperbolic area.
+- `hyperbolicArea_setOf_pseudoHyperbolicExpr_lt`: The hyperbolic area of a pseudohyperbolic disc of radius `t` is `π t² / (1 - t²)`.
+- `hyperbolicArea_setOf_hyperbolicDist_lt`: The hyperbolic area of a hyperbolic disc of radius `r` is `π sinh² r`.
+- `dBall_pseudoHyperbolicExpr_inter_ball`: Cut with the disc, the `dBall` of the pseudohyperbolic distance is the pseudohyperbolic disc.
+- `dBall_hyperbolicDist_inter_ball`: Cut with the disc, the `dBall` of the hyperbolic distance is the hyperbolic disc.
+- `hyperbolicArea_dBall_pseudoHyperbolicExpr`: The hyperbolic area of the `dBall` of the pseudohyperbolic distance of radius `t` around a point of the disc is `π t² / (1 - t²)`.
+- `hyperbolicArea_dBall_hyperbolicDist`: The hyperbolic area of the `dBall` of the hyperbolic distance of radius `r` around a point of the disc is `π sinh² r`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.pseudoHyperbolicExpr`, `TauCeti.pseudoHyperbolicExpr_comm`, `TauCeti.one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero`: definition, symmetry, the identity for `1 - ρ²` (`TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic`)
+- `TauCeti.unitDiscMoebius`: Möbius maps of the disc (`TauCeti.Analysis.Complex.Conformal.Moebius`)
+- `TauCeti.unitDiscStandardAutomorphismEquiv`: automorphisms of the disc (`TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Basic`)
+- `TauCeti.pseudoHyperbolicExpr_map_le`: Schwarz–Pick lemma (`TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic`)
+- `TauCeti.pseudoHyperbolicExpr_unitDiscMoebius`: invariance under Möbius maps (`TauCeti.Analysis.Complex.Conformal.SchwarzPick.Isometry`)
+- `TauCeti.hyperbolicDist`: hyperbolic distance (`TauCeti.Analysis.Complex.Conformal.Hyperbolic.Distance`)
+- `TauCeti.hyperbolicDist_mul_ofReal_of_norm_eq_one`: distances along a diameter, the general form of `hyperbolicDist_radial` (not compiled in the package store) (`TauCeti.Analysis.Complex.Conformal.Poincare.Geodesic`)
+- `TauCeti.pseudoHyperbolicExpr_le_add_div_one_add_mul`, `TauCeti.pseudoHyperbolicExpr_triangle`, `TauCeti.hyperbolicDist_triangle`: triangle inequalities, the strong one included (`TauCeti.Analysis.Complex.Conformal.Hyperbolic.Triangle`)
+- `TauCeti.sep_ball_pseudoHyperbolicExpr_lt_eq_ball`, `TauCeti.sep_ball_hyperbolicDist_lt_eq_ball`, `TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh`: hyperbolic discs are euclidean discs (`TauCeti.Analysis.Complex.Conformal.Poincare.Ball`)
+- `TauCeti.PoincareDisc`: the disc as a metric space (`TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace`)
+- `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: Laplacian of the composition with a holomorphic function (`TauCeti.Analysis.Complex.Conformal.Laplacian`)
+
+## Separated sequences, Carleson measures and densities
+
+The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases.
+
+### `AnalysisToolkit.Sequences.Separated`
+
+- **`dBall`**: The ball `{w | d z w < r}` of the distance `d` (first argument of `d`: the centre).
+- `mem_dBall`: Membership in the `d`-ball of centre `z`, by definition.
+- `dBall_mono`: `dBall` is monotone in the radius.
+- `dBall_dist`: The balls of `dist` are the metric balls.
+- `dBall_dist_div`: The balls of the scaled distance `dist z w / ρ z` are the balls of radius `r ρ z`.
+- **`IsSeparatedFor`**: `Γ` is *uniformly separated* for `d`: there is `δ > 0` with `δ ≤ d a b` for all distinct `a, b ∈ Γ`.
+- **`IsFiniteUnionSeparatedFor`**: `Γ` is a finite union of sets that are uniformly separated for `d`.
+- `IsSeparatedFor.mono`: Subsets of separated sets are separated.
+- `Set.Subsingleton.isSeparatedFor`: A set with at most one point is separated.
+- `Set.Finite.isSeparatedFor`: A finite set on which `d` is positive off the diagonal is separated.
+- `IsSeparatedFor.of_le`: Separation for `d` implies separation for any `d'` that dominates a positive multiple of `d` on `Γ`.
+- `IsSeparatedFor.image`: The image of a separated set under a map that does not contract `d` by more than a constant factor is separated.
+- `isSeparatedFor_image_iff`: Separation of an injective image is separation for the pulled back distance.
+- `IsSeparatedFor.union`: A union of two separated sets whose points are uniformly far from each other is separated.
+- `pairwiseDisjoint_dBall`: The balls of radius `δ/2` around the points of a `δ`-separated set `Γ ⊆ S`, cut with `S`, are disjoint; `d` is symmetric and satisfies the triangle inequality on `S`.
+- `subsingleton_inter_dBall`: A ball of centre in `S` and radius at most `δ/2` contains at most one point of a `δ`-separated set `Γ ⊆ S`; `d` is symmetric and satisfies the triangle inequality on `S`.
+- `encard_inter_le_of_subset_iUnion_dBall`: If a set `T` is covered by finitely many balls of radius `δ/2` with centres in `S`, then it contains at most as many points of a `δ`-separated set `Γ ⊆ S` as there are balls.
+- `encard_mul_le_measure`: **Packing.** If sets `B a`, `a ∈ Γ`, are disjoint, lie in `T` and have measure at least `c`, then `#Γ · c ≤ μ T`.
+- `exists_subset_separated_cover`: Every set contains a maximal `δ`-separated subset: the balls of radius `δ` around its points cover the set.
+- `IsSeparatedFor.isFiniteUnionSeparatedFor`: A separated set is a finite union of separated sets.
+- `IsFiniteUnionSeparatedFor.union`: A union of two finite unions of separated sets is one.
+- `IsFiniteUnionSeparatedFor.mono`: Subsets of finite unions of separated sets are finite unions of separated sets.
+- `isFiniteUnionSeparatedFor_of_encard_le`: If the balls of radius `δ` centred at points of `Γ` contain at most `N` points of `Γ`, then `Γ` is a finite union of separated sets.
+- `IsFiniteUnionSeparatedFor.exists_encard_le`: A finite union `Γ ⊆ S` of separated sets has a bounded number of points in the balls of small radius with centres in `S`; `d` is symmetric and satisfies the triangle inequality on `S`.
+- `isFiniteUnionSeparatedFor_iff`: A set `Γ ⊆ S` is a finite union of separated sets if and only if, for some `r > 0`, the number of its points in the balls of radius `r` with centres in `S` is bounded; `d` is symmetric, vanishes on the diagonal and satisfies the triangle inequality on `S`.
+- `isSeparatedFor_dist_iff_isSeparated`: Separation for `dist` in terms of Mathlib's `Metric.IsSeparated` (which asks for the strict inequality `ε < edist a b`).
+- `IsSeparatedFor.countable`: A separated subset of a separable set is countable.
+- `IsSeparatedFor.finite_inter`: A separated set meets a totally bounded set in a finite set.
+- `IsSeparatedFor.finite_inter_ball`: A separated set has finitely many points in each ball of a proper space.
+- `IsSeparatedFor.locallyFinite_ball`: The balls of a fixed radius around the points of a separated set are locally finite.
+- `IsSeparatedFor.isClosed`: A separated set of a metric space is closed.
+- `encard_inter_ball_le`: A `δ`-separated set in a real normed space of dimension `n` has at most `(2r/δ + 1)ⁿ` points in a ball of radius `r`.
+- `IsSeparatedFor.exists_encard_inter_ball_le`: The number of points of a separated set in the balls of a fixed radius is bounded.
+- `IsFiniteUnionSeparatedFor.exists_encard_inter_ball_le`: A finite union of separated sets has a bounded number of points in the balls of any fixed radius.
+- `isFiniteUnionSeparatedFor_dist_iff`: In a finite-dimensional normed space, a set is a finite union of separated sets if and only if the number of its points in the balls of radius `r` is bounded; any `r > 0` can be taken.
+
+### `AnalysisToolkit.Sequences.Carleson`
+
+- `count_restrict_eq_sum_dirac`: The counting measure of `Γ` is the sum of the Dirac masses at its points.
+- `lintegral_count_restrict`: Integrals for the counting measure of `Γ` are sums over `Γ`, for every function.
+- `count_restrict_withDensity_apply`: The measure `∑_{a ∈ Γ} c a δ_a`, written `(count.restrict Γ).withDensity c`, on a measurable set.
+- `count_restrict_apply_eq_encard`: The counting measure of `Γ` on a measurable set counts the points of `Γ` in it.
+- **`IsCarlesonWith`**: `ν (ball x r) ≤ K r` for all centres `x ∈ S` and all radii `r > 0` with `r₀ ≤ r`.
+- **`IsCarleson`**: `ν` is a *Carleson measure* for the centres `S`: `ν (ball x r) ≤ K r` for all `x ∈ S`, `r > 0`, with some constant `K`.
+- `IsCarlesonWith.mono`: The Carleson condition passes to smaller sets of centres, larger radii, smaller measures and larger constants.
+- `IsCarlesonWith.add`: Sums of Carleson measures are Carleson measures.
+- `IsCarlesonWith.of_le_smul`: A measure dominated by a multiple of a Carleson measure is Carleson.
+- `IsCarlesonWith.withDensity`: A density bounded by `c` almost everywhere multiplies the constant at most by `c`.
+- `IsCarlesonWith.map`: The push-forward of a Carleson measure under a map for which preimages of balls centred on `S'` lie in balls of the same radius centred on `S`.
+- `IsCarlesonWith.measure_ball_le_max`: Below the scale `r₀ > 0` the large-scale condition still gives `ν (ball x r) ≤ K r₀`.
+- `isCarlesonWith_of_isFiniteMeasure`: A finite measure is Carleson at the scales `r ≥ r₀ > 0`.
+- `exists_measure_ball_le_of_radius`: In a proper normed group, a measure uniformly bounded on the balls of one radius `r > 0` is uniformly bounded on the balls of every radius.
+- `isFiniteUnionSeparatedFor_dist_iff_measure_ball_le`: In a finite-dimensional normed space, `Γ` is a finite union of separated sets if and only if its counting measure is uniformly bounded on the balls of radius `r`; any `r > 0` can be taken.
+- `tsum_indicator_le_of_encard_le`: If every point lies in at most `N` of the sets `B a`, `a ∈ Γ`, then `∑_{a ∈ Γ} 1_{B a} F ≤ N F`.
+- `tsum_setLIntegral_le_of_encard_le`: **Bounded overlap.** If every point lies in at most `N` of the sets `B a`, `a ∈ Γ`, then `∑_{a ∈ Γ} ∫_{B a} F ≤ N ∫ F`.
+- `IsFiniteUnionSeparatedFor.exists_tsum_setLIntegral_ball_le`: For a finite union of separated sets in a finite-dimensional normed space, `∑_{a ∈ Γ} ∫_{ball a R} F ≤ N ∫ F` with `N` depending only on `Γ` and `R`.
+- `lintegral_setLIntegral_ball_le`: **Fubini bound.** `∫ (∫_{ball z R} G dm) dμ(z) ≤ sup_w μ (ball w R) · ∫ G dm`.
+- `tsum_mul_measure_ball_le_lintegral`: **Comparison of a sum with an integral.** For a `δ`-separated set `Γ` and a decreasing `f`, `∑_{a ∈ Γ} f (dist z a) μ (ball a (δ/2)) ≤ ∫ f (dist z w - δ/2) dμ(w)`.
+- `IsSeparatedFor.exists_tsum_one_add_dist_rpow_le`: In a normed space of dimension `n`, the sums `∑_{a ∈ Γ} (1 + dist z a)^(-s)`, `s > n`, over a separated set `Γ` are bounded uniformly in `z`.
+- `IsSeparatedFor.exists_tsum_exp_neg_dist_le`: The sums `∑_{a ∈ Γ} exp (-ε dist z a)`, `ε > 0`, over a separated set `Γ` of a finite-dimensional normed space are bounded uniformly in `z`.
+- **`IsRelativelyDense`**: `E` is *relatively dense* for `μ`: there are `R, η > 0` with `η ≤ μ (E ∩ ball z R)` for all `z`.
+- **`IsRelativelyDenseFor`**: `E` is *relatively dense* for `μ` and the distance `d` at the centres of `S`: there are `R, η > 0` with `η ≤ μ (E ∩ dBall d z R)` for all `z ∈ S`.
+- `IsRelativelyDenseFor.mono`: Supersets of relatively dense sets are relatively dense, also for a larger measure and fewer centres.
+- `isRelativelyDense_iff_isRelativelyDenseFor`: `IsRelativelyDense` is relative denseness for `dist` at all centres.
+- `IsRelativelyDense.mono`: Supersets of relatively dense sets are relatively dense, also for a larger measure.
+- `isRelativelyDense_count_iff`: For the counting measure, relative denseness means that every ball of a fixed radius contains a point of the set.
+
+### `AnalysisToolkit.Sequences.CarlesonLine`
+
+- `isCarleson_range_ofReal_iff`: Carleson for the discs centred on the real line: `ν (ball x r) ≤ C r` for all `x ∈ ℝ`, `r > 0`.
+- `exists_tsum_abs_im_le_iff_isCarleson`: The two-sided Carleson condition for a sequence: `∑_{a ∈ Λ ∩ D(x,r)} |Im a| ≤ C r`.
+- `IsCarlesonWith.map_conj`: The reflection `z ↦ conj z` preserves Carleson measures on the real line.
+- `isCarlesonWith_volume_strip`: Area on the strip `a ≤ Im z ≤ b` is a Carleson measure on the real line, with constant `2 (b - a)`.
+- `encard_inter_rect_le`: A `δ`-separated set has at most `4 (r + δ)(2A + δ)/(πδ²)` points in the rectangle `{t < Re z < t + r, |Im z| < A}`.
+- `ofReal_mul_encard_le_of_isCarlesonWith`: Points of a Carleson sequence far from the real line are sparse: `A · #{a ∈ Λ ∩ D(x, r) : |Im a| ≥ A} ≤ K r`.
+- `exists_isCarlesonWith_one_add_abs_im`: If `Λ` is separated and `∑_{a ∈ Λ} |Im a| δ_a` is a Carleson measure, then `∑_{a ∈ Λ} (1 + |Im a|) δ_a` is a Carleson measure at the scales `r ≥ 1`.
+- `isCarleson_image_add_ofReal_mul_I`: A vertical translate of a separated set with `∑ |Im a| δ_a` Carleson has the same property.
+- `IsCarlesonWith.lintegral_poisson_le_three_mul`: **Poisson bound.** `∫ t/(|w - s|² + t²) dν(w) ≤ 3K` for `s ∈ ℝ` and `t ≥ 1`.
+- `IsCarlesonWith.lintegral_poisson_le_two_mul`: **Poisson bound, full scale.** If `ν(D(x, r)) ≤ K r` for every disc centred on `ℝ`, then `∫ t/(|w − s|² + t²) dν(w) ≤ 2K` for `s ∈ ℝ`, `t > 0`.
+- `IsCarlesonWith.setLIntegral_compl_ball_one_div_norm_sub_sq_le`: **Tail bound.** `∫_{|x - w| ≥ R} dν(w)/|x - w|² ≤ 6K/R` for `x ∈ ℝ` and `R ≥ 1`.
+- `IsCarlesonWith.setLIntegral_le_abs_im_one_div_norm_sub_sq_le`: **Vertical tail.** `∫_{|Im w| ≥ A} dν(w)/|x - w|² ≤ 6K/A` for `x ∈ ℝ`, `A ≥ 1`.
+
+### `AnalysisToolkit.Sequences.Density`
+
+- **`upperDensity`**: The upper density of the family of quotients `q r z` over the centres `z ∈ S` along the filter `l` of radii (or other indices): `limsup_{r, l} ⨆ z ∈ S, q r z`.
+- **`lowerDensity`**: The lower density of the family of quotients `q r z` over the centres `z ∈ S` along the filter `l` of radii (or other indices): `liminf_{r, l} ⨅ z ∈ S, q r z`.
+- **`kernelQuotient`**: The quotient `(∫ k r z w dν(w)) / m r z`, with kernel `k` and normalization `m`.
+- **`ballQuotient`**: The quotient `ν B / μ B` for the ball `B = {w | d z w < r}`.
+- **`setQuotient`**: The quotient `ν (B r z) / m r z` for a family of sets `B r z`, with normalization `m`; balls, rectangles and intervals `(x, x + r)` are examples.
+- `setQuotient_eq_kernelQuotient`: A quotient of measurable sets is the kernel quotient of their indicators.
+- `ballQuotient_eq_setQuotient`: `ballQuotient` is a quotient of sets.
+- `upperDensity_le_of_eventually`: An eventual uniform upper bound of the quotients bounds the upper density.
+- `le_lowerDensity_of_eventually`: An eventual uniform lower bound of the quotients bounds the lower density.
+- `eventually_lt_of_upperDensity_lt`: If the upper density is less than `c`, the quotients are eventually uniformly less than `c`.
+- `eventually_lt_of_lt_lowerDensity`: If the lower density exceeds `c`, the quotients eventually uniformly exceed `c`.
+- `upperDensity_le_iff`: `upperDensity S q l ≤ c` if and only if for every `b > c` the quotients are eventually uniformly at most `b`.
+- `upperDensity_lt_iff`: `upperDensity S q l < c` if and only if for some `b < c` the quotients are eventually uniformly at most `b`.
+- `le_lowerDensity_iff`: `c ≤ lowerDensity S q l` if and only if for every `b < c` the quotients are eventually uniformly at least `b`.
+- `lt_lowerDensity_iff`: `c < lowerDensity S q l` if and only if for some `b > c` the quotients are eventually uniformly at least `b`.
+- `upperDensity_mono`: The upper density is monotone in the quotients.
+- `lowerDensity_mono`: The lower density is monotone in the quotients.
+- `upperDensity_congr`: Densities only depend on the quotients at the centres of `S` and for radii eventual in `l`.
+- `lowerDensity_congr`: Densities only depend on the quotients at the centres of `S` and for radii eventual in `l`.
+- `upperDensity_mono_filter`: A finer filter of radii gives a smaller upper density.
+- `lowerDensity_anti_filter`: A finer filter of radii gives a larger lower density.
+- `upperDensity_mono_set`: The upper density is monotone in the set of centres.
+- `lowerDensity_anti_set`: The lower density is antitone in the set of centres.
+- `lowerDensity_le_upperDensity`: The lower density is at most the upper density.
+- `upperDensity_image`: Reindexing the centres: if `q' r (f z) = q r z`, then the densities over `f '' S` for `q'` are those over `S` for `q`.
+- `lowerDensity_image`: Reindexing the centres: if `q' r (f z) = q r z`, then the densities over `f '' S` for `q'` are those over `S` for `q`.
+- `upperDensity_const_mul`: Multiplying the quotients by a finite constant multiplies the upper density.
+- `lowerDensity_const_mul`: Multiplying the quotients by a finite nonzero constant multiplies the lower density.
+- `upperDensity_le_mul_of_eventually_le`: **Comparison after a change of radius.** If `q r z ≤ c q' (φ r) z` for radii eventual in `l`, and `φ` maps `l` to `l'`, then the upper density of `q` along `l` is at most `c` times that of `q'` along `l'`.
+- `lowerDensity_le_mul_of_eventually_le`: **Comparison after a change of radius.** If `q' (φ r) z ≤ c q r z` for radii eventual in `l`, and `φ` maps `l` to `l'`, then the lower density of `q'` along `l'` is at most `c` times that of `q` along `l`.
+- `upperDensity_le_of_forall_exists_radius`: **Comparison after a change of radius that depends on the centre.** If every `q' r z` is, for `r` large in `l`, bounded by some `q s z` with `s` arbitrarily large, then the upper density of `q'` is at most that of `q`.
+- `le_lowerDensity_of_forall_exists_radius`: The version for lower densities of `upperDensity_le_of_forall_exists_radius`.
+- `upperDensity_add_le`: The upper density is subadditive in the quotients.
+- `le_lowerDensity_add`: The lower density is superadditive in the quotients.
+- `upperDensity_add_lowerDensity_le`: `D⁺(q) + D⁻(q') ≤ D⁺(q + q')`.
+- `lowerDensity_add_le`: `D⁻(q + q') ≤ D⁺(q) + D⁻(q')`.
+- `upperDensity_add_of_tendsto_zero`: Adding quotients that tend to `0` uniformly does not change the upper density.
+- `lowerDensity_add_of_tendsto_zero`: Adding quotients that tend to `0` uniformly does not change the lower density.
+- `ballQuotient_eq_kernelQuotient`: A ball quotient is the kernel quotient of the indicator of the balls.
+- `ballQuotient_mono_left`: Ball quotients are monotone in the numerator measure.
+- `ballQuotient_anti_right`: Ball quotients are antitone in the denominator measure.
+- `ballQuotient_add_left`: Ball quotients are additive in the numerator measure.
+- `ballQuotient_smul_left`: Scaling the numerator measure scales the ball quotients.
+- `ballQuotient_smul_right`: Scaling the denominator measure scales the ball quotients by the inverse factor.
+- `ballQuotient_dist_div`: The balls of the scaled distance `dist z w / ρ z` give the quotients of the balls of radius `r ρ z`.
+- `ballQuotient_map`: Invariance of the ball quotients under a measurable equivalence that preserves the distance.
+- `upperDensity_ballQuotient_map`: The upper density of ball quotients is invariant under isometries.
+- `lowerDensity_ballQuotient_map`: The lower density of ball quotients is invariant under isometries.
+- `eventually_ballQuotient_le`: If the `μ`-measure of the balls tends to infinity uniformly in the centre, the quotients of a finite measure tend to `0` uniformly.
+- `upperDensity_ballQuotient_add`: A finite perturbation of the numerator measure, such as finitely many points, does not change the upper density, if the `μ`-measure of the balls tends to infinity uniformly.
+- `lowerDensity_ballQuotient_add`: A finite perturbation of the numerator measure does not change the lower density, if the `μ`-measure of the balls tends to infinity uniformly.
+- `map_count_restrict`: The counting measure of the image under a measurable equivalence is the push-forward of the counting measure.
+- `upperDensity_ballQuotient_union_finite`: Adding finitely many points does not change the upper density, if the `μ`-measure of the balls tends to infinity uniformly.
+- `lowerDensity_ballQuotient_union_finite`: Adding finitely many points does not change the lower density, if the `μ`-measure of the balls tends to infinity uniformly.
+- `IsSeparatedFor.upperDensity_lt_top`: A separated set of a finite-dimensional normed space has finite upper density with respect to Haar measure.
+- `IsFiniteUnionSeparatedFor.upperDensity_lt_top`: A finite union of separated sets of a finite-dimensional normed space has finite upper density with respect to Haar measure.
+- `exists_nonempty_inter_ball_of_lowerDensity_pos`: A set of positive lower density is relatively dense: every ball of a fixed radius contains a point of it.
+
+### `AnalysisToolkit.Sequences.Variants`
+
+- `exists_le_dist_iff_isSeparatedFor`: MR1655834 (`BD`, `BOC`), MR1676043 (`SM`) and MR1949832 (`OC`): `IsSeparated Γ` is separation for `dist`.
+- `exists_iUnion_le_dist_iff_isFiniteUnionSeparatedFor`: MR1655834 (`BD`) and MR1676043 (`SM`): `IsFiniteUnionSeparated Γ` is `IsFiniteUnionSeparatedFor dist Γ`.
+- `exists_le_abs_sub_iff_isSeparatedFor`: MR1923965 (`FF`): `IsSeparated Λ` for `Λ ⊆ ℝ` is separation for `dist`.
+- `exists_le_sigmaDist_iff_isSeparatedFor`: MR1682065 (`OCS`): `IsSeparated Λ` is separation for `σ(a, b) = |a - b| / (1 + |a - b̄|)`.
+- `IsSeparatedFor.dist_of_div_one_add`: Separation for `σ(a, b) = |a - b| / (1 + |a - b̄|)` implies Euclidean separation.
+- `norm_sub_div_eq_pseudoHyperbolicExpr`: The expression `‖a - b‖ / ‖1 - ā b‖` of the pseudo-hyperbolic distance used by MR1949832 is Tau Ceti's `pseudoHyperbolicExpr`.
+- `norm_div_eq_pseudoHyperbolicExpr`: The expression `‖(a - b) / (1 - b ā)‖`, `rho` of MR2086705, is Tau Ceti's `pseudoHyperbolicExpr`.
+- `exists_le_norm_div_norm_iff_isSeparatedFor`: MR1949832 (`OC`): `IsDiskSeparated Γ` is separation in the pseudo-hyperbolic distance of a subset of the disc.
+- `norm_div_one_sub_conj_mul_eq_pseudoHyperbolicExpr`: The expression `‖(a - b) / (1 - ā b)‖`, `pseudoHyp` of MR1655834 (`BOC`), is Tau Ceti's `pseudoHyperbolicExpr`.
+- `exists_le_norm_div_one_sub_conj_mul_iff_isSeparatedFor`: MR1655834 (`BOC`): `IsDiskSeparated Γ` is separation in the pseudo-hyperbolic distance of a subset of the disc.
+- `exists_le_norm_div_iff_isSeparatedFor`: MR2086705 (`IsSeparatedSeq Λ`): separation for `rho` of a subset of the disc.
+- `exists_mul_max_le_dist_iff_isSeparatedFor`: MR2006561 (`IsRhoSeparated μ Λ`, with `ρ = massRadius μ`): `δ max (ρ a) (ρ b) ≤ |a - b|` is separation for the scaled distance `dist a b / ρ a`, provided that `ρ > 0` on `Λ`.
+- `limsup_encard_ball_eq_upperDensity`: MR1655834 (`BD.upperDensity μ Γ`): the upper density of the quotients `ν B / μ B` of balls, with `ν` the counting measure of `Γ`.
+- `liminf_encard_ball_eq_lowerDensity`: MR1655834 (`BD.lowerDensity μ Γ`) and MR1676043 (`SM.lowerDensity ν Γ`, where the measure `ν` is the `μ` here): the lower density of the quotients of balls.
+- **`closedBallDivBallQuotient`**: The quotient `ν (closedBall z (r ρ z)) / μ (ball z (r ρ z))`: closed balls in the numerator, open balls in the denominator.
+- `closedBallDivBallQuotient_eq_kernelQuotient`: `closedBallDivBallQuotient` is a kernel quotient.
+- `closedBallDivBallQuotient_eq_setQuotient`: `closedBallDivBallQuotient` is a quotient of sets.
+- `limsup_encard_closedBall_eq_upperDensity`: MR2006561 (`MMO.upperDensity μ Λ`, `ρ = massRadius μ`, and `upperDensityWith μ ρ Λ`).
+- `liminf_encard_closedBall_eq_lowerDensity`: MR2006561 (`MMO.lowerDensity μ Λ`, `ρ = massRadius μ`, and `lowerDensityWith μ ρ Λ`).
+- `upperDensity_closedBallDivBallQuotient_eq`: Closed and open balls in the numerator give the same upper density if the ratios `μ (ball z ((r+1) ρ z)) / μ (ball z (r ρ z))` tend to `1` uniformly.
+- `lowerDensity_closedBallDivBallQuotient_eq`: Closed and open balls in the numerator give the same lower density if the ratios `μ (ball z ((r+1) ρ z)) / μ (ball z (r ρ z))` tend to `1` uniformly.
+- **`discLogQuotient`**: The quotient `∫_{ρ(w, z) < r} (1 - ρ(w, z)) dν(w) / log (1/(1 - r))`, with `ρ` the pseudo-hyperbolic distance `pseudoHyperbolicExpr`.
+- `tsum_div_log_eq_discLogQuotient`: MR2086705 (`densityQuotient Λ z r`): the logarithmic quotient of the counting measure of `Λ`.
+- `limsup_tsum_div_log_eq_upperDensity`: MR2086705 (`upperDensity Λ`).
+- `liminf_tsum_div_log_eq_lowerDensity`: MR2086705 (`lowerDensity Λ`).
+- **`stripQuotient`**: The quotient `ν {t < Re w < t + r, |Im w| < A} / r`; the centres `t` are real.
+- `stripQuotient_eq_setQuotient`: `stripQuotient` is a quotient of sets.
+- `stripQuotient_count`: `stripQuotient` of the counting measure counts the points in the rectangle.
+- `iSup_limsup_encard_rect_eq_upperDensity`: MR1682065 (`OCS.upperDensity Λ`, with `rect` and `nPlus` unfolded).
+- `iSup_liminf_encard_rect_eq_lowerDensity`: MR1682065 (`OCS.lowerDensity Λ`, with `rect` and `nMinus` unfolded).
+
+### In Mathlib and Tau Ceti
+
+- `Metric.IsSeparated`: separated sets in a metric space, with strict inequality (`Mathlib.Topology.MetricSpace.MetricSeparated`)
+- `Delone.DeloneSet`: sets that are uniformly discrete and relatively dense, with their radii (`Mathlib.Analysis.AperiodicOrder.Delone.Basic`)
+
+## Locally doubling measures and the radius of mass one
+
+Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one.
+
+### `AnalysisToolkit.Measures.BallGeometry`
+
+- **`BallGeometry`**: A metric space with a uniform ball geometry: intermediate points exist, the space is unbounded, and balls of radius `R` are covered by a number of `ε`-balls that depends only on `R` and `ε`.
+- `BallGeometry.exists_dist_eq`: Every nonnegative number is the distance from `x` to some point.
+- `BallGeometry.secondCountableTopology`: A space with `BallGeometry` is second countable.
+- `BallGeometry.of_normedSpace`: A nontrivial finite-dimensional real normed space satisfies `BallGeometry`.
+- `isPorous_sphere`: Spheres are porous.
+- `isPorous_setOf_sub_mem`: A proper closed affine subspace `p + F` of a real normed space is porous; for instance a line in `ℂ` or a hyperplane in `ℝⁿ`.
+
+### `AnalysisToolkit.Measures.PoincareDisc`
+
+- `BallGeometry.poincareDisc`: The hyperbolic disc satisfies `BallGeometry`.
+- `instMeasurableSpacePoincareDisc`: The Borel `σ`-algebra of the Poincaré disc.
+- `instBorelSpacePoincareDisc`: The `σ`-algebra of the Poincaré disc is the Borel one.
+- `measurableEmbedding_coe_toUnitDisc`: The inclusion of the Poincaré disc in `ℂ` is a measurable embedding.
+- `massRadius_comap_toUnitDisc`: The radius of the ball of mass one of a measure `μ` of `ℂ`, carried to the Poincaré disc: the balls are the hyperbolic discs.
+
+### `AnalysisToolkit.Measures.LocallyDoubling`
+
+- `measure_ball_le_pow`: Iterated doubling: `μ(B(x,u)) ≤ C^k μ(B(x,t))` if `u ≤ 2^k t` and `u ≤ 2R`.
+- `isUnifLocDoublingMeasure_of_measure_ball_two_mul_le`: Doubling of open balls of radius `≤ r₀` implies Mathlib's `IsUnifLocDoublingMeasure`.
+- `exists_doublingConstant`: **Change of scale**: doubling up to the scale `r₀` with constant `C` gives doubling up to any scale `R`, with a constant that does not depend on the measure.
+- `exists_measure_ball_two_mul_le`: A uniformly locally doubling measure doubles open balls at all bounded scales.
+- `isUnifLocDoublingMeasure_iff_exists_measure_ball_two_mul_le`: In a space with `BallGeometry`, `IsUnifLocDoublingMeasure` is doubling of open balls of radius `< 1/2`, the definition of local doubling at the scale `1`.
+- `measure_ball_reverse_doubling`: **Reverse doubling**: `(1 + C⁻³) μ(B(x,t)) ≤ μ(B(x,2t))` for `t ≤ R`.
+- `measure_ball_reverse_doubling_pow`: Iterated reverse doubling: `(1 + C⁻³)^k μ(B(x,t)) ≤ μ(B(x,2^k t))` if `2^k t ≤ 2R`.
+- `measure_ball_le_rpow`: **Upper power bound**: `μ(B(x,r)) ≤ C² (r/r')^{log₂ C} μ(B(y,r'))` for `r' ≤ r ≤ R` and `dist x y ≤ r`.
+- `rpow_le_measure_ball`: **Lower power bound**: `(C (1 + C⁻³))⁻¹ (r/r')^{log₂ (1 + C⁻³)} μ(B(y,r')) ≤ μ(B(x,r))` for `r' ≤ r ≤ R` and `dist x y ≤ r`.
+- `IsUnifLocDoublingMeasure.measure_ball_lt_top`: Balls of a locally finite, locally doubling measure are finite.
+- `IsUnifLocDoublingMeasure.measure_ball_pos`: A nonzero locally doubling measure charges every ball.
+- `IsUnifLocDoublingMeasure.measure_sphere_eq_zero`: Spheres are null for a locally finite, locally doubling measure.
+- `nullSingletonClass_of_isUnifLocDoublingMeasure`: A locally finite, locally doubling measure has no atoms (in a space with `BallGeometry`).
+- `IsUnifLocDoublingMeasure.measure_closedBall_eq_measure_ball`: Open and closed balls have the same measure.
+- `IsUnifLocDoublingMeasure.continuous_measure_ball`: The measure of a ball depends continuously on its radius.
+- `exists_radius_lt_measure_ball`: **Growth**: if all balls of radius `R` have mass `≥ 1`, then balls of a large enough radius have arbitrarily large mass.
+
+### `AnalysisToolkit.Measures.Porous`
+
+- **`IsPorous`**: `E` is *porous* (uniformly, at small scales): there are `κ, s₀ > 0` such that for every `y ∈ E` and `0 < s ≤ s₀` some `y'` with `dist y y' ≤ s` is at distance at least `κ s` from `E`.
+- `IsPorous.mono`: Subsets of porous sets are porous.
+- `IsPorous.closure`: The closure of a porous set is porous.
+- `IsPorous.measure_eq_zero`: **Porous sets are null** for a locally finite, uniformly locally doubling measure.
+
+### `AnalysisToolkit.Measures.MassRadius`
+
+- **`massRadius`**: The radius of the ball of mass one centred at `x`: the infimum of the `r > 0` with `1 ≤ μ (ball x r)`; it is `0` if there is no such `r`, and also if every ball around `x` of positive radius has mass `≥ 1` (a point mass at `x`).
+- `massRadius_nonneg`: `ρ ≥ 0`.
+- `massRadius_le`: A ball of mass `≥ 1` has radius `≥ ρ`.
+- `measure_ball_lt_one_of_lt_massRadius`: Balls of radius smaller than `ρ` have mass `< 1`.
+- `one_le_measure_ball_of_massRadius_lt`: Balls of radius larger than `ρ` have mass `≥ 1`, if some ball has.
+- `measure_ball_massRadius_le_one`: The open ball of radius `ρ` has mass at most `1`.
+- `one_le_measure_closedBall_massRadius`: The closed ball of radius `ρ` has mass at least `1`, if some ball has and balls are finite.
+- `massRadius_le_add_dist`: `ρ(x) ≤ ρ(y) + d(x,y)`, for every measure.
+- `lipschitzWith_massRadius`: `ρ` is `1`-Lipschitz, for every measure.
+- `continuous_massRadius`: `ρ` is continuous.
+- `massRadius_anti`: A larger measure has a smaller mass radius, where the smaller one has a ball of mass `≥ 1`.
+- `massRadius_comap`: The mass radius of a pulled-back measure, in terms of images of balls.
+- `exists_one_le_measure_ball`: A nonzero globally doubling measure has a ball of mass at least `1` around every point, so that `ρ` is positive and attained everywhere.
+- `massRadius_pos`: `ρ > 0` for a locally doubling measure.
+- `measure_ball_massRadius`: `μ(B(x,ρ(x))) = 1` for a locally doubling measure.
+- `exists_measure_ball_bounds_massRadius`: The mass of `B(x,r)`, `ρ(x) ≤ r ≤ R`, is between two powers of `r/ρ(x)`.
+- `exists_massRadius_le_mul`: **Comparability of `ρ`**: if `dist x y ≤ K max(ρ(x), ρ(y))` then `ρ(x) ≤ A ρ(y)`.
+- `exists_massRadius_div_dist_le`: **Decay of `ρ`**: `ρ(y)/d ≤ A (ρ(x)/d)^α` where `d = dist x y ∈ [ρ(x), M]`.
+- `exists_massRadius_le_mul_massRadius_smul`: Multiplying the measure by `c ∈ [1, N]` does not change the size of `ρ`: always `ρ_{cμ} ≤ ρ_μ`, and `ρ_μ ≤ A ρ_{cμ}`.
+
+### `AnalysisToolkit.Measures.DoublingIntegrals`
+
+- `exists_setLIntegral_log_div_dist_le`: **Christ's lemma**: `∫_{B(x,R)} log (R / d(x,y)) dμ(y) ≤ K μ(B(x,R))`, with `K` depending only on the doubling constant.
+- `integrableOn_log_dist`: `y ↦ log (dist x y)` is integrable on balls for a locally finite, locally doubling measure.
+- `lintegral_one_add_dist_div_rpow_le`: **Polynomial kernels**: if `ν(B(z, 2^k ρ)) ≤ B q^k` for all `k` and `2q ≤ 2^m`, then `∫ (1 + d(z,w)/ρ)^{-m} dν(w) ≤ B (1 + 2q)`.
+- `exists_lintegral_one_add_dist_div_massRadius_le`: `∫ (1 + d(z,w)/ρ(z))^{-m} dμ(w)` is bounded for `μ` globally doubling and `m` large, uniformly in `z` and `μ`.
+- `exists_setLIntegral_massRadius_div_max_pow_le`: **The kernel `(ρ(z)/d(z,w))^m`**, truncated at `d(z,w) = δρ(w)`: for `m` large its integral over `B(w,R₁)` is bounded uniformly in `w`.
+
+### In Mathlib and Tau Ceti
+
+- `IsUnifLocDoublingMeasure`: uniformly locally doubling measures (`Mathlib.MeasureTheory.Measure.Doubling`)
+- `IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div`: Lebesgue's density theorem (`Mathlib.MeasureTheory.Covering.DensityTheorem`)
+
+## Holomorphic functions with prescribed modulus and zeros
+
+The two general tools behind the construction of multipliers: from `Δv = 2π Σ n(a) δ_a` to `h` with `|h| = e^v`, and points with the same moments as a measure.
+
+### `AnalysisToolkit.Complex.LogModulus`
+
+- **`IsWeakLogModulus`**: `Δv = 2π Σ_a n(a) δ_a` on `Ω` in the sense of distributions, `Δ` the standard Laplacian: `v` is locally integrable on `Ω`, continuous off the support of `n`, the points where `n ≠ 0` are finitely many in each compact subset of `Ω`, and `∫ v Δχ = 2π Σ_a n(a) χ(a)` for every smooth `χ` with compact support in `Ω`.
+- `isWeakLogModulus_log_norm`: For `f` holomorphic on the open set `Ω` with zeros of order `n`, `Δ log ‖f‖ = 2π Σ n(a) δ_a` in the sense of distributions on `Ω`.
+- `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp`: **A holomorphic function with prescribed modulus and zeros.** If `Δv = 2π Σ n(a) δ_a` on the simply connected open set `Ω`, there is `h` holomorphic on `Ω` with `‖h z‖ = e^(v z)` wherever `n z = 0` and with a zero of order `n z` at every `z ∈ Ω`.
+- `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp_univ`: **An entire function with prescribed modulus and zeros**: the case `Ω = ℂ` of `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp`.
+- `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp_ball`: **A holomorphic function on a disc with prescribed modulus and zeros**: the case of a disc of `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp`.
+
+### `AnalysisToolkit.Measures.MomentMatching`
+
+- `norm_le_two_mul_of_norm_esymm_le`: A root bound in terms of the elementary symmetric functions: if `‖e_k(Z)‖ ≤ B ^ k` for `1 ≤ k ≤ card Z`, then every element of `Z` has norm at most `2 B`.
+- `exists_multiset_sum_pow_eq`: **Points with prescribed power sums.** If `‖q j‖ ≤ B ^ j` for `1 ≤ j ≤ m`, there are `m` points (repeated if needed), of norm at most `2 B`, whose `j`-th powers add up to `q j` for `1 ≤ j ≤ m`.
+- `exists_multiset_integral_eval_eq_sum`: **Moment matching.** A measure `μ` of mass `m k` carried by `closedBall c r` has the same moments of orders `≤ m` as `m k` points (repeated if needed) of `closedBall c (2 m r)`: the integral of every polynomial of degree `≤ m` is the sum of its values at these points.
+- `exists_multiset_annulus_integral_eval_eq_sum`: **Moment matching away from the support.** For `m ≤ k`, a measure `μ` of mass `m k` carried by `closedBall c r` has the same moments of orders `< m` as `m k` points of the annulus `τ - 2 m r ≤ ‖w - c‖ ≤ τ + 2 m r`, for every `τ ≥ 0`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.exists_holomorphic_with_zero_orders`: a holomorphic function with prescribed zeros on an open set (`TauCeti.Analysis.Complex.PrescribedZeros`)
+- `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_re_eq_of_isSimplyConnected`: a harmonic function on a simply connected open set is a real part (`TauCeti.Analysis.Complex.Harmonic.Conjugate`)
+- `Multiset.mul_esymm_eq_sum`: Newton's identities for a multiset (`TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities`)
+- `Sym.exists_esymm_eq`: points with prescribed elementary symmetric functions (`TauCeti.RingTheory.Polynomial.SymmetricPower`)

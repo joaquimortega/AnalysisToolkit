@@ -18,7 +18,7 @@ Main theorems of papers stay in the papers: only definitions and tools enter.
    (Conformal/{PseudoHyperbolic, Hyperbolic/*}).
 2. `weights` → `Weights/Subharmonic.lean` (definition and API: OC/Potential/Weyl, BD/Defs), `Weights/LocalEstimates.lean` (local holomorphic approximation of a weight, pointwise estimates of
    `|f|² e^{-φ}` and of its derivative: BOC/Complex/{LocalApprox, LocalEstimates}, BD/LocalEstimates, SM/LocalEstimates).
-3. `kernels` → `Weights/RadialKernel.lean`, `Weights/Potential.lean`: OC/Potential/{Radial, Fundamental (kernel part), Local, GlobalKernels}: radial averaging kernels, local potentials,
+3. `kernels` → `Weights/RadialKernel.lean`, `Weights/LocalPotential.lean`: OC/Potential/{Radial, Fundamental (kernel part), Local, GlobalKernels}: radial averaging kernels, local potentials,
    every locally finite measure on `ℂ` or on the disc is the Laplacian of something (only what is proved there).
 4. `sequences` → `Sequences/Separated.lean` (`IsSeparatedFor d Γ := ∃ δ > 0, ∀ a ∈ Γ, ∀ b ∈ Γ, a ≠ b → δ ≤ d a b`, relation with `Metric.IsSeparated`, counting in balls, finite unions),
    `Sequences/Carleson.lean` (measures with `ν (ball x r) ≤ C r` on the line, on the plane, sums over separated sequences), `Sequences/Density.lean` (below).
