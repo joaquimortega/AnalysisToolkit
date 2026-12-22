@@ -4,3 +4,4 @@
 scratch/
 .claude/
 STATE.md
+__pycache__/
