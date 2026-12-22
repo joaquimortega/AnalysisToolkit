@@ -15,7 +15,7 @@ START = re.compile(
     r"|(?:section|end|namespace|variable|open|attribute|omit|include|/-!|set_option)\b|/-!)")
 NAME = re.compile(
     r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|noncomputable|nonrec|local)\s+)*"
-    r"(theorem|lemma|def|abbrev|structure|class|instance|inductive)\s+([^\s:({\[]+)", re.M)
+    r"(theorem|lemma|def|abbrev|structure|class|instance|inductive)\s+(?:\(priority[^)]*\)\s*)?([^\s:({\[]+)", re.M)
 
 
 def chunks(text):
@@ -37,7 +37,7 @@ def chunks(text):
             comment = False
         elif not comment and NAME.match(line):
             pending = False
-        elif not comment and ((line.startswith("@[") and not line.endswith("section")) or re.match(r"^(omit|open|set_option)\b.* in$", line)):
+        elif not comment and ((line.startswith("@[") and not re.search(r"\bsection\b", line)) or re.match(r"^(omit|open|set_option)\b.* in$", line)):
             pending = True
     out.append(cur)
     res = []

@@ -33,8 +33,9 @@ unsafe def main (args : List String) : IO UInt32 := do
           if isPrivateName n || n.isInternalDetail then continue
           if (← findDeclarationRanges? n).isNone then continue
           -- fields and constructors belong to their structure
-          if let .ctorInfo _ := env.find? n |>.get! then continue
-          if isStructure env n.getPrefix then continue
+          if (env.getProjectionFnInfo? n).isSome then continue
+          if isAuxRecursor env n || isNoConfusion env n then continue
+          match env.find? n with | some (.ctorInfo _) | some (.recInfo _) => continue | _ => pure ()
           IO.println n
   let _ ← go.toIO { fileName := "", fileMap := default } { env }
   if args.contains "--axioms" then
