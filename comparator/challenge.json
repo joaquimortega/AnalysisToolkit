@@ -12,10 +12,10 @@
     "AnalysisToolkit.integral_eq_integral_circleAverage",
     "AnalysisToolkit.harmonicOnNhd_of_integral_laplacian_smul_eq_zero",
     "AnalysisToolkit.integral_log_norm_sub_mul_laplacian",
-    "AnalysisToolkit.norm_deriv_rpow_le",
-    "AnalysisToolkit.differentiableOn_update_zero_of_lintegral_div_normSq",
-    "AnalysisToolkit.integral_normSq_dbar_mul_exp",
-    "AnalysisToolkit.exists_isWeakDbarSol_lintegral_le",
-    "AnalysisToolkit.exists_holomorphic_lintegral_sub_le"
+    "AnalysisToolkit.ofReal_norm_deriv_rpow_le_setLIntegral_ball",
+    "AnalysisToolkit.differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top",
+    "AnalysisToolkit.integral_norm_dbar_sq_mul_exp",
+    "AnalysisToolkit.exists_isWeakDbarSol_setLIntegral_le",
+    "AnalysisToolkit.exists_differentiableOn_setLIntegral_sub_le"
   ]
 }

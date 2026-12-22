@@ -13,8 +13,8 @@ public import AnalysisToolkit.Dbar.Hormander
 
 ## Main results
 
-* `AnalysisToolkit.exists_holomorphic_lintegral_sub_le`: if `0 < Λ ≤ ∂∂̄ψ` on the open set `Ω`, a
-  function `G` of class `C¹` on `Ω` is at weighted `L²` distance at most
+* `AnalysisToolkit.exists_differentiableOn_setLIntegral_sub_le`: if `0 < Λ ≤ ∂∂̄ψ` on the open set
+  `Ω`, a function `G` of class `C¹` on `Ω` is at weighted `L²` distance at most
   `(∫_Ω |∂̄G|² e^{-ψ} / Λ)^(1/2)` from a holomorphic function.
 
 **Provenance.** `BeurlingInterpolation/Dbar/Solve.lean` of MR2218984 (same author, Apache-2.0). The
@@ -33,14 +33,14 @@ namespace AnalysisToolkit
 `Ω` and `Λ` continuous with `0 < Λ ≤ ∂∂̄ψ`. For `G` of class `C¹` on `Ω` with
 `∫_Ω |∂̄G|² e^{-ψ} / Λ < ∞` there is a holomorphic function `H` on `Ω` with
 `∫_Ω |G - H|² e^{-ψ} ≤ ∫_Ω |∂̄G|² e^{-ψ} / Λ`. -/
-theorem exists_holomorphic_lintegral_sub_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ Λ : ℂ → ℝ}
+theorem exists_differentiableOn_setLIntegral_sub_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ Λ : ℂ → ℝ}
     (hψ : ContDiffOn ℝ 2 ψ Ω) (hΛ : ContinuousOn Λ Ω) (hΛ0 : ∀ z ∈ Ω, 0 < Λ z)
     (hΛψ : ∀ z ∈ Ω, Λ z ≤ ddbar ψ z) {G : ℂ → ℂ} (hG : ContDiffOn ℝ 1 G Ω)
     (hI : ∫⁻ z in Ω, ENNReal.ofReal (‖dbar G z‖ ^ 2 * Real.exp (-ψ z) / Λ z) < ∞) :
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧
       ∫⁻ z in Ω, ENNReal.ofReal (‖G z - H z‖ ^ 2 * Real.exp (-ψ z)) ≤
         ∫⁻ z in Ω, ENNReal.ofReal (‖dbar G z‖ ^ 2 * Real.exp (-ψ z) / Λ z) := by
-  obtain ⟨U, hU, hUs⟩ := exists_isWeakDbarSol_lintegral_le hΩ hψ hΛ hΛ0 hΛψ
+  obtain ⟨U, hUs, hU⟩ := exists_isWeakDbarSol_setLIntegral_le hΩ hψ hΛ hΛ0 hΛψ
     ((continuousOn_dbar hΩ hG).aestronglyMeasurable hΩ.measurableSet) hI
   -- `G - U` is weakly holomorphic, hence holomorphic by Weyl's lemma
   have h0 := (isWeakDbarSol_of_contDiffOn hΩ hG).sub hUs

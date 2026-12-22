@@ -18,8 +18,9 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 * `AnalysisToolkit.exists_inner_eq_of_norm_le`: a functional `ℓ` with `‖ℓ d‖ ≤ C ‖A d‖`, for a
   linear map `A` into a Hilbert space, is `ℓ d = ⟪u, A d⟫` with `‖u‖ ≤ C`.
-* `AnalysisToolkit.weighted_dbar_duality`: if `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` for all test
-  functions `γ` on `Ω` and `∫_Ω |g|² K < ∞`, then `∂̄U = g` has a weak solution on `Ω` with
+* `AnalysisToolkit.exists_isWeakDbarSol_of_forall_setLIntegral_le`: if
+  `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` for all test functions `γ` on `Ω` and `∫_Ω |g|² K < ∞`, then
+  `∂̄U = g` has a weak solution on `Ω` with
   `∫_Ω |U|² w ≤ ∫_Ω |g|² K`.
 
 **Provenance.** `BeurlingInterpolation/Dbar/Duality.lean` of MR2218984, first written for
@@ -52,7 +53,8 @@ variable {Ω : Opens ℂ} {a b : ℂ → ℂ}
 private theorem memLp_two_mul (ha : ContinuousOn a Ω) {β : ℂ → ℂ} (hβ : Continuous β)
     (hc : HasCompactSupport β) (hs : tsupport β ⊆ Ω) :
     MemLp (fun z ↦ a z * β z) 2 (volume.restrict Ω) :=
-  (continuous_mul_of_tsupport_subset Ω.isOpen ha hβ hs).memLp_of_hasCompactSupport hc.mul_left
+  ((ha.mul hβ.continuousOn).continuous_of_tsupport_subset Ω.isOpen
+    (tsupport_mul_subset_right.trans hs)).memLp_of_hasCompactSupport hc.mul_left
 
 private theorem memLp_two_mul_test (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
     MemLp (fun z ↦ a z * γ z) 2 (volume.restrict Ω) :=
@@ -61,7 +63,8 @@ private theorem memLp_two_mul_test (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ))
 private theorem memLp_two_mul_dbar_test (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
     MemLp (fun z ↦ a z * dbar γ z) 2 (volume.restrict Ω) := by
   have hγ : ContDiff ℝ 2 γ := γ.contDiff.of_le (WithTop.coe_le_coe.2 le_top)
-  exact memLp_two_mul ha (contDiff_dbar hγ).continuous (hasCompactSupport_dbar γ.hasCompactSupport)
+  exact memLp_two_mul ha (continuous_dbar (hγ.of_le one_le_two))
+    (hasCompactSupport_dbar γ.hasCompactSupport)
     ((tsupport_dbar_subset γ).trans γ.tsupport_subset)
 
 /-- The operator `γ ↦ a γ` from the test functions on `Ω` to `L²(Ω)`. -/
@@ -89,7 +92,7 @@ private noncomputable def mulDbarTest (ha : ContinuousOn a Ω) :
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ (.of_forall fun z ↦ ?_)
     change a z * dbar (fun w ↦ c * γ w) z = c * (a z * dbar γ z)
-    rw [dbar_const_mul c (γ.contDiff.differentiable (by simp) z), mul_left_comm]
+    rw [dbar_const_mul, mul_left_comm]
 
 private theorem coeFn_mulTest (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
     mulTest ha γ =ᵐ[volume.restrict Ω] fun z ↦ a z * γ z :=
@@ -145,8 +148,9 @@ private theorem exists_solution_of_norm_le (ha : ContinuousOn a Ω) (hb : Contin
 /-- **Duality for `∂̄` with weights.** Let `w`, `K` be continuous and positive on the open set `Ω`
 and suppose that the a priori inequality `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` holds for every smooth
 `γ` with compact support in `Ω`. Then for `g` with `∫_Ω |g|² K < ∞` the equation `∂̄U = g` has a
-weak solution on `Ω` with `∫_Ω |U|² w ≤ ∫_Ω |g|² K`. -/
-theorem weighted_dbar_duality {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → ℝ}
+weak solution on `Ω` with `∫_Ω |U|² w ≤ ∫_Ω |g|² K`. Here `g` is assumed a.e. strongly measurable
+on `Ω`. -/
+theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → ℝ}
     (hw : ContinuousOn w Ω) (hw0 : ∀ z ∈ Ω, 0 < w z)
     (hK : ContinuousOn K Ω) (hK0 : ∀ z ∈ Ω, 0 < K z)
     (hAP : ∀ γ : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) γ → HasCompactSupport γ → tsupport γ ⊆ Ω →
@@ -154,10 +158,9 @@ theorem weighted_dbar_duality {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → �
         ∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / w z))
     {g : ℂ → ℂ} (hg : AEStronglyMeasurable g (volume.restrict Ω))
     (hgK : ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) < ∞) :
-    ∃ U : ℂ → ℂ,
+    ∃ U : ℂ → ℂ, IsWeakDbarSol Ω U g ∧
       ∫⁻ z in Ω, ENNReal.ofReal (‖U z‖ ^ 2 * w z) ≤
-        ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) ∧
-      IsWeakDbarSol Ω U g := by
+        ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * K z) := by
   lift Ω to Opens ℂ using hΩ
   have hm : MeasurableSet (Ω : Set ℂ) := Ω.isOpen.measurableSet
   -- normalization: `a = w ^ (-1/2)`, `b = K ^ (-1/2)`, `f = K ^ (1/2) g`
@@ -199,8 +202,17 @@ theorem weighted_dbar_duality {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → �
       LocallyIntegrableOn (fun z ↦ c z * v z) Ω :=
     (hv.locallyIntegrableOn one_le_two).continuousOn_mul hc Ω.isOpen.isLocallyClosed
   have hbf : ∀ z ∈ Ω, b z * f z = g z := fun z hz ↦ mul_inv_cancel_left₀ (hb0 z hz) _
-  refine ⟨fun z ↦ a z * u z, ?_, hloc ha hu,
-    (hloc hb hf).congr ((ae_restrict_mem hm).mono hbf), fun α hα hc hs ↦ ?_⟩
+  refine ⟨fun z ↦ a z * u z, ⟨hloc ha hu,
+    (hloc hb hf).congr ((ae_restrict_mem hm).mono hbf), fun α hα hc hs ↦ ?_⟩, ?_⟩
+  · have hα0 {z : ℂ} (hz : z ∉ (Ω : Set ℂ)) : z ∉ tsupport α := fun h ↦ hz (hs h)
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ)) fun z hz ↦ by
+        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hα0 hz (tsupport_dbar_subset α h)],
+      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ))
+        (f := fun z ↦ g z * α z) fun z hz ↦ by
+          simp [image_eq_zero_of_notMem_tsupport (hα0 hz)]]
+    refine (hsol ⟨α, hα, hc, hs⟩).trans (congr_arg Neg.neg (setIntegral_congr_fun hm fun z hz ↦ ?_))
+    change b z * f z * α z = g z * α z
+    rw [hbf z hz]
   · have hU : ∫⁻ z in Ω, ENNReal.ofReal (‖a z * u z‖ ^ 2 * w z) = ∫⁻ z in Ω, ‖u z‖ₑ ^ 2 := by
       refine setLIntegral_congr_fun hm fun z hz ↦ ?_
       rw [← ofReal_norm (u z), ← ENNReal.ofReal_pow (norm_nonneg _)]
@@ -211,14 +223,5 @@ theorem weighted_dbar_duality {Ω : Set ℂ} (hΩ : IsOpen Ω) {w K : ℂ → �
     rw [hU, ← hf2, ← TauCeti.eLpNorm_two_sq_eq_lintegral hu.aestronglyMeasurable,
       ← TauCeti.eLpNorm_two_sq_eq_lintegral hfm]
     exact pow_le_pow_left huf 2
-  · have hα0 {z : ℂ} (hz : z ∉ (Ω : Set ℂ)) : z ∉ tsupport α := fun h ↦ hz (hs h)
-    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ)) fun z hz ↦ by
-        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hα0 hz (tsupport_dbar_subset α h)],
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ))
-        (f := fun z ↦ g z * α z) fun z hz ↦ by
-          simp [image_eq_zero_of_notMem_tsupport (hα0 hz)]]
-    refine (hsol ⟨α, hα, hc, hs⟩).trans (congr_arg Neg.neg (setIntegral_congr_fun hm fun z hz ↦ ?_))
-    change b z * f z * α z = g z * α z
-    rw [hbf z hz]
 
 end AnalysisToolkit

@@ -21,6 +21,7 @@ and of the Green function `log ρ(ζ, z)` of the unit disc, where `ρ` is
 * `AnalysisToolkit.exists_setIntegral_abs_log_norm_sub_le`: `log ‖z - ζ‖` is integrable on
   compact sets, uniformly for `ζ` in a compact set.
 * `AnalysisToolkit.integral_log_norm_sub_mul_laplacian`: `∫ log ‖z - ζ‖ Δχ = 2π χ(ζ)`.
+* `AnalysisToolkit.integral_log_norm_sub_sq_mul_ddbar`: `∫ log ‖z - ζ‖² ∂∂̄χ = π χ(ζ)`.
 * `AnalysisToolkit.integral_integral_log_norm_sub_mul_laplacian`:
   `∫ (∫ log ‖z - w‖ dν(w)) Δχ = 2π ∫ χ dν` for `ν` finite with bounded support.
 * `AnalysisToolkit.integral_log_pseudoHyperbolicExpr_mul_laplacian`:
@@ -45,7 +46,7 @@ namespace AnalysisToolkit
 uniform for `a` in a compact set `K'`. -/
 theorem exists_setIntegral_abs_log_norm_sub_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {K K' : Set E} (hK : IsCompact K) (hK' : IsCompact K') :
+    (μ : Measure E) [μ.IsAddHaarMeasure] {K K' : Set E} (hK : IsCompact K) (hK' : IsCompact K') :
     ∃ M : ℝ, ∀ a ∈ K', IntegrableOn (fun z ↦ Real.log ‖z - a‖) K μ ∧
       ∫ z in K, |Real.log ‖z - a‖| ∂μ ≤ M := by
   have : ProperSpace E := FiniteDimensional.proper ℝ E
@@ -88,10 +89,18 @@ theorem integral_log_norm_sub_mul_laplacian (hχ : ContDiff ℝ 2 χ) (hc : HasC
     neg_mul_neg]
 
 /-- `∫ log ‖z - ζ‖² Δχ(z) = 4π χ(ζ)` for `χ` of class `C²` with compact support. -/
-theorem integral_log_norm_sq_sub_mul_laplacian (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ)
+theorem integral_log_norm_sub_sq_mul_laplacian (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ)
     (ζ : ℂ) : ∫ z, Real.log (‖z - ζ‖ ^ 2) * Δ χ z = 4 * π * χ ζ := by
   simp_rw [Real.log_pow, Nat.cast_ofNat, mul_assoc]
   rw [integral_const_mul, integral_log_norm_sub_mul_laplacian hχ hc]
+  ring
+
+/-- **Fundamental solution of `∂∂̄`**: `∫ log ‖z - ζ‖² ∂∂̄χ(z) = π χ(ζ)` for `χ` of class `C²` with
+compact support. -/
+theorem integral_log_norm_sub_sq_mul_ddbar (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ)
+    (ζ : ℂ) : ∫ z, Real.log (‖z - ζ‖ ^ 2) * ddbar χ z = π * χ ζ := by
+  simp_rw [ddbar, mul_left_comm (Real.log _)]
+  rw [integral_const_mul, integral_log_norm_sub_sq_mul_laplacian hχ hc]
   ring
 
 /-- The distributional Laplacian of the logarithmic potential of a finite measure `ν` with bounded

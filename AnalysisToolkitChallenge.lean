@@ -17,43 +17,32 @@ open Complex MeasureTheory
 
 namespace AnalysisToolkit
 
-/-- The Wirtinger derivative `∂f/∂z = ½ (∂f/∂x - i ∂f/∂y)`. -/
+/-- The Wirtinger derivative `∂f/∂z = ½ (∂f/∂x - i ∂f/∂y)`. It is `0` by convention where `f` is not
+real differentiable. -/
 def dz (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   (1 / 2 : ℂ) * (fderiv ℝ f z 1 - I * fderiv ℝ f z I)
 
-/-- The Wirtinger derivative `∂f/∂z̄ = ½ (∂f/∂x + i ∂f/∂y)`, the Cauchy–Riemann operator `∂̄`. -/
+/-- The Wirtinger derivative `∂f/∂z̄ = ½ (∂f/∂x + i ∂f/∂y)`, the Cauchy–Riemann operator `∂̄`. It
+is `0` by convention where `f` is not real differentiable, so `dbar f z = 0` means holomorphy only
+together with `DifferentiableAt ℝ f z` (`differentiableAt_iff_dbar_eq_zero`). -/
 def dbar (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   (1 / 2 : ℂ) * (fderiv ℝ f z 1 + I * fderiv ℝ f z I)
 
-/-- `∂²φ/∂z∂z̄ = ¼ (∂²φ/∂x² + ∂²φ/∂y²)` for a real function `φ`: one quarter of the Laplacian. -/
+/-- `∂²φ/∂z∂z̄ = ¼ (∂²φ/∂x² + ∂²φ/∂y²)` for a real function `φ`: one quarter of the Laplacian.
+It is meaningful where `φ` is of class `C²`. -/
 def ddbar (φ : ℂ → ℝ) (z : ℂ) : ℝ :=
   (1 / 4 : ℝ) * Laplacian.laplacian φ z
 
+/-- The complexification of a real function. -/
+def cplx (φ : ℂ → ℝ) : ℂ → ℂ := fun z ↦ (φ z : ℂ)
+
 /-- `u` solves `∂̄u = g` on the open set `Ω` in the sense of distributions: `u, g` are locally
-integrable on `Ω` and `∫ u ∂̄α = -∫ g α` for every smooth `α` with compact support in `Ω`. -/
+integrable on `Ω` and `∫ u ∂̄α = -∫ g α` for every smooth `α` with compact support in `Ω`. `Ω` is
+meant to be open; this is not part of the definition. -/
 def IsWeakDbarSol (Ω : Set ℂ) (u g : ℂ → ℂ) : Prop :=
   LocallyIntegrableOn u Ω ∧ LocallyIntegrableOn g Ω ∧
     ∀ α : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) α → HasCompactSupport α → tsupport α ⊆ Ω →
       ∫ z, u z * dbar α z = -∫ z, g z * α z
-
-end AnalysisToolkit
-
-end
-
-end
-
-section
-
-@[expose] public noncomputable section
-
-open MeasureTheory Metric Set Complex
-
-open scoped ENNReal NNReal ComplexConjugate Topology
-
-namespace AnalysisToolkit
-
-/-- The complexification of a real function. -/
-def cplx (φ : ℂ → ℝ) : ℂ → ℂ := fun z ↦ (φ z : ℂ)
 
 end AnalysisToolkit
 
@@ -88,7 +77,7 @@ end
 
 section
 
-@[expose] public noncomputable section
+public section
 
 open MeasureTheory Metric Set Complex
 
@@ -100,29 +89,6 @@ namespace AnalysisToolkit
 Cauchy–Riemann equations. -/
 theorem differentiableAt_iff_dbar_eq_zero {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     DifferentiableAt ℂ f z ↔ dbar f z = 0 := by
-  sorry
-
-end AnalysisToolkit
-
-end
-
-end
-
-section
-
-public section
-
-open MeasureTheory Metric Set Complex
-
-open scoped ENNReal NNReal ComplexConjugate Topology
-
-namespace AnalysisToolkit
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- `∂̄∂φ = ddbar φ` for real `φ`. -/
-theorem dbar_dz_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) :
-    dbar (dz (cplx φ)) z = (ddbar φ z : ℂ) := by
   sorry
 
 end AnalysisToolkit
@@ -200,7 +166,7 @@ public section
 
 open MeasureTheory Metric Set Filter Complex
 
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Real Topology
 
 namespace AnalysisToolkit
 
@@ -208,10 +174,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {g : ℂ → E} 
 
 /-- **Estimate of the derivative by an `L^p` norm**, `p > 0`: on the half disc, `‖g' z‖ ^ p` is at
 most `(4 / R) ^ p * 16 / (π R²)` times `∫_{ball a R} ‖g‖ ^ p`. -/
-theorem norm_deriv_rpow_le {z : ℂ} {R : ℝ} (hR : 0 < R) (hg : DifferentiableOn ℂ g (ball a R))
+theorem ofReal_norm_deriv_rpow_le_setLIntegral_ball {z : ℂ} {R : ℝ} (hR : 0 < R)
+    (hg : DifferentiableOn ℂ g (ball a R))
     (hp : 0 < p) (hz : z ∈ ball a (R / 2)) :
     ENNReal.ofReal (‖deriv g z‖ ^ p) ≤
-      ENNReal.ofReal ((4 / R) ^ p * (16 / (Real.pi * R ^ 2))) *
+      ENNReal.ofReal ((4 / R) ^ p * (16 / (π * R ^ 2))) *
         ∫⁻ w in ball a R, ENNReal.ofReal (‖g w‖ ^ p) := by
   sorry
 
@@ -310,7 +277,7 @@ public section
 
 open MeasureTheory Metric Set Filter
 
-open scoped ENNReal Topology
+open scoped ENNReal Real Topology
 
 namespace AnalysisToolkit
 
@@ -319,10 +286,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {u : ℂ → E} 
 /-- **Removable singularity theorem under an `L²` condition.** If `u` is holomorphic on `Ω \ {a}`,
 where `Ω` is a neighbourhood of `a`, and `∫_Ω ‖u z‖² / ‖z - a‖² < ∞`, then `u`, redefined to be `0`
 at `a`, is holomorphic on `Ω`. -/
-theorem differentiableOn_update_zero_of_lintegral_div_normSq [CompleteSpace E] (hΩ : Ω ∈ 𝓝 a)
+theorem differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top [CompleteSpace E]
+    (hΩ : Ω ∈ 𝓝 a)
     (hu : DifferentiableOn ℂ u (Ω \ {a}))
     (hL2 : ∫⁻ z in Ω, ENNReal.ofReal (‖u z‖ ^ 2 / ‖z - a‖ ^ 2) < ∞) :
     DifferentiableOn ℂ (Function.update u a 0) Ω := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex
+
+open scoped ENNReal NNReal ComplexConjugate Topology
+
+namespace AnalysisToolkit
+
+/-- `∂̄∂φ = ddbar φ` for real `φ`. -/
+theorem dbar_dz_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) :
+    dbar (dz (cplx φ)) z = (ddbar φ z : ℂ) := by
   sorry
 
 end AnalysisToolkit
@@ -346,7 +335,7 @@ variable {Ω : Set ℂ} {ψ Λ : ℂ → ℝ} {γ g : ℂ → ℂ}
 /-- The **Bochner–Kodaira** (Morrey–Kohn–Hörmander) identity in one variable:
 `∫ |∂̄γ|² e^ψ = ∫ (∂∂̄ψ) |γ|² e^ψ + ∫ |∂γ + γ ∂ψ|² e^ψ` for `γ` of class `C²` with compact support
 in the open set `Ω`, where `ψ` is of class `C²` on `Ω`. -/
-theorem integral_normSq_dbar_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 ψ Ω)
+theorem integral_norm_dbar_sq_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 ψ Ω)
     (hγ : ContDiff ℝ 2 γ) (hc : HasCompactSupport γ) (hs : tsupport γ ⊆ Ω) :
     ∫ z, ‖dbar γ z‖ ^ 2 * Real.exp (ψ z) =
       (∫ z, ddbar ψ z * ‖γ z‖ ^ 2 * Real.exp (ψ z)) +
@@ -355,15 +344,15 @@ theorem integral_normSq_dbar_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 �
 
 /-- **Hörmander's theorem** in one variable. Let `ψ` be of class `C²` on the open set `Ω ⊆ ℂ` and
 let `Λ` be continuous with `0 < Λ ≤ ∂∂̄ψ = ¼ Δψ` on `Ω`. If `∫_Ω |g|² e^{-ψ} / Λ < ∞`, then the
-equation `∂̄U = g` has a weak solution on `Ω` with `∫_Ω |U|² e^{-ψ} ≤ ∫_Ω |g|² e^{-ψ} / Λ`. -/
-theorem exists_isWeakDbarSol_lintegral_le (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 ψ Ω)
+equation `∂̄U = g` has a weak solution on `Ω` with `∫_Ω |U|² e^{-ψ} ≤ ∫_Ω |g|² e^{-ψ} / Λ`. Here `g`
+is assumed a.e. strongly measurable on `Ω`. -/
+theorem exists_isWeakDbarSol_setLIntegral_le (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 ψ Ω)
     (hΛ : ContinuousOn Λ Ω) (hΛ0 : ∀ z ∈ Ω, 0 < Λ z) (hΛψ : ∀ z ∈ Ω, Λ z ≤ ddbar ψ z)
     (hg : AEStronglyMeasurable g (volume.restrict Ω))
     (hI : ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * Real.exp (-ψ z) / Λ z) < ∞) :
-    ∃ U : ℂ → ℂ,
+    ∃ U : ℂ → ℂ, IsWeakDbarSol Ω U g ∧
       ∫⁻ z in Ω, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-ψ z)) ≤
-        ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * Real.exp (-ψ z) / Λ z) ∧
-      IsWeakDbarSol Ω U g := by
+        ∫⁻ z in Ω, ENNReal.ofReal (‖g z‖ ^ 2 * Real.exp (-ψ z) / Λ z) := by
   sorry
 
 end AnalysisToolkit
@@ -386,7 +375,7 @@ namespace AnalysisToolkit
 `Ω` and `Λ` continuous with `0 < Λ ≤ ∂∂̄ψ`. For `G` of class `C¹` on `Ω` with
 `∫_Ω |∂̄G|² e^{-ψ} / Λ < ∞` there is a holomorphic function `H` on `Ω` with
 `∫_Ω |G - H|² e^{-ψ} ≤ ∫_Ω |∂̄G|² e^{-ψ} / Λ`. -/
-theorem exists_holomorphic_lintegral_sub_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ Λ : ℂ → ℝ}
+theorem exists_differentiableOn_setLIntegral_sub_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ Λ : ℂ → ℝ}
     (hψ : ContDiffOn ℝ 2 ψ Ω) (hΛ : ContinuousOn Λ Ω) (hΛ0 : ∀ z ∈ Ω, 0 < Λ z)
     (hΛψ : ∀ z ∈ Ω, Λ z ≤ ddbar ψ z) {G : ℂ → ℂ} (hG : ContDiffOn ℝ 1 G Ω)
     (hI : ∫⁻ z in Ω, ENNReal.ofReal (‖dbar G z‖ ^ 2 * Real.exp (-ψ z) / Λ z) < ∞) :

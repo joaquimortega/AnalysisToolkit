@@ -5,13 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Mathlib
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Integral.PolarCoord
-public import Mathlib.MeasureTheory.Integral.CircleAverage
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -29,7 +25,7 @@ Polar coordinates centred at an arbitrary point `c`, written with `circleMap` an
   `∫ f = ∫ s, 2 π s • circleAverage f c s` over `(0, ∞)`, resp. `(0, r)`.
 * `lintegral_comp_norm_sub`, `setLIntegral_ball_comp_norm_sub`:
   `∫⁻ F ‖z - a‖ = 2 π ∫⁻ s F s`.
-* `lintegral_comp_norm_sub_sq`, `integral_comp_norm_sub_sq`, `integrable_comp_norm_sub_sq`,
+* `lintegral_comp_norm_sub_sq`, `integral_comp_norm_sub_sq`, `integrable_comp_norm_sub_sq_iff`,
   `map_norm_sub_sq_volume`: the push-forward of Lebesgue measure under `z ↦ ‖z - a‖ ^ 2` is `π`
   times Lebesgue measure on `(0, ∞)`.
 
@@ -196,13 +192,18 @@ theorem integral_comp_norm_sub_sq [NormedSpace ℝ E] (a : ℂ) (F : ℝ → E) 
   refine setIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
   norm_num [smul_smul]
 
-/-- A function of the squared distance to `a` is integrable on `ℂ` if the function is integrable
-on `(0, ∞)`. -/
-theorem integrable_comp_norm_sub_sq (a : ℂ) {F : ℝ → E} (hF : IntegrableOn F (Ioi 0)) :
-    Integrable fun z : ℂ ↦ F (‖z - a‖ ^ 2) := by
-  have h : Integrable F (Measure.map (fun z : ℂ ↦ ‖z - a‖ ^ 2) volume) := by
-    rw [map_norm_sub_sq_volume]
-    exact hF.smul_measure ENNReal.ofReal_ne_top
-  exact h.comp_aemeasurable (by fun_prop)
+/-- A function of the squared distance to `a` is integrable on `ℂ` if and only if the function is
+integrable on `(0, ∞)`. -/
+theorem integrable_comp_norm_sub_sq_iff [NormedSpace ℝ E] (a : ℂ) {F : ℝ → E} :
+    Integrable (fun z : ℂ ↦ F (‖z - a‖ ^ 2)) ↔ IntegrableOn F (Ioi 0) := by
+  have h₁ : Integrable (fun z : ℂ ↦ F (‖z - a‖ ^ 2)) ↔ Integrable fun z : ℂ ↦ F (‖z‖ ^ 2) :=
+    ⟨fun h ↦ by simpa using h.comp_add_right a, fun h ↦ h.comp_sub_right a⟩
+  rw [h₁, integrable_fun_norm_addHaar volume (f := fun r ↦ F (r ^ 2)),
+    ← integrableOn_Ioi_comp_rpow_iff F two_ne_zero, Complex.finrank_real_complex]
+  have h₂ : IntegrableOn (fun x : ℝ ↦ (|(2 : ℝ)| * x ^ ((2 : ℝ) - 1)) • F (x ^ (2 : ℝ))) (Ioi 0) ↔
+      IntegrableOn (fun x : ℝ ↦ (2 : ℝ) • x ^ (2 - 1) • F (x ^ 2)) (Ioi 0) :=
+    integrableOn_congr_fun (fun x _ ↦ by norm_num [smul_smul]) measurableSet_Ioi
+  rw [h₂]
+  exact (integrable_smul_iff two_ne_zero _).symm
 
 end AnalysisToolkit

@@ -20,99 +20,107 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - **`dz`**: The Wirtinger derivative `∂f/∂z = ½ (∂f/∂x - i ∂f/∂y)`.
 - **`dbar`**: The Wirtinger derivative `∂f/∂z̄ = ½ (∂f/∂x + i ∂f/∂y)`, the Cauchy–Riemann operator `∂̄`.
 - **`ddbar`**: `∂²φ/∂z∂z̄ = ¼ (∂²φ/∂x² + ∂²φ/∂y²)` for a real function `φ`: one quarter of the Laplacian.
+- **`cplx`**: The complexification of a real function.
+- `cplx_apply`: The value of `cplx φ`.
 - **`IsWeakDbarSol`**: `u` solves `∂̄u = g` on the open set `Ω` in the sense of distributions: `u, g` are locally integrable on `Ω` and `∫ u ∂̄α = -∫ g α` for every smooth `α` with compact support in `Ω`.
 
 ### `AnalysisToolkit.Complex.Wirtinger.Basic`
 
 - `dz_eq_wirtingerDeriv`: `dz` is Tau Ceti's Wirtinger derivative, evaluated at `1`.
 - `dbar_eq_conjWirtingerDeriv`: `dbar` is Tau Ceti's conjugate Wirtinger derivative, evaluated at `1`.
-- **`cplx`**: The complexification of a real function.
-- `clm_apply_eq_wirtinger`: Every real-linear map `L : ℂ → ℂ` is `w ↦ A w + B w̄` with `A = ½(L1 − iLi)`, `B = ½(L1 + iLi)`.
 - `fderiv_apply_eq_dz_dbar`: `Df(z)w = ∂f(z) w + ∂̄f(z) w̄`; this holds for every real-linear map, so no differentiability hypothesis is needed (if `f` is not differentiable at `z` both sides vanish).
+- `dz_congr`: `dz f z` depends only on the germ of `f` at `z`.
+- `dbar_congr`: `dbar f z` depends only on the germ of `f` at `z`.
 - `differentiableAt_iff_dbar_eq_zero`: A real differentiable function is complex differentiable at `z` if and only if `∂̄f(z) = 0`: the Cauchy–Riemann equations.
 - `dbar_eq_zero_of_differentiableAt`: `∂̄f = 0` where `f` is complex differentiable.
 - `dz_eq_deriv`: `∂f = f'` where `f` is complex differentiable.
-- `dbar_add`: `∂̄(f + g) = ∂̄f + ∂̄g`.
-- `dbar_sub`: `∂̄(f - g) = ∂̄f - ∂̄g`.
-- `dz_add`: `∂(f + g) = ∂f + ∂g`.
-- `dz_sub`: `∂(f - g) = ∂f - ∂g`.
-- `dbar_mul`: Leibniz rule for `∂̄`.
-- `dz_mul`: Leibniz rule for `∂`.
-- `dbar_const_mul`: `∂̄(c f) = c ∂̄f`.
-- `fderiv_conj_apply`: The real derivative commutes with conjugation of the values.
-- `dbar_conj`: `∂̄(conj f) = conj (∂f)`.
-- `dz_conj`: `∂(conj f) = conj (∂̄f)`.
-- `fderiv_cplx`: The real derivative of `cplx φ` is the complexification of that of `φ` (unconditionally: both sides vanish when `φ` is not differentiable).
-- `dbar_cplx_eq_conj_dz`: `∂̄φ = conj (∂φ)` for real `φ`.
-- `dz_const_mul`: `∂(c f) = c ∂f`.
-- `dbar_cexp`: `∂̄(e^f) = e^f ∂̄f`.
-- `fderiv_real_eq_two_re_dz`: `Dφ(z)w = 2 Re(∂φ(z) w)` for real `φ` (unconditional, since `fderiv_cplx` is).
-- `dbar_comp_sub`: `∂̄` commutes with translations.
-- `dz_comp_sub`: `∂` commutes with translations.
-- `dz_cexp`: `∂(e^f) = e^f ∂f`.
-- `contDiffAt_cplx`: `cplx φ` is as regular as `φ` at a point.
-- `dz_congr`: `dz f z` depends only on the germ of `f` at `z`.
-- `dbar_congr`: `dbar f z` depends only on the germ of `f` at `z`.
-- `dbar_id`: `∂̄z = 0`.
-- `dbar_const`: `∂̄` of a constant is `0`.
 - `dz_const`: `∂` of a constant is `0`.
+- `dbar_const`: `∂̄` of a constant is `0`.
 - `dz_id`: `∂z = 1`.
-- `dz_cplx_eq_conj_dbar`: `∂φ = conj (∂̄φ)` for real `φ`.
-- `dbar_cplx_comp_normSq`: `∂̄ G(|w|²) = G'(|w|²) w`.
-- `continuousOn_dbar`: `∂̄u` is continuous on an open set where `u` is `C¹`.
-- `continuousOn_dz`: `dz u` is continuous on the open set `Ω` if `u` is of class `C¹` there.
-- `contDiff_dbar`: `dbar f` is of class `C¹` if `f` is of class `C²`.
-- `contDiff_dz`: `dz f` is of class `C¹` if `f` is of class `C²`.
-- `hasCompactSupport_dbar`: `∂̄f` is compactly supported when `f` is.
-- `hasCompactSupport_dz`: `dz f` has compact support when `f` has.
-- `continuous_dbar`: `dbar f` is continuous when `f` is of class `C¹`.
-- `continuous_dz`: `dz f` is continuous when `f` is of class `C¹`.
-- `dbar_eq_zero_of_notMem_tsupport`: `dbar f` vanishes off the topological support of `f`.
-- `dz_eq_zero_of_notMem_tsupport`: `dz f` vanishes off the topological support of `f`.
-- `tsupport_dbar_subset`: The topological support of `dbar f` is contained in the one of `f`.
-- `tsupport_dz_subset`: The topological support of `dz f` is contained in the one of `f`.
+- `dbar_id`: `∂̄z = 0`.
+- `dz_add`: `∂(f + g) = ∂f + ∂g`.
+- `dbar_add`: `∂̄(f + g) = ∂̄f + ∂̄g`.
+- `dz_sub`: `∂(f - g) = ∂f - ∂g`.
+- `dbar_sub`: `∂̄(f - g) = ∂̄f - ∂̄g`.
+- `dz_neg`: `∂(-f) = -∂f`.
+- `dbar_neg`: `∂̄(-f) = -∂̄f`.
+- `dz_const_mul`: `∂(c f) = c ∂f`, for every `f`.
+- `dbar_const_mul`: `∂̄(c f) = c ∂̄f`, for every `f`.
+- `dz_mul`: Leibniz rule for `∂`.
+- `dbar_mul`: Leibniz rule for `∂̄`.
+- `DifferentiableAt.conj_comp`: The conjugate of a real differentiable function is real differentiable.
+- `fderiv_conj_apply`: The real derivative commutes with conjugation of the values (also where `f` is not differentiable, both sides being `0`).
+- `dz_conj`: `∂(conj f) = conj (∂̄f)`, for every `f`.
+- `dbar_conj`: `∂̄(conj f) = conj (∂f)`, for every `f`.
+- `contDiffAt_cplx`: `cplx φ` is as regular as `φ` at a point.
 - `contDiff_cplx`: `cplx φ` is as regular as `φ`.
 - `hasCompactSupport_cplx`: `cplx φ` has compact support if `φ` has.
-- `dbar_neg`: `∂̄(-f) = -∂̄f`.
-- `dz_neg`: `∂(-f) = -∂f`.
-- `differentiableAt_conj`: `conj f` is real differentiable where `f` is.
+- `fderiv_cplx`: The real derivative of `cplx φ` is the complexification of that of `φ` (unconditionally: both sides vanish when `φ` is not differentiable).
+- `fderiv_apply_eq_two_mul_re_dz`: `Dφ(z)w = 2 Re(∂φ(z) w)` for real `φ` (unconditional, since `fderiv_cplx` is).
+- `dbar_cplx_eq_conj_dz`: `∂̄φ = conj (∂φ)` for real `φ`.
+- `dz_cplx_eq_conj_dbar`: `∂φ = conj (∂̄φ)` for real `φ`.
+- `dz_comp_sub`: `∂` commutes with translations.
+- `dbar_comp_sub`: `∂̄` commutes with translations.
+- `dz_comp_of_differentiableAt`: Chain rule for `∂` with a holomorphic inner function: `∂(f ∘ h) = (∂f ∘ h) h'`.
+- `dbar_comp_of_differentiableAt`: Chain rule for `∂̄` with a holomorphic inner function: `∂̄(f ∘ h) = (∂̄f ∘ h) conj h'`.
+- `dz_cexp`: `∂(e^f) = e^f ∂f`.
+- `dbar_cexp`: `∂̄(e^f) = e^f ∂̄f`.
+- `dbar_cplx_comp_norm_sq`: `∂̄ G(|w|²) = G'(|w|²) w`.
+- `contDiffOn_dz`: `dz f` is of class `C^m` on the open set `Ω` if `f` is of class `C^n` there and `m + 1 ≤ n`.
+- `contDiffOn_dbar`: `dbar f` is of class `C^m` on the open set `Ω` if `f` is of class `C^n` there and `m + 1 ≤ n`.
+- `contDiff_dz`: `dz f` is of class `C^m` if `f` is of class `C^n` and `m + 1 ≤ n`.
+- `contDiff_dbar`: `dbar f` is of class `C^m` if `f` is of class `C^n` and `m + 1 ≤ n`.
+- `continuousOn_dz`: `dz u` is continuous on the open set `Ω` if `u` is of class `C¹` there.
+- `continuousOn_dbar`: `∂̄u` is continuous on an open set where `u` is `C¹`.
+- `continuous_dz`: `dz f` is continuous when `f` is of class `C¹`.
+- `continuous_dbar`: `dbar f` is continuous when `f` is of class `C¹`.
+- `dz_eq_zero_of_notMem_tsupport`: `dz f` vanishes off the topological support of `f`.
+- `dbar_eq_zero_of_notMem_tsupport`: `dbar f` vanishes off the topological support of `f`.
+- `tsupport_dz_subset`: The topological support of `dz f` is contained in the one of `f`.
+- `tsupport_dbar_subset`: The topological support of `dbar f` is contained in the one of `f`.
+- `hasCompactSupport_dz`: `dz f` has compact support when `f` has.
+- `hasCompactSupport_dbar`: `∂̄f` is compactly supported when `f` is.
 
 ### `AnalysisToolkit.Complex.Wirtinger.Laplacian`
 
+- `laplacian_eq_four_mul_ddbar`: The Laplacian is four times `∂∂̄`.
 - `ddbar_comp_sub`: `∂∂̄` commutes with translations.
 - `ddbar_add`: `∂∂̄(φ + ψ) = ∂∂̄φ + ∂∂̄ψ`.
-- `ddbar_const_mul`: `∂∂̄(c φ) = c ∂∂̄φ`.
+- `ddbar_const_mul`: `∂∂̄(c φ) = c ∂∂̄φ`, for every `φ`.
+- `ddbar_neg`: `∂∂̄(-φ) = -∂∂̄φ`.
+- `ddbar_sub`: `∂∂̄(φ - ψ) = ∂∂̄φ - ∂∂̄ψ`.
+- `ddbar_const`: `∂∂̄` of a constant is `0`.
+- `InnerProductSpace.HarmonicAt.ddbar_eq_zero`: `∂∂̄φ = 0` where `φ` is harmonic.
+- `tsupport_ddbar_subset`: The topological support of `ddbar φ` is contained in the one of `φ`.
+- `hasCompactSupport_ddbar`: `∂∂̄φ` is compactly supported when `φ` is.
 - `ddbar_congr`: `ddbar φ z` depends only on the germ of `φ` at `z`.
 - `continuousOn_ddbar`: `ddbar φ` is continuous on the open set `Ω` if `φ` is of class `C²` there.
-- `fderiv_fderiv_apply_const`: Derivative of `w ↦ Df(w) u` in the direction `v` is `D²f(z)(v, u)`.
 - `differentiableAt_dbar`: `dbar f` is real differentiable where `fderiv ℝ f` is.
 - `differentiableAt_dz`: `dz f` is real differentiable where `fderiv ℝ f` is.
 - `fderiv_dbar_apply`: The derivative of `dbar f` in terms of the second derivative of `f`.
 - `fderiv_dz_apply`: The derivative of `dz f` in terms of the second derivative of `f`.
 - `differentiableAt_fderiv_of_contDiffAt`: The derivative of a function of class `C²` is differentiable.
-- `dz_dbar_eq_laplacian`: `∂∂̄ f = ¼ Δ_std f` for complex-valued `C²` functions.
-- `dbar_dz_eq_laplacian`: `∂̄∂ f = ¼ Δ_std f` for complex-valued `C²` functions.
+- `dz_dbar_eq_laplacian`: `∂∂̄ f = ¼ Δf` for complex-valued `C²` functions.
+- `dbar_dz_eq_laplacian`: `∂̄∂ f = ¼ Δf` for complex-valued `C²` functions.
 - `laplacian_cplx`: The (standard) Laplacian commutes with complexification.
 - `dz_dbar_cplx`: `∂∂̄φ = ddbar φ` for real `φ`.
 - `dbar_dz_cplx`: `∂̄∂φ = ddbar φ` for real `φ`.
-- `ddbar_comp_normSq`: `∂∂̄(F(|z|²)) = F'(|z|²) + |z|² F''(|z|²)`.
-- `ddbar_log_normSq`: `log |z|²` is harmonic off the origin.
-- `ddbar_const_mul_normSq`: `∂∂̄(α |z|²) = α`.
-- `dbar_normSq_mul_exp`: `∂̄` of `|h|² e^{-ψ}` for `h` entire, at a point where `ψ` is differentiable.
-- `ddbar_normSq_mul_exp`: `∂∂̄(|h|² e^{-ψ}) = |h' - h ∂ψ|² e^{-ψ} - |h|² e^{-ψ} ∂∂̄ψ` for `h` entire.
+- `ddbar_comp_norm_sq`: `∂∂̄(F(|z|²)) = F'(|z|²) + |z|² F''(|z|²)`.
+- `ddbar_log_norm_sq`: `log |z|²` is harmonic off the origin.
+- `ddbar_const_mul_norm_sq`: `∂∂̄(α |z|²) = α`.
+- `dbar_norm_sq_mul_exp_neg`: `∂̄` of `|h|² e^{-ψ}`, at a point where `h` is holomorphic and `ψ` is differentiable.
+- `ddbar_norm_sq_mul_exp_neg`: `∂∂̄(|h|² e^{-ψ}) = |h' - h ∂ψ|² e^{-ψ} - |h|² e^{-ψ} ∂∂̄ψ` where `h` is holomorphic near the point and `ψ` is of class `C²`.
 - `dz_dbar_comm`: The Wirtinger derivatives commute on `C²` functions.
+- `ddbar_comp_of_analyticAt`: Chain rule for `∂∂̄` with a holomorphic inner function: `∂∂̄(φ ∘ h) = (∂∂̄φ ∘ h) |h'|²`.
 
 ### `AnalysisToolkit.Complex.Wirtinger.IntegrationByParts`
 
-- `continuous_mul_of_tsupport_subset`: A function continuous on an open set `Ω`, times a continuous function whose topological support lies in `Ω`, is continuous on all of `ℂ`.
-- `integrable_mul_of_tsupport_subset`: A function continuous on the open set `Ω`, times a continuous function with compact support in `Ω`, is integrable on `ℂ`.
-- `integral_mul_fderiv_eq_neg`: Integration by parts in a fixed real direction `v`.
-- `integral_mul_comb_eq_neg`: Integration by parts for a combination `a ∂_x + b ∂_y`.
+- `integrable_mul_of_locallyIntegrableOn`: A locally integrable function on `Ω` times a continuous function with compact support in `Ω` is integrable on `ℂ`.
+- `integral_mul_fderiv_eq_neg_fderiv_mul`: Integration by parts in a fixed real direction `v`.
 - `integral_mul_dbar`: `∫ u ∂̄α = -∫ (∂̄u) α`, for `u` of class `C¹` on `Ω` and `α` with compact support in `Ω`.
 - `integral_mul_dz`: `∫ u ∂α = -∫ (∂u) α`, for `u` of class `C¹` on `Ω` and `α` with compact support in `Ω`.
 - `integral_dbar_eq_zero`: `∫ ∂̄A = 0` for `A` of class `C¹` with compact support.
 - `integral_dz_eq_zero`: `∫ ∂A = 0` for `A` of class `C¹` with compact support.
-- `integral_mul_ddbar`: `∫ g ∂∂̄U = ∫ (∂∂̄g) U` for functions of class `C²`, one of them with compact support.
 
 ### In Mathlib and Tau Ceti
 
@@ -123,7 +131,6 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 
 ### `AnalysisToolkit.Complex.WeakDbar`
 
-- `integrable_mul_of_locallyIntegrableOn`: A locally integrable function on `Ω` times a continuous function with compact support in `Ω` is integrable on `ℂ`.
 - `isWeakDbarSol_of_contDiffOn`: A `C¹` function on an open set solves `∂̄u = dbar u` in the sense of distributions.
 - `IsWeakDbarSol.add`: The sum of two weak solutions.
 - `IsWeakDbarSol.const_mul`: A constant multiple of a weak solution.
@@ -134,10 +141,12 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - `IsWeakDbarSol.congr`: Both sides of `∂̄u = g` only matter on `Ω`.
 - `DifferentiableOn.isWeakDbarSol_zero`: A holomorphic function on an open set is a weak solution of `∂̄H = 0`.
 - `isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn`: On an open set, `IsWeakDbarSol` is Tau Ceti's weak equation `HasWeakConjWirtingerDerivOn` for Lebesgue measure.
+- `IsWeakDbarSol.ae_eq`: The right hand side of a weak equation `∂̄u = g` on an open set is unique almost everywhere.
 - `IsWeakDbarSol.exists_differentiableOn_ae_eq`: **Weyl's lemma for `∂̄`.** A weak solution of `∂̄u = 0` on an open set agrees almost everywhere on it with a holomorphic function.
 - `exists_differentiableOn_ae_eq_of_integral_mul_dbar_eq_zero`: **Weyl's lemma for `∂̄`**, from the bare distributional condition `∫ u ∂̄α = 0`.
 - `IsWeakDbarSol.differentiableOn`: A continuous weak solution of `∂̄u = 0` on an open set is holomorphic there.
 - `dbar_mul_of_differentiableOn`: `∂̄(H α) = H ∂̄α` everywhere, for `H` holomorphic on an open set containing the topological support of `α`.
+- `IsWeakDbarSol.mul_of_differentiableOn`: A weak solution of `∂̄u = g` times a holomorphic function `H` solves `∂̄(H u) = H g`.
 
 ### In Mathlib and Tau Ceti
 
@@ -156,7 +165,7 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 - `dbar_cauchyTransform`: The Cauchy transform solves `∂̄u = β` classically when `β` is `C¹` with compact support.
 - `norm_cauchyTransform_le_of_support_subset`: If `‖f‖ ≤ M` and `f` is supported in the disc `closedBall c r`, then `‖cauchyTransform f w‖ ≤ 2 M (r + R)` for `w ∈ closedBall c R`; in particular `≤ 4 M R` when `r = R`.
 - `locallyIntegrable_cauchyTransform`: The Cauchy transform of an integrable function is locally integrable.
-- `integral_mul_cauchyTransform_comm`: **Antisymmetry of the Cauchy transform**: `∫ g • Cf = -∫ Cg • f`, for `f` integrable and `g` bounded with compact support.
+- `integral_smul_cauchyTransform_eq_neg`: **Antisymmetry of the Cauchy transform**: `∫ g • Cf = -∫ Cg • f`, for `f` integrable and `g` bounded with compact support.
 - `isWeakDbarSol_cauchyTransform`: **The Cauchy transform solves `∂̄u = f`** in the sense of distributions, on every set, for integrable `f`.
 
 ### In Mathlib and Tau Ceti
@@ -178,12 +187,13 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 - `lintegral_comp_norm_sub_sq`: The lower integral of a function of the squared distance to `a`.
 - `map_norm_sub_sq_volume`: The push-forward of Lebesgue measure on `ℂ` under `z ↦ ‖z - a‖ ^ 2` is `π` times Lebesgue measure on `(0, ∞)`.
 - `integral_comp_norm_sub_sq`: The integral of a function of the squared distance to `a`.
-- `integrable_comp_norm_sub_sq`: A function of the squared distance to `a` is integrable on `ℂ` if the function is integrable on `(0, ∞)`.
+- `integrable_comp_norm_sub_sq_iff`: A function of the squared distance to `a` is integrable on `ℂ` if and only if the function is integrable on `(0, ∞)`.
 
 ### In Mathlib and Tau Ceti
 
 - `MeasureTheory.Integrable.integral_eq_integral_circleMap`, `TauCeti.integral_annulus_eq_integral_circleMap`, `TauCeti.integral_fun_norm_complex`: Bochner integrals in polar coordinates (`TauCeti.MeasureTheory.Integral.PolarCoord`)
 - `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`, `TauCeti.setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior`: integrals of powers of `‖z - a‖` over balls, finite and infinite (`TauCeti.MeasureTheory.Integral.NormRpow`)
+- `TauCeti.circleLIntegral`, `TauCeti.lintegral_circleLIntegral_eq_lintegral`: the same for `∫⁻`, with angles in `(-π, π)` (`TauCeti.MeasureTheory.Integral.Circle.LIntegral`)
 - `Complex.volume_ball`: area of discs (`Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls`)
 
 ## Weak Laplacian and logarithmic potentials
@@ -192,9 +202,8 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 
 - `integral_laplacian_smul_eq_integral_smul_laplacian`: **Green's second identity** against a compactly supported function: `∫ Δχ • U = ∫ χ • ΔU` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
 - `integral_mul_laplacian_eq_integral_laplacian_mul`: **Green's second identity**, real form: `∫ U Δχ = ∫ ΔU χ` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
-- `integral_mul_ddbar_of_contDiffOn`: **Green's second identity** for `∂∂̄ = ¼ Δ` on the plane: `∫ U ∂∂̄χ = ∫ ∂∂̄U χ` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
+- `integral_mul_ddbar`: **Green's second identity** for `∂∂̄ = ¼ Δ` on the plane: `∫ U ∂∂̄χ = ∫ ∂∂̄U χ` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
 - `integral_laplacian_smul_eq_zero_of_harmonicOnNhd`: `∫ Δχ • U = 0` if `U` is harmonic on an open set containing the support of the `C²` function `χ`.
-- `weaklyHarmonicOn_of_integral_laplacian_smul_eq_zero`: A locally integrable function with `∫ Δχ • f = 0` for all smooth `χ` with compact support in the open set `Ω` is weakly harmonic on `Ω` in the sense of `TauCeti.WeaklyHarmonicOn`.
 - `exists_harmonicOnNhd_ae_eq_of_integral_laplacian_smul_eq_zero`: **Weyl's lemma**: a locally integrable function on the open set `Ω` with `∫ Δχ • f = 0` for all smooth `χ` with compact support in `Ω` is a.e.
 - `harmonicOnNhd_of_integral_laplacian_smul_eq_zero`: **Weyl's lemma** for continuous functions: a continuous function on the open set `Ω` with `∫ Δχ • f = 0` for all smooth `χ` with compact support in `Ω` is harmonic on `Ω`.
 
@@ -202,7 +211,8 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 
 - `exists_setIntegral_abs_log_norm_sub_le`: `log ‖z - a‖` is integrable on a compact set `K`, with a bound for its `L¹` norm which is uniform for `a` in a compact set `K'`.
 - `integral_log_norm_sub_mul_laplacian`: **Fundamental solution**: `∫ log ‖z - ζ‖ Δχ(z) = 2π χ(ζ)` for `χ` of class `C²` with compact support.
-- `integral_log_norm_sq_sub_mul_laplacian`: `∫ log ‖z - ζ‖² Δχ(z) = 4π χ(ζ)` for `χ` of class `C²` with compact support.
+- `integral_log_norm_sub_sq_mul_laplacian`: `∫ log ‖z - ζ‖² Δχ(z) = 4π χ(ζ)` for `χ` of class `C²` with compact support.
+- `integral_log_norm_sub_sq_mul_ddbar`: **Fundamental solution of `∂∂̄`**: `∫ log ‖z - ζ‖² ∂∂̄χ(z) = π χ(ζ)` for `χ` of class `C²` with compact support.
 - `integral_integral_log_norm_sub_mul_laplacian`: The distributional Laplacian of the logarithmic potential of a finite measure `ν` with bounded support is `2π ν`.
 - `integral_log_pseudoHyperbolicExpr_mul_laplacian_of_ne`: `∫ log ρ(ζ, z) Δχ(z) = 2π χ(ζ)` if the support of `χ` avoids the pole `z = 1 / conj ζ` of the Möbius factor.
 - `integral_log_pseudoHyperbolicExpr_mul_laplacian`: **Green function of the unit disc**: `∫ log ρ(ζ, z) Δχ(z) = 2π χ(ζ)` for `χ` of class `C²` with compact support in the disc and `ζ` in the disc.
@@ -219,26 +229,27 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 ### `AnalysisToolkit.Complex.LocalEstimates`
 
 - `norm_rpow_le_circleAverage`: **Sub-mean-value inequality on circles.** For `g` holomorphic in a disc and continuous up to its boundary, and `0 ≤ p`, the value `‖g a‖ ^ p` is at most the average of `‖g‖ ^ p` over the circle.
-- `ofReal_two_pi_mul_norm_rpow_le_lintegral_circle`: The sub-mean-value inequality on circles for `‖g‖ ^ p`, with a lower integral in the angle.
-- `ofReal_two_pi_mul_norm_sq_le_lintegral_circle`: The sub-mean-value inequality on circles for `‖g‖ ^ 2`, with a lower integral in the angle.
-- `ofReal_mul_norm_rpow_le_lintegral_ball`: **Sub-mean-value inequality on discs.** For `g` holomorphic in `ball a r` and `0 ≤ p`, `π r² ‖g a‖ ^ p ≤ ∫_{ball a r} ‖g‖ ^ p`, as a lower integral.
-- `ofReal_mul_norm_sq_le_lintegral_ball`: `π r² ‖g a‖² ≤ ∫_{ball a r} ‖g‖²` for `g` holomorphic in `ball a r`, as a lower integral.
+- `ofReal_two_pi_mul_norm_rpow_le_setLIntegral_circleMap`: The sub-mean-value inequality on circles for `‖g‖ ^ p`, with a lower integral in the angle.
+- `ofReal_two_pi_mul_norm_sq_le_setLIntegral_circleMap`: The sub-mean-value inequality on circles for `‖g‖ ^ 2`, with a lower integral in the angle.
+- `ofReal_pi_mul_sq_mul_norm_rpow_le_setLIntegral_ball`: **Sub-mean-value inequality on discs.** For `g` holomorphic in `ball a r` and `0 ≤ p`, `π r² ‖g a‖ ^ p ≤ ∫_{ball a r} ‖g‖ ^ p`, as a lower integral.
+- `ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball`: `π r² ‖g a‖² ≤ ∫_{ball a r} ‖g‖²` for `g` holomorphic in `ball a r`, as a lower integral.
 - `enorm_mul_rpow_volume_le_eLpNorm_ball`: The sub-mean-value inequality on discs in terms of `eLpNorm`, for a finite exponent `q ≠ 0` (including `q < 1`): `‖g a‖ |ball a r| ^ (1 / q) ≤ ‖g‖_{L^q(ball a r)}`.
 - `enorm_le_max_mul_eLpNorm_ball`: A form of the sub-mean-value inequality with a constant that does not depend on the exponent `q ∈ [1, ∞)`.
-- `norm_deriv_rpow_le`: **Estimate of the derivative by an `L^p` norm**, `p > 0`: on the half disc, `‖g' z‖ ^ p` is at most `(4 / R) ^ p * 16 / (π R²)` times `∫_{ball a R} ‖g‖ ^ p`.
-- `norm_deriv_sq_le`: **Estimate of the derivative by the `L²` norm** on the half disc.
-- `setIntegral_ball_eq_of_diffContOnCl`: **Mean value property over a disc** for a holomorphic function with values in a complex Banach space: `∫_{ball a r} g = π r² • g a`.
-- `setIntegral_ball_re_eq`: **Mean value property over a disc** for the real part of a holomorphic function.
+- `ofReal_norm_deriv_rpow_le_setLIntegral_ball`: **Estimate of the derivative by an `L^p` norm**, `p > 0`: on the half disc, `‖g' z‖ ^ p` is at most `(4 / R) ^ p * 16 / (π R²)` times `∫_{ball a R} ‖g‖ ^ p`.
+- `ofReal_norm_deriv_sq_le_setLIntegral_ball`: **Estimate of the derivative by the `L²` norm** on the half disc.
+- `DiffContOnCl.setIntegral_ball`: **Mean value property over a disc** for a holomorphic function with values in a complex Banach space: `∫_{ball a r} g = π r² • g a`.
+- `DiffContOnCl.setIntegral_ball_re`: **Mean value property over a disc** for the real part of a holomorphic function.
 - `norm_sub_le_of_norm_le_closedBall`: **Lipschitz estimate from a sup bound on a larger disc**: a function holomorphic in `ball a R₂` (continuous up to the boundary) and bounded by `B` on the closed disc is `B / (R₂ - R₁)`-Lipschitz on `closedBall a R₁`, `R₁ < R₂`.
 
 ### `AnalysisToolkit.Complex.RemovableSingularity`
 
-- `tendsto_zero_of_lintegral_div_normSq`: A function holomorphic in a punctured neighbourhood of `a` with `∫ ‖u z‖² / ‖z - a‖² < ∞` tends to `0` at `a`.
-- `differentiableOn_update_zero_of_lintegral_div_normSq`: **Removable singularity theorem under an `L²` condition.** If `u` is holomorphic on `Ω \ {a}`, where `Ω` is a neighbourhood of `a`, and `∫_Ω ‖u z‖² / ‖z - a‖² < ∞`, then `u`, redefined to be `0` at `a`, is holomorphic on `Ω`.
+- `tendsto_zero_of_setLIntegral_norm_sq_div_lt_top`: A function holomorphic in a punctured neighbourhood of `a` with `∫ ‖u z‖² / ‖z - a‖² < ∞` tends to `0` at `a`.
+- `differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top`: **Removable singularity theorem under an `L²` condition.** If `u` is holomorphic on `Ω \ {a}`, where `Ω` is a neighbourhood of `a`, and `∫_Ω ‖u z‖² / ‖z - a‖² < ∞`, then `u`, redefined to be `0` at `a`, is holomorphic on `Ω`.
 
 ### In Mathlib and Tau Ceti
 
 - `AnalyticOnNhd.norm_rpow_le_circleAverage`: sub-mean value inequality for `|f|^p`, scalar values (`TauCeti.Analysis.Complex.JensenFormula`)
+- `InnerProductSpace.HarmonicOnNhd.setIntegral_ball_eq`: mean value property on balls for harmonic functions (`TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`)
 - `Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`: Cauchy's estimate for the derivative (`Mathlib.Analysis.Complex.Liouville`)
 
 ## Weighted L² theory of the d-bar operator
@@ -246,19 +257,19 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 ### `AnalysisToolkit.Dbar.Duality`
 
 - `exists_inner_eq_of_norm_le`: **Riesz representation through an operator**: if a linear functional `ℓ` satisfies `‖ℓ d‖ ≤ C ‖A d‖`, where `A` is a linear map into a Hilbert space, then `ℓ d = ⟪u, A d⟫` for a vector `u` with `‖u‖ ≤ C`.
-- `weighted_dbar_duality`: **Duality for `∂̄` with weights.** Let `w`, `K` be continuous and positive on the open set `Ω` and suppose that the a priori inequality `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` holds for every smooth `γ` with compact support in `Ω`.
+- `exists_isWeakDbarSol_of_forall_setLIntegral_le`: **Duality for `∂̄` with weights.** Let `w`, `K` be continuous and positive on the open set `Ω` and suppose that the a priori inequality `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` holds for every smooth `γ` with compact support in `Ω`.
 
 ### `AnalysisToolkit.Dbar.Hormander`
 
-- `integral_normSq_dbar_mul_exp`: The **Bochner–Kodaira** (Morrey–Kohn–Hörmander) identity in one variable: `∫ |∂̄γ|² e^ψ = ∫ (∂∂̄ψ) |γ|² e^ψ + ∫ |∂γ + γ ∂ψ|² e^ψ` for `γ` of class `C²` with compact support in the open set `Ω`, where `ψ` is of class `C²` on `Ω`.
-- `integral_ddbar_mul_normSq_mul_exp_le`: The **a priori estimate** `∫ (∂∂̄ψ) |γ|² e^ψ ≤ ∫ |∂̄γ|² e^ψ` for `γ` of class `C²` with compact support in the open set `Ω`, where `ψ` is of class `C²` on `Ω`.
-- `exists_isWeakDbarSol_lintegral_le`: **Hörmander's theorem** in one variable.
-- `exists_isWeakDbarSol_lintegral_le_of_const_le_ddbar`: **Hörmander's theorem** with a constant lower bound `0 < c ≤ ∂∂̄ψ`: the equation `∂̄U = g` has a weak solution with `∫_Ω |U|² e^{-ψ} ≤ c⁻¹ ∫_Ω |g|² e^{-ψ}`.
-- `exists_isWeakDbarSol_lintegral_le_of_le_laplacian`: **Hörmander's theorem**, with the hypothesis written in terms of the Laplacian: `0 < 4 Λ ≤ Δψ`.
+- `integral_norm_dbar_sq_mul_exp`: The **Bochner–Kodaira** (Morrey–Kohn–Hörmander) identity in one variable: `∫ |∂̄γ|² e^ψ = ∫ (∂∂̄ψ) |γ|² e^ψ + ∫ |∂γ + γ ∂ψ|² e^ψ` for `γ` of class `C²` with compact support in the open set `Ω`, where `ψ` is of class `C²` on `Ω`.
+- `integral_ddbar_mul_norm_sq_mul_exp_le`: The **a priori estimate** `∫ (∂∂̄ψ) |γ|² e^ψ ≤ ∫ |∂̄γ|² e^ψ` for `γ` of class `C²` with compact support in the open set `Ω`, where `ψ` is of class `C²` on `Ω`.
+- `exists_isWeakDbarSol_setLIntegral_le`: **Hörmander's theorem** in one variable.
+- `exists_isWeakDbarSol_setLIntegral_le_of_const_le_ddbar`: **Hörmander's theorem** with a constant lower bound.
+- `exists_isWeakDbarSol_setLIntegral_le_of_le_laplacian`: **Hörmander's theorem**, with the hypothesis written in terms of the Laplacian.
 
 ### `AnalysisToolkit.Dbar.Approximation`
 
-- `exists_holomorphic_lintegral_sub_le`: Holomorphic approximation from **Hörmander's theorem**.
+- `exists_differentiableOn_setLIntegral_sub_le`: Holomorphic approximation from **Hörmander's theorem**.
 
 ### In Mathlib and Tau Ceti
 

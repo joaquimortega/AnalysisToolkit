@@ -5,16 +5,16 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Mathlib
 public import AnalysisToolkit.Complex.LocalEstimates
-public import Mathlib.Analysis.Complex.RemovableSingularity
 
 /-!
 # A removable singularity theorem under an `L²` condition
 
 ## Main results
 
-* `AnalysisToolkit.tendsto_zero_of_lintegral_div_normSq`,
-  `AnalysisToolkit.differentiableOn_update_zero_of_lintegral_div_normSq`: a function `u`
+* `AnalysisToolkit.tendsto_zero_of_setLIntegral_norm_sq_div_lt_top`,
+  `AnalysisToolkit.differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top`: a function `u`
   holomorphic in a punctured neighbourhood of `a` with `∫ ‖u z‖² / ‖z - a‖² < ∞` tends to `0` at
   `a`, and extends holomorphically with the value `0` there.
 
@@ -26,7 +26,7 @@ the absolute continuity of the integral, without computing `∫ ‖z - a‖⁻²
 public section
 
 open MeasureTheory Metric Set Filter
-open scoped ENNReal Topology
+open scoped ENNReal Real Topology
 
 namespace AnalysisToolkit
 
@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {u : ℂ → E} 
 /-- The pointwise bound `π ‖u z‖² ≤ 9 ∫_{ball a (2|z - a|)} ‖u‖² / |w - a|²`. -/
 private theorem ofReal_pi_mul_norm_sq_le {R : ℝ} {z : ℂ}
     (hu : DifferentiableOn ℂ u (ball a R \ {a})) (hz : 2 * ‖z - a‖ ≤ R) (hza : z ≠ a) :
-    ENNReal.ofReal (Real.pi * ‖u z‖ ^ 2) ≤
+    ENNReal.ofReal (π * ‖u z‖ ^ 2) ≤
       9 * ∫⁻ w in ball a (2 * ‖z - a‖), ENNReal.ofReal (‖u w‖ ^ 2 / ‖w - a‖ ^ 2) := by
   set d := ‖z - a‖
   have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr hza)
@@ -52,7 +52,7 @@ private theorem ofReal_pi_mul_norm_sq_le {R : ℝ} {z : ℂ}
     refine ⟨by rw [mem_ball, dist_eq_norm]; linarith, fun hwa ↦ ?_⟩
     rw [mem_singleton_iff.1 hwa, sub_self, norm_zero] at h1
     linarith
-  have h1 := ofReal_mul_norm_sq_le_lintegral_ball (half_pos hd)
+  have h1 := ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball (half_pos hd)
     (hu.mono (hsub.trans (sdiff_subset_sdiff_left (ball_subset_ball hz))))
   have h2 : ∫⁻ w in ball z (d / 2), ENNReal.ofReal (‖u w‖ ^ 2) ≤
       ENNReal.ofReal (d ^ 2 / 4) *
@@ -78,13 +78,13 @@ private theorem ofReal_pi_mul_norm_sq_le {R : ℝ} {z : ℂ}
   refine (ENNReal.mul_le_mul_iff_right (a := ENNReal.ofReal (d ^ 2 / 4))
     (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top).1 ?_
   rw [← ENNReal.ofReal_mul (by positivity)]
-  calc ENNReal.ofReal (d ^ 2 / 4 * (Real.pi * ‖u z‖ ^ 2))
-      = ENNReal.ofReal (Real.pi * (d / 2) ^ 2 * ‖u z‖ ^ 2) := by congr 1; ring
+  calc ENNReal.ofReal (d ^ 2 / 4 * (π * ‖u z‖ ^ 2))
+      = ENNReal.ofReal (π * (d / 2) ^ 2 * ‖u z‖ ^ 2) := by congr 1; ring
     _ ≤ _ := h1.trans h2
 
 /-- A function holomorphic in a punctured neighbourhood of `a` with `∫ ‖u z‖² / ‖z - a‖² < ∞` tends
 to `0` at `a`. -/
-theorem tendsto_zero_of_lintegral_div_normSq (hΩ : Ω ∈ 𝓝 a)
+theorem tendsto_zero_of_setLIntegral_norm_sq_div_lt_top (hΩ : Ω ∈ 𝓝 a)
     (hu : DifferentiableOn ℂ u (Ω \ {a}))
     (hL2 : ∫⁻ z in Ω, ENNReal.ofReal (‖u z‖ ^ 2 / ‖z - a‖ ^ 2) < ∞) :
     Tendsto u (𝓝[≠] a) (𝓝 0) := by
@@ -105,7 +105,7 @@ theorem tendsto_zero_of_lintegral_div_normSq (hΩ : Ω ∈ 𝓝 a)
   have hI := tendsto_setLIntegral_zero (f := f) hL2.ne hvol
   have hsmall : ∀ᶠ z in 𝓝[≠] a, 2 * ‖z - a‖ < R :=
     (hd.const_mul 2).eventually_lt_const (by simpa using hR)
-  have hsq : Tendsto (fun z ↦ ENNReal.ofReal (Real.pi * ‖u z‖ ^ 2)) (𝓝[≠] a) (𝓝 0) := by
+  have hsq : Tendsto (fun z ↦ ENNReal.ofReal (π * ‖u z‖ ^ 2)) (𝓝[≠] a) (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul (a := 9) hI (Or.inr ENNReal.ofNat_ne_top))
       (.of_forall fun _ ↦ zero_le) ?_
@@ -115,7 +115,7 @@ theorem tendsto_zero_of_lintegral_div_normSq (hΩ : Ω ∈ 𝓝 a)
     rw [Measure.restrict_restrict measurableSet_ball,
       inter_eq_left.2 ((ball_subset_ball hz.le).trans hRΩ)]
   have hreal := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hsq
-  have h2 := (hreal.div_const Real.pi).sqrt
+  have h2 := (hreal.div_const π).sqrt
   rw [tendsto_zero_iff_norm_tendsto_zero]
   have h3 := h2.congr (f₂ := fun z ↦ ‖u z‖) fun z ↦ by
     rw [Function.comp_apply, ENNReal.toReal_ofReal (by positivity),
@@ -125,7 +125,8 @@ theorem tendsto_zero_of_lintegral_div_normSq (hΩ : Ω ∈ 𝓝 a)
 /-- **Removable singularity theorem under an `L²` condition.** If `u` is holomorphic on `Ω \ {a}`,
 where `Ω` is a neighbourhood of `a`, and `∫_Ω ‖u z‖² / ‖z - a‖² < ∞`, then `u`, redefined to be `0`
 at `a`, is holomorphic on `Ω`. -/
-theorem differentiableOn_update_zero_of_lintegral_div_normSq [CompleteSpace E] (hΩ : Ω ∈ 𝓝 a)
+theorem differentiableOn_update_zero_of_setLIntegral_norm_sq_div_lt_top [CompleteSpace E]
+    (hΩ : Ω ∈ 𝓝 a)
     (hu : DifferentiableOn ℂ u (Ω \ {a}))
     (hL2 : ∫⁻ z in Ω, ENNReal.ofReal (‖u z‖ ^ 2 / ‖z - a‖ ^ 2) < ∞) :
     DifferentiableOn ℂ (Function.update u a 0) Ω := by
@@ -136,7 +137,7 @@ theorem differentiableOn_update_zero_of_lintegral_div_normSq [CompleteSpace E] (
     refine ((Complex.differentiableOn_compl_singleton_and_continuousAt_iff
       (ball_mem_nhds a hR)).1 ⟨hoff.mono (sdiff_subset_sdiff_left hRΩ), ?_⟩).differentiableAt
       (ball_mem_nhds a hR)
-    exact continuousAt_update_same.2 (tendsto_zero_of_lintegral_div_normSq hΩ hu hL2)
+    exact continuousAt_update_same.2 (tendsto_zero_of_setLIntegral_norm_sq_div_lt_top hΩ hu hL2)
   intro z hz
   rcases eq_or_ne z a with rfl | hza
   · exact hat.differentiableWithinAt

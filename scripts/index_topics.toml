@@ -31,6 +31,7 @@ modules = ["Complex.Polar"]
 related = [
   { names = ["MeasureTheory.Integrable.integral_eq_integral_circleMap", "TauCeti.integral_annulus_eq_integral_circleMap", "TauCeti.integral_fun_norm_complex"], module = "TauCeti.MeasureTheory.Integral.PolarCoord", text = "Bochner integrals in polar coordinates" },
   { names = ["TauCeti.setLIntegral_closedBall_enorm_sub_rpow", "TauCeti.setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior"], module = "TauCeti.MeasureTheory.Integral.NormRpow", text = "integrals of powers of `‖z - a‖` over balls, finite and infinite" },
+  { names = ["TauCeti.circleLIntegral", "TauCeti.lintegral_circleLIntegral_eq_lintegral"], module = "TauCeti.MeasureTheory.Integral.Circle.LIntegral", text = "the same for `∫⁻`, with angles in `(-π, π)`" },
   { names = ["Complex.volume_ball"], module = "Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls", text = "area of discs" },
 ]
 
@@ -49,6 +50,7 @@ title = "Local estimates of holomorphic functions"
 modules = ["Complex.LocalEstimates", "Complex.RemovableSingularity"]
 related = [
   { names = ["AnalyticOnNhd.norm_rpow_le_circleAverage"], module = "TauCeti.Analysis.Complex.JensenFormula", text = "sub-mean value inequality for `|f|^p`, scalar values" },
+  { names = ["InnerProductSpace.HarmonicOnNhd.setIntegral_ball_eq"], module = "TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic", text = "mean value property on balls for harmonic functions" },
   { names = ["Complex.norm_deriv_le_of_forall_mem_sphere_norm_le"], module = "Mathlib.Analysis.Complex.Liouville", text = "Cauchy's estimate for the derivative" },
 ]
 

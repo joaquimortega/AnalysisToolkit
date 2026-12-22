@@ -18,7 +18,7 @@ classical form, on a finite-dimensional real inner product space `E`.
 
 * `AnalysisToolkit.integral_laplacian_smul_eq_integral_smul_laplacian`: `∫ Δχ • U = ∫ χ • ΔU`
   for `U` of class `C²` on an open set containing the support of `χ`; `…_mul_…` is the real form
-  `∫ U Δχ = ∫ ΔU χ`, and `integral_mul_ddbar_of_contDiffOn` the `∂∂̄` form on `ℂ`.
+  `∫ U Δχ = ∫ ΔU χ`, and `integral_mul_ddbar` the `∂∂̄` form on `ℂ`.
 * `AnalysisToolkit.integral_laplacian_smul_eq_zero_of_harmonicOnNhd`: `∫ Δχ • U = 0` for `U`
   harmonic.
 * `AnalysisToolkit.exists_harmonicOnNhd_ae_eq_of_integral_laplacian_smul_eq_zero`,
@@ -99,7 +99,7 @@ theorem integral_mul_laplacian_eq_integral_laplacian_mul (hΩ : IsOpen Ω) {U χ
 
 /-- **Green's second identity** for `∂∂̄ = ¼ Δ` on the plane: `∫ U ∂∂̄χ = ∫ ∂∂̄U χ` if `U` is
 `C²` on an open set containing the support of the `C²` function `χ`. -/
-theorem integral_mul_ddbar_of_contDiffOn {Ω : Set ℂ} (hΩ : IsOpen Ω) {U χ : ℂ → ℝ}
+theorem integral_mul_ddbar {Ω : Set ℂ} (hΩ : IsOpen Ω) {U χ : ℂ → ℝ}
     (hU : ContDiffOn ℝ 2 U Ω) (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ)
     (hs : tsupport χ ⊆ Ω) : ∫ z, U z * ddbar χ z = ∫ z, ddbar U z * χ z := by
   simp only [ddbar, mul_left_comm (U _), mul_assoc, integral_const_mul,
@@ -120,7 +120,7 @@ theorem integral_laplacian_smul_eq_zero_of_harmonicOnNhd (hΩ : IsOpen Ω) {U : 
 omit [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- A locally integrable function with `∫ Δχ • f = 0` for all smooth `χ` with compact support in
 the open set `Ω` is weakly harmonic on `Ω` in the sense of `TauCeti.WeaklyHarmonicOn`. -/
-theorem weaklyHarmonicOn_of_integral_laplacian_smul_eq_zero {Ω : Opens E} {f : E → F}
+private theorem weaklyHarmonicOn_of_integral_laplacian_smul_eq_zero {Ω : Opens E} {f : E → F}
     (hf : LocallyIntegrableOn f Ω μ)
     (h : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ → tsupport χ ⊆ Ω →
       ∫ x, Δ χ x • f x ∂μ = 0) :

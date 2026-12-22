@@ -7,6 +7,7 @@ module
 
 public import AnalysisToolkit.Complex.Wirtinger.IntegrationByParts
 public import TauCeti.Analysis.Complex.Wirtinger.Weyl
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 
 /-!
 # Weak solutions of the `∂̄` equation and Weyl's lemma
@@ -23,7 +24,9 @@ with `TauCeti.HasWeakConjWirtingerDerivOn`, and Weyl's lemma.
 * `IsWeakDbarSol.exists_differentiableOn_ae_eq`,
   `exists_differentiableOn_ae_eq_of_integral_mul_dbar_eq_zero`, `IsWeakDbarSol.differentiableOn`:
   Weyl's lemma, deduced from `TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq`.
+* `IsWeakDbarSol.ae_eq`: the right hand side `g` is unique a.e.
 * `dbar_mul_of_differentiableOn`: `∂̄(H α) = H ∂̄α` for `H` holomorphic near the support of `α`.
+* `IsWeakDbarSol.mul_of_differentiableOn`: `∂̄(H u) = H g` for `H` holomorphic on `Ω`.
 
 **Provenance.** `Foundations/Wirtinger.lean` (`isWeakDbarSol_of_contDiffOn`) and
 `Foundations/Weyl.lean` of MR1949832; `Foundations/HoloKernel.lean` of MR1682065;
@@ -40,15 +43,6 @@ open scoped Topology Distributions
 namespace AnalysisToolkit
 
 variable {Ω Ω' : Set ℂ} {u u' v g g' k : ℂ → ℂ}
-
-/-- A locally integrable function on `Ω` times a continuous function with compact support in `Ω`
-is integrable on `ℂ`. -/
-theorem integrable_mul_of_locallyIntegrableOn {φ : ℂ → ℂ} (hu : LocallyIntegrableOn u Ω)
-    (hφ : Continuous φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
-    Integrable (fun z ↦ u z * φ z) :=
-  ((hu.integrableOn_compact_subset hs hc).mul_continuousOn hφ.continuousOn hc)
-    |>.integrable_of_forall_notMem_eq_zero fun z hz ↦ by
-      rw [image_eq_zero_of_notMem_tsupport hz, mul_zero]
 
 private theorem integrable_mul_dbar {α : ℂ → ℂ} (hu : LocallyIntegrableOn u Ω)
     (hα : ContDiff ℝ (⊤ : ℕ∞) α) (hc : HasCompactSupport α) (hs : tsupport α ⊆ Ω) :
@@ -193,7 +187,7 @@ theorem isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn (hΩ : IsOpen Ω) :
     have hbd : Differentiable ℝ (cplx b) := hb.differentiable (by simp)
     have hd (z : ℂ) : dbar α z = dbar (cplx a) z + I * dbar (cplx b) z := by
       conv_lhs => rw [hab]
-      rw [dbar_add (had z) ((hbd z).const_mul I), dbar_const_mul I (hbd z)]
+      rw [dbar_add (had z) ((hbd z).const_mul I), dbar_const_mul]
     have i1 := integrable_mul_dbar hu ha hac has
     have i2 : Integrable fun z ↦ I * (u z * dbar (cplx b) z) :=
       (integrable_mul_dbar hu hb hbc hbs).const_mul I
@@ -209,6 +203,12 @@ theorem isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn (hΩ : IsOpen Ω) :
     rw [integral_add i1 i2, integral_add j1 j2, integral_const_mul, integral_const_mul,
       (real hu a).2 (h a), (real hu b).2 (h b)]
     ring
+
+/-- The right hand side of a weak equation `∂̄u = g` on an open set is unique almost everywhere. -/
+theorem IsWeakDbarSol.ae_eq (h : IsWeakDbarSol Ω u g) (h' : IsWeakDbarSol Ω u k) (hΩ : IsOpen Ω) :
+    g =ᵐ[volume.restrict Ω] k :=
+  ((isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn hΩ).1 h).ae_eq
+    ((isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn hΩ).1 h')
 
 /-! ### Weyl's lemma -/
 
@@ -251,5 +251,19 @@ theorem dbar_mul_of_differentiableOn {H α : ℂ → ℂ} (hΩ : IsOpen Ω) (hH 
     rw [dbar_congr h0, image_eq_zero_of_notMem_tsupport
       (fun h ↦ hz' (tsupport_dbar_subset α h))]
     simp [dbar]
+
+/-- A weak solution of `∂̄u = g` times a holomorphic function `H` solves `∂̄(H u) = H g`. -/
+theorem IsWeakDbarSol.mul_of_differentiableOn {H : ℂ → ℂ} (h : IsWeakDbarSol Ω u g)
+    (hΩ : IsOpen Ω) (hH : DifferentiableOn ℂ H Ω) :
+    IsWeakDbarSol Ω (fun z ↦ H z * u z) (fun z ↦ H z * g z) := by
+  refine ⟨h.1.continuousOn_mul hH.continuousOn hΩ.isLocallyClosed,
+    h.2.1.continuousOn_mul hH.continuousOn hΩ.isLocallyClosed, fun α hα hc hs ↦ ?_⟩
+  have hsm : ContDiffOn ℝ (⊤ : ℕ∞) (fun z ↦ H z * α z) Ω :=
+    ((hH.contDiffOn hΩ).restrict_scalars ℝ).mul hα.contDiffOn
+  have hsub : tsupport (fun z ↦ H z * α z) ⊆ tsupport α := tsupport_mul_subset_right
+  have key := h.2.2 _ (hsm.contDiff_of_tsupport_subset hΩ (hsub.trans hs)) hc.mul_left
+    (hsub.trans hs)
+  simp only [dbar_mul_of_differentiableOn hΩ hH (hα.differentiable (by simp)) hs] at key
+  simpa only [mul_comm, mul_left_comm, mul_assoc] using key
 
 end AnalysisToolkit

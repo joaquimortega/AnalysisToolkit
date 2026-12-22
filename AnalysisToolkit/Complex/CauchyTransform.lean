@@ -19,7 +19,7 @@ Results on `TauCeti.cauchyTransform f w = π⁻¹ ∫ z, (w - z)⁻¹ • f z` i
 * `cauchyTransform_mul_dbar`: `cauchyTransform (H * dbar α) = H * α` for `H` holomorphic near the
   support of `α`.
 * `dbar_cauchyTransform`: `dbar (cauchyTransform β) = β` for compactly supported `C¹` data.
-* `integral_mul_cauchyTransform_comm`: `∫ g Cf = -∫ Cg f`.
+* `integral_smul_cauchyTransform_eq_neg`: `∫ g Cf = -∫ Cg f`.
 * `isWeakDbarSol_cauchyTransform`: `∂̄(Cf) = f` distributionally for integrable `f`.
 * `norm_cauchyTransform_le_of_support_subset`: `‖Cf w‖ ≤ 2 M (r + R)` (`4 M R` if `r = R`).
 * `integrable_div_sub`: integrability of `f z / (w - z)`.
@@ -133,8 +133,9 @@ private theorem integrable_prod_sub_inv_smul (hf : Integrable f) {s : Set ℂ}
     _ = (ENNReal.ofReal (2 * π) + volume s) * ∫⁻ z, ‖f z‖ₑ := lintegral_const_mul' _ _ hC
     _ < ∞ := ENNReal.mul_lt_top hC.lt_top hf.2
 
-/-- The Cauchy transform of an integrable function is locally integrable. -/
-theorem locallyIntegrable_cauchyTransform (hf : Integrable f) :
+/-- The Cauchy transform of an integrable function is locally integrable. It will be replaced by
+`TauCeti.locallyIntegrable_cauchyTransform` (module `TauCeti.Analysis.Complex.Pompeiu.Weak`). -/
+protected theorem locallyIntegrable_cauchyTransform (hf : Integrable f) :
     LocallyIntegrable (cauchyTransform f) := by
   refine locallyIntegrable_iff.2 fun s hs ↦ ?_
   have h : cauchyTransform f = (π : ℂ)⁻¹ • fun w ↦ ∫ z, (w - z)⁻¹ • f z :=
@@ -144,7 +145,7 @@ theorem locallyIntegrable_cauchyTransform (hf : Integrable f) :
 
 /-- **Antisymmetry of the Cauchy transform**: `∫ g • Cf = -∫ Cg • f`, for `f` integrable and `g`
 bounded with compact support. -/
-theorem integral_mul_cauchyTransform_comm [CompleteSpace E] (hf : Integrable f)
+theorem integral_smul_cauchyTransform_eq_neg [CompleteSpace E] (hf : Integrable f)
     (hg : MemLp g ∞ volume) (hgc : HasCompactSupport g) :
     ∫ w, g w • cauchyTransform f w = -∫ z, cauchyTransform g z • f z := by
   set K := tsupport g
@@ -189,12 +190,13 @@ end Integrable
 integrable `f`. -/
 theorem isWeakDbarSol_cauchyTransform (hf : Integrable f) (Ω : Set ℂ) :
     IsWeakDbarSol Ω (cauchyTransform f) f := by
-  refine ⟨(locallyIntegrable_cauchyTransform hf).locallyIntegrableOn _,
+  refine ⟨(AnalysisToolkit.locallyIntegrable_cauchyTransform hf).locallyIntegrableOn _,
     hf.locallyIntegrable.locallyIntegrableOn _, fun α hα hc _ ↦ ?_⟩
   have hα1 : ContDiff ℝ 1 α := hα.of_le (by exact_mod_cast le_top)
   have hd : Continuous (dbar α) := continuous_dbar hα1
   have hdc := hasCompactSupport_dbar hc
-  have h := integral_mul_cauchyTransform_comm hf (hd.memLp_top_of_hasCompactSupport hdc volume) hdc
+  have h := integral_smul_cauchyTransform_eq_neg hf
+    (hd.memLp_top_of_hasCompactSupport hdc volume) hdc
   simp only [smul_eq_mul, cauchyTransform_dbar hα1 hc] at h
   simpa only [mul_comm] using h
 
