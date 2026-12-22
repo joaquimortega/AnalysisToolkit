@@ -192,8 +192,7 @@ theorem isWeakDbarSol_cauchyTransform (hf : Integrable f) (Ω : Set ℂ) :
   refine ⟨(locallyIntegrable_cauchyTransform hf).locallyIntegrableOn _,
     hf.locallyIntegrable.locallyIntegrableOn _, fun α hα hc _ ↦ ?_⟩
   have hα1 : ContDiff ℝ 1 α := hα.of_le (by exact_mod_cast le_top)
-  have hd : Continuous (dbar α) :=
-    continuousOn_univ.1 (continuousOn_dbar isOpen_univ hα1.contDiffOn)
+  have hd : Continuous (dbar α) := continuous_dbar hα1
   have hdc := hasCompactSupport_dbar hc
   have h := integral_mul_cauchyTransform_comm hf (hd.memLp_top_of_hasCompactSupport hdc volume) hdc
   simp only [smul_eq_mul, cauchyTransform_dbar hα1 hc] at h

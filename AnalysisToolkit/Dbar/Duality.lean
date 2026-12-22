@@ -58,10 +58,6 @@ private theorem memLp_two_mul_test (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ))
     MemLp (fun z ↦ a z * γ z) 2 (volume.restrict Ω) :=
   memLp_two_mul ha γ.continuous γ.hasCompactSupport γ.tsupport_subset
 
-private theorem tsupport_dbar_subset (f : ℂ → ℂ) : tsupport (dbar f) ⊆ tsupport f := by
-  refine closure_minimal (fun z hz ↦ by_contra fun h ↦ hz ?_) (isClosed_tsupport f)
-  simp [dbar, fderiv_of_notMem_tsupport ℝ h]
-
 private theorem memLp_two_mul_dbar_test (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :
     MemLp (fun z ↦ a z * dbar γ z) 2 (volume.restrict Ω) := by
   have hγ : ContDiff ℝ 2 γ := γ.contDiff.of_le (WithTop.coe_le_coe.2 le_top)

@@ -39,16 +39,13 @@ theorem continuous_mul_of_tsupport_subset {Ω : Set ℂ} (hΩ : IsOpen Ω) {h β
       simp [hy]
     exact continuousAt_const.congr this
 
+/-- A function continuous on the open set `Ω`, times a continuous function with compact support in
+`Ω`, is integrable on `ℂ`. -/
 theorem integrable_mul_of_tsupport_subset {Ω : Set ℂ} (hΩ : IsOpen Ω) {h β : ℂ → ℂ}
     (hh : ContinuousOn h Ω) (hβ : Continuous β) (hc : HasCompactSupport β)
     (hs : tsupport β ⊆ Ω) : Integrable (fun x ↦ h x * β x) :=
   (continuous_mul_of_tsupport_subset hΩ hh hβ hs).integrable_of_hasCompactSupport
     (hc.mul_left (f := h))
-
-theorem integrable_mul_of_tsupport_subset' {Ω : Set ℂ} (hΩ : IsOpen Ω) {h β : ℂ → ℂ}
-    (hh : ContinuousOn h Ω) (hβ : Continuous β) (hc : HasCompactSupport β)
-    (hs : tsupport β ⊆ Ω) : Integrable (fun x ↦ β x * h x) := by
-  simpa only [mul_comm] using integrable_mul_of_tsupport_subset hΩ hh hβ hc hs
 
 /-- Integration by parts in a fixed real direction `v`. -/
 theorem integral_mul_fderiv_eq_neg {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ → ℂ}
@@ -99,6 +96,7 @@ theorem integral_mul_comb_eq_neg {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ �
           ← integral_add ((j 1).const_mul a) ((j I).const_mul b)]
         congr 2; ext z; ring
 
+/-- `∫ u ∂̄α = -∫ (∂̄u) α`, for `u` of class `C¹` on `Ω` and `α` with compact support in `Ω`. -/
 theorem integral_mul_dbar {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ → ℂ} (hu : ContDiffOn ℝ 1 u Ω)
     (hα : ContDiff ℝ 1 α) (hc : HasCompactSupport α) (hs : tsupport α ⊆ Ω) :
     ∫ z, u z * dbar α z = -∫ z, dbar u z * α z := by
@@ -112,6 +110,7 @@ theorem integral_mul_dbar {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ → ℂ} 
   rw [e1, e2]
   exact h
 
+/-- `∫ u ∂α = -∫ (∂u) α`, for `u` of class `C¹` on `Ω` and `α` with compact support in `Ω`. -/
 theorem integral_mul_dz {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ → ℂ} (hu : ContDiffOn ℝ 1 u Ω)
     (hα : ContDiff ℝ 1 α) (hc : HasCompactSupport α) (hs : tsupport α ⊆ Ω) :
     ∫ z, u z * dz α z = -∫ z, dz u z * α z := by
@@ -125,18 +124,21 @@ theorem integral_mul_dz {Ω : Set ℂ} (hΩ : IsOpen Ω) {u α : ℂ → ℂ} (h
   rw [e1, e2]
   exact h
 
+/-- `∫ ∂̄A = 0` for `A` of class `C¹` with compact support. -/
 theorem integral_dbar_eq_zero {A : ℂ → ℂ} (hA : ContDiff ℝ 1 A) (hc : HasCompactSupport A) :
     ∫ z, dbar A z = 0 := by
   have h := integral_mul_dbar isOpen_univ (u := fun _ ↦ (1 : ℂ)) contDiffOn_const hA hc
     (subset_univ _)
   simpa [dbar] using h
 
+/-- `∫ ∂A = 0` for `A` of class `C¹` with compact support. -/
 theorem integral_dz_eq_zero {A : ℂ → ℂ} (hA : ContDiff ℝ 1 A) (hc : HasCompactSupport A) :
     ∫ z, dz A z = 0 := by
   have h := integral_mul_dz isOpen_univ (u := fun _ ↦ (1 : ℂ)) contDiffOn_const hA hc
     (subset_univ _)
   simpa [dz] using h
 
+/-- `∫ g ∂∂̄U = ∫ (∂∂̄g) U` for functions of class `C²`, one of them with compact support. -/
 theorem integral_mul_ddbar {g U : ℂ → ℝ} (hg : ContDiff ℝ 2 g) (hgc : HasCompactSupport g)
     (hU : ContDiff ℝ 2 U) : ∫ z, g z * ddbar U z = ∫ z, ddbar g z * U z := by
   apply Complex.ofReal_injective

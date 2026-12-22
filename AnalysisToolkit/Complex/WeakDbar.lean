@@ -50,20 +50,12 @@ theorem integrable_mul_of_locallyIntegrableOn {φ : ℂ → ℂ} (hu : LocallyIn
     |>.integrable_of_forall_notMem_eq_zero fun z hz ↦ by
       rw [image_eq_zero_of_notMem_tsupport hz, mul_zero]
 
-private theorem continuous_dbar_of_contDiff {α : ℂ → ℂ} (hα : ContDiff ℝ 1 α) :
-    Continuous (dbar α) :=
-  continuousOn_univ.1 (continuousOn_dbar isOpen_univ hα.contDiffOn)
-
-private theorem tsupport_dbar_subset_tsupport (α : ℂ → ℂ) : tsupport (dbar α) ⊆ tsupport α := by
-  refine closure_minimal (fun z hz ↦ by_contra fun h ↦ hz ?_) (isClosed_tsupport α)
-  simp [dbar, fderiv_of_notMem_tsupport ℝ h]
-
 private theorem integrable_mul_dbar {α : ℂ → ℂ} (hu : LocallyIntegrableOn u Ω)
     (hα : ContDiff ℝ (⊤ : ℕ∞) α) (hc : HasCompactSupport α) (hs : tsupport α ⊆ Ω) :
     Integrable (fun z ↦ u z * dbar α z) :=
   integrable_mul_of_locallyIntegrableOn hu
-    (continuous_dbar_of_contDiff (hα.of_le (by exact_mod_cast le_top)))
-    (hasCompactSupport_dbar hc) ((tsupport_dbar_subset_tsupport α).trans hs)
+    (continuous_dbar (hα.of_le (by exact_mod_cast le_top)))
+    (hasCompactSupport_dbar hc) ((tsupport_dbar_subset α).trans hs)
 
 /-- A `C¹` function on an open set solves `∂̄u = dbar u` in the sense of distributions. -/
 theorem isWeakDbarSol_of_contDiffOn (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ 1 u Ω) :
@@ -117,7 +109,7 @@ theorem congr_ae (h : IsWeakDbarSol Ω u g) (hu : u =ᵐ[volume.restrict Ω] u')
     by_cases hzβ : z ∈ tsupport β
     · rw [hz hzβ]
     · simp [image_eq_zero_of_notMem_tsupport hzβ]
-  rw [key hu ((tsupport_dbar_subset_tsupport α).trans hs), key hg hs, h.2.2 α hα hc hs]
+  rw [key hu ((tsupport_dbar_subset α).trans hs), key hg hs, h.2.2 α hα hc hs]
 
 /-- Both sides of `∂̄u = g` only matter on `Ω`. -/
 theorem congr (h : IsWeakDbarSol Ω u g) (hΩ : MeasurableSet Ω) (hu : EqOn u u' Ω)
@@ -257,7 +249,7 @@ theorem dbar_mul_of_differentiableOn {H α : ℂ → ℂ} (hΩ : IsOpen Ω) (hH 
       filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz'] with w hw
       simp [hw]
     rw [dbar_congr h0, image_eq_zero_of_notMem_tsupport
-      (fun h ↦ hz' (tsupport_dbar_subset_tsupport α h))]
+      (fun h ↦ hz' (tsupport_dbar_subset α h))]
     simp [dbar]
 
 end AnalysisToolkit

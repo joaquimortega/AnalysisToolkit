@@ -68,52 +68,62 @@ theorem differentiableAt_iff_dbar_eq_zero {f : ℂ → ℂ} {z : ℂ} (hf : Diff
       (mul_eq_zero.mp h).resolve_left (by norm_num)
     linear_combination (-I) * h' + (fderiv ℝ f z I) * I_sq
 
+/-- `∂̄f = 0` where `f` is complex differentiable. -/
 theorem dbar_eq_zero_of_differentiableAt {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℂ f z) :
     dbar f z = 0 :=
   (differentiableAt_iff_dbar_eq_zero (hf.restrictScalars ℝ)).1 hf
 
+/-- `∂f = f'` where `f` is complex differentiable. -/
 theorem dz_eq_deriv {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℂ f z) : dz f z = deriv f z := by
   have h := (hf.hasDerivAt.hasFDerivAt.restrictScalars ℝ).fderiv
   simp only [dz, h]
   simp
   linear_combination (-(1/2) * deriv f z) * I_sq
 
+/-- `∂̄(f + g) = ∂̄f + ∂̄g`. -/
 theorem dbar_add {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dbar (fun w ↦ f w + g w) z = dbar f z + dbar g z := by
   simp only [dbar, fderiv_fun_add hf hg, _root_.add_apply]; ring
 
+/-- `∂̄(f - g) = ∂̄f - ∂̄g`. -/
 theorem dbar_sub {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dbar (fun w ↦ f w - g w) z = dbar f z - dbar g z := by
   simp only [dbar, fderiv_fun_sub hf hg, _root_.sub_apply]; ring
 
+/-- `∂(f + g) = ∂f + ∂g`. -/
 theorem dz_add {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dz (fun w ↦ f w + g w) z = dz f z + dz g z := by
   simp only [dz, fderiv_fun_add hf hg, _root_.add_apply]; ring
 
+/-- `∂(f - g) = ∂f - ∂g`. -/
 theorem dz_sub {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dz (fun w ↦ f w - g w) z = dz f z - dz g z := by
   simp only [dz, fderiv_fun_sub hf hg, _root_.sub_apply]; ring
 
+/-- Leibniz rule for `∂̄`. -/
 theorem dbar_mul {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dbar (fun w ↦ f w * g w) z = dbar f z * g z + f z * dbar g z := by
   simp only [dbar, fderiv_fun_mul hf hg, _root_.add_apply,
     _root_.smul_apply, smul_eq_mul]; ring
 
+/-- Leibniz rule for `∂`. -/
 theorem dz_mul {f g : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     dz (fun w ↦ f w * g w) z = dz f z * g z + f z * dz g z := by
   simp only [dz, fderiv_fun_mul hf hg, _root_.add_apply,
     _root_.smul_apply, smul_eq_mul]; ring
 
+/-- `∂̄(c f) = c ∂̄f`. -/
 theorem dbar_const_mul (c : ℂ) {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dbar (fun w ↦ c * f w) z = c * dbar f z := by
   simp only [dbar, fderiv_const_mul hf, _root_.smul_apply, smul_eq_mul]; ring
 
+/-- The real derivative commutes with conjugation of the values. -/
 theorem fderiv_conj_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) (v : ℂ) :
     fderiv ℝ (fun w ↦ conj (f w)) z v = conj (fderiv ℝ f z v) := by
   have h : HasFDerivAt (fun w ↦ conj (f w))
@@ -122,12 +132,14 @@ theorem fderiv_conj_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ
   rw [h.fderiv]
   simp
 
+/-- `∂̄(conj f) = conj (∂f)`. -/
 theorem dbar_conj {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dbar (fun w ↦ conj (f w)) z = conj (dz f z) := by
   simp only [dbar, dz, fderiv_conj_apply hf, map_mul, map_sub, conj_I, map_div₀, map_one,
     map_ofNat]
   ring
 
+/-- `∂(conj f) = conj (∂̄f)`. -/
 theorem dz_conj {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dz (fun w ↦ conj (f w)) z = conj (dbar f z) := by
   simp only [dbar, dz, fderiv_conj_apply hf, map_mul, map_add, conj_I, map_div₀, map_one,
@@ -148,15 +160,18 @@ theorem fderiv_cplx (φ : ℂ → ℝ) (z : ℂ) :
     rw [fderiv_zero_of_not_differentiableAt h, fderiv_zero_of_not_differentiableAt hφ]
     simp
 
+/-- `∂̄φ = conj (∂φ)` for real `φ`. -/
 theorem dbar_cplx_eq_conj_dz (φ : ℂ → ℝ) (z : ℂ) : dbar (cplx φ) z = conj (dz (cplx φ) z) := by
   simp only [dbar, dz, fderiv_cplx, ContinuousLinearMap.comp_apply, ofRealCLM_apply, map_mul,
     map_sub, conj_I, map_div₀, map_one, map_ofNat, conj_ofReal]
   ring
 
+/-- `∂(c f) = c ∂f`. -/
 theorem dz_const_mul (c : ℂ) {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dz (fun w ↦ c * f w) z = c * dz f z := by
   simp only [dz, fderiv_const_mul hf, _root_.smul_apply, smul_eq_mul]; ring
 
+/-- `∂̄(e^f) = e^f ∂̄f`. -/
 theorem dbar_cexp {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dbar (fun w ↦ Complex.exp (f w)) z = Complex.exp (f z) * dbar f z := by
   simp only [dbar, hf.hasFDerivAt.cexp.fderiv, _root_.smul_apply, smul_eq_mul]; ring
@@ -172,30 +187,52 @@ theorem fderiv_real_eq_two_re_dz (φ : ℂ → ℝ) (z w : ℂ) :
   simp [Complex.mul_re, Complex.mul_im]
   ring
 
+/-- `∂̄` commutes with translations. -/
 theorem dbar_comp_sub (f : ℂ → ℂ) (a z : ℂ) : dbar (fun w ↦ f (w - a)) z = dbar f (z - a) := by
   simp only [dbar, fderiv_comp_sub]
 
+/-- `∂` commutes with translations. -/
 theorem dz_comp_sub (f : ℂ → ℂ) (a z : ℂ) : dz (fun w ↦ f (w - a)) z = dz f (z - a) := by
   simp only [dz, fderiv_comp_sub]
 
+/-- `∂(e^f) = e^f ∂f`. -/
 theorem dz_cexp {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     dz (fun w ↦ Complex.exp (f w)) z = Complex.exp (f z) * dz f z := by
   simp only [dz, hf.hasFDerivAt.cexp.fderiv, _root_.smul_apply, smul_eq_mul]; ring
 
+/-- `cplx φ` is as regular as `φ` at a point. -/
 theorem contDiffAt_cplx {n : WithTop ℕ∞} {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ n φ z) :
     ContDiffAt ℝ n (cplx φ) z :=
   ofRealCLM.contDiff.contDiffAt.comp z hφ
 
+/-- `dz f z` depends only on the germ of `f` at `z`. -/
 theorem dz_congr {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) : dz f z = dz g z := by
   simp only [dz, h.fderiv_eq]
 
+/-- `dbar f z` depends only on the germ of `f` at `z`. -/
 theorem dbar_congr {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) : dbar f z = dbar g z := by
   simp only [dbar, h.fderiv_eq]
 
+/-- `∂̄z = 0`. -/
+theorem dbar_id (z : ℂ) : dbar (fun w ↦ w) z = 0 :=
+  dbar_eq_zero_of_differentiableAt differentiableAt_id
+
+/-- `∂̄` of a constant is `0`. -/
+@[simp]
+theorem dbar_const (c z : ℂ) : dbar (fun _ ↦ c) z = 0 := by
+  simp [dbar]
+
+/-- `∂` of a constant is `0`. -/
+@[simp]
+theorem dz_const (c z : ℂ) : dz (fun _ ↦ c) z = 0 := by
+  simp [dz]
+
+/-- `∂z = 1`. -/
 theorem dz_id (z : ℂ) : dz (fun w ↦ w) z = 1 := by
   simp only [dz, fderiv_fun_id, ContinuousLinearMap.coe_id', id_eq]
   linear_combination (-(1 / 2 : ℂ)) * I_sq
 
+/-- `∂φ = conj (∂̄φ)` for real `φ`. -/
 theorem dz_cplx_eq_conj_dbar (φ : ℂ → ℝ) (z : ℂ) : dz (cplx φ) z = conj (dbar (cplx φ) z) := by
   rw [dbar_cplx_eq_conj_dz, conj_conj]
 
@@ -216,6 +253,7 @@ theorem continuousOn_dbar {Ω : Set ℂ} (hΩ : IsOpen Ω) {u : ℂ → ℂ} (hu
   have hI : ContinuousOn (fun z ↦ fderiv ℝ u z I) Ω := h.clm_apply continuousOn_const
   exact continuousOn_const.mul (h1.add (continuousOn_const.mul hI))
 
+/-- `dz u` is continuous on the open set `Ω` if `u` is of class `C¹` there. -/
 theorem continuousOn_dz {Ω : Set ℂ} (hΩ : IsOpen Ω) {u : ℂ → ℂ} (hu : ContDiffOn ℝ 1 u Ω) :
     ContinuousOn (dz u) Ω := by
   have h := hu.continuousOn_fderiv_of_isOpen hΩ le_rfl
@@ -223,12 +261,14 @@ theorem continuousOn_dz {Ω : Set ℂ} (hΩ : IsOpen Ω) {u : ℂ → ℂ} (hu :
   have hI : ContinuousOn (fun z ↦ fderiv ℝ u z I) Ω := h.clm_apply continuousOn_const
   exact continuousOn_const.mul (h1.sub (continuousOn_const.mul hI))
 
+/-- `dbar f` is of class `C¹` if `f` is of class `C²`. -/
 theorem contDiff_dbar {f : ℂ → ℂ} (hf : ContDiff ℝ 2 f) : ContDiff ℝ 1 (dbar f) := by
   have h : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
   have h1 : ContDiff ℝ 1 (fun z ↦ fderiv ℝ f z 1) := h.clm_apply contDiff_const
   have hI : ContDiff ℝ 1 (fun z ↦ fderiv ℝ f z I) := h.clm_apply contDiff_const
   exact contDiff_const.mul (h1.add (contDiff_const.mul hI))
 
+/-- `dz f` is of class `C¹` if `f` is of class `C²`. -/
 theorem contDiff_dz {f : ℂ → ℂ} (hf : ContDiff ℝ 2 f) : ContDiff ℝ 1 (dz f) := by
   have h : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
   have h1 : ContDiff ℝ 1 (fun z ↦ fderiv ℝ f z 1) := h.clm_apply contDiff_const
@@ -244,6 +284,7 @@ theorem hasCompactSupport_dbar {f : ℂ → ℂ} (hf : HasCompactSupport f) :
   contrapose hz
   simp [dbar, hz]
 
+/-- `dz f` has compact support when `f` has. -/
 theorem hasCompactSupport_dz {f : ℂ → ℂ} (hf : HasCompactSupport f) :
     HasCompactSupport (dz f) := by
   refine (hf.fderiv (𝕜 := ℝ)).mono ?_
@@ -252,20 +293,53 @@ theorem hasCompactSupport_dz {f : ℂ → ℂ} (hf : HasCompactSupport f) :
   contrapose hz
   simp [dz, hz]
 
+/-- `dbar f` is continuous when `f` is of class `C¹`. -/
+theorem continuous_dbar {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f) : Continuous (dbar f) :=
+  continuousOn_univ.1 (continuousOn_dbar isOpen_univ hf.contDiffOn)
+
+/-- `dz f` is continuous when `f` is of class `C¹`. -/
+theorem continuous_dz {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f) : Continuous (dz f) :=
+  continuousOn_univ.1 (continuousOn_dz isOpen_univ hf.contDiffOn)
+
+/-- `dbar f` vanishes off the topological support of `f`. -/
+theorem dbar_eq_zero_of_notMem_tsupport {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) :
+    dbar f z = 0 := by
+  simp [dbar, fderiv_of_notMem_tsupport ℝ hz]
+
+/-- `dz f` vanishes off the topological support of `f`. -/
+theorem dz_eq_zero_of_notMem_tsupport {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) :
+    dz f z = 0 := by
+  simp [dz, fderiv_of_notMem_tsupport ℝ hz]
+
+/-- The topological support of `dbar f` is contained in the one of `f`. -/
+theorem tsupport_dbar_subset (f : ℂ → ℂ) : tsupport (dbar f) ⊆ tsupport f :=
+  closure_minimal (fun _ hz ↦ by_contra fun h ↦ hz (dbar_eq_zero_of_notMem_tsupport h))
+    (isClosed_tsupport f)
+
+/-- The topological support of `dz f` is contained in the one of `f`. -/
+theorem tsupport_dz_subset (f : ℂ → ℂ) : tsupport (dz f) ⊆ tsupport f :=
+  closure_minimal (fun _ hz ↦ by_contra fun h ↦ hz (dz_eq_zero_of_notMem_tsupport h))
+    (isClosed_tsupport f)
+
+/-- `cplx φ` is as regular as `φ`. -/
 theorem contDiff_cplx {n : WithTop ℕ∞} {φ : ℂ → ℝ} (hφ : ContDiff ℝ n φ) :
     ContDiff ℝ n (cplx φ) :=
   ofRealCLM.contDiff.comp hφ
 
+/-- `cplx φ` has compact support if `φ` has. -/
 theorem hasCompactSupport_cplx {φ : ℂ → ℝ} (hφ : HasCompactSupport φ) :
     HasCompactSupport (cplx φ) :=
   hφ.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
 
+/-- `∂̄(-f) = -∂̄f`. -/
 theorem dbar_neg (f : ℂ → ℂ) (z : ℂ) : dbar (fun w ↦ -f w) z = -dbar f z := by
   simp only [dbar, fderiv_fun_neg, _root_.neg_apply]; ring
 
+/-- `∂(-f) = -∂f`. -/
 theorem dz_neg (f : ℂ → ℂ) (z : ℂ) : dz (fun w ↦ -f w) z = -dz f z := by
   simp only [dz, fderiv_fun_neg, _root_.neg_apply]; ring
 
+/-- `conj f` is real differentiable where `f` is. -/
 theorem differentiableAt_conj {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f z) :
     DifferentiableAt ℝ (fun w ↦ conj (f w)) z :=
   ((conjCLE : ℂ ≃L[ℝ] ℂ).hasFDerivAt.comp z hf.hasFDerivAt).differentiableAt

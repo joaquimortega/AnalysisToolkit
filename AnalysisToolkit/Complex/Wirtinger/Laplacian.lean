@@ -25,16 +25,19 @@ namespace AnalysisToolkit
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- `∂∂̄` commutes with translations. -/
 theorem ddbar_comp_sub (φ : ℂ → ℝ) (a z : ℂ) : ddbar (fun w ↦ φ (w - a)) z = ddbar φ (z - a) := by
   simp only [ddbar, InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane,
     iteratedFDeriv_comp_sub]
 
+/-- `∂∂̄(φ + ψ) = ∂∂̄φ + ∂∂̄ψ`. -/
 theorem ddbar_add {φ ψ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) (hψ : ContDiffAt ℝ 2 ψ z) :
     ddbar (fun w ↦ φ w + ψ w) z = ddbar φ z + ddbar ψ z := by
   simp only [ddbar]
   rw [show (fun w ↦ φ w + ψ w) = φ + ψ from rfl, hφ.laplacian_add hψ]
   ring
 
+/-- `∂∂̄(c φ) = c ∂∂̄φ`. -/
 theorem ddbar_const_mul (c : ℝ) {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) :
     ddbar (fun w ↦ c * φ w) z = c * ddbar φ z := by
   simp only [ddbar]
@@ -42,9 +45,11 @@ theorem ddbar_const_mul (c : ℝ) {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt
     smul_eq_mul]
   ring
 
+/-- `ddbar φ z` depends only on the germ of `φ` at `z`. -/
 theorem ddbar_congr {φ ψ : ℂ → ℝ} {z : ℂ} (h : φ =ᶠ[𝓝 z] ψ) : ddbar φ z = ddbar ψ z := by
   simp only [ddbar, (InnerProductSpace.laplacian_congr_nhds h).eq_of_nhds]
 
+/-- `ddbar φ` is continuous on the open set `Ω` if `φ` is of class `C²` there. -/
 theorem continuousOn_ddbar {φ : ℂ → ℝ} {Ω : Set ℂ} (hΩ : IsOpen Ω) (hφ : ContDiffOn ℝ 2 φ Ω) :
     ContinuousOn (ddbar φ) Ω := by
   have h1 : ContinuousOn (iteratedFDeriv ℝ 2 φ) Ω := by
@@ -66,6 +71,7 @@ theorem fderiv_fderiv_apply_const {f : ℂ → F} {z : ℂ}
   rw [fderiv_clm_apply hf (differentiableAt_const u)]
   simp
 
+/-- `dbar f` is real differentiable where `fderiv ℝ f` is. -/
 theorem differentiableAt_dbar {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ (fderiv ℝ f) z) :
     DifferentiableAt ℝ (dbar f) z := by
   have h1 : DifferentiableAt ℝ (fun w ↦ fderiv ℝ f w 1) z :=
@@ -74,6 +80,7 @@ theorem differentiableAt_dbar {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt
     hf.clm_apply (differentiableAt_const _)
   exact (h1.add (hI.const_mul I)).const_mul _
 
+/-- `dz f` is real differentiable where `fderiv ℝ f` is. -/
 theorem differentiableAt_dz {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ (fderiv ℝ f) z) :
     DifferentiableAt ℝ (dz f) z := by
   have h1 : DifferentiableAt ℝ (fun w ↦ fderiv ℝ f w 1) z :=
@@ -82,6 +89,7 @@ theorem differentiableAt_dz {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt �
     hf.clm_apply (differentiableAt_const _)
   exact (h1.sub (hI.const_mul I)).const_mul _
 
+/-- The derivative of `dbar f` in terms of the second derivative of `f`. -/
 theorem fderiv_dbar_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ (fderiv ℝ f) z)
     (v : ℂ) :
     fderiv ℝ (dbar f) z v = (1 / 2 : ℂ) *
@@ -98,6 +106,7 @@ theorem fderiv_dbar_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ
   simp [fderiv_fderiv_apply_const hf]
   ring
 
+/-- The derivative of `dz f` in terms of the second derivative of `f`. -/
 theorem fderiv_dz_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ (fderiv ℝ f) z)
     (v : ℂ) :
     fderiv ℝ (dz f) z v = (1 / 2 : ℂ) *
@@ -113,6 +122,7 @@ theorem fderiv_dz_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ (
     fderiv_const_mul hI]
   simp [fderiv_fderiv_apply_const hf]
 
+/-- The derivative of a function of class `C²` is differentiable. -/
 theorem differentiableAt_fderiv_of_contDiffAt {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {f : ℂ → F} {z : ℂ} (hf : ContDiffAt ℝ 2 f z) :
     DifferentiableAt ℝ (fderiv ℝ f) z :=
@@ -147,16 +157,19 @@ theorem laplacian_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z
   rw [this, hφ.laplacian_CLM_comp_left]
   simp
 
+/-- `∂∂̄φ = ddbar φ` for real `φ`. -/
 theorem dz_dbar_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) :
     dz (dbar (cplx φ)) z = (ddbar φ z : ℂ) := by
   rw [dz_dbar_eq_laplacian (contDiffAt_cplx hφ), laplacian_cplx hφ, ddbar]
   push_cast; ring
 
+/-- `∂̄∂φ = ddbar φ` for real `φ`. -/
 theorem dbar_dz_cplx {φ : ℂ → ℝ} {z : ℂ} (hφ : ContDiffAt ℝ 2 φ z) :
     dbar (dz (cplx φ)) z = (ddbar φ z : ℂ) := by
   rw [dbar_dz_eq_laplacian (contDiffAt_cplx hφ), laplacian_cplx hφ, ddbar]
   push_cast; ring
 
+/-- `∂∂̄(F(|z|²)) = F'(|z|²) + |z|² F''(|z|²)`. -/
 theorem ddbar_comp_normSq {F : ℝ → ℝ} {z : ℂ} (hF : ContDiffAt ℝ 2 F (‖z‖ ^ 2)) :
     ddbar (fun w ↦ F (‖w‖ ^ 2)) z = deriv F (‖z‖ ^ 2) + ‖z‖ ^ 2 * deriv (deriv F) (‖z‖ ^ 2) := by
   have hns : ContDiff ℝ 2 (fun w : ℂ ↦ ‖w‖ ^ 2) := contDiff_norm_sq ℝ
@@ -184,12 +197,14 @@ theorem ddbar_comp_normSq {F : ℝ → ℝ} {z : ℂ} (hF : ContDiffAt ℝ 2 F (
   push_cast
   ring
 
+/-- `log |z|²` is harmonic off the origin. -/
 theorem ddbar_log_normSq {z : ℂ} (hz : z ≠ 0) : ddbar (fun w ↦ Real.log (‖w‖ ^ 2)) z = 0 := by
   have ht : ‖z‖ ^ 2 ≠ 0 := by positivity
   rw [ddbar_comp_normSq (Real.contDiffAt_log.2 ht), Real.deriv_log', deriv_inv]
   field_simp
   ring
 
+/-- `∂∂̄(α |z|²) = α`. -/
 theorem ddbar_const_mul_normSq (α : ℝ) (z : ℂ) : ddbar (fun w ↦ α * ‖w‖ ^ 2) z = α := by
   have h := ddbar_comp_normSq (F := fun t ↦ α * t) (z := z)
     (contDiff_const.mul contDiff_id).contDiffAt
@@ -223,6 +238,7 @@ theorem dbar_normSq_mul_exp {h : ℂ → ℂ} {ψ : ℂ → ℝ} {w : ℂ} (hh :
   simp only [map_sub, map_mul]
   ring
 
+/-- `∂∂̄(|h|² e^{-ψ}) = |h' - h ∂ψ|² e^{-ψ} - |h|² e^{-ψ} ∂∂̄ψ` for `h` entire. -/
 theorem ddbar_normSq_mul_exp {h : ℂ → ℂ} {ψ : ℂ → ℝ} {z : ℂ} (hh : Differentiable ℂ h)
     (hψ : ContDiffAt ℝ 2 ψ z) :
     ddbar (fun w ↦ ‖h w‖ ^ 2 * Real.exp (-ψ w)) z =

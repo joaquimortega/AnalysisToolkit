@@ -94,19 +94,12 @@ private theorem integrable_of_continuousOn_tsupport (hΩ : IsOpen Ω) (hc : HasC
     (hsupp.trans hs)).continuous.integrable_of_hasCompactSupport
     (hc.mono' ((subset_tsupport h).trans hsupp))
 
-private theorem dbar_eq_zero_of_notMem {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) :
-    dbar f z = 0 := by
-  simp [dbar, fderiv_of_notMem_tsupport ℝ hz]
-
-private theorem dz_eq_zero_of_notMem {f : ℂ → ℂ} {z : ℂ} (hz : z ∉ tsupport f) : dz f z = 0 := by
-  simp [dz, fderiv_of_notMem_tsupport ℝ hz]
-
 private theorem integrable_normSq_dbar_mul_exp (hΩ : IsOpen Ω) (hψ : ContinuousOn ψ Ω)
     (hγ : ContDiff ℝ 2 γ) (hc : HasCompactSupport γ) (hs : tsupport γ ⊆ Ω) :
     Integrable fun z ↦ ‖dbar γ z‖ ^ 2 * Real.exp (ψ z) :=
   integrable_of_continuousOn_tsupport hΩ hc hs
     (((contDiff_dbar hγ).continuous.norm.pow 2).continuousOn.mul hψ.rexp)
-    fun z hz ↦ by simp [dbar_eq_zero_of_notMem hz]
+    fun z hz ↦ by simp [dbar_eq_zero_of_notMem_tsupport hz]
 
 private theorem integrable_ddbar_mul_normSq_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 ψ Ω)
     (hγ : ContDiff ℝ 2 γ) (hc : HasCompactSupport γ) (hs : tsupport γ ⊆ Ω) :
@@ -146,7 +139,7 @@ theorem integral_normSq_dbar_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 �
     integrable_of_continuousOn_tsupport hΩ hc hs
       ((((contDiff_dz hγ).continuous.continuousOn.add (hγ.continuous.continuousOn.mul
         (contDiffOn_dz_cplx hΩ hψ).continuousOn)).norm.pow 2).mul hψ.continuousOn.rexp)
-      fun z hz ↦ by simp [image_eq_zero_of_notMem_tsupport hz, dz_eq_zero_of_notMem hz]
+      fun z hz ↦ by simp [image_eq_zero_of_notMem_tsupport hz, dz_eq_zero_of_notMem_tsupport hz]
   -- the pointwise identity holds everywhere
   have hpt (z : ℂ) : dbar A z - dz B z =
       (((‖dbar γ z‖ ^ 2 * Real.exp (ψ z) - ddbar ψ z * ‖γ z‖ ^ 2 * Real.exp (ψ z) -
@@ -154,16 +147,14 @@ theorem integral_normSq_dbar_mul_exp (hΩ : IsOpen Ω) (hψ : ContDiffOn ℝ 2 �
     by_cases hz : z ∈ Ω
     · exact dbar_sub_dz_eq hΩ hψ hγ hz
     · have h0 : z ∉ tsupport γ := fun h ↦ hz (hs h)
-      rw [dbar_eq_zero_of_notMem fun h ↦ h0 (hsupp _ _ h),
-        dz_eq_zero_of_notMem fun h ↦ h0 (hsupp _ _ h)]
-      simp [image_eq_zero_of_notMem_tsupport h0, dbar_eq_zero_of_notMem h0,
-        dz_eq_zero_of_notMem h0]
+      rw [dbar_eq_zero_of_notMem_tsupport fun h ↦ h0 (hsupp _ _ h),
+        dz_eq_zero_of_notMem_tsupport fun h ↦ h0 (hsupp _ _ h)]
+      simp [image_eq_zero_of_notMem_tsupport h0, dbar_eq_zero_of_notMem_tsupport h0,
+        dz_eq_zero_of_notMem_tsupport h0]
   have iA : Integrable (dbar A) :=
-    (continuousOn_univ.1 (continuousOn_dbar isOpen_univ hA.contDiffOn)
-      ).integrable_of_hasCompactSupport (hasCompactSupport_dbar (hcomp _ _))
+    (continuous_dbar hA).integrable_of_hasCompactSupport (hasCompactSupport_dbar (hcomp _ _))
   have iB : Integrable (dz B) :=
-    (continuousOn_univ.1 (continuousOn_dz isOpen_univ hB.contDiffOn)
-      ).integrable_of_hasCompactSupport (hasCompactSupport_dz (hcomp _ _))
+    (continuous_dz hB).integrable_of_hasCompactSupport (hasCompactSupport_dz (hcomp _ _))
   have i₀₁ : Integrable fun z ↦
       ‖dbar γ z‖ ^ 2 * Real.exp (ψ z) - ddbar ψ z * ‖γ z‖ ^ 2 * Real.exp (ψ z) := i₀.sub i₁
   have h0 := integral_sub iA iB
@@ -222,7 +213,7 @@ theorem exists_isWeakDbarSol_lintegral_le (hΩ : IsOpen Ω) (hψ : ContDiffOn �
         ofReal_integral_eq_lintegral_ofReal hi₂ (.of_forall fun z ↦ by positivity)
     _ = ∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 * Real.exp (ψ z)) := by
         refine (setLIntegral_eq_of_support_subset fun z hz ↦ by_contra fun hzΩ ↦ hz ?_).symm
-        simp [dbar_eq_zero_of_notMem fun h ↦ hzΩ (hs h)]
+        simp [dbar_eq_zero_of_notMem_tsupport fun h ↦ hzΩ (hs h)]
     _ = ∫⁻ z in Ω, ENNReal.ofReal (‖dbar γ z‖ ^ 2 / Real.exp (-ψ z)) := by
         simp_rw [Real.exp_neg, div_inv_eq_mul]
 
