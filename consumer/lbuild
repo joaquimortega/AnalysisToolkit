@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
 # lake build for a paper: memory cap, one build at a time for the project, and all packages read-only
 # (the shared store and the toolkit release).  Usage: scripts/lbuild <lake build args>
-# `scripts/lbuild --file F.lean` elaborates one file.  Set PROJECT to the name of the paper below.
+# `scripts/lbuild --file F.lean` elaborates one file, with the options that the lakefile gives to its library
+# (also the linters).  PROJECT is the name of the paper: by default, the folder of the repository.
 set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="${PROJECT:-$(basename "$(git rev-parse --path-format=absolute --git-common-dir | xargs dirname)")}"
+if [ "${1:-}" = "--file" ]; then
+  [ -f "${2:-}" ] || { echo "no file ${2:-}"; exit 1; }
+  opts="$(python3 "$here/project.py" options "$2")" || exit 1
+  mapfile -t opts <<< "$opts"
+  set -- env lean "${opts[@]}" "$2"
+else set -- build "$@"; fi
 exec 9>"/tmp/$PROJECT-lean-build.lock"; flock 9
-if [ "${1:-}" = "--file" ]; then set -- env lean "$2"; else set -- build "$@"; fi
 guard=(bwrap --dev-bind / / --die-with-parent)
 while read -r d; do guard+=(--ro-bind "$d" "$d"); done \
   < <(for p in .lake/packages .lake/packages/*; do [ -L "$p" ] && readlink -f "$p"; done | sort -u)

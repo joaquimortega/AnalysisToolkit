@@ -1,0 +1,12 @@
+{
+ "root": "Cases.LocalInstance",
+ "challenge": "LocalInstanceChallenge",
+ "solution": "LocalInstanceSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/LocalInstance.config.json",
+ "theorems": [
+  "Cases.localInstance_main"
+ ]
+}

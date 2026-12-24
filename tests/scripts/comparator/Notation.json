@@ -1,0 +1,12 @@
+{
+ "root": "Cases.Notation",
+ "challenge": "NotationChallenge",
+ "solution": "NotationSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Notation.config.json",
+ "theorems": [
+  "Cases.notation_main"
+ ]
+}

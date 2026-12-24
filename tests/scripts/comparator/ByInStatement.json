@@ -1,0 +1,13 @@
+{
+ "root": "Cases.ByInStatement",
+ "challenge": "ByInStatementChallenge",
+ "solution": "ByInStatementSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/ByInStatement.config.json",
+ "theorems": [
+  "Cases.by_first",
+  "Cases.by_second"
+ ]
+}

@@ -34,8 +34,9 @@ a globally doubling measure (`TauCeti.IsDoubling μ C`) satisfies it for every `
 **Provenance.** `OrtegaCerdaMultipliers/Doubling/{AbstractBase, Abstract, Uniform}.lean` of
 MR1949832 and `MarcoMassanedaOrtega/Doubling/Basic.lean` of MR2006561 (same author, Apache-2.0).
 The source's predicate `IsLocDoublingM` is replaced by `IsUnifLocDoublingMeasure`; the power bounds
-have explicit constants. Tau Ceti's `IsDoubling` (`TauCeti.MeasureTheory.Measure.Doubling`), which
-is global doubling, is not imported because that module is not compiled in the package store.
+have explicit constants. Tau Ceti's `IsDoubling` (`TauCeti.MeasureTheory.Measure.Doubling`) is
+global doubling; the results here ask for less, and the comparison of balls for globally doubling
+measures is in `AnalysisToolkit.Measures.DoublingBalls`.
 -/
 
 public section

@@ -1,0 +1,12 @@
+{
+ "root": "Cases.SharedProof",
+ "challenge": "SharedProofChallenge",
+ "solution": "SharedProofSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/SharedProof.config.json",
+ "theorems": [
+  "Cases.shared_main"
+ ]
+}

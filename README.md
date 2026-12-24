@@ -1,9 +1,9 @@
 # AnalysisToolkit
 
-A Lean 4 library of tools of complex and harmonic analysis in one variable, common to the formalizations of the papers of J. Ortega-Cerdà and
+A Lean 4 library of tools of complex and harmonic analysis, mostly in one variable, common to the formalizations of the papers of J. Ortega-Cerdà and
 coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem, subharmonic weights and
-their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities, doubling measures, Paley–Wiener spaces and
-polynomials on the circle.
+their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities, doubling measures, Paley–Wiener spaces,
+polynomials on the circle and on the sphere, reproducing kernels in finite dimension and frames, determinantal processes.
 
 **[INDEX.md](INDEX.md) lists every definition and theorem with a one-line statement**, and the results of Mathlib and Tau Ceti on the same topics.
 Look there first.
@@ -30,6 +30,9 @@ papers wait for, such as the Plancherel–Pólya inequality for all exponents, w
 - The upper and lower densities have one definition, for a quotient that depends on a centre and a scale, a set of centres and a filter of scales. The densities of
   the finished papers are special cases, with a lemma for each in `Sequences/Variants.lean`.
 - Exponential type is in radians: `paleyWienerLp t p` has the functions of type at most `t`, `|f(z)| ≤ C_ε e^{(t+ε)|z|}`; many papers write `PW_τ` for `t = π τ`.
+- Kernels are linear in the first variable: `K x y = ∑ e i x * conj (e i y)`, and `f x = ∫ K x y f y`. Mathlib's inner product is linear in the second one.
+- The sphere `𝕊²` in the plane has the chordal distance with maximum `1` and the **probability** measure `chordalMeasure`. On `𝕊^d ⊂ ℝ^{d+1}`, `sphereMeasure` is the area and
+  `normSphereMeasure` the probability measure; `geoDist` is the angle, and the caps `sphericalCap u r` are open with angular radius `r`.
 - Quantities that may be infinite are in `ℝ≥0∞` (`∫⁻`), so that an infinite integral is not `0`.
 - There is one definition for each notion, with its normalization in the docstring; variants are related by lemmas.
 - Every module imports the whole of Mathlib, on purpose: a definition then elaborates to the same term in a file that imports only Mathlib, which is
@@ -41,19 +44,21 @@ papers wait for, such as the Plancherel–Pólya inequality for all exponents, w
 [[require]]
 name = "AnalysisToolkit"
 git = "https://github.com/joaquimortega/AnalysisToolkit"
-rev = "v0.3.0"
+rev = "v0.4.0"
 ```
 
 The project must have the same toolchain. Releases are tags and are never moved. After `v0.1.0` public names are only added; a name that changes keeps a
 deprecated alias. See [CHANGELOG.md](CHANGELOG.md).
 
-`consumer/` has scripts for the papers: a build wrapper, and the generator of the self-contained statement file for `lake comparator`, which copies the
-definitions that the statements need from the paper, from this library and from Tau Ceti.
+`consumer/` has scripts for the papers (a paper copies the folder to `scripts/`; nothing in them has to be edited): a build wrapper, the generator of the self-contained
+statement file for `lake comparator`, which copies the definitions that the statements need from the paper, from this library and from Tau Ceti, worktrees and merges, and checks
+of statements, names and long proofs. The first lines of each script say how it is used.
 
 ## Maintenance
 
 `scripts/gen_index.py` writes the index and fails if a public declaration is missing or has no docstring; `scripts/check_release.sh` runs all the checks that
-a release must pass.
+a release must pass. `tests/scripts/run_challenge.sh` and `tests/scripts/run_tools.py` test the scripts of `consumer/`; both can be run with an older copy of the scripts, to see
+which faults it has.
 
 ## How to cite
 

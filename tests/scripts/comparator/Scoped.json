@@ -1,0 +1,13 @@
+{
+ "root": "Cases.Scoped",
+ "challenge": "ScopedChallenge",
+ "solution": "ScopedSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Scoped.config.json",
+ "theorems": [
+  "Cases.scoped_omit",
+  "Cases.scoped_main"
+ ]
+}

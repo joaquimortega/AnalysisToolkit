@@ -20,6 +20,13 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Comparison of dimensions](#comparison-of-dimensions)
 - [Paley–Wiener spaces](#paleywiener-spaces)
 - [Polynomials on the unit circle](#polynomials-on-the-unit-circle)
+- [Weak limits of sets](#weak-limits-of-sets)
+- [Poisson distribution and incomplete Gamma integrals](#poisson-distribution-and-incomplete-gamma-integrals)
+- [Reproducing kernels in finite dimension, frames](#reproducing-kernels-in-finite-dimension-frames)
+- [Weak limits of measures with Lipschitz functions](#weak-limits-of-measures-with-lipschitz-functions)
+- [Determinantal processes of projection kernels](#determinantal-processes-of-projection-kernels)
+- [The sphere 𝕊² in the plane model](#the-sphere--in-the-plane-model)
+- [The sphere 𝕊^d in Euclidean space](#the-sphere-d-in-euclidean-space)
 
 ## Wirtinger calculus
 
@@ -220,7 +227,7 @@ The Cauchy transform is `TauCeti.cauchyTransform f w = π⁻¹ ∫ (w - z)⁻¹ 
 - `integral_mul_laplacian_eq_integral_laplacian_mul`: **Green's second identity**, real form: `∫ U Δχ = ∫ ΔU χ` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
 - `integral_mul_ddbar`: **Green's second identity** for `∂∂̄ = ¼ Δ` on the plane: `∫ U ∂∂̄χ = ∫ ∂∂̄U χ` if `U` is `C²` on an open set containing the support of the `C²` function `χ`.
 - `integral_laplacian_smul_eq_zero_of_harmonicOnNhd`: `∫ Δχ • U = 0` if `U` is harmonic on an open set containing the support of the `C²` function `χ`.
-- `exists_harmonicOnNhd_ae_eq_of_integral_laplacian_smul_eq_zero`: **Weyl's lemma**: a locally integrable function on the open set `Ω` with `∫ Δχ • f = 0` for all smooth `χ` with compact support in `Ω` is a.e.
+- `exists_harmonicOnNhd_ae_eq_of_integral_laplacian_smul_eq_zero`: **Weyl's lemma**: a locally integrable function on the open set `Ω` with `∫ Δχ • f = 0` for all smooth `χ` with compact support in `Ω` is a.e. equal on `Ω` to a harmonic function.
 - `harmonicOnNhd_of_integral_laplacian_smul_eq_zero`: **Weyl's lemma** for continuous functions: a continuous function on the open set `Ω` with `∫ Δχ • f = 0` for all smooth `χ` with compact support in `Ω` is harmonic on `Ω`.
 
 ### `AnalysisToolkit.Complex.LogPotential`
@@ -757,7 +764,7 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 
 ## Locally doubling measures and the radius of mass one
 
-Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one.
+Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one. `Measures.DoublingBalls` is for globally doubling measures, Tau Ceti's `IsDoubling`.
 
 ### `AnalysisToolkit.Measures.BallGeometry`
 
@@ -832,9 +839,17 @@ Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is t
 - `exists_lintegral_one_add_dist_div_massRadius_le`: `∫ (1 + d(z,w)/ρ(z))^{-m} dμ(w)` is bounded for `μ` globally doubling and `m` large, uniformly in `z` and `μ`.
 - `exists_setLIntegral_massRadius_div_max_pow_le`: **The kernel `(ρ(z)/d(z,w))^m`**, truncated at `d(z,w) = δρ(w)`: for `m` large its integral over `B(w,R₁)` is bounded uniformly in `w`.
 
+### `AnalysisToolkit.Measures.DoublingBalls`
+
+- `isDoubling_iff_forall_pos`: A measure is doubling if the doubling inequality holds for every ball of positive radius.
+- `measure_ball_le_pow_of_doubling_of_dist`: Iterated doubling for balls with different centres: `μ (ball y s) ≤ D ^ k μ (ball x t)` if `dist x y + s ≤ 2 ^ k t`.
+- `measure_ball_le_pow_dist_of_doubling`: **Comparison of balls of the same radius** for a doubling measure with constant `D ≤ 2 ^ m`: `μ (ball x s) ≤ 2 ^ m (1 + dist x y / s) ^ m μ (ball y s)`.
+- `lintegral_one_add_dist_div_pow_le`: **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against an s-finite doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`.
+
 ### In Mathlib and Tau Ceti
 
 - `IsUnifLocDoublingMeasure`: uniformly locally doubling measures (`Mathlib.MeasureTheory.Measure.Doubling`)
+- `TauCeti.IsDoubling`, `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: globally doubling measures, and iterated doubling (`TauCeti.MeasureTheory.Measure.Doubling`)
 - `IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div`: Lebesgue's density theorem (`Mathlib.MeasureTheory.Covering.DensityTheorem`)
 
 ## Holomorphic functions with prescribed modulus and zeros
@@ -975,17 +990,50 @@ The inequalities in Hilbert space behind the necessary density conditions for sa
 - `sub_mul_dslope_mem_paleyWienerLp`: **Moving a zero.** If `f ∈ PW_t^p` and `f α = 0`, then `(z - β) f z / (z - α)` is in `PW_t^p`; it vanishes at `β`, and `sub_mul_dslope_of_ne` gives its values.
 - `sub_mul_dslope_of_ne`: The value of `(z - β) * dslope f α z` away from the zero `α` of `f`.
 
+### `AnalysisToolkit.PaleyWiener.BernsteinSharp`
+
+- `IsExpTypeLE.norm_deriv_le_mul`: **Bernstein's inequality** with the sharp constant: an entire function of exponential type at most `t` with `‖f‖ ≤ M` on the real line has `‖f'‖ ≤ t M` there.
+- `norm_deriv_le_mul_of_mem_paleyWienerLp_top`: **Bernstein's inequality** in Bernstein's space `PW_t^∞`.
+- `IsExpTypeLE.eLpNorm_deriv_le_type_mul`: **Bernstein's inequality in `L^p`**, `1 ≤ p ≤ ∞`, with the sharp constant, for an entire function of exponential type at most `t` bounded on the real line.
+- `eLpNorm_deriv_le_type_mul_of_mem_paleyWienerLp`: **Bernstein's inequality in `PW_t^p`**, `1 ≤ p ≤ ∞`, with the sharp constant: `‖f'‖_p ≤ t ‖f‖_p`.
+- `IsExpTypeLE.sq_norm_deriv_add_sq_le`: **The inequality of Duffin and Schaeffer**: `f'² + t² f² ≤ t² M²` on `ℝ`, for `f` of exponential type at most `t`, real on `ℝ` and bounded there by `M`.
+- `IsExpTypeLE.norm_mul_cos_le_norm`: **Near a maximum** (Hörmander): if `f` is an entire function of exponential type at most `t`, `t ≥ 0`, and `‖f‖` attains its maximum on `ℝ` at `ξ`, then `‖f ξ‖ cos (t (x - ξ)) ≤ ‖f x‖` for real `x` with `t |x - ξ| ≤ π / 2`.
+
+### `AnalysisToolkit.PaleyWiener.RieszInterpolation`
+
+- `IsExpTypeLE.apply_eq_apply_of_type_zero`: An entire function of exponential type `0` that is bounded on the real line is constant.
+- `hasSum_riesz_weight`: The weights of Riesz's formula add up to the type: `∑_{n ∈ ℤ} 4 t / (π² (2n+1)²) = t`.
+- `IsExpTypeLE.hasSum_riesz_interpolation`: **M.
+- `IsExpTypeLE.norm_deriv_mul_sin_sub_le`: **Boas's form of Bernstein's inequality**: for an entire function `f` of exponential type at most `t`, `t ≥ 0`, with `‖f‖ ≤ M` on the real line, `‖f' x sin θ - t f x cos θ‖ ≤ t M` for all real `θ` and `x`.
+
+### `AnalysisToolkit.PaleyWiener.RieszSeries`
+
+- `hasSum_boas_weight`: The absolute values of the weights of Boas's series add up to `π`.
+- `IsExpTypeLE.hasSum_boas_of_memLp_two`: **Boas's interpolation series** for `f` of exponential type at most `π` with restriction to `ℝ` in `L²`.
+
+### `AnalysisToolkit.PaleyWiener.NormalFamily`
+
+- `exists_tendstoLocallyUniformlyOn_of_ultrafilter`: **Montel's theorem, ultrafilter form**: a locally bounded family of holomorphic maps on an open set converges locally uniformly along every ultrafilter, to a holomorphic map.
+- `isExpTypeLE_and_norm_le_of_tendsto`: A pointwise limit of entire functions of exponential type at most `t` bounded by `M` on the real line has exponential type at most `t` and is bounded by `M` on the real line.
+- `IsExpTypeLE.exists_tendstoLocallyUniformly_of_norm_le`: **Compactness in Bernstein's space, ultrafilter form**: a family of entire functions of type at most `t`, bounded by `M` on the real line, converges locally uniformly along every ultrafilter to a function of the same class with the same bound.
+- `IsExpTypeLE.exists_subseq_tendstoLocallyUniformly_of_norm_le`: **Compactness in Bernstein's space**: a sequence of entire functions of type at most `t`, bounded by `M` on the real line, has a subsequence that converges locally uniformly to a function of the same class with the same bound.
+- `IsExpTypeLE.differentiable_of_tendsto`: A pointwise limit of entire functions of exponential type at most `t`, bounded by `M` on the real line, with values in a finite-dimensional space, is entire.
+- `eLpNorm_le_of_tendstoLocallyUniformly`: **Fatou for a locally uniform limit** along any non-trivial filter: if continuous functions `F i` converge locally uniformly to a continuous `f` and eventually `‖F i‖_p ≤ C` on the real line, then `‖f‖_p ≤ C`.
+- `exists_tendstoLocallyUniformly_of_eLpNorm_le`: **Compactness of the balls of `PW_t^p`, ultrafilter form**: a family in `PW_t^p` with `‖F i‖_p ≤ C < ∞` converges locally uniformly along every ultrafilter to a function of `PW_t^p` with `‖f‖_p ≤ C`.
+- `exists_subseq_tendstoLocallyUniformly_of_eLpNorm_le`: **Compactness of the balls of `PW_t^p`**: a sequence in `PW_t^p` with `‖F n‖_p ≤ C < ∞` has a subsequence that converges locally uniformly to a function of `PW_t^p` with `‖f‖_p ≤ C`.
+
 ### In Mathlib and Tau Ceti
 
 - `TauCeti.paleyWienerFunction`, `TauCeti.integral_paleyWienerFunction_mul_conj`, `TauCeti.norm_paleyWienerFunction_le_sqrt`, `TauCeti.paleyWienerKernel`, `TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`, `TauCeti.integral_norm_paleyWienerKernel_ofReal_sq`: the transform of a density in `L²(-t, t)`, Plancherel's identity, the reproducing kernel and its norm (`TauCeti.Analysis.Fourier.PaleyWiener`)
 - `TauCeti.paleyWienerSpace`, `TauCeti.paleyWienerBoundary`, `TauCeti.isClosed_paleyWienerBoundarySpace`: the space defined by densities, and as a closed subspace of `L²(ℝ)` (`TauCeti.Analysis.Fourier.PaleyWiener.Space`)
+- `TauCeti.montel`: Montel's theorem, behind `PaleyWiener.NormalFamily` (`TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic`)
 - `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp`: the Phragmén–Lindelöf theorem behind `IsExpTypeLE.norm_le_mul_exp_abs_im` (`TauCeti.Analysis.Complex.PhragmenLindelof.Basic`)
 - `TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier`, `TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier`: functions of `L^p(ℝⁿ)`, `1 ≤ p ≤ ∞`, whose Fourier transform vanishes outside a ball: they are in `L^q`, `q ≥ p`, with their derivatives (constant not sharp) (not compiled in the package store) (`TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein`)
 - `MeasureTheory.Lp.isVanishingOn_fourier_smul`: the spectrum of a product (not compiled in the package store) (`TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum`)
 
 ## Polynomials on the unit circle
 
-Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`.
+Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`).
 
 ### `AnalysisToolkit.CirclePolynomials.Basic`
 
@@ -1066,8 +1114,541 @@ Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 
 - `circleAverage_norm_eval_rpow_pos`: The `L^p` norm on the circle of a nonzero polynomial is positive.
 - `exists_ncard_arc_le_of_sum_norm_eval_rpow_le`: The converse of the Plancherel-Pólya inequality, `0 < p`: if `∑ |q(z_j)| ^ p ≤ B ‖q‖_p ^ p` for the polynomials of degree at most `n`, then every arc of length `1 / n` contains at most `C B / n` points.
 
+### `AnalysisToolkit.CirclePolynomials.Trigonometric`
+
+- `norm_eval_derivative_add_norm_le`: **Malik's inequality**: if `q` has degree at most `N` and `‖q‖ ≤ M` on the unit circle, then `‖q' z‖ + ‖N q z - z q' z‖ ≤ N M` there.
+- **`IsTrigPolyLE`**: `f` is a trigonometric polynomial of degree at most `n`: `f t = e^{-int} q (e^{it})` for a polynomial `q` of degree at most `2 n`.
+- `IsTrigPolyLE.const`: A constant is a trigonometric polynomial of every degree.
+- `IsTrigPolyLE.mono`: A trigonometric polynomial of degree at most `n` has degree at most `m` if `n ≤ m`.
+- `IsTrigPolyLE.add`: The sum of two trigonometric polynomials of degree at most `n` has degree at most `n`.
+- `IsTrigPolyLE.mul`: The product of trigonometric polynomials of degrees at most `n` and `m` has degree at most `n + m`.
+- `IsTrigPolyLE.sum`: A finite sum of trigonometric polynomials of degree at most `n` has degree at most `n`.
+- `IsTrigPolyLE.neg`: The negative of a trigonometric polynomial of degree at most `n` has degree at most `n`.
+- `IsTrigPolyLE.sub`: The difference of two trigonometric polynomials of degree at most `n` has degree at most `n`.
+- `IsTrigPolyLE.const_mul`: A constant multiple of a trigonometric polynomial of degree at most `n` has degree at most `n`.
+- `IsTrigPolyLE.pow`: The `k`-th power of a trigonometric polynomial of degree at most `n` has degree at most `k * n`.
+- `IsTrigPolyLE.prod`: The product of trigonometric polynomials of degrees at most `n i` has degree at most `∑ i, n i`.
+- `IsTrigPolyLE.cos`: The cosine is a trigonometric polynomial of degree at most `1`.
+- `IsTrigPolyLE.sin`: The sine is a trigonometric polynomial of degree at most `1`.
+- `IsTrigPolyLE.differentiable`: A trigonometric polynomial is differentiable.
+- `IsTrigPolyLE.norm_deriv_le`: **Bernstein's inequality** for trigonometric polynomials, with the sharp constant: a trigonometric polynomial of degree at most `n` bounded by `M` has derivative bounded by `n M`.
+- `isTrigPolyLE_iff`: **The usual form** of a trigonometric polynomial: `f` has degree at most `n` if and only if `f t = ∑_{|k| ≤ n} c_k e^{ikt}` for some coefficients `c`.
+- `IsTrigPolyLE.deriv`: The derivative of a trigonometric polynomial of degree at most `n` has degree at most `n`.
+
 ### In Mathlib and Tau Ceti
 
 - `Polynomial.sum_sq_norm_coeff_eq_circleAverage`: Parseval's identity for a polynomial (`Mathlib.Analysis.Polynomial.Fourier`)
-- `TauCeti.exists_eLpNorm_rieszTransform_le`: the `L^p` bound for the Riesz transforms on `ℝⁿ` (not compiled in the package store) (`TauCeti.Analysis.Fourier.RieszTransform.Basic`)
+- `TauCeti.exists_eLpNorm_rieszTransform_le`: the `L^p` bound for the Riesz transforms on `ℝⁿ` (`TauCeti.Analysis.Fourier.RieszTransform.Basic`)
 - `AddCircle.integral_haarAddCircle_comp_toCircle`: circle averages as integrals over `AddCircle` (`TauCeti.MeasureTheory.Integral.Circle.Haar`)
+
+## Weak limits of sets
+
+`TendstoSetWeakly Λ l Γ`: on every compact set, each of `Λ i` and `Γ` is in a small neighbourhood of the other. In a proper space it is the convergence of Kuratowski for closed `Γ`, `tendstoSetWeakly_iff_kuratowski`. For sets that are unions of `K` separated families, apply `exists_subseq_forall_tendstoSetWeakly` with `κ = Fin K`: the sum of the limits counts the multiplicities.
+
+### `AnalysisToolkit.Sequences.WeakLimits`
+
+- **`TendstoSetWeakly`**: The sets `Λ i` **converge weakly** to `Γ` along `l`: for every compact set `K` and every `ε > 0`, eventually `Γ ∩ K` is contained in the open `ε`-neighbourhood of `Λ i` and `Λ i ∩ K` in the open `ε`-neighbourhood of `Γ`.
+- `TendstoSetWeakly.comp`: Weak convergence is preserved by reindexing, in particular by passing to a subsequence.
+- `TendstoSetWeakly.mono_left`: Weak convergence along a filter implies weak convergence along every finer filter.
+- `TendstoSetWeakly.eventually_exists_dist_lt`: Every point of the limit is eventually approximated by points of the sets.
+- `TendstoSetWeakly.exists_tendsto`: A point of the limit is a limit of points of the sets.
+- `tendstoSetWeakly_closure_iff`: A limit of the sets is also a limit if it is replaced by its closure.
+- `tendstoSetWeakly_iff_ball`: In a proper space it is enough to test weak convergence on the balls around one point.
+- `tendstoSetWeakly_iff_kuratowski`: **Relation with Kuratowski convergence.** In a locally compact space, the sets `Λ i` converge weakly to the closed set `Γ` if and only if every neighbourhood of a point of `Γ` eventually meets `Λ i`, and every point outside `Γ` has a neighbourhood that `Λ i` eventually misses.
+- `TendstoSetWeakly.mem_closure`: A limit of points of the sets lies in the closure of the limit of the sets.
+- `TendstoSetWeakly.closure_eq`: Along a nontrivial filter the weak limit is unique up to closure.
+- `TendstoSetWeakly.union`: The weak limit of unions is the union of the weak limits.
+- `TendstoSetWeakly.iUnion`: The weak limit of finite unions is the union of the weak limits.
+- `TendstoSetWeakly.of_close`: Weak limits do not change if the sets are moved by errors that tend to `0` on every compact set.
+- `exists_subseq_forall_tendstoSetWeakly`: **Compactness of weak convergence** for countably many sequences at once: in a proper space there is one subsequence along which each of the sequences of sets `Λ · k` converges weakly, with a closed limit.
+- `exists_subseq_tendstoSetWeakly`: **Compactness of weak convergence**: in a proper space every sequence of sets has a weakly convergent subsequence, with a closed limit.
+- `isClosed_setOf_eventually_inter_nonempty`: The set of the points every neighbourhood of which meets `Λ i` eventually along `l` is closed.
+- `tendstoSetWeakly_ultrafilter`: Along an ultrafilter, sets of a locally compact space converge weakly to the set of the points every neighbourhood of which meets `Λ i` for `𝒰`-most `i`.
+- `TendstoSetWeakly.image_isometryEquiv`: Weak convergence is preserved by isometries `f i` that converge pointwise to an isometry `g`.
+- `TendstoSetWeakly.image_add`: Weak convergence is preserved by convergent translations.
+- `TendstoSetWeakly.le_dist`: A uniform separation passes to weak limits.
+- `TendstoSetWeakly.isSeparatedFor`: A weak limit of uniformly separated sets is separated, with the same constant.
+- `TendstoSetWeakly.encard_inter_ball_le`: A uniform bound for the number of points in the balls of radius `r` passes to weak limits.
+- `IsFiniteUnionSeparatedFor.isClosed`: A finite union of separated sets of a metric space is closed.
+- `TendstoSetWeakly.tendsto_tsum`: **Convergence of the sums over uniformly separated sets.** If the `δ`-separated sets `Λ i` converge weakly to `Γ`, and `f` is continuous with compact support, then `∑_{a ∈ Λ i} f a` tends to `∑_{a ∈ Γ} f a`.
+- `IsSeparatedFor.summable_of_hasCompactSupport`: The sum over a separated set of a function with compact support has finitely many nonzero terms.
+
+### `AnalysisToolkit.Sequences.WeakTranslates`
+
+- **`IsWeakTranslateLimit`**: `Γ` is a **weak limit of translates** of `Λ`: there are translations `x j` such that `Λ + x j` converges weakly to `Γ`.
+- `exists_subseq_isWeakTranslateLimit`: **Compactness of translates**: in a proper space, every sequence of translates of `Λ` has a subsequence that converges weakly to a closed weak limit of translates of `Λ`.
+- `IsWeakTranslateLimit.le_dist`: A uniform separation passes from a set to its weak limits of translates.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.exists_strictMono_isKuratowskiLimit`: a subsequence that converges in the sense of Kuratowski (not compiled in the package store) (`TauCeti.Topology.Sets.KuratowskiLimit`)
+
+## Poisson distribution and incomplete Gamma integrals
+
+`poissonCDF x n = e^{-x} ∑_{k ≤ n} x^k / k!`, which is also `∫_x^∞ t^n e^{-t} dt / n!`.
+
+### `AnalysisToolkit.Special.PoissonTails`
+
+- **`poissonCDF`**: The Poisson distribution function `e^{-x} ∑_{k ≤ n} x^k / k!`, the probability that a Poisson variable of mean `x ≥ 0` is at most `n`.
+- `poissonCDF_zero_right`: The probability of the value `0` is `e^{-x}`.
+- `poissonCDF_zero_left`: A Poisson variable of mean `0` vanishes.
+- `poissonCDF_succ`: `poissonCDF x (n + 1) = poissonCDF x n + e^{-x} x^{n+1} / (n+1)!`.
+- `poissonCDF_nonneg`: The distribution function is nonnegative for `x ≥ 0`.
+- `poissonCDF_pos`: The distribution function is positive for `x ≥ 0`.
+- `poissonCDF_le_one`: The distribution function is at most `1` for `x ≥ 0`.
+- `poissonCDF_strictMono`: The distribution function is strictly increasing in `n` for `x > 0`.
+- `poissonCDF_mono`: The distribution function is increasing in `n` for `x ≥ 0`.
+- `poissonCDF_lt_one`: The distribution function is smaller than `1` for `x > 0`.
+- `tendsto_poissonCDF_atTop`: `poissonCDF x n → 1` as `n → ∞`, for every real `x`.
+- `tendsto_poissonCDF_nhds_zero`: `poissonCDF x n → 0` as `x → ∞`.
+- `hasDerivAt_poissonCDF`: The derivative of `poissonCDF x n` in `x` is `-e^{-x} x^n / n!`.
+- `continuous_poissonCDF`: The distribution function is continuous in the mean.
+- `antitoneOn_poissonCDF`: The distribution function is decreasing in `x ≥ 0`.
+- `poissonCDF_le_pow_mul_exp`: **Chernoff bound for the lower tail**: `poissonCDF x n ≤ (x/n)^n e^{n-x}` for `n ≤ x`.
+- `poissonCDF_le_exp`: **Lower tail**: `poissonCDF x n ≤ e^{-(x-n)²/(2x)}` for `n ≤ x`.
+- `one_sub_poissonCDF_le_pow_mul_exp`: **Chernoff bound for the upper tail**: `1 - poissonCDF x n ≤ (x/(n+1))^{n+1} e^{n+1-x}` for `0 ≤ x ≤ n + 1`.
+- `one_sub_poissonCDF_le_exp`: **Upper tail**: `1 - poissonCDF x n ≤ e^{-(n+1-x)²/(2(n+1))}` for `0 ≤ x ≤ n + 1`.
+- `one_sub_poissonCDF_le_exp_sq_sqrt`: **Upper tail, square root form**: `1 - poissonCDF x n ≤ e^{-(√(n+1) - √x)²}` for `0 ≤ x ≤ n + 1`.
+- `integrableOn_Ioi_pow_mul_exp_neg_div_factorial`: `t^n e^{-t} / n!` is integrable on every half line `(a, ∞)`.
+- `integral_Ioi_pow_mul_exp_neg_div_factorial`: **The incomplete Gamma integral**: `∫_x^∞ t^n e^{-t} dt / n! = e^{-x} ∑_{k ≤ n} x^k/k!`, for every real `x`.
+- `intervalIntegral_pow_mul_exp_neg_div_factorial`: `∫_a^b t^n e^{-t} dt / n! = poissonCDF a n - poissonCDF b n`.
+- `poissonMeasure_real_Iic`: `poissonCDF` is the probability of `{0, …, n}` for Mathlib's Poisson measure.
+- `cdf_map_poissonMeasure`: The cumulative distribution function of Mathlib's Poisson measure, seen on `ℝ`.
+- `gammaMeasure_real_Ioi`: The tail of the Gamma distribution of shape `n + 1` and rate `1` is the Poisson distribution function: the `n + 1`-st point of a Poisson process of rate `1` comes after time `x` if and only if at most `n` points come before.
+
+### In Mathlib and Tau Ceti
+
+- `ProbabilityTheory.poissonMeasure`: the Poisson distribution (`Mathlib.Probability.Distributions.Poisson.Basic`)
+- `TauCeti.Probability.poissonMeasure_real_Iic`, `TauCeti.Probability.cdf_map_cast_poissonMeasure`: its distribution function with the regularized Gamma function, without tail bounds (not compiled in the package store) (`TauCeti.Probability.Distributions.Poisson.Tail`)
+
+## Reproducing kernels in finite dimension, frames
+
+For a finite dimensional space `V` of functions `X → 𝕜` in `L²(ν)`, `𝕜 = ℝ` or `ℂ`. The kernel is `K x y = ∑ e i x * conj (e i y)`: linear in the first variable. Frames are families of vectors of a Hilbert space over `𝕜`.
+
+### `AnalysisToolkit.Kernels.FiniteDimensional`
+
+- **`IsL2Subspace`**: `V` is a finite-dimensional space of functions which is a subspace of `L²(ν)`: its functions are square integrable, and a function of `V` that vanishes almost everywhere is zero.
+- **`IsL2ONB`**: `e` is an orthonormal basis of `V` for the scalar product `∫ f * conj g ∂ν`: its elements are in `V`, they are orthonormal, and every `f ∈ V` is `∑ i, (∫ f * conj (e i)) e i` at every point.
+- **`IsReproducingKernel`**: `K` is the reproducing kernel of `V` in `L²(ν)`: `y ↦ conj (K x y)` belongs to `V` and `f x = ∫ y, K x y * f y ∂ν` for every `f ∈ V`.
+- `IsL2Subspace.integrable_mul_conj`: The product of a function of `V` and the conjugate of a function of `V` is integrable.
+- `IsL2Subspace.mono`: A subspace of a subspace of `L²(ν)` is a subspace of `L²(ν)`.
+- `IsL2Subspace.integral_norm_sq_pos`: The norm of a nonzero function of `V` is positive.
+- `IsL2Subspace.exists_isL2ONB`: `V` has an orthonormal basis with `dim V` elements.
+- `IsL2Subspace.exists_isL2ONB_sum`: There is an orthonormal basis of `W` whose first elements are an orthonormal basis of `V ≤ W`.
+- `IsL2Subspace.exists_dual_frame`: **A dual frame.** If the functions `v a` of `V` satisfy the lower frame inequality with constant `A > 0`, there are `g a ∈ V` with `f = ∑ ⟨f, v a⟩ g a` for `f ∈ V`, with `‖g a‖² ≤ 1 / A` and `⟨g a, v a⟩` a real number of `[0, 1]`.
+- `IsL2Subspace.exists_dual_basis`: **The dual basis of a Riesz sequence** of functions of `V`.
+- `IsL2ONB.integral_norm_sq_eq_one`: The elements of an orthonormal basis have norm one in `L²(ν)`.
+- `IsL2ONB.integral_norm_sq`: **Parseval's identity**: `∫ ‖f‖² = ∑ ‖∫ f conj (e i)‖²` for `f ∈ V`.
+- `IsL2ONB.isReproducingKernel`: The reproducing kernel of `V` given by an orthonormal basis: `K x y = ∑ eᵢ x conj (eᵢ y)`.
+- `IsReproducingKernel.eq_sum`: The kernel in terms of an orthonormal basis: `K x y = ∑ eᵢ x conj (eᵢ y)`.
+- `IsReproducingKernel.conj_symm`: The reproducing kernel is Hermitian: `K y x = conj (K x y)`.
+- `IsReproducingKernel.symm`: A real reproducing kernel is symmetric.
+- `IsReproducingKernel.mem_left`: `x ↦ K x y` belongs to `V`.
+- `IsReproducingKernel.mem_apply`: For a real reproducing kernel, `K x` belongs to `V`.
+- `IsL2Subspace.exists_isReproducingKernel`: A finite-dimensional subspace of `L²(ν)` has a reproducing kernel.
+- `IsReproducingKernel.unique`: The reproducing kernel is unique.
+- `IsReproducingKernel.diag_eq`: `K x x` is the square of the norm of `K x`, hence a nonnegative real number.
+- `IsReproducingKernel.ofReal_re_diag`: `K x x` is real.
+- `IsReproducingKernel.re_diag`: `re (K x x)` is the integral of `‖K x y‖²`.
+- `IsReproducingKernel.re_diag_nonneg`: `K x x` is nonnegative.
+- `IsReproducingKernel.re_diag_eq_sum`: `K x x = ∑ ‖eᵢ x‖²` for an orthonormal basis `e`.
+- `IsReproducingKernel.norm_apply_sq_le`: The extremal property of the kernel, the inequality: `‖f x‖² ≤ K x x ‖f‖²`.
+- `IsReproducingKernel.norm_sq_le`: `‖K x y‖² ≤ K x x * K y y`.
+- `IsReproducingKernel.re_diag_pos`: `K x x` is positive if some function of `V` does not vanish at `x`.
+- `IsReproducingKernel.isGreatest_re_diag`: The extremal property of the kernel: if `V ≠ ⊥`, `K x x` is the maximum of `‖f x‖² / ‖f‖²` over the nonzero `f ∈ V`.
+- `IsReproducingKernel.integrable_re_diag`: `x ↦ K x x` is integrable.
+- `IsReproducingKernel.integral_re_diag`: The integral of `K x x` is the dimension of `V`.
+- `IsReproducingKernel.re_diag_le_mul`: Comparison of kernels: a larger space with a smaller norm has a larger kernel on the diagonal.
+
+### `AnalysisToolkit.Kernels.OffDiagonal`
+
+- `IsReproducingKernel.integrable_sub_sq_mul_sq`: `(f x - f y)² ‖K x y‖²` is integrable in `y`, and its integral is integrable in `x`, when `f` is bounded and a.e. strongly measurable.
+- `IsReproducingKernel.integral_sub_sq_mul_sq`: **The trace identity**: `∬ (f x - f y)² ‖K x y‖² = 2 (∑ᵢ ‖f eᵢ‖² - ∑ᵢⱼ |⟨f eᵢ, eⱼ⟩|²)` for an orthonormal basis `e` of `V` and a bounded, a.e. strongly measurable real function `f`.
+- `IsReproducingKernel.integral_sub_sq_mul_sq_le`: If multiplication by the a.e. strongly measurable real function `f` maps `W ≤ V` into `V` and `|f| ≤ B`, then `∬ (f x - f y)² ‖K x y‖² ≤ 2 B² (dim V - dim W)`.
+
+### `AnalysisToolkit.Kernels.Frames`
+
+- **`IsFrame`**: The family `x` is a frame with bounds `A` and `B`: `0 < A`, the series `∑ ‖⟪xᵢ, v⟫‖²` converges and lies between `A ‖v‖²` and `B ‖v‖²` for every `v`.
+- **`IsFrameOperator`**: `T` is the frame operator of `x`: `T v = ∑ ⟪xᵢ, v⟫ xᵢ`, as an unconditionally convergent series.
+- `IsFrameOperator.coe_eq_frameOperator`: For a finite family the frame operator is `TauCeti.frameOperator`.
+- `IsFrameOperator.hasSum_norm_sq`: `⟪v, T v⟫ = ∑ ‖⟪xᵢ, v⟫‖²` for the frame operator `T`.
+- `IsFrameOperator.inner_map_left`: The frame operator is symmetric.
+- `IsFrame.exists_isFrameOperator`: The frame operator of a frame of a Hilbert space exists and is bijective.
+- `IsFrameOperator.exists_inner_dual_eq`: If `T` is the frame operator of `x` and `y` is the dual family, `T yᵢ = xᵢ`, then `⟪xᵢ, yᵢ⟫` is a real number of `[0, 1]`.
+- `IsFrame.norm_sq_dual_le`: The vectors of the dual frame satisfy `‖yᵢ‖² ≤ 1 / A`.
+- `IsFrame.hasSum_inner_mul_inner`: The reconstruction formula `⟪u, v⟫ = ∑ ⟪u, xᵢ⟫ ⟪yᵢ, v⟫` for the dual frame `T yᵢ = xᵢ`.
+- `IsFrame.hasSum_inner_dual_smul`: The reconstruction formula `v = ∑ ⟪yᵢ, v⟫ xᵢ` for the dual frame `T yᵢ = xᵢ`, as an unconditionally convergent series.
+- `IsFrame.hasSum_inner_smul_dual`: The reconstruction formula `v = ∑ ⟪xᵢ, v⟫ yᵢ` for the dual frame `T yᵢ = xᵢ`, as an unconditionally convergent series.
+- `exists_dual_frame`: **A dual frame of a finite family.** If `A ‖v‖² ≤ ∑ ‖⟪xᵢ, v⟫‖²` for all `v`, with `0 < A`, there are `yᵢ` with `‖yᵢ‖² ≤ 1 / A`, with `⟪xᵢ, yᵢ⟫` a real number of `[0, 1]` and with `v = ∑ ⟪xᵢ, v⟫ yᵢ` for all `v`.
+- `sum_norm_inner_sq_le_iff`: For a finite family, Bessel's inequality with constant `B` is equivalent to the upper inequality `‖∑ aᵢ xᵢ‖² ≤ B ∑ ‖aᵢ‖²` of the synthesis.
+- `exists_dual_basis`: **The dual basis of a finite Riesz sequence.** If `A ∑ ‖aᵢ‖² ≤ ‖∑ aᵢ xᵢ‖²` for all `a`, with `0 < A`, there are `yᵢ` in the span of the `xᵢ`, biorthogonal to them, and with `‖∑ aᵢ yᵢ‖² ≤ A⁻¹ ∑ ‖aᵢ‖²`.
+- `sum_inner_smul_eq_starProjection`: If `y` is a family in the span of `x` which is biorthogonal to it, `u ↦ ∑ ⟪yᵢ, u⟫ xᵢ` is the orthogonal projection onto the span of `x`.
+
+### `AnalysisToolkit.Kernels.Projection`
+
+- `IsReproducingKernel.isProjectionKernel`: A measurable reproducing kernel of a finite-dimensional subspace of `L²(ν)` is a projection kernel.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.frameOperator`: the frame operator of a finite family (`TauCeti.Analysis.InnerProductSpace.Frame.Basic`)
+- `RKHS`: Hilbert spaces of functions with continuous evaluation (`Mathlib.Analysis.InnerProductSpace.Reproducing`)
+
+## Weak limits of measures with Lipschitz functions
+
+One-sided limits: a `liminf` or `limsup` inequality for Lipschitz functions gives it for continuous functions and for open sets (`liminf`; for functions, in a proper space) or closed sets (`limsup`; the limit measure is finite and the functions are bounded).
+
+### `AnalysisToolkit.Measures.LipschitzLimits`
+
+- `norm_sum_sub_integral_le`: **The transport plan** `∑ δ_{p a} × v_a g_a ν`: the integrals of an `L`-Lipschitz function `f` against its two marginals differ by at most `L √(A B)`, where `A` bounds the second moments `∑ ∫ dist (p a) x ² ‖v_a‖²` and `B` bounds `∑ ‖g_a‖²`.
+- `lintegral_le_liminf_of_lipschitz`: In a proper space, if `∫ f ∂σ₀ ≤ liminf ∫ f ∂σ_i` for every nonnegative Lipschitz `f` with compact support, then the inequality holds for every nonnegative continuous `f`.
+- `measure_le_liminf_of_isOpen`: If `∫ f ∂σ₀ ≤ liminf ∫ f ∂σ_i` for every Lipschitz `f` with values in `[0, 1]`, then `σ₀ U ≤ liminf σ_i U` for every open set `U`.
+- `limsup_lintegral_le_of_lipschitz`: If `limsup ∫ f ∂σ_i ≤ ∫ f ∂σ₀` for every bounded nonnegative Lipschitz `f` and `σ₀` is finite, then the inequality holds for every bounded nonnegative continuous `f`.
+- `limsup_measure_le_of_isClosed`: If `limsup ∫ f ∂σ_i ≤ ∫ f ∂σ₀` for every Lipschitz `f` with values in `[0, 1]` and `σ₀` is finite, then `limsup σ_i C ≤ σ₀ C` for every closed set `C`.
+- `tendsto_probabilityMeasure_of_lipschitz_le_liminf`: For probability measures on a proper metric space, `∫ f ∂μ ≤ liminf ∫ f ∂μ_i` for every nonnegative Lipschitz `f` with compact support implies that `μ_i → μ` weakly, along a countably generated filter.
+
+### In Mathlib and Tau Ceti
+
+- `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`: weak convergence of probability measures tested with bounded Lipschitz functions (`Mathlib.MeasureTheory.Measure.Portmanteau`)
+
+## Determinantal processes of projection kernels
+
+`dppMeasure μ K n` is the law of the `n` points, as a vector, of the process of a Hermitian projection kernel `K` of trace `n` on a measurable space with a σ-finite measure `μ`. `intensityTwo` is the second joint intensity. Kernels of infinite trace are not here.
+
+### `AnalysisToolkit.Determinantal.ProjectionKernel`
+
+- **`IsProjectionKernel`**: `K` is a projection kernel for the measure `μ`: it is measurable, Hermitian, square integrable in the second variable, and `∫ K(x, z) K(z, y) dμ(z) = K(x, y)`, that is, the integral operator with kernel `K` is an orthogonal projection.
+- **`HasTrace`**: The trace of the kernel `K` is `n`: the diagonal is integrable and `∫ K(x, x) dμ(x) = n`.
+- `IsProjectionKernel.memLp_left`: The function `K(·, x)` of a projection kernel is square integrable.
+- `IsProjectionKernel.re_apply_self_nonneg`: The diagonal of a projection kernel is nonnegative.
+- `IsProjectionKernel.ofReal_re_apply_self`: The diagonal value `K(x, x)` of a projection kernel is its real part.
+- `IsProjectionKernel.norm_sq_le`: `|K(x, y)|² ≤ K(x, x) K(y, y)` for a projection kernel.
+- `IsProjectionKernel.norm_apply_comm`: The modulus of a projection kernel is symmetric.
+- `IsProjectionKernel.integrable_norm_sq_apply`: `y ↦ |K(x, y)|²` is integrable.
+- `IsProjectionKernel.integral_norm_sq`: `∫ |K(x, y)|² dμ(y) = K(x, x)` for a projection kernel.
+- `IsProjectionKernel.measurable_re_apply_self`: The diagonal of a projection kernel is measurable.
+- `IsProjectionKernel.integrable_norm_sq`: For a projection kernel with a trace, `|K(x, y)|²` is integrable on the product.
+- `isProjectionKernel_of_orthonormal`: The Gram kernel `∑ φᵢ(x) conj (φᵢ(y))` of a finite orthonormal family of measurable functions is a projection kernel.
+- `hasTrace_finiteRankKernel`: The trace of the Gram kernel of a finite orthonormal family is the number of functions.
+- `IsProjectionKernel.exists_hasTrace`: A projection kernel with integrable diagonal has a trace which is a natural number.
+- `IsProjectionKernel.exists_finiteRankKernel`: A projection kernel with trace `n` is the Gram kernel of an orthonormal family of `n` measurable functions; the identity holds at every point.
+
+### `AnalysisToolkit.Determinantal.Process`
+
+- **`dppMeasure`**: The determinantal process with `n` points of the kernel `K` with respect to `μ`: the law of the random vector `(x₁, …, xₙ)` with density `det (K(xᵢ, xⱼ)) / n!` with respect to `μⁿ`.
+- **`intensityTwo`**: The second joint intensity `ρ₂(x, y) = K(x, x) K(y, y) - |K(x, y)|²`.
+- `dppMeasure_finiteRankKernel`: **The bridge to Tau Ceti**: the process of the Gram kernel of `φ₁, …, φₙ` is the labelled determinantal ensemble of the `φᵢ`.
+- `measurable_intensityTwo`: The second joint intensity of a projection kernel is measurable.
+- `intensityTwo_nonneg`: The second joint intensity of a projection kernel is nonnegative.
+- `intensityTwo_self`: The second joint intensity of a projection kernel vanishes on the diagonal.
+- `integrable_intensityTwo`: The second joint intensity of a projection kernel of finite trace is integrable.
+- `isProbabilityMeasure_dppMeasure`: The process of a projection kernel of trace `n` is a probability measure.
+- `ae_injective_dppMeasure`: Almost surely the `n` points of the process are different.
+- `measurePreserving_comp_perm_dppMeasure`: The process does not depend on the labelling of the points.
+- `isDeterminantal_dppMeasure`: The point measure `∑ δ_{xᵢ}` of the process is a determinantal point process with kernel `K` in the sense of `TauCeti.IsDeterminantal`.
+- `lintegral_sum_embedding_dppMeasure`: The expected sum of `f(x_{a₁}, …, x_{aₖ})` over the injective choices `a` of `k` labels is the integral of `f` against the kernel determinant `det (K(yᵢ, yⱼ))`, for `f ≥ 0`.
+- `integral_sum_embedding_dppMeasure`: The correlation identity of `lintegral_sum_embedding_dppMeasure` for functions with values in a normed space that are integrable against the kernel determinant.
+- `lintegral_prod_card_dppMeasure`: The joint intensities of the process are `ρₖ = det (K(xᵢ, xⱼ))`: for pairwise disjoint sets `D₁, …, Dₖ`, `𝔼[N(D₁) ⋯ N(Dₖ)] = ∫_{D₁ × ⋯ × Dₖ} det (K(xᵢ, xⱼ)) dμᵏ`, where `N(D)` is the number of points in `D`.
+- `lintegral_sum_pairs_dppMeasure`: For a measurable `f ≥ 0`, `𝔼 ∑_{i ≠ j} f(xᵢ, xⱼ) = ∬ ρ₂(x, y) f(x, y) dμ(x) dμ(y)`.
+- `integral_sum_pairs_dppMeasure`: `𝔼 ∑_{i ≠ j} f(xᵢ, xⱼ) = ∬ ρ₂(x, y) f(x, y) dμ(x) dμ(y)` if `ρ₂ f` is integrable.
+
+### `AnalysisToolkit.Determinantal.LinearStatistic`
+
+- **`linStat`**: The linear statistic `∑ j, f (x j)` of the configuration `x`.
+- **`countIn`**: The number of points of the configuration `x` in the set `A`, as a real number.
+- `measurable_linStat`: A linear statistic of a measurable function is measurable.
+- `measurable_countIn`: The number of points in a measurable set is measurable.
+- `IsProjectionKernel.integrable_norm_sub_sq`: For a projection kernel (of any trace), `∫ K(x, x) |f(x)|² < ∞` implies `∬ |f(x) - f(y)|² |K(x, y)|² < ∞`.
+- `IsProjectionKernel.integrable_re_apply_self_mul_norm_sq`: For a projection kernel of finite trace, `∬ |f(x) - f(y)|² |K(x, y)|² < ∞` implies `∫ K(x, x) |f(x)|² < ∞`.
+- `IsProjectionKernel.integrable_norm_sub_sq_iff`: For a projection kernel of finite trace, `∬ |f(x) - f(y)|² |K(x, y)|²` is finite if and only if `∫ K(x, x) |f(x)|²` is finite.
+- `IsProjectionKernel.half_integral_sub_mul_sub`: The symmetrization of the covariance: for a projection kernel (of any trace) and real functions `f, g` with `∫ K(x, x) f² < ∞`, `∫ K(x, x) g² < ∞`, `½ ∬ (f(x) - f(y)) (g(x) - g(y)) |K(x, y)|² = ∫ K(x, x) f g - ∬ f(x) g(y) |K(x, y)|²`.
+- `lintegral_linStat_dppMeasure`: `𝔼 ∑ f(xⱼ) = ∫ K(x, x) f(x) dμ(x)` for a measurable `f ≥ 0`.
+- `integral_linStat_dppMeasure`: `∑ f(xⱼ)` is integrable and `𝔼 ∑ f(xⱼ) = ∫ K(x, x) f(x) dμ(x)` if `K(x, x) f(x)` is integrable.
+- `memLp_linStat_dppMeasure`: A linear statistic of a real function with `∫ K(x, x) f² < ∞` is square integrable.
+- `covariance_linStat_dppMeasure`: `Cov(∑ f(xⱼ), ∑ g(xⱼ)) = ½ ∬ (f(x) - f(y)) (g(x) - g(y)) |K(x, y)|² dμ dμ`.
+- `variance_linStat_dppMeasure`: `Var(∑ f(xⱼ)) = ½ ∬ (f(x) - f(y))² |K(x, y)|² dμ dμ` for every real, a.e. strongly measurable `f` for which the right-hand side is finite; then `∑ f(xⱼ)` is square integrable.
+- `integral_norm_sq_linStat_sub_dppMeasure`: The variance of a complex linear statistic: `𝔼 |∑ f(xⱼ) - 𝔼 ∑ f(xⱼ)|² = ½ ∬ |f(x) - f(y)|² |K(x, y)|² dμ dμ` for every a.e. strongly measurable `f` for which the right-hand side is finite; then `∑ f(xⱼ)` is square integrable.
+- `integral_countIn_dppMeasure`: `𝔼 N(A) = ∫_A K(x, x) dμ(x)`.
+- `covariance_countIn_dppMeasure`: `Cov(N(A), N(B)) = -∫_{A × B} |K|²` for disjoint sets `A`, `B`: the number of points in disjoint sets are negatively correlated.
+- `variance_countIn_dppMeasure`: `Var N(A) = ∫_{A × Aᶜ} |K|²`.
+
+### `AnalysisToolkit.Determinantal.Concentration`
+
+- `mgf_countIn_dppMeasure_le`: The exponential moments of the number of points in a set are bounded by those of a Gaussian variable with the same mean and twice the variance: `𝔼 e^{t N(A)} ≤ e^{t 𝔼 N(A) + t² Var N(A)}` for `|t| ≤ 1`.
+- `measure_le_abs_countIn_sub_le`: Chernoff's bound for the number of points in a set: `ℙ(u ≤ |N(A) - 𝔼 N(A)|) ≤ 2 e^{-t u + t² Var N(A)}` for `0 ≤ t ≤ 1`.
+- `measure_le_abs_countIn_sub_le_min`: Bernstein-type tail bound for the number of points in a set: for `u > 0` and `V = Var N(A)`, `ℙ(u ≤ |N(A) - 𝔼 N(A)|) ≤ 2 e^{-min (u² / (4 V)) (u / 2)}`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.determinantalEnsemble`: the ensemble of an orthonormal family; `dppMeasure_finiteRankKernel` relates both (`TauCeti.Probability.Determinantal.Ensemble`)
+- `TauCeti.finiteRankKernel`: the kernel `∑ φ i x * conj (φ i y)` (`TauCeti.MeasureTheory.Integral.Kernel.FiniteRank`)
+- `TauCeti.IsDeterminantal`: determinantal point processes, also with infinitely many points (`TauCeti.Probability.Determinantal.PointProcess`)
+- `TauCeti.IsDeterminantal.covariance_count`, `TauCeti.IsDeterminantal.variance_count`: covariance and variance of the number of points in bounded sets, for any determinantal process (not compiled in the package store) (`TauCeti.Probability.Determinantal.SecondMoment`)
+- `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: exponential tails of the number of points (not compiled in the package store) (`TauCeti.Probability.Determinantal.ExponentialMoment`)
+- `TauCeti.IsDeterminantal.count_univ_projectionKernel`: the number of points of a projection kernel (not compiled in the package store) (`TauCeti.Probability.Determinantal.Projection`)
+- `TauCeti.determinantalCountLaw`: the joint law of the numbers of points in sets (not compiled in the package store) (`TauCeti.Probability.Determinantal.Count`)
+
+## The sphere 𝕊² in the plane model
+
+The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) √(1+|w|²))`, which is at most `1`, and the **probability** measure `chordalMeasure`, `dA / (π (1+|z|²)²)`. In `Sphere.Stereographic` they are those of the unit sphere of `ℝ³`: the distance there is `2 * chordalDist`, and the area is divided by `4π`. The docstrings say how to pass to other normalizations. `Sphere.PolynomialKernel` has the polynomials of degree at most `n` with the weight `(1+|z|²)^(-n)`.
+
+### `AnalysisToolkit.Sphere.Chordal`
+
+- **`chordalDist`**: The chordal distance `|z - w| / (√(1 + |z|²) √(1 + |w|²))` on the plane: half of the euclidean distance of the corresponding points of the unit sphere of `ℝ³`.
+- **`chordalCoh`**: The hermitian product `(1 + z w̄) / (√(1 + |z|²) √(1 + |w|²))` of the unit vectors `(1, z) / √(1 + |z|²)` and `(1, w) / √(1 + |w|²)` of `ℂ²`.
+- **`chordalBall`**: The open disc of center `z` and radius `ρ` for the chordal distance.
+- `mem_chordalBall`: A point is in the chordal disc if its distance to the centre is less than the radius.
+- `chordalDist_self`: The chordal distance of a point to itself vanishes.
+- **`chordalMeasure`**: The rotation invariant probability measure `dm(z) / (π (1 + |z|²)²)` on the plane.
+- `conj_chordalCoh`: `chordalCoh` is hermitian.
+- `chordalCoh_self`: `chordalCoh z z = 1`.
+- `norm_chordalCoh_sq`: `|chordalCoh z w|² = 1 - (chordalDist z w)²`.
+- `norm_chordalCoh_le_one`: `|chordalCoh z w| ≤ 1`.
+- `continuous_chordalCoh`: `chordalCoh` is continuous.
+- `chordalDist_nonneg`: The chordal distance is nonnegative.
+- `chordalDist_comm`: The chordal distance is symmetric.
+- `chordalDist_sq_eq`: The square of the chordal distance.
+- `chordalDist_le_norm`: The chordal distance is at most the euclidean one.
+- `chordalDist_le_one`: The chordal distance is at most one.
+- `chordalDist_eq_zero_iff`: The chordal distance separates points.
+- `continuous_chordalDist`: The chordal distance is continuous.
+- `isOpen_chordalBall`: The discs of the chordal distance are open.
+- `measurableSet_chordalBall`: The discs of the chordal distance are measurable.
+- `norm_chordalCoh_sub_mul`: The defect of multiplicativity of `chordalCoh`.
+- `chordalDist_triangle`: The triangle inequality for the chordal distance.
+- `norm_one_sub_chordalCoh_triangle_le`: The product of `chordalCoh` around a triangle is close to one.
+
+### `AnalysisToolkit.Sphere.Rotations`
+
+- **`chordalRotation`**: The transformation `T(z) = (a z + b) / (-b̄ z + ā)`.
+- `one_add_norm_chordalRotation_sq`: The factor by which `chordalRotation a b`, `|a|² + |b|² = 1`, changes `1 + |z|²`.
+- `chordalRotation_sub_chordalRotation`: The difference of two values of `chordalRotation a b`, `|a|² + |b|² = 1`.
+- `chordalDist_chordalRotation`: `chordalRotation a b`, `|a|² + |b|² = 1`, preserves the chordal distance of two points that are not its pole.
+- `exists_chordalRotation_eq_zero`: Every point is sent to `0` by a rotation.
+- `exists_chordalRotation_eq`: The rotations act transitively: every point `z` is sent to any point `w` by a rotation whose pole is not `z`.
+- `measurable_chordalRotation`: `chordalRotation a b` is measurable.
+- `measurePreserving_chordalRotation`: `chordalRotation a b`, `|a|² + |b|² = 1`, preserves `chordalMeasure`.
+- `ae_ne_pole_chordalRotation`: If `|a|² + |b|² = 1`, almost every point is not the pole of `chordalRotation a b`.
+- `lintegral_comp_chordalDist`: The invariance formula: the integral of `φ (chordalDist z w)` with respect to `chordalMeasure` in `z` is the same for `w` and for `0`.
+- `lintegral_comp_chordalDist_sq`: `chordalDist z w ²` is uniformly distributed on `[0, 1]` when `z` has the law `chordalMeasure`.
+- `isProbabilityMeasure_chordalMeasure`: `chordalMeasure` is a probability measure.
+- `chordalMeasure_chordalBall`: `chordalMeasure (chordalBall z ρ) = ρ²` for `ρ ∈ [0, 1]`.
+- `chordalMeasure_setOf_chordalDist_le`: The closed disc of chordal radius `ρ ∈ [0, 1]` has measure `ρ²` too.
+- `integral_comp_chordalDist_sq`: The Bochner form of `lintegral_comp_chordalDist_sq`, for a continuous `φ ≥ 0`.
+- `integral_norm_chordalCoh_pow`: `∫ |chordalCoh z w|^(2a) dchordalMeasure(z) = 1 / (a + 1)`.
+- `integral_norm_chordalCoh_pow_mul_chordalDist_sq`: The integral of `|chordalCoh z w|^(2a) * chordalDist z w ²` with respect to `chordalMeasure` in `z` is `1 / ((a + 1) (a + 2))`.
+- `chordalRotation_exchange`: The involution `z ↦ (c - z) / (1 + c̄ z)`, which exchanges `0` and `c`, is the rotation with `a = i / √(1 + |c|²)` and `b = -i c / √(1 + |c|²)`.
+- `norm_sq_add_norm_sq_exchange`: The coefficients of `chordalRotation_exchange` are those of a rotation.
+
+### `AnalysisToolkit.Sphere.PolynomialKernel`
+
+- `norm_sq_div_sqrt_one_add_pow`: The square of the modulus of `x / (1 + |z|²)^(n/2)`.
+- **`IsWeightedPolynomial`**: `F(z) = p(z) / (1 + |z|²)^(n/2)` for a polynomial `p` of degree at most `n`.
+- `isWeightedPolynomial_eval`: A polynomial of degree at most `n`, divided by the weight.
+- `IsWeightedPolynomial.continuous`: Weighted polynomials are continuous.
+- `isWeightedPolynomial_sum`: Linear combinations of weighted polynomials are weighted polynomials.
+- `IsWeightedPolynomial.mul`: The product of weighted polynomials of degrees `n` and `m` has degree `n + m`.
+- `isWeightedPolynomial_chordalCoh_pow`: The kernels are weighted polynomials.
+- **`sphereCoherentVector`**: The vectors `Φ z` with `⟨Φ z, Φ w⟩ = (n + 1) chordalCoh z w ^ n`: the coordinates are the conjugates of the functions `√((n + 1) (n choose k)) zᵏ / (1 + |z|²)^(n/2)`, orthonormal in `L²(chordalMeasure)`.
+- `inner_sphereCoherentVector`: The scalar products of the vectors `Φ z` are the values of the kernel.
+- `norm_sphereCoherentVector_sq`: `‖Φ z‖² = n + 1`.
+- `continuous_sphereCoherentVector`: The vectors `Φ z` depend continuously on `z`.
+- `integral_pow_mul_conj_pow_of_ne`: **Orthogonality of the monomials**: `∫ zʲ z̄ᵏ (1 + |z|²)⁻ⁿ dμ = 0` for `j ≠ k`, where `μ` is `chordalMeasure`.
+- `integral_norm_pow_div_one_add_pow`: **Norms of the monomials**: `∫ |z|^(2k) (1 + |z|²)⁻ⁿ dμ = 1 / ((n + 1) (n choose k))`.
+- `memLp_inner_sphereCoherentVector`: The functions `x ↦ ⟨Φ x, u⟩` are in `L²(chordalMeasure)`.
+- `integral_inner_sphereCoherentVector`: **The coherent system**: `∫ ⟨u, Φ x⟩ ⟨Φ x, v⟩ dμ(x) = ⟨u, v⟩`.
+- `integral_norm_inner_sphereCoherentVector_sq`: `∫ |⟨Φ x, u⟩|² dμ(x) = ‖u‖²`.
+- `isWeightedPolynomial_iff_exists_inner`: The weighted polynomials of degree at most `n` are the functions `z ↦ ⟨Φ z, u⟩`.
+- `IsWeightedPolynomial.memLp`: Weighted polynomials are in `L²(chordalMeasure)`.
+- `IsWeightedPolynomial.reproducing`: **The reproducing formula**: `(n + 1) ∫ chordalCoh ζ z ^ n F z dμ(z) = F ζ`.
+- `IsWeightedPolynomial.norm_sq_le`: **The pointwise bound**: `|F z|² ≤ (n + 1) ∫ |F|² dμ`.
+- `integral_reproducing_polynomial`: The reproducing formula for polynomials of degree at most `n`, with the kernel `(n + 1) (1 + w z̄)ⁿ`.
+- `norm_eval_sq_div_le`: The pointwise bound for polynomials of degree at most `n`.
+- **`rotatePolynomial`**: The polynomial `∑ₖ pₖ (a X + b)ᵏ (-b̄ X + ā)ⁿ⁻ᵏ`, that is, `(-b̄ z + ā)ⁿ p (chordalRotation a b z)`.
+- `natDegree_rotatePolynomial_le`: The rotated polynomial has degree at most `n`.
+- `eval_rotatePolynomial`: The values of the rotated polynomial, away from the pole.
+- `norm_eval_rotatePolynomial_sq_div`: The weighted modulus of the rotated polynomial, away from the pole.
+- `integral_rotatePolynomial`: **Rotations act isometrically** on the polynomials of degree at most `n`.
+
+### `AnalysisToolkit.Sphere.Stereographic`
+
+- **`sphereOfComplex`**: The inverse of the stereographic projection from the north pole, as a map of the plane into the unit sphere of `ℝ³`: `z ↦ (2 Re z, 2 Im z, |z|² - 1) / (1 + |z|²)`.
+- `continuous_sphereOfComplex`: The inverse of the stereographic projection is continuous.
+- `dist_sphereOfComplex`: The euclidean distance of two images is twice the chordal distance of the points.
+- `injective_sphereOfComplex`: The inverse of the stereographic projection is injective.
+- `coe_sphereOfComplex_eq_stereoInvFunAux`: The relation with the stereographic projection of Mathlib, which is scaled by `2`.
+- `range_sphereOfComplex`: The points of the form `sphereOfComplex z` are those of the sphere other than the north pole.
+- `toSphere_univ_fin_three`: The area of the unit sphere is `4π`.
+- `lintegral_toSphere_height`: **Archimedes' theorem**: the image of the area of the sphere by the third coordinate is `2π` times the length on `(-1, 1)`.
+- `map_sphereOfComplex_chordalMeasure`: The image of `chordalMeasure` by the inverse of the stereographic projection is the normalized area of the sphere.
+- `smul_toSphere_closedBall`: The points of the sphere within euclidean distance `r ∈ [0, 2]` of `Q` have normalized area `r² / 4`.
+
+### `AnalysisToolkit.Sphere.SphericalCoordinates`
+
+- **`sphPt`**: The point of `𝕊²` with longitude `φ` and colatitude `θ`.
+- `continuous_sphPt`: `sphPt` depends continuously on the two angles.
+- `lintegral_toSphere_sphPt`: **Integration in spherical coordinates**: `∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ`.
+
+### In Mathlib and Tau Ceti
+
+- `stereoInvFunAux`: the inverse of the stereographic projection (`Mathlib.Geometry.Manifold.Instances.Sphere`)
+
+## The sphere 𝕊^d in Euclidean space
+
+`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Jacobi polynomials are not here.
+
+### `AnalysisToolkit.Sphere.Euclidean.Defs`
+
+- **`Sph`**: The unit sphere `𝕊^d` of `ℝ^{d+1}`.
+- **`geoDist`**: The geodesic distance `arccos ⟨u, v⟩` of two points of the unit sphere: the angle between the two vectors.
+- **`sphericalCap`**: The spherical cap of centre `u` and radius `r`: the points at geodesic distance `< r`.
+- **`sphereMeasure`**: The surface measure of `𝕊^d`, of total mass the area of the sphere.
+- **`normSphereMeasure`**: The surface measure of `𝕊^d` divided by the area of the sphere.
+- `neZero_sphereMeasure`: The surface measure of the sphere is not zero.
+- `isProbabilityMeasure_normSphereMeasure`: The normalized surface measure is a probability measure.
+- **`complexSphereCoord`**: The coordinate `u ↦ u_i` as a continuous complex function on the sphere.
+- **`restrictSphere`**: Restriction to the sphere of polynomials in `d + 1` variables with complex coefficients.
+- **`spherePolys`**: The restrictions to `𝕊^d` of the polynomials of degree at most `L`.
+- **`sphericalHarmonics`**: The spherical harmonics of degree `l`: restrictions to the sphere of the homogeneous polynomials `p` of degree `l` that are harmonic, `∑ᵢ ∂²p/∂Xᵢ² = 0`.
+- **`spherePolysDim`**: The dimension of the space of the polynomials of degree at most `L` on `𝕊^d`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Geodesic`
+
+- `cos_geoDist`: The cosine of the geodesic distance is the inner product.
+- `geoDist_eq_angle`: The geodesic distance is the angle between the two vectors.
+- `sphere_dist_sq_eq`: `‖x - y‖² = 2 - 2⟨x, y⟩`.
+- `geoDist_nonneg`: The geodesic distance is nonnegative.
+- `geoDist_le_pi`: The geodesic distance is at most `π`.
+- `geoDist_self`: The geodesic distance of a point to itself vanishes.
+- `geoDist_eq_zero_iff`: The geodesic distance vanishes only on the diagonal.
+- `geoDist_neg_self_right`: Antipodal points of the unit sphere are at geodesic distance `π`.
+- `mem_sphericalCap`: A point is in the cap if its geodesic distance to the centre is less than the radius.
+- `mem_sphericalCap_self`: A point belongs to every cap of positive radius centred at it.
+- `sphericalCap_eq_univ`: A cap of radius larger than `π` is the whole sphere.
+- `geoDist_comm`: The geodesic distance is symmetric.
+- `geoDist_triangle`: The triangle inequality for the geodesic distance.
+- `continuous_geoDist`: The geodesic distance to a point is continuous.
+- `sphere_dist_eq_two_mul_sin`: The chordal distance is the chord of the geodesic distance.
+- `dist_le_geoDist`: The chord is shorter than the arc.
+- `geoDist_le_two_mul_dist`: The arc is at most twice as long as the chord.
+- `sphere_dist_le_two`: The chordal diameter of the sphere is at most `2`.
+- `isOpen_sphericalCap`: The geodesic balls are open.
+- `sphericalCap_subset_ball`: The geodesic ball is contained in the chordal ball of the same radius.
+- `ball_subset_sphericalCap`: The chordal ball of radius `δ` is contained in the geodesic ball of radius `2δ`.
+- `ball_half_subset_sphericalCap`: The chordal ball of radius `δ / 2` is contained in the geodesic ball of radius `δ`.
+- `ball_eq_sphericalCap`: A chordal ball of radius `δ ≤ 2` is the cap of radius `2 arcsin (δ / 2)`.
+- `sphericalCap_eq_ball`: A cap of radius `ρ ≤ π` is the chordal ball of radius `2 sin (ρ / 2)`.
+- `orthonormal_pair`: A pair of unit vectors that are orthogonal is an orthonormal family.
+- `exists_orthonormal_left`: If the dimension is at least `2`, every point of the unit sphere has a unit vector orthogonal to it.
+- `exists_orthonormal_geodesic`: If the dimension is at least `2`, there is a great circle through any two points `u`, `v` of the unit sphere (also if `v = ± u`).
+- `exists_geoDist_eq`: On the unit sphere, in dimension at least `2`, every geodesic distance in `[0, π]` from a point is attained.
+
+### `AnalysisToolkit.Sphere.Euclidean.Surface`
+
+- `measurePreserving_sphere_smul`: The action of a linear isometry on the unit sphere preserves the surface measure.
+- `measurePreserving_sphereMeasure_smul`: Linear isometries preserve the surface measure of `𝕊^d`.
+- `sphereMeasure_sphericalCap_ne_zero`: A cap of positive radius has positive surface measure.
+- `sphereMeasure_ball_eq`: The measure of a chordal ball does not depend on its centre.
+- `exists_sphereMeasure_ball_bounds`: **Size of the balls**: `σ(B(u, δ))` is comparable to `δ^d`.
+- `exists_sphereMeasure_ball_le`: The upper bound `σ(B(u, δ)) ≤ K δ^d`, without restriction on the radius.
+- `sphereMeasure_ball_ne_zero`: The surface measure of a chordal ball of positive radius is not zero.
+- `exists_sphereMeasure_ball_two_mul_le`: **The surface measure is doubling** for the chordal balls of `𝕊^d`, `d ≥ 1`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Caps`
+
+- `geoDist_smul`: Linear isometries preserve the geodesic distance.
+- `preimage_smul_sphericalCap`: A linear isometry maps the cap of centre `u` onto the cap of centre `e • u`.
+- `exists_smul_sphere_eq`: The linear isometries are transitive on the unit sphere.
+- `normSphereMeasure_real_eq`: The normalized surface measure of a set, as a quotient of surface measures.
+- `measurePreserving_normSphereMeasure_smul`: Linear isometries preserve the normalized surface measure.
+- `sphereMeasure_sphericalCap_eq`: The surface measure of a cap does not depend on its centre.
+- `normSphereMeasure_sphericalCap_eq`: The normalized surface measure of a cap does not depend on its centre.
+- `exists_normSphereMeasure_cap_bounds`: **Size of the caps**: the normalized surface measure of a cap of radius `r ≤ 4` of `𝕊^d`, `d ≥ 1`, is comparable to `r ^ d`, with constants that depend only on `d`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Annulus`
+
+- `exists_sphereMeasure_cap_diff_le`: **Thin annuli have small surface measure**: for `d ≥ 1` and every `η > 0` there is `t ∈ (0, 1)`, which depends only on `d` and `η`, such that `σ(cap u δ \ cap u ((1 - t) δ)) ≤ η σ(cap u δ)` for every centre `u` and every radius `δ > 0`, where `σ` is the surface measure of `𝕊^d` and `cap u δ` the geodesic ball.
+
+### `AnalysisToolkit.Sphere.Euclidean.PlaneRotations`
+
+- **`planeRotationFun`**: The vector `x` after a rotation by the angle `t` in the plane of `a` and `b`, from `a` towards `b`.
+- `inner_planeRotationFun_left`: The component along `a` of the rotated vector.
+- `inner_planeRotationFun_right`: The component along `b` of the rotated vector.
+- `norm_planeRotationFun`: A rotation in the plane of an orthonormal pair preserves the norm.
+- `planeRotationFun_add`: The rotations of one plane compose: the angles add.
+- `planeRotationFun_zero`: The rotation by the angle `0` is the identity.
+- **`planeRotation`**: The linear isometry that rotates by the angle `t` in the plane of the orthonormal pair `![a, b]`, from `a` towards `b`.
+- `planeRotation_apply`: The value of `planeRotation`.
+- `coe_planeRotation_smul`: The action of `planeRotation` on the unit sphere.
+- `planeRotation_zero_smul`: The rotation by the angle `0` is the identity.
+- `coe_planeRotation_smul_of_eq`: The rotation moves `a` along the great circle of `a` and `b`.
+- `dist_planeRotation_smul_le`: A rotation by the angle `t` moves no point of the sphere more than `|t|`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Polynomials`
+
+- `restrictSphere_eq_sphereEval`: The restriction to the sphere is Tau Ceti's `MvPolynomial.sphereEval`.
+- `restrictSphere_apply`: The value of `restrictSphere d q` at `u` is the value of `q` at the coordinates of `u`.
+- `mem_spherePolys`: `Q ∈ spherePolys d L` if and only if `Q` is the restriction of a polynomial of total degree at most `L`.
+- `spherePolys_mono`: The spaces `spherePolys d L` increase with `L`.
+- `star_mem_spherePolys`: `spherePolys d L` is stable under complex conjugation.
+- `one_mem_spherePolys`: The constant function `1` belongs to every `spherePolys d L`.
+- `mul_mem_spherePolys`: The product of elements of `spherePolys d L` and `spherePolys d M` belongs to `spherePolys d (L + M)`.
+- `pow_mem_spherePolys`: The `k`-th power of an element of `spherePolys d L` belongs to `spherePolys d (k * L)`.
+- `exists_eq_const_of_mem_spherePolys_zero`: The elements of `spherePolys d 0` are the constants.
+- `exists_zonal_mem_spherePolys`: A polynomial in `⟨u, z⟩` is an element of `spherePolys d L`.
+- `exists_norm_apply_eq_norm`: The sup norm is attained.
+- `exists_mem_spherePolys_smul`: `spherePolys d L` is invariant under isometries: if `Q ∈ spherePolys d L` then so is `Q ∘ T`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Derivatives`
+
+- **`angDeriv`**: The angular derivative `X_i ∂_j - X_j ∂_i`.
+- **`rotDeriv`**: The derivative along the rotations in the plane of `a` and `b`: `∑_{i,j} a_i b_j (X_i ∂_j - X_j ∂_i)`.
+- `orthonormal_single_pair`: For `i ≠ j` the angular derivative belongs to a pair of vectors of the canonical basis.
+- `rotDeriv_single`: For two vectors of the canonical basis the derivative along the rotations is the angular derivative.
+- `hasDerivAt_restrictSphere_planeRotation`: The derivative of a polynomial along the rotations of the plane of `a` and `b` is the restriction of `rotDeriv a b q`.
+- `totalDegree_angDeriv_le`: An angular derivative does not increase the total degree.
+- `totalDegree_rotDeriv_le`: The derivative along rotations does not increase the total degree.
+
+### `AnalysisToolkit.Sphere.Euclidean.Bernstein`
+
+- `isTrigPolyLE_restrictSphere_planeRotation`: A polynomial of degree at most `L`, along the orbit of a point under the rotations of one plane, is a trigonometric polynomial of degree at most `L`.
+- `norm_restrictSphere_rotDeriv_le`: **Bernstein's inequality** on the sphere: the derivative along the rotations of one plane of a polynomial of degree at most `L` is bounded by `L` times the maximum of the polynomial.
+- `norm_restrictSphere_angDeriv_le`: Bernstein's inequality for the angular derivatives.
+- `norm_sub_le_geoDist_of_mem_spherePolys`: A polynomial of degree at most `L` on `𝕊^d` is Lipschitz with constant `L ‖Q‖` for the geodesic distance.
+- `norm_sub_le_dist_of_mem_spherePolys`: A polynomial of degree at most `L` on `𝕊^d` is Lipschitz with constant `2 L ‖Q‖` for the chordal distance `‖u - v‖`.
+- `half_le_eval_zonal`: A zonal polynomial of degree at most `L` with `G 1 = 1` and `0 ≤ G ≤ 1` on `[-1, 1]` is at least `1/2` on the chordal ball of radius `1/(4 L)` around its pole.
+
+### `AnalysisToolkit.Sphere.Euclidean.Harmonics`
+
+- `sphericalHarmonics_eq_map`: `sphericalHarmonics` in terms of the harmonic polynomials of Tau Ceti.
+- `sphericalHarmonics_eq_range`: `sphericalHarmonics d l` is the range of Tau Ceti's restriction of harmonic polynomials to the sphere.
+- `spherePolys_eq_iSup`: `spherePolys d L` is the span of the spherical harmonics of degree at most `L`.
+- `restrictSphere_map_conj`: Complex conjugation of the coefficients is complex conjugation on the sphere.
+- `integral_restrictSphere_mul_eq_zero`: Harmonic homogeneous polynomials of different degrees are orthogonal for `∫ p q dσ`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Dimension`
+
+- `finiteDimensional_spherePolys`: `spherePolys d L` is finite dimensional.
+- `spherePolysDim_pos`: `spherePolysDim d L > 0`: the constants belong to `spherePolys d L`.
+- `spherePolysDim_mono`: `spherePolysDim d L` is nondecreasing in `L`.
+- `spherePolysDim_zero`: `spherePolysDim d 0 = 1`.
+- `finrank_sphericalHarmonics`: The dimension of `sphericalHarmonics d l` is that of the space of harmonic homogeneous polynomials of degree `l` in `d + 1` variables: the restriction to the sphere is injective on them.
+- `sphericalHarmonics_le_spherePolys`: `sphericalHarmonics d l ≤ spherePolys d l`.
+- `finiteDimensional_sphericalHarmonics`: `sphericalHarmonics d l` is finite-dimensional.
+- `star_mem_sphericalHarmonics`: `sphericalHarmonics d l` is stable under complex conjugation.
+- `integral_mul_star_eq_zero_of_mem_sphericalHarmonics`: Spherical harmonics of different degrees are orthogonal in `L²` of the sphere, `d ≥ 1`.
+- `spherePolysDim_eq_sum`: For `d ≥ 1`, `spherePolysDim d L` is the sum of the dimensions of the spaces of spherical harmonics of degree at most `L`.
+- `spherePolysDim_eq`: `spherePolysDim d L = (d + 2L)/d · C(d + L - 1, L)`, for `d ≥ 1`.
+- `exists_spherePolysDim_bounds`: `spherePolysDim d L` is comparable to `(L + 1)^d`, for `d ≥ 1`.
+- `tendsto_spherePolysDim_div_pow`: `spherePolysDim d L / L^d → 2 / d!`, for `d ≥ 1`.
+- `tendsto_spherePolysDim_div`: If `m(L) / L → t`, then `spherePolysDim d (m L) / spherePolysDim d L → t ^ d`, for `d ≥ 1`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Plane`
+
+- `sphereMeasure_two_univ`: The area of the unit sphere of `ℝ³` is `4π`.
+- `map_sphereOfComplex_eq_normSphereMeasure`: The inverse stereographic projection carries `chordalMeasure` to the normalized surface measure of `𝕊²`.
+
+### In Mathlib and Tau Ceti
+
+- `MeasureTheory.Measure.toSphere_singleton`, `LinearIsometryEquiv.map_toSphere`: points have area zero, and the area is invariant under isometries (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
+- `MvPolynomial.sphereEval`, `MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction`: the restriction of polynomials to the sphere, and the density of the spherical harmonics (`TauCeti.Analysis.MvPolynomial.Sphere`)
+- `MvPolynomial.harmonicSubmodule`: homogeneous harmonic polynomials (`TauCeti.RingTheory.MvPolynomial.Harmonic`)

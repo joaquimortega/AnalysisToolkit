@@ -12,8 +12,9 @@ project:
     polar coordinates, weak Laplacian and logarithmic potentials, local estimates of holomorphic
     functions, Hörmander's weighted L² theorem in one variable, subharmonic weights with their Riesz
     measure, functions with prescribed modulus, geometry of the disc, separated sequences, Carleson
-    measures, Beurling densities, locally doubling measures, Paley–Wiener spaces and inequalities for
-    polynomials on the circle.
+    measures, Beurling densities, locally doubling measures, Paley–Wiener spaces, inequalities for
+    polynomials on the circle and on the sphere, reproducing kernels in finite dimension, frames,
+    determinantal processes of projection kernels and weak limits of sets.
 
     It is not the formalization of a paper. A result enters if at least two papers need it and neither
     Mathlib nor Tau Ceti has it. INDEX.md lists all the definitions and theorems.

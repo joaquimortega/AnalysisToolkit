@@ -12,4 +12,4 @@ git commit -q -m "$msg
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 log=$(mktemp); scripts/lbuild >"$log" 2>&1 || true
 grep -E "warning|error" "$log" | head -20 || true; tail -1 "$log"; rm -f "$log"
-python3 scripts/check_binders.py AnalysisToolkit | tail -1
+python3 consumer/check_binders.py AnalysisToolkit | tail -1

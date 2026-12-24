@@ -2,6 +2,28 @@
 
 Releases are tags and are never moved. Public names are only added; a name that changes keeps a deprecated alias.
 
+## v0.4.0 (2026-12-24): scripts for the papers; sphere, kernels, determinantal processes
+
+Only additions in the library; the names of v0.3.0 do not change, and a paper of v0.3.0 builds without changes.
+
+- **Exponential type**: M. Riesz's interpolation formula, Bernstein's inequality with the sharp constant in the uniform norm (also with values in a normed space) and in `L^p`, `1 ≤ p ≤ ∞`, the
+  inequality of Duffin and Schaeffer, and compactness: bounded sequences in `PW_t^p` have subsequences that converge locally uniformly, with the limit in the space.
+- **Weak limits of sets** in metric spaces: compactness, uniqueness, separation, counting and sums in the limit. Tails of the Poisson distribution.
+- **Reproducing kernels of finite dimensional spaces** of functions, real or complex: orthonormal bases, extremal property of the diagonal, trace, off-diagonal estimate; frames, dual frames and
+  biorthogonal families; one-sided weak limits of measures tested with Lipschitz functions.
+- **Determinantal processes** of a projection kernel with finite trace: joint intensities, mean, covariance and variance of linear statistics, number of points in a set and its concentration.
+- **The sphere `𝕊²` in the plane**: chordal distance, rotations, invariant measure, polynomials with weight and their reproducing kernel, relation with the unit sphere of `ℝ³`.
+- **The sphere `𝕊^d`**: geodesic distance, caps and their measure, polynomials of degree at most `L`, spherical harmonics, dimensions, Bernstein's inequality with the constant `L`. Bernstein's
+  inequality for trigonometric polynomials with the sharp constant. Balls of doubling measures.
+- **Scripts for the papers**, with the repairs that the projects had made in their own copies, and tests (`tests/scripts/`). They work in any paper without editing them.
+  - `make_challenge.py`: keeps `include`, `omit … in`, `variable … in`, `set_option … in`, local instances and local notations; removes from `open N (a b)` the names that are not copied; accepts
+    `let … :=` and `by` in a statement; copies what a shared auxiliary proof needs; declares the namespaces that are only opened; new key `hidden` for definitions with a body that is not
+    exposed; refuses to write over the root module. The definitions and theorems of a module are now together, so a challenge file made again looks different from the old one.
+  - `run_comparator.sh`: temporary files on the disk of the project, `--split N` and lists of theorems for papers that do not fit in the memory cap, locks released while it waits for memory.
+  - `lbuild --file` uses the options of the lakefile, linters included.
+  - New: `check_statements.py`, `check_names.py`, `check_binders.py`, `long_proofs.py`, `rewrap.py`, `gen_root.py`, `new_worktree.sh`, `merge_impl.sh`, `set_identity.sh`,
+    `build_tauceti_module`, `KernelProfile.lean`, `NatBinders.lean`.
+
 ## v0.3.0 (2026-12-22): Paley–Wiener spaces
 
 Only additions; the names of v0.2.0 do not change, and a paper of v0.2.0 builds without changes.

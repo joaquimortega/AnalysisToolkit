@@ -14,10 +14,9 @@ modules with one of the prefixes, and through the proofs that these definitions 
 
 * `need KIND NAME MODULE FIRST LAST`: a declaration that is needed, with its lines;
 * `decl NAME MODULE FIRST LAST`: every declaration of the modules that appear above;
-* `order MODULE`: these modules, in the order of the imports.
-
-`lake env lean --run ChallengeDeps.lean --where ROOT THEOREM…` prints the lines of the theorems
-(`where NAME MODULE FIRST LAST`), and `decl` and `order` for their modules.
+* `lib NAME`: every constant of the modules with one of the prefixes (without the prefix of the private ones);
+* `where NAME MODULE FIRST LAST`: the lines of the theorems themselves;
+* `order MODULE`: all these modules, in the order of the imports.
 
 `make_challenge.py` uses this output.
 -/
@@ -26,8 +25,14 @@ open Lean
 
 /-- The declaration with a position in the source from which `n` was generated. -/
 partial def sourceOf (n : Name) : CoreM (Option (Name × DeclarationRanges)) := do
+  -- A field of a structure has a position of its own: the structure is what has to be copied.
+  if (← getEnv).isProjectionFn n && !n.isAtomic then
+    if let some r ← sourceOf n.getPrefix then return some r
   if let some r ← findDeclarationRanges? n then return some (n, r)
   if n.isAtomic || n.isAnonymous then return none
+  -- The parent can be private itself: look for it before the prefix `_private` is removed.
+  if isPrivateName n && !(privateToUserName n).isAtomic then
+    if let some r ← sourceOf n.getPrefix then return some r
   sourceOf (privateToUserName n).getPrefix
 
 /-- The constants in the type and the value of `c`. The proofs count: a definition can contain one, for
@@ -46,10 +51,8 @@ def kindOf : ConstantInfo → String
   | .ctorInfo _ => "constructor" | .defnInfo _ => "def" | _ => "other"
 
 unsafe def main (args : List String) : IO UInt32 := do
-  let (locate, args) := if args.head? == some "--where" then (true, args.tail) else (false, args)
-  let root :: rest := args | throw <| IO.userError "usage: [--where] ROOT [PREFIXES] THEOREM…"
-  let (prefixes, thms) := if locate then ([], rest) else
-    (((rest.headD "").splitOn ",").map String.toName, rest.tail)
+  let root :: pre :: thms := args | throw <| IO.userError "usage: ROOT PREFIX,PREFIX,… THEOREM…"
+  let prefixes := (pre.splitOn ",").map String.toName
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let env ← importModules #[{ module := root.toName, importAll := true }] {} (loadExts := true)
@@ -64,16 +67,15 @@ unsafe def main (args : List String) : IO UInt32 := do
     let mut seen : NameSet := {}
     let mut needed : NameSet := {}
     let mut mods : NameSet := {}
+    let main : NameSet := thms.foldl (·.insert ·.toName) {}
     for t in thms do
       let some c := env.find? t.toName | throwError "unknown theorem {t}"
-      if locate then
-        let some r ← findDeclarationRanges? t.toName | throwError "no position for {t}"
-        let some i := env.getModuleIdxFor? t.toName | throwError "no module for {t}"
-        let m := env.header.moduleNames[i.toNat]!
-        mods := mods.insert m
-        IO.println s!"where\t{t}\t{m}\t{r.range.pos.line}\t{r.range.endPos.line}"
-      else
-        todo := todo ++ c.type.getUsedConstants
+      let some r ← findDeclarationRanges? t.toName | throwError "no position for {t}"
+      let some i := env.getModuleIdxFor? t.toName | throwError "no module for {t}"
+      let m := env.header.moduleNames[i.toNat]!
+      mods := mods.insert m
+      IO.println s!"where\t{t}\t{m}\t{r.range.pos.line}\t{r.range.endPos.line}"
+      todo := todo ++ c.type.getUsedConstants
     while !todo.isEmpty do
       let n := todo.back!
       todo := todo.pop
@@ -83,14 +85,29 @@ unsafe def main (args : List String) : IO UInt32 := do
       let some c := env.find? n | continue
       todo := todo ++ usedBy c
       let some (src, r) ← sourceOf n | throwError "no source position for {n}: restate the definition that uses it"
+      -- An auxiliary proof of the statement of a main theorem (from a `by` inside it), used again in another
+      -- statement: the main theorem is copied anyway, and its proof is not wanted.
+      if main.contains src then continue
       if needed.contains src then continue
       needed := needed.insert src
+      -- `n` can be a proof that `src` shares with other definitions: the whole of `src` is copied.
+      todo := todo.push src
       mods := mods.insert m
       let k := (env.find? src).elim "other" kindOf
       IO.println s!"need\t{k}\t{src}\t{m}\t{r.range.pos.line}\t{r.range.endPos.line}"
     for m in env.header.moduleNames do
       if mods.contains m then IO.println s!"order\t{m}"
+    -- Namespaces without declarations, for instance with scoped instances only, are not seen in the names.
+    let mut withDecls : NameHashSet := {}
+    for d in env.header.moduleData do
+      for n in d.constNames do withDecls := withDecls.insert n.getPrefix
+    for n in env.getNamespaces do
+      unless n.isInternal || withDecls.contains n do IO.println s!"ns\t{n}"
     for m in env.header.moduleNames, d in env.header.moduleData do
+      if prefixes.any (·.isPrefixOf m) then
+        for n in d.constNames do
+          let u := privateToUserName n
+          unless u.isInternal do IO.println s!"lib\t{u}"
       unless mods.contains m do continue
       for n in d.constNames do
         if let some r ← findDeclarationRanges? n then

@@ -65,4 +65,5 @@ def main(dirs):
     print(f'{n} binder(s) to review')
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['HarmonicMeasureDensities'])
+    import project
+    main(sys.argv[1:] or [project.root()])

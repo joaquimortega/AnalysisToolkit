@@ -1,0 +1,79 @@
+name = "Cases"
+version = "0.1.0"
+defaultTargets = ["Cases"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.3.0"
+
+[[lean_lib]]
+name = "Cases"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+
+# The generated files, one pair for each case.
+
+[[lean_lib]]
+name = "ScopedChallenge"
+
+[[lean_lib]]
+name = "ScopedSolution"
+
+[[lean_lib]]
+name = "IncludeChallenge"
+
+[[lean_lib]]
+name = "IncludeSolution"
+
+[[lean_lib]]
+name = "OpensChallenge"
+
+[[lean_lib]]
+name = "OpensSolution"
+
+[[lean_lib]]
+name = "SharedProofChallenge"
+
+[[lean_lib]]
+name = "SharedProofSolution"
+
+[[lean_lib]]
+name = "LetStatementChallenge"
+
+[[lean_lib]]
+name = "LetStatementSolution"
+
+[[lean_lib]]
+name = "DocstringChallenge"
+
+[[lean_lib]]
+name = "DocstringSolution"
+
+[[lean_lib]]
+name = "LocalInstanceChallenge"
+
+[[lean_lib]]
+name = "LocalInstanceSolution"
+
+[[lean_lib]]
+name = "NotationChallenge"
+
+[[lean_lib]]
+name = "NotationSolution"
+
+[[lean_lib]]
+name = "ByInStatementChallenge"
+
+[[lean_lib]]
+name = "ByInStatementSolution"
+
+[[lean_lib]]
+name = "HiddenChallenge"
+
+[[lean_lib]]
+name = "HiddenSolution"

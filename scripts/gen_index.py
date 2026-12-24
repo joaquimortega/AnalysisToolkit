@@ -24,7 +24,7 @@ def first_sentence(doc):
         if c == "`": code = not code
         elif not code and c in "([{": depth += 1
         elif not code and c in ")]}": depth -= 1
-        elif c == "." and not code and depth <= 0 and (i + 1 == len(doc) or doc[i + 1] in " *"):
+        elif c == "." and not re.search(r"\b(a\.e|i\.e|e\.g)$", doc[:i]) and not code and depth <= 0 and (i + 1 == len(doc) or doc[i + 1] in " *"):
             j = i + 1
             while j < len(doc) and doc[j] == "*": j += 1
             if j == len(doc) or doc[j] == " ":

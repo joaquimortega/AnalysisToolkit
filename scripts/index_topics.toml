@@ -111,10 +111,11 @@ related = [
 
 [[topic]]
 title = "Locally doubling measures and the radius of mass one"
-intro = "Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one."
-modules = ["Measures.BallGeometry", "Measures.PoincareDisc", "Measures.LocallyDoubling", "Measures.Porous", "Measures.MassRadius", "Measures.DoublingIntegrals"]
+intro = "Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is the radius of the ball of centre `x` and `μ`-mass one. `Measures.DoublingBalls` is for globally doubling measures, Tau Ceti's `IsDoubling`."
+modules = ["Measures.BallGeometry", "Measures.PoincareDisc", "Measures.LocallyDoubling", "Measures.Porous", "Measures.MassRadius", "Measures.DoublingIntegrals", "Measures.DoublingBalls"]
 related = [
   { names = ["IsUnifLocDoublingMeasure"], module = "Mathlib.MeasureTheory.Measure.Doubling", text = "uniformly locally doubling measures" },
+  { names = ["TauCeti.IsDoubling", "TauCeti.IsDoubling.measure_ball_two_pow_mul_le"], module = "TauCeti.MeasureTheory.Measure.Doubling", text = "globally doubling measures, and iterated doubling" },
   { names = ["IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div"], module = "Mathlib.MeasureTheory.Covering.DensityTheorem", text = "Lebesgue's density theorem" },
 ]
 
@@ -138,10 +139,11 @@ related = []
 [[topic]]
 title = "Paley–Wiener spaces"
 intro = "`paleyWienerLp t p` is the space `PW_t^p`, `0 < p ≤ ∞`, of the entire functions of exponential type at most `t` with restriction to `ℝ` in `L^p`; `p = ∞` is Bernstein's space. The type is in radians: `PW^p` of the papers with type `π` is `paleyWienerLp π p`, and type `π τ` is `paleyWienerLp (π * τ) p`. **The theorem of Tau Ceti `TauCeti.exists_paleyWienerFunction_of_exp_type` (module `Analysis.Fourier.PaleyWiener.Converse`) says the same as `IsExpTypeLE.exists_paleyWienerFunction` and is not used on purpose**: its proof goes through the residue theorem for cycles (`TauCeti.Contour.Cycle.isLocallyConstant_windingNumber`), so expensive to check again in the kernel that the comparator runs out of memory. The theorem here uses only Cauchy's theorem for a rectangle. The modules `Analysis.Fourier.PaleyWiener`, `PaleyWiener.Space` and `PaleyWiener.Reconstruction` of Tau Ceti can be used, through `paleyWienerLp_two`; `Multiplication` and `MeasureUniqueness` are not compiled in the package store, and the second one imports `Converse`. For functions of `L^p(ℝⁿ)` with spectrum in a ball, Tau Ceti has a theory of band-limited tempered distributions, not compiled in the package store either: ask the maintainer to build the modules."
-modules = ["PaleyWiener.ExpType", "PaleyWiener.Theorem", "PaleyWiener.PlancherelPolya", "PaleyWiener.PlancherelPolyaBounds", "PaleyWiener.Spectrum", "PaleyWiener.Lattice", "PaleyWiener.Zeros"]
+modules = ["PaleyWiener.ExpType", "PaleyWiener.Theorem", "PaleyWiener.PlancherelPolya", "PaleyWiener.PlancherelPolyaBounds", "PaleyWiener.Spectrum", "PaleyWiener.Lattice", "PaleyWiener.Zeros", "PaleyWiener.BernsteinSharp", "PaleyWiener.RieszInterpolation", "PaleyWiener.RieszSeries", "PaleyWiener.NormalFamily"]
 related = [
   { names = ["TauCeti.paleyWienerFunction", "TauCeti.integral_paleyWienerFunction_mul_conj", "TauCeti.norm_paleyWienerFunction_le_sqrt", "TauCeti.paleyWienerKernel", "TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel", "TauCeti.integral_norm_paleyWienerKernel_ofReal_sq"], module = "TauCeti.Analysis.Fourier.PaleyWiener", text = "the transform of a density in `L²(-t, t)`, Plancherel's identity, the reproducing kernel and its norm" },
   { names = ["TauCeti.paleyWienerSpace", "TauCeti.paleyWienerBoundary", "TauCeti.isClosed_paleyWienerBoundarySpace"], module = "TauCeti.Analysis.Fourier.PaleyWiener.Space", text = "the space defined by densities, and as a closed subspace of `L²(ℝ)`" },
+  { names = ["TauCeti.montel"], module = "TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic", text = "Montel's theorem, behind `PaleyWiener.NormalFamily`" },
   { names = ["TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp"], module = "TauCeti.Analysis.Complex.PhragmenLindelof.Basic", text = "the Phragmén–Lindelöf theorem behind `IsExpTypeLE.norm_le_mul_exp_abs_im`" },
   { names = ["TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier", "TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier"], module = "TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein", text = "functions of `L^p(ℝⁿ)`, `1 ≤ p ≤ ∞`, whose Fourier transform vanishes outside a ball: they are in `L^q`, `q ≥ p`, with their derivatives (constant not sharp) (not compiled in the package store)" },
   { names = ["MeasureTheory.Lp.isVanishingOn_fourier_smul"], module = "TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum", text = "the spectrum of a product (not compiled in the package store)" },
@@ -149,10 +151,76 @@ related = [
 
 [[topic]]
 title = "Polynomials on the unit circle"
-intro = "Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`."
-modules = ["CirclePolynomials.Basic", "CirclePolynomials.Mahler", "CirclePolynomials.Bernstein", "CirclePolynomials.Hardy", "CirclePolynomials.Dilation", "CirclePolynomials.RieszRealPart", "CirclePolynomials.RieszAnalyticPart", "CirclePolynomials.Riesz", "CirclePolynomials.RieszProjections", "CirclePolynomials.Arcs", "CirclePolynomials.PlancherelPolya"]
+intro = "Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`)."
+modules = ["CirclePolynomials.Basic", "CirclePolynomials.Mahler", "CirclePolynomials.Bernstein", "CirclePolynomials.Hardy", "CirclePolynomials.Dilation", "CirclePolynomials.RieszRealPart", "CirclePolynomials.RieszAnalyticPart", "CirclePolynomials.Riesz", "CirclePolynomials.RieszProjections", "CirclePolynomials.Arcs", "CirclePolynomials.PlancherelPolya", "CirclePolynomials.Trigonometric"]
 related = [
   { names = ["Polynomial.sum_sq_norm_coeff_eq_circleAverage"], module = "Mathlib.Analysis.Polynomial.Fourier", text = "Parseval's identity for a polynomial" },
-  { names = ["TauCeti.exists_eLpNorm_rieszTransform_le"], module = "TauCeti.Analysis.Fourier.RieszTransform.Basic", text = "the `L^p` bound for the Riesz transforms on `ℝⁿ` (not compiled in the package store)" },
+  { names = ["TauCeti.exists_eLpNorm_rieszTransform_le"], module = "TauCeti.Analysis.Fourier.RieszTransform.Basic", text = "the `L^p` bound for the Riesz transforms on `ℝⁿ`" },
   { names = ["AddCircle.integral_haarAddCircle_comp_toCircle"], module = "TauCeti.MeasureTheory.Integral.Circle.Haar", text = "circle averages as integrals over `AddCircle`" },
+]
+
+[[topic]]
+title = "Weak limits of sets"
+intro = "`TendstoSetWeakly Λ l Γ`: on every compact set, each of `Λ i` and `Γ` is in a small neighbourhood of the other. In a proper space it is the convergence of Kuratowski for closed `Γ`, `tendstoSetWeakly_iff_kuratowski`. For sets that are unions of `K` separated families, apply `exists_subseq_forall_tendstoSetWeakly` with `κ = Fin K`: the sum of the limits counts the multiplicities."
+modules = ["Sequences.WeakLimits", "Sequences.WeakTranslates"]
+related = [
+  { names = ["TauCeti.exists_strictMono_isKuratowskiLimit"], module = "TauCeti.Topology.Sets.KuratowskiLimit", text = "a subsequence that converges in the sense of Kuratowski (not compiled in the package store)" },
+]
+
+[[topic]]
+title = "Poisson distribution and incomplete Gamma integrals"
+intro = "`poissonCDF x n = e^{-x} ∑_{k ≤ n} x^k / k!`, which is also `∫_x^∞ t^n e^{-t} dt / n!`."
+modules = ["Special.PoissonTails"]
+related = [
+  { names = ["ProbabilityTheory.poissonMeasure"], module = "Mathlib.Probability.Distributions.Poisson.Basic", text = "the Poisson distribution" },
+  { names = ["TauCeti.Probability.poissonMeasure_real_Iic", "TauCeti.Probability.cdf_map_cast_poissonMeasure"], module = "TauCeti.Probability.Distributions.Poisson.Tail", text = "its distribution function with the regularized Gamma function, without tail bounds (not compiled in the package store)" },
+]
+
+[[topic]]
+title = "Reproducing kernels in finite dimension, frames"
+intro = "For a finite dimensional space `V` of functions `X → 𝕜` in `L²(ν)`, `𝕜 = ℝ` or `ℂ`. The kernel is `K x y = ∑ e i x * conj (e i y)`: linear in the first variable. Frames are families of vectors of a Hilbert space over `𝕜`."
+modules = ["Kernels.FiniteDimensional", "Kernels.OffDiagonal", "Kernels.Frames", "Kernels.Projection"]
+related = [
+  { names = ["TauCeti.frameOperator"], module = "TauCeti.Analysis.InnerProductSpace.Frame.Basic", text = "the frame operator of a finite family" },
+  { names = ["RKHS"], module = "Mathlib.Analysis.InnerProductSpace.Reproducing", text = "Hilbert spaces of functions with continuous evaluation" },
+]
+
+[[topic]]
+title = "Weak limits of measures with Lipschitz functions"
+intro = "One-sided limits: a `liminf` or `limsup` inequality for Lipschitz functions gives it for continuous functions and for open sets (`liminf`; for functions, in a proper space) or closed sets (`limsup`; the limit measure is finite and the functions are bounded)."
+modules = ["Measures.LipschitzLimits"]
+related = [
+  { names = ["MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto"], module = "Mathlib.MeasureTheory.Measure.Portmanteau", text = "weak convergence of probability measures tested with bounded Lipschitz functions" },
+]
+
+[[topic]]
+title = "Determinantal processes of projection kernels"
+intro = "`dppMeasure μ K n` is the law of the `n` points, as a vector, of the process of a Hermitian projection kernel `K` of trace `n` on a measurable space with a σ-finite measure `μ`. `intensityTwo` is the second joint intensity. Kernels of infinite trace are not here."
+modules = ["Determinantal.ProjectionKernel", "Determinantal.Process", "Determinantal.LinearStatistic", "Determinantal.Concentration"]
+related = [
+  { names = ["TauCeti.determinantalEnsemble"], module = "TauCeti.Probability.Determinantal.Ensemble", text = "the ensemble of an orthonormal family; `dppMeasure_finiteRankKernel` relates both" },
+  { names = ["TauCeti.finiteRankKernel"], module = "TauCeti.MeasureTheory.Integral.Kernel.FiniteRank", text = "the kernel `∑ φ i x * conj (φ i y)`" },
+  { names = ["TauCeti.IsDeterminantal"], module = "TauCeti.Probability.Determinantal.PointProcess", text = "determinantal point processes, also with infinitely many points" },
+  { names = ["TauCeti.IsDeterminantal.covariance_count", "TauCeti.IsDeterminantal.variance_count"], module = "TauCeti.Probability.Determinantal.SecondMoment", text = "covariance and variance of the number of points in bounded sets, for any determinantal process (not compiled in the package store)" },
+  { names = ["TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp"], module = "TauCeti.Probability.Determinantal.ExponentialMoment", text = "exponential tails of the number of points (not compiled in the package store)" },
+  { names = ["TauCeti.IsDeterminantal.count_univ_projectionKernel"], module = "TauCeti.Probability.Determinantal.Projection", text = "the number of points of a projection kernel (not compiled in the package store)" },
+  { names = ["TauCeti.determinantalCountLaw"], module = "TauCeti.Probability.Determinantal.Count", text = "the joint law of the numbers of points in sets (not compiled in the package store)" },
+]
+
+[[topic]]
+title = "The sphere 𝕊² in the plane model"
+intro = "The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) √(1+|w|²))`, which is at most `1`, and the **probability** measure `chordalMeasure`, `dA / (π (1+|z|²)²)`. In `Sphere.Stereographic` they are those of the unit sphere of `ℝ³`: the distance there is `2 * chordalDist`, and the area is divided by `4π`. The docstrings say how to pass to other normalizations. `Sphere.PolynomialKernel` has the polynomials of degree at most `n` with the weight `(1+|z|²)^(-n)`."
+modules = ["Sphere.Chordal", "Sphere.Rotations", "Sphere.PolynomialKernel", "Sphere.Stereographic", "Sphere.SphericalCoordinates"]
+related = [
+  { names = ["stereoInvFunAux"], module = "Mathlib.Geometry.Manifold.Instances.Sphere", text = "the inverse of the stereographic projection" },
+]
+
+[[topic]]
+title = "The sphere 𝕊^d in Euclidean space"
+intro = "`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Jacobi polynomials are not here."
+modules = ["Sphere.Euclidean.Defs", "Sphere.Euclidean.Geodesic", "Sphere.Euclidean.Surface", "Sphere.Euclidean.Caps", "Sphere.Euclidean.Annulus", "Sphere.Euclidean.PlaneRotations", "Sphere.Euclidean.Polynomials", "Sphere.Euclidean.Derivatives", "Sphere.Euclidean.Bernstein", "Sphere.Euclidean.Harmonics", "Sphere.Euclidean.Dimension", "Sphere.Euclidean.Plane"]
+related = [
+  { names = ["MeasureTheory.Measure.toSphere_singleton", "LinearIsometryEquiv.map_toSphere"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "points have area zero, and the area is invariant under isometries" },
+  { names = ["MvPolynomial.sphereEval", "MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction"], module = "TauCeti.Analysis.MvPolynomial.Sphere", text = "the restriction of polynomials to the sphere, and the density of the spherical harmonics" },
+  { names = ["MvPolynomial.harmonicSubmodule"], module = "TauCeti.RingTheory.MvPolynomial.Harmonic", text = "homogeneous harmonic polynomials" },
 ]

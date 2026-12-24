@@ -1,0 +1,12 @@
+{
+ "root": "Cases.Opens",
+ "challenge": "OpensChallenge",
+ "solution": "OpensSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Opens.config.json",
+ "theorems": [
+  "Cases.opens_main"
+ ]
+}

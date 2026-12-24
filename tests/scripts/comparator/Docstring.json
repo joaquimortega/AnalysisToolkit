@@ -1,0 +1,12 @@
+{
+ "root": "Cases.Docstring",
+ "challenge": "DocstringChallenge",
+ "solution": "DocstringSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Docstring.config.json",
+ "theorems": [
+  "Cases.docstring_main"
+ ]
+}

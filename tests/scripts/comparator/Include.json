@@ -1,0 +1,13 @@
+{
+ "root": "Cases.Include",
+ "challenge": "IncludeChallenge",
+ "solution": "IncludeSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Include.config.json",
+ "theorems": [
+  "Cases.include_in",
+  "Cases.include_main"
+ ]
+}

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # lake build with a memory cap, one Lean build at a time for this project (all worktrees share the
 # lock).  Usage, from the root of a worktree: scripts/lbuild <lake build args>
-# `scripts/lbuild --file F.lean` elaborates a single file (scratch work) under the same lock.
+# `scripts/lbuild --file F.lean` elaborates a single file with the options of the lakefile.
 set -uo pipefail
 exec 9>/tmp/AnalysisToolkit-lean-build.lock
 flock 9
-if [ "${1:-}" = "--file" ]; then set -- env lean "$2"; else set -- build "$@"; fi
+if [ "${1:-}" = "--file" ]; then
+  opts="$(python3 consumer/project.py options "$2")" || exit 1; mapfile -t opts <<< "$opts"
+  set -- env lean "${opts[@]}" "$2"
+else set -- build "$@"; fi
 # If .lake/packages is a symlink to a shared directory, mount it read-only, so that a build can never
 # write there (lake would otherwise store the output of dependencies compiled for the first time).
 guard=()

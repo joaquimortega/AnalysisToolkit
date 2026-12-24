@@ -17,7 +17,7 @@ exec 9>"/tmp/$PROJECT-lean-build.lock"; flock 9
 # The comparison reads the compiled modules: they must be those of the present sources.
 lake build --no-build "$challenge" "$solution" > /dev/null 2>&1 ||
   { echo "$challenge or $solution is not up to date: run scripts/lbuild $challenge $solution"; false; }
-t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+mkdir -p .lake; t=$(mktemp -d -p .lake); trap 'rm -rf "$t"' EXIT
 dump() {  # output file, arguments of DumpConstants
   local out="$1"; shift
   until [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 9 ]; do sleep 5; done
@@ -29,7 +29,7 @@ dump() {  # output file, arguments of DumpConstants
 dump "$t/c" "$challenge"
 dump "$t/s" "$solution" "$t/c"
 python3 - "$t" "$cfg" <<'P'
-import json, os, sys
+import json, os, re, sys
 rd = lambda f: {l.split("\t")[1]: l.rstrip("\n").split("\t")[2:] for l in open(f)}
 c, s = rd(sys.argv[1] + "/c"), rd(sys.argv[1] + "/s")
 cfg = json.load(open(sys.argv[2]))
@@ -42,6 +42,9 @@ if not os.path.exists(comp) or set(json.load(open(comp))["theorem_names"]) != ma
     sys.exit(f"{comp} does not have the same theorems as {sys.argv[2]}: run make_challenge.py")
 for n in sorted(c):
     if n.startswith("_private.") and "_run_cmd" in n:
+        continue
+    # Parsers and printers of the local notations: no statement contains them.
+    if re.search(r"___(macroRules|unexpand)_|toolkitNotation\d", n):
         continue
     what = []
     if n not in s:

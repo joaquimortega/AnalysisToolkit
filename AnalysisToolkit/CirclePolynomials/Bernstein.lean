@@ -26,8 +26,10 @@ Tau Ceti has the `L²` case for trigonometric polynomials (`TauCeti.bernstein_fo
 inequalities on the torus for `1 ≤ p` with an unspecified constant.
 
 For trigonometric polynomials `u(θ) = ∑_{|k| ≤ n} c_k e^{ikθ}` the statements of this file, applied
-to `z ^ n u`, of degree `2 n`, give `‖u'‖ ≤ 3 n ‖u‖` in the sup norm and in `L^p`, `1 ≤ p`; the
-sharp constant `n` of that case is not proved here.
+to `z ^ n u`, of degree `2 n`, give `‖u'‖ ≤ 3 n ‖u‖` in the sup norm and in `L^p`, `1 ≤ p`. The
+sharp constant `n` in the sup norm is `IsTrigPolyLE.norm_deriv_le`
+(`AnalysisToolkit.CirclePolynomials.Trigonometric`); the sharp constant in `L^p`, `p < ∞`, is not
+proved here.
 
 ## Implementation notes
 

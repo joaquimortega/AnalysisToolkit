@@ -35,7 +35,7 @@ def chunks(text):
             pending = kind == "/--"
         elif comment and "-/" in line:
             comment = False
-        elif not comment and NAME.match(line):
+        elif not comment and (NAME.match(line) or re.match(r"^(?:local |scoped )*(?:notation|infix[lr]?|prefix|postfix|macro|syntax)\b", line)):
             pending = False
         elif not comment and ((line.startswith("@[") and not re.search(r"\bsection\b", line)) or re.match(r"^(omit|open|set_option)\b.* in$", line)):
             pending = True

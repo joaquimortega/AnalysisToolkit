@@ -1,0 +1,15 @@
+{
+ "root": "Cases.Hidden",
+ "challenge": "HiddenChallenge",
+ "solution": "HiddenSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Hidden.config.json",
+ "theorems": [
+  "Cases.hidden_main"
+ ],
+ "hidden": [
+  "Cases.hiddenBody"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "root": "Cases.LetStatement",
+ "challenge": "LetStatementChallenge",
+ "solution": "LetStatementSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/LetStatement.config.json",
+ "theorems": [
+  "Cases.let_main",
+  "Cases.let_bars"
+ ]
+}

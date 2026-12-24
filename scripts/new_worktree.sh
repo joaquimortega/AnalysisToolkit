@@ -4,8 +4,8 @@
 # Usage: scripts/new_worktree.sh <name> [base-ref] [branch-prefix]
 #   creates ../wt-AnalysisToolkit/<name> on branch <branch-prefix>/<name> (default prefix: impl)
 set -euo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
-name="$1"; base="${2:-HEAD}"; prefix="${3:-impl}"
+root="$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir | xargs dirname)"  # also from a worktree
+name="$1"; base="$(git rev-parse --verify "${2:-HEAD}^{commit}")"; prefix="${3:-impl}"
 wt="$(dirname "$root")/wt-AnalysisToolkit/$name"
 mkdir -p "$(dirname "$root")/wt-AnalysisToolkit"
 git -C "$root" worktree add -q -b "$prefix/$name" "$wt" "$base"
