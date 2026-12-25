@@ -1,0 +1,12 @@
+{
+ "root": "Cases.NonModule",
+ "challenge": "NonModuleChallenge",
+ "solution": "NonModuleSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/NonModule.config.json",
+ "theorems": [
+  "Cases.nonModule_main"
+ ]
+}

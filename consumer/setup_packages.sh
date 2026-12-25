@@ -4,10 +4,13 @@
 # Usage, from the root of the paper: setup_packages.sh <tag>      (run it again to change the tag)
 set -euo pipefail
 tag="${1:?usage: setup_packages.sh <tag>}"
-store="${TOOLKIT_STORE:-/data/lean/lean-packages/v4.37.0-rc2-mathlib-a7bad5ae-tauceti-b1f62893}"
-rel="${TOOLKIT_RELEASES:-/data/lean/papers-lean/toolkit-releases}/$tag"
+# The releases are in a folder `toolkit-releases` next to the paper, or higher up (for a worktree); the shared store
+# is the one that the release uses. Other places: TOOLKIT_RELEASES, TOOLKIT_STORE.
+up="$PWD"; while [ ! -d "$up/toolkit-releases/$tag" ] && [ "$up" != / ]; do up="$(dirname "$up")"; done
+rel="${TOOLKIT_RELEASES:-${up%/}/toolkit-releases}/$tag"
 [ -f lakefile.toml ] || [ -f lakefile.lean ] || { echo "run it from the root of the paper"; exit 1; }
-[ -d "$rel/.lake/build/lib/lean/AnalysisToolkit" ] || { echo "release $tag is not built in $rel"; exit 1; }
+[ -d "$rel/.lake/build/lib/lean/AnalysisToolkit" ] || { echo "release $tag is not built in $rel (another folder: set TOOLKIT_RELEASES)"; exit 1; }
+store="${TOOLKIT_STORE:-$(readlink -f "$rel/.lake/packages")}"
 mkdir -p .lake
 # An old project has a symlink to the store itself: replace the link (the store is not touched).
 if [ -L .lake/packages ]; then rm .lake/packages; fi

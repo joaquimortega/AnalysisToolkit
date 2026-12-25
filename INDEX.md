@@ -27,6 +27,10 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Determinantal processes of projection kernels](#determinantal-processes-of-projection-kernels)
 - [The sphere 𝕊² in the plane model](#the-sphere--in-the-plane-model)
 - [The sphere 𝕊^d in Euclidean space](#the-sphere-d-in-euclidean-space)
+- [Pluripotential theory in ℂⁿ and Bergman measures](#pluripotential-theory-in--and-bergman-measures)
+- [Volume, Laplacian and eigenfunctions on Riemannian manifolds](#volume-laplacian-and-eigenfunctions-on-riemannian-manifolds)
+- [Fourier analysis on the torus](#fourier-analysis-on-the-torus)
+- [Orthogonality in L^p](#orthogonality-in-lp)
 
 ## Wirtinger calculus
 
@@ -1033,7 +1037,7 @@ The inequalities in Hilbert space behind the necessary density conditions for sa
 
 ## Polynomials on the unit circle
 
-Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`).
+Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`). Fourier coefficients and Hardy spaces of several variables, on `ι → Circle`, are in "Fourier analysis on the torus".
 
 ### `AnalysisToolkit.CirclePolynomials.Basic`
 
@@ -1382,7 +1386,7 @@ One-sided limits: a `liminf` or `limsup` inequality for Lipschitz functions give
 - `TauCeti.determinantalEnsemble`: the ensemble of an orthonormal family; `dppMeasure_finiteRankKernel` relates both (`TauCeti.Probability.Determinantal.Ensemble`)
 - `TauCeti.finiteRankKernel`: the kernel `∑ φ i x * conj (φ i y)` (`TauCeti.MeasureTheory.Integral.Kernel.FiniteRank`)
 - `TauCeti.IsDeterminantal`: determinantal point processes, also with infinitely many points (`TauCeti.Probability.Determinantal.PointProcess`)
-- `TauCeti.IsDeterminantal.covariance_count`, `TauCeti.IsDeterminantal.variance_count`: covariance and variance of the number of points in bounded sets, for any determinantal process (not compiled in the package store) (`TauCeti.Probability.Determinantal.SecondMoment`)
+- `TauCeti.IsDeterminantal.covariance_count`, `TauCeti.IsDeterminantal.variance_count`: covariance and variance of the number of points in bounded sets, for any determinantal process (`TauCeti.Probability.Determinantal.SecondMoment`)
 - `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: exponential tails of the number of points (not compiled in the package store) (`TauCeti.Probability.Determinantal.ExponentialMoment`)
 - `TauCeti.IsDeterminantal.count_univ_projectionKernel`: the number of points of a projection kernel (not compiled in the package store) (`TauCeti.Probability.Determinantal.Projection`)
 - `TauCeti.determinantalCountLaw`: the joint law of the numbers of points in sets (not compiled in the package store) (`TauCeti.Probability.Determinantal.Count`)
@@ -1652,3 +1656,451 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 - `MeasureTheory.Measure.toSphere_singleton`, `LinearIsometryEquiv.map_toSphere`: points have area zero, and the area is invariant under isometries (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
 - `MvPolynomial.sphereEval`, `MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction`: the restriction of polynomials to the sphere, and the density of the spherical harmonics (`TauCeti.Analysis.MvPolynomial.Sphere`)
 - `MvPolynomial.harmonicSubmodule`: homogeneous harmonic polynomials (`TauCeti.RingTheory.MvPolynomial.Harmonic`)
+
+## Pluripotential theory in ℂⁿ and Bergman measures
+
+In the namespace `AnalysisToolkit.Pluripotential`. Weights enter as `|p|² e^{-kφ}` for polynomials of degree at most `k`; the model weight is `logWeight z = log (1 + ‖z‖²)`, and `maDensity u = (n!/πⁿ) det (∂²u/∂zᵢ∂z̄ⱼ)` has mass `1` for it. The envelope `polyEnvelope S φ` is defined with polynomials (for `φ = 0` it is twice the usual extremal function, because of the square). The main results are for a compact set of `ℝⁿ ⊆ ℂⁿ` with finite, continuous envelope and the Bernstein–Markov property: `exists_mongeAmpereMeasure`, `tendsto_bergman` (theorem of Berman, Boucksom and Witt Nyström) and `exists_tendsto_bergman`, the existence of the measure and the convergence in one statement (for decreasing sequences on `ℂⁿ`; `exists_mongeAmpereMeasure` is also for those on an open set). The hypotheses are `HasGrowthBound`, the continuity of the envelope and `HasBernsteinMarkov`. For the weight `0` and a convex set of `ℝⁿ` with interior points, `hasGrowthBound_of_interior` and `continuous_polyEnvelope_convex` give the first two (`HasGrowthBound.mono` extends the first one to weights bounded above on the set); the Bernstein–Markov property has to be proved by the user, and `HasBernsteinMarkov.of_le_mul_pow` reduces it to a bound with a power of `k`. The Monge–Ampère measure of a function that is not smooth is only defined through decreasing smooth approximations. The change of variables under holomorphic maps, and varieties are not here.
+
+### `AnalysisToolkit.Pluripotential.Defs`
+
+- **`Pluripotential.Rn`**: The space `ℝⁿ` with its Euclidean norm.
+- **`Pluripotential.Cn`**: The space `ℂⁿ` with its Euclidean norm.
+- **`Pluripotential.toCn`**: The inclusion of `ℝⁿ` in `ℂⁿ`.
+- **`Pluripotential.polyEval`**: The value of a polynomial at a point of `ℂⁿ`.
+- **`Pluripotential.complexHessian`**: The complex Hessian `∂²u / ∂zᵢ∂z̄ⱼ`.
+- **`Pluripotential.logWeight`**: The weight `log (1 + ‖z‖²)` of the Fubini–Study metric.
+- **`Pluripotential.IsSmoothPsh`**: `u` is a smooth plurisubharmonic function on `ℂⁿ`.
+- **`Pluripotential.HasLogGrowth`**: The growth at infinity `u ≤ L log (1 + ‖z‖²) + C`.
+- **`Pluripotential.maDensity`**: The density `(n! / πⁿ) det (∂²u / ∂zᵢ∂z̄ⱼ)` of the Monge–Ampère measure of a smooth function.
+- **`Pluripotential.IsSubmean`**: The sub-mean value property on the circles of the complex lines: `u z` is at most the mean of `u (z + e^{iθ} w)`.
+- **`Pluripotential.IsGoodWeight`**: The class of weights on `ℂⁿ` for which the Bergman measures are computed directly: smooth plurisubharmonic functions with `(1 + ε) log (1 + ‖z‖²) - C ≤ φ ≤ L log (1 + ‖z‖²) + C`.
+- **`Pluripotential.IsCompetitor`**: `(m, p)` is a competitor of the envelope of `φ` on `S`: `deg p ≤ m` and `|p|² ≤ e^{mφ}` on `S`.
+- **`Pluripotential.polyEnvelope`**: The polynomial envelope: the supremum of `m⁻¹ log |p(z)|²` over the competitors with `p(z) ≠ 0`.
+- **`Pluripotential.Idx`**: The multi-indices of degree at most `k`.
+- **`Pluripotential.monom`**: The monomial `z ^ s`.
+- **`Pluripotential.polyInner`**: The scalar product `∫ p q̄ e^{-kφ} dν`.
+- **`Pluripotential.IsPolyONB`**: `e` is an orthonormal basis of the polynomials of degree at most `k` in `L²(e^{-kφ} ν)`.
+- **`Pluripotential.bergmanFun`**: The Bergman function `B_k = ∑ |eᵢ|² e^{-kφ}` of an orthonormal basis.
+- **`Pluripotential.gram`**: The Gram matrix of the monomials in `L²(e^{-kφ} ν)`.
+- **`Pluripotential.logGram`**: `L_k(ν, φ) = -(k N_k)⁻¹ log det` of the Gram matrix.
+- **`Pluripotential.IsAdmissible`**: All the polynomials of degree at most `k` are square integrable for the weight `e^{-kφ}`, and the norm is not zero for `p ≠ 0`.
+
+### `AnalysisToolkit.Pluripotential.RealPoints`
+
+- `Pluripotential.toCn_add`: The inclusion of `ℝⁿ` in `ℂⁿ` is additive.
+- `Pluripotential.toCn_smul`: The inclusion of `ℝⁿ` in `ℂⁿ` commutes with multiplication by real numbers.
+- **`Pluripotential.reCn`**: The real part, as a map from `ℂⁿ` to `ℝⁿ`.
+- **`Pluripotential.imCn`**: The imaginary part, as a map from `ℂⁿ` to `ℝⁿ`.
+- `Pluripotential.reCn_apply`: The coordinates of the real part are the real parts of the coordinates.
+- `Pluripotential.imCn_apply`: The coordinates of the imaginary part are the imaginary parts of the coordinates.
+- `Pluripotential.reCn_toCn`: The real part of a real point is the point.
+- `Pluripotential.imCn_toCn`: The imaginary part of a real point is `0`.
+- `Pluripotential.toCn_reCn_add_I_smul`: A point of `ℂⁿ` is the sum of its real part and `i` times its imaginary part.
+- `Pluripotential.continuous_toCn`: The inclusion of `ℝⁿ` in `ℂⁿ` is continuous.
+- `Pluripotential.reCn_I_smul`: The real part of `i v` is minus the imaginary part of `v`.
+- `Pluripotential.imCn_I_smul`: The imaginary part of `i v` is the real part of `v`.
+- `Pluripotential.norm_toCn`: The inclusion of `ℝⁿ` in `ℂⁿ` preserves the norm.
+- `Pluripotential.norm_reCn_le`: The real part does not increase the norm.
+- `Pluripotential.norm_imCn_le`: The imaginary part does not increase the norm.
+- `Pluripotential.isClosed_range_toCn`: The set of the real points is closed in `ℂⁿ`.
+
+### `AnalysisToolkit.Pluripotential.Hessian`
+
+- `Pluripotential.complexHessian_apply_leviForm`: The entries of the complex Hessian of a `C²` function are those of Tau Ceti's Levi form: `∂²u/∂zᵢ∂z̄ⱼ = L(eⱼ, eᵢ)`.
+- `Pluripotential.sum_mul_complexHessian`: The Levi form: `∑ vᵢ v̄ⱼ ∂²u/∂zᵢ∂z̄ⱼ = ¼ (D²u(v, v) + D²u(iv, iv))`.
+- `Pluripotential.isHermitian_complexHessian`: The complex Hessian of a `C²` function is Hermitian.
+- `Pluripotential.posSemidef_complexHessian_iff`: The complex Hessian is positive semidefinite if and only if `D²u(v, v) + D²u(iv, iv) ≥ 0` for every `v`.
+- `Pluripotential.complexHessian_add`: The complex Hessian of a sum of `C²` functions is the sum of the complex Hessians.
+- `Pluripotential.complexHessian_const_mul`: The complex Hessian commutes with real scalar factors.
+- `Pluripotential.complexHessian_add_const`: Adding a constant does not change the complex Hessian.
+- `Pluripotential.complexHessian_congr`: The complex Hessian at a point depends only on the germ of the function there.
+- `Pluripotential.contDiff_complexHessian_apply`: The entries of the complex Hessian of a smooth function are smooth.
+- `Pluripotential.contDiff_det_complexHessian`: The determinant of the complex Hessian of a smooth function is smooth.
+- `Pluripotential.complexHessian_eq_zero_of_notMem_tsupport`: The complex Hessian vanishes outside the support.
+- `Pluripotential.IsSmoothPsh.maDensity_nonneg`: The Monge–Ampère density of a smooth plurisubharmonic function is nonnegative.
+- `Pluripotential.continuous_maDensity`: The Monge–Ampère density of a smooth function is continuous.
+- `Pluripotential.maDensity_congr`: The Monge–Ampère density at a point depends only on the germ of the function there.
+- `Pluripotential.maDensity_add_const`: Adding a constant does not change the Monge–Ampère density.
+- `Pluripotential.maDensity_const_mul`: The Monge–Ampère density is homogeneous of degree `n`: that of `a u` is `aⁿ` times that of `u`.
+- `Pluripotential.isSmoothPsh_const`: The constants are smooth plurisubharmonic.
+- `Pluripotential.IsSmoothPsh.add_const`: Adding a constant preserves smooth plurisubharmonicity.
+- `Pluripotential.IsSmoothPsh.combo`: The combination `a u + b v`, `a, b ≥ 0`, of smooth plurisubharmonic functions is smooth plurisubharmonic.
+- `Pluripotential.IsSmoothPsh.add`: The sum of two smooth plurisubharmonic functions is smooth plurisubharmonic.
+- `Pluripotential.IsSubmean.isSmoothPsh`: A smooth function with the sub-mean value property is plurisubharmonic.
+- `Pluripotential.posSemidef_complexHessian_regularizedMax`: The regularized maximum at a point: if `v` and `w` are `C²` at `z` with positive semidefinite complex Hessians and `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then the complex Hessian of `v + θ (w - v)` at `z` is positive semidefinite.
+- `Pluripotential.IsSmoothPsh.regularizedMax`: The regularized maximum: if `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then `v + θ (w - v)` is plurisubharmonic.
+- `Pluripotential.IsSmoothPsh.comp_sub`: A translate of a smooth plurisubharmonic function is smooth plurisubharmonic.
+- `Pluripotential.isSmoothPsh_logWeight`: The weight `log (1 + ‖z‖²)` is smooth plurisubharmonic.
+- `Pluripotential.exists_smul_one_le_complexHessian_logWeight`: The complex Hessian of `logWeight` is at least `a I` on the ball of radius `R`, for an `a > 0`.
+- `Pluripotential.det_complexHessian_logWeight`: The determinant of the Hessian of `log (1 + ‖z‖²)` is `(1 + ‖z‖²)^{-(n+1)}`.
+- `Pluripotential.maDensity_logWeight`: The Monge–Ampère density of `log (1 + ‖z‖²)` is `(n! / πⁿ) (1 + ‖z‖²)^{-(n+1)}`.
+- `Pluripotential.integrable_maDensity_logWeight`: The Monge–Ampère density of `logWeight` is integrable.
+- `Pluripotential.integral_maDensity_logWeight`: The Monge–Ampère density of `logWeight` has total mass `1`.
+
+### `AnalysisToolkit.Pluripotential.Smoothing`
+
+- `Pluripotential.IsSubmean.exists_isSmoothPsh_near`: A uniformly continuous function with the sub-mean value property is within `ε` of a smooth plurisubharmonic function which lies above it.
+- `Pluripotential.IsSubmean.exists_antitone`: **Smoothing.** A uniformly continuous function with the sub-mean value property is the uniform limit of a decreasing sequence of smooth plurisubharmonic functions.
+
+### `AnalysisToolkit.Pluripotential.Envelope`
+
+- `Pluripotential.logWeight_nonneg`: The logarithmic weight `log (1 + ‖z‖²)` is nonnegative.
+- `Pluripotential.HasLogGrowth.mono`: Logarithmic growth of order `L` implies logarithmic growth of any larger order.
+- `Pluripotential.exists_polynomial_line`: The restriction of a polynomial of degree at most `m` to a complex line is a polynomial of one variable of degree at most `m`.
+- `Pluripotential.exists_translate`: The translates of a polynomial of degree at most `m` are polynomials of degree at most `m`.
+- `Pluripotential.norm_eval_le_of_norm_le_circle`: Bernstein–Walsh inequality on the unit disc: a polynomial `q` of degree at most `d` with `|q| ≤ M` on the unit circle satisfies `|q ζ| ≤ M max(1, |ζ|)^d`.
+- `Pluripotential.sq_norm_polyEval_le`: Bernstein–Walsh inequality on a ball of `ℂⁿ`: if `deg p ≤ m` and `|p|² ≤ e^{mB}` on the closed ball of centre `a` and radius `r`, then `|p z|² ≤ e^{m (B + 2 log max(1, ‖z - a‖ / r))}`.
+- **`Pluripotential.HasGrowthBound`**: The uniform bound `|p|² ≤ e^{m (log (1 + ‖z‖²) + C)}` on `ℂⁿ` for all the competitors `(m, p)` of the envelope of `φ` on `S`, with one constant `C`.
+- `Pluripotential.HasGrowthBound.eq_zero`: If `HasGrowthBound S φ`, a polynomial which vanishes on `S` is `0`: otherwise all its multiples would be competitors.
+- `Pluripotential.HasGrowthBound.nonempty`: If `HasGrowthBound S φ`, the set `S` is not empty.
+- `Pluripotential.HasGrowthBound.mono`: `HasGrowthBound S φ` implies `HasGrowthBound T ψ` if `S ⊆ T` and `ψ ≤ φ + a` on `S` for a constant `a`.
+- `Pluripotential.polyEnvelope_congr`: The envelope depends only on the values of the weight on `S`.
+- `Pluripotential.IsCompetitor.sq_norm_le_exp`: Every competitor satisfies `‖p‖² ≤ e^{mP}`, where `P` is the envelope.
+- `Pluripotential.polyEnvelope_le`: To bound the envelope it is enough to bound the competitors.
+- `Pluripotential.polyEnvelope_le_of_mem`: On `S` the envelope is at most `φ`.
+- `Pluripotential.le_polyEnvelope`: A lower bound of `φ` on `S` is a lower bound of the envelope on `ℂⁿ`.
+- `Pluripotential.HasGrowthBound.hasLogGrowth`: Under `HasGrowthBound` the envelope has logarithmic growth of order one.
+- `Pluripotential.sq_norm_le_mul_exp_polyEnvelope`: An inequality between polynomial bounds: if `deg p ≤ m` and `|p|² ≤ M e^{mφ}` on `S`, then `|p|² ≤ M e^{mP}` on `ℂⁿ`, with the same `M`, where `P` is the envelope.
+- `Pluripotential.isSubmean_polyEnvelope`: A continuous envelope is at most its mean on every circle of every complex line.
+- `Pluripotential.uniformContinuous_polyEnvelope`: For a compact set, a continuous envelope is uniformly continuous.
+- `Pluripotential.exists_logWeight_sub_le_polyEnvelope`: The envelope on a bounded set is at least `log (1 + ‖z‖²) - C`: the coordinates, divided by a constant, are competitors.
+
+### `AnalysisToolkit.Pluripotential.ConvexBody`
+
+- `Pluripotential.norm_eval_le_exp`: Bernstein–Walsh inequality on a segment, near the segment and outside: if `|q| ≤ M` on `[-r, r]` and `deg q ≤ d`, then `|q ζ| ≤ M e^{d |ζ| / r}`.
+- `Pluripotential.norm_eval_zero_le`: Extrapolation from `[τ, 1]` to `0`: if `deg q ≤ d` and `|q| ≤ M` on `[τ, 1]`, `0 < τ < 1`, then `|q 0| ≤ M ((1 + √τ) / (1 - √τ))^d`.
+- `Pluripotential.hasGrowthBound_of_interior`: If `L ⊆ ℝⁿ` has interior points, the competitors for the weight `0` on `L` satisfy a uniform bound of logarithmic growth.
+- `Pluripotential.continuous_polyEnvelope_convex`: The envelope of the weight `0` on a convex set `L ⊆ ℝⁿ` with interior points is continuous on `ℂⁿ`.
+
+### `AnalysisToolkit.Pluripotential.Piola`
+
+- **`Pluripotential.wirt`**: The derivative `∂f/∂zᵢ = ½ (∂f/∂xᵢ - i ∂f/∂yᵢ)`.
+- **`Pluripotential.wirtBar`**: The derivative `∂f/∂z̄ᵢ = ½ (∂f/∂xᵢ + i ∂f/∂yᵢ)`.
+- `Pluripotential.wirt_eq_wirtingerDeriv`: `wirt` is Tau Ceti's Wirtinger derivative on a basis vector.
+- `Pluripotential.wirtBar_eq_conjWirtingerDeriv`: `wirtBar` is Tau Ceti's conjugate Wirtinger derivative on a basis vector.
+- `Pluripotential.complexHessian_eq_wirt`: The complex Hessian is `∂ᵢ ∂̄ⱼ u`.
+- `Pluripotential.complexHessian_eq_wirtBar`: The complex Hessian is `∂̄ⱼ ∂ᵢ u`.
+- `Pluripotential.sum_wirt_adjugate`: **Piola identity**: the divergence of the rows of the adjugate matrix of the complex Hessian of a smooth function is zero.
+- `Pluripotential.sum_wirtBar_adjugate`: The Piola identity for the columns: their divergence, with the derivatives `∂/∂z̄ⱼ`, is zero.
+- `Pluripotential.integral_mul_wirt`: Integration by parts: `∫ f ∂ᵢg = -∫ (∂ᵢf) g` for smooth `f`, `g`, if `g` has compact support.
+- `Pluripotential.integral_mul_wirtBar`: Integration by parts: `∫ f ∂̄ᵢg = -∫ (∂̄ᵢf) g` for smooth `f`, `g`, if `g` has compact support.
+- `Pluripotential.integral_mul_trace_adjugate`: The operator `g ↦ tr (adj H(w) H(g))` is symmetric: `∫ f tr (adj H(w) H(g)) = ∫ g tr (adj H(w) H(f))` for smooth `f`, `g`, if `g` has compact support.
+- `Pluripotential.det_sub_det_eq_integral`: Jacobi's formula, integrated on a segment of matrices: `det A - det B = ∫₀¹ tr (adj (B + s (A - B)) (A - B)) ds`.
+- `Pluripotential.integral_mul_det_sub`: The difference of two determinants of complex Hessians, tested with a smooth `f` of compact support: `∫ f (det H(u) - det H(v)) = ∫₀¹ ∫ (u - v) tr (adj H(w_s) H(f)) ds`, where `w_s = v + s (u - v)`.
+- `Pluripotential.integral_det_sub_eq_zero`: If `u - v` has compact support, the integral of `det H(u) - det H(v)` is `0`, where `H` is the complex Hessian.
+
+### `AnalysisToolkit.Pluripotential.Mass`
+
+- `Pluripotential.exists_smooth_convex_pos_part`: There is a smooth convex function `θ ≥ max(·, 0)` with `0 ≤ θ' ≤ 1` which is `0` on `(-∞, -1]` and the identity on `[1, ∞)`.
+- `Pluripotential.exists_glue`: **Gluing**: there is a smooth plurisubharmonic function equal to `w` on the ball of radius `r` and to `v` outside the ball of radius `R > r`, and at least `max v w` in the ball of radius `R`, if `v` and `w` are smooth and plurisubharmonic, `v + 1 ≤ w` on the ball of radius `r` and `w + 1 < v` on the sphere of radius `R`.
+- `Pluripotential.setIntegral_maDensity_eq_of_eqOn`: Smooth functions that are equal outside a ball have the same Monge–Ampère mass in the ball.
+- `Pluripotential.IsSmoothPsh.integral_maDensity_le`: **Total mass**: a smooth plurisubharmonic function with `u ≤ L log (1 + ‖z‖²) + C` has Monge–Ampère mass at most `Lⁿ`.
+- `Pluripotential.exists_le_setIntegral_maDensity`: **Lower bound of the mass**: for every `C` and `η > 0` there is a ball in which the Monge–Ampère mass of every smooth plurisubharmonic `u` with `|u - log (1 + ‖z‖²)| ≤ C` is at least `1 - η`.
+
+### `AnalysisToolkit.Pluripotential.WeakContinuity`
+
+- `Pluripotential.trace_adjugate_mul_le_det_add`: `tr (adj A · B) ≤ det (A + B)` for positive semidefinite matrices.
+- `Pluripotential.exists_abs_integral_maDensity_sub_le`: **Weak continuity** of the Monge–Ampère density: `|∫ f (maDensity u - maDensity v)| ≤ C δ` for smooth plurisubharmonic `u`, `v` of growth at most `L` with `|u - v| ≤ δ` on the support of `f`.
+
+### `AnalysisToolkit.Pluripotential.Localization`
+
+- `Pluripotential.logWeight_sub_le`: The logarithmic weight of a translate exceeds that of the point by at most a constant.
+- **`Pluripotential.IsSmoothPshOn`**: `u` is smooth and plurisubharmonic on the open set `W`.
+- `Pluripotential.isSmoothPshOn_univ`: On the whole space, `IsSmoothPshOn` is `IsSmoothPsh`.
+- `Pluripotential.IsSmoothPsh.isSmoothPshOn`: A smooth plurisubharmonic function on `ℂⁿ` is smooth plurisubharmonic on every set.
+- `Pluripotential.IsSmoothPshOn.mono`: A smooth plurisubharmonic function on `W` is smooth plurisubharmonic on every subset of `W`.
+- `Pluripotential.exists_isSmoothPsh_eqOn_closedBall`: A smooth plurisubharmonic function `w` on an open set `W` which contains a closed ball of radius `R`, with `|w| ≤ M` there, agrees on the smaller ball of radius `r` with a smooth plurisubharmonic function on `ℂⁿ` of logarithmic growth, which is at least `w` in the large ball and at least `M` outside.
+- `Pluripotential.exists_forall_abs_integral_maDensity_sub_le_of_continuous`: Weak continuity of the Monge–Ampère density for a continuous test function `f` of compact support: for every `ε > 0` there is `δ > 0` with `|∫ f maDensity u - ∫ f maDensity v| ≤ ε` for all smooth plurisubharmonic `u`, `v` of growth at most `L` with `|u - v| ≤ δ` on the support of `f`.
+- `Pluripotential.tendsto_integral_maDensity_sub`: `∫ f maDensity (u_j) - ∫ f maDensity (v_j) → 0` if `u_j`, `v_j` are smooth plurisubharmonic functions on the open set `W` which converge locally uniformly on `W` to the same function, and `f` is continuous with compact support in `W`.
+
+### `AnalysisToolkit.Pluripotential.Polynomials`
+
+- `Pluripotential.card_idx`: There are `(n + k).choose n` monomials of degree at most `k` in `n` variables.
+- `Pluripotential.cast_card_idx_pos`: The dimension `N_k` is positive, as a real number.
+- `Pluripotential.tendsto_pow_div_card_idx`: `kⁿ / #(Idx n k)` tends to `n!` as `k → ∞`.
+- `Pluripotential.continuous_polyEval`: A polynomial is a continuous function on `ℂⁿ`.
+- `Pluripotential.polyInner_self`: The scalar product of a polynomial with itself is the squared norm `∫ |p|² e^{-kφ} dν`.
+- `Pluripotential.continuous_weighted`: The density `|p|² e^{-kw}` is continuous if the weight `w` is.
+- `Pluripotential.integrable_of_compl_null`: A continuous function is integrable for a finite measure carried by a compact set.
+- `Pluripotential.IsAdmissible.of_pos`: For the admissibility of `(ν, φ)` it is enough that `∫ |p|² e^{-kφ} dν > 0` for every `p ≠ 0` of degree at most `k`: the integral of a function that is not integrable is `0`.
+- `Pluripotential.IsAdmissible.of_isCompact`: For a finite measure carried by a compact set, admissibility for some weight implies admissibility for every continuous weight.
+- `Pluripotential.IsPolyONB.integrable_mul_conj`: The products `eᵢ ēⱼ e^{-kφ}` of the elements of an orthonormal basis are integrable: this is a consequence of `∫ |eᵢ|² e^{-kφ} dν = 1`.
+
+### `AnalysisToolkit.Pluripotential.Gram`
+
+- `Pluripotential.IsAdmissible.posDef_gram`: For an admissible pair the Gram matrix is positive definite.
+- `Pluripotential.IsAdmissible.exists_isPolyONB`: For an admissible pair there is an orthonormal basis.
+- `Pluripotential.IsPolyONB.isAdmissible`: If the polynomials of degree at most `k` have an orthonormal basis in `L²(e^{-kφ} ν)`, the pair `(ν, φ)` is admissible: they are square integrable, and the norm is not zero for `p ≠ 0`.
+- `Pluripotential.bergmanFun_nonneg`: The Bergman function is nonnegative.
+- `Pluripotential.IsPolyONB.integral_sq_norm`: The elements of an orthonormal basis have norm one: `∫ |eᵢ|² e^{-kφ} dν = 1`.
+- `Pluripotential.IsPolyONB.integral_bergmanFun`: The Bergman function is integrable and its integral is the dimension `#(Idx n k)`.
+- `Pluripotential.IsPolyONB.sq_norm_le`: Extremal property of the Bergman function, first half: `|p|² e^{-kφ} ≤ B_k ‖p‖²` for every polynomial `p` of degree at most `k`, where `‖p‖² = ∫ |p|² e^{-kφ} dν`.
+- `Pluripotential.IsPolyONB.bergmanFun_le`: Extremal property of the Bergman function, second half: if `|p z|² e^{-kφ z} ≤ M ‖p‖²` for all the polynomials `p` of degree at most `k`, then `B_k z ≤ M`.
+- `Pluripotential.IsPolyONB.bergmanFun_eq`: The Bergman function does not depend on the orthonormal basis.
+- `Pluripotential.IsAdmissible.det_gram_pos`: For an admissible pair the Gram determinant is positive.
+- `Pluripotential.logGram_le_add`: Comparison of two norms: if `‖p‖²_{ν, φ} ≤ c ‖p‖²_{ν', φ'}` for the polynomials of degree at most `k`, then `L_k(ν', φ') ≤ L_k(ν, φ) + k⁻¹ log c`, where `L_k` is `logGram`.
+- `Pluripotential.logGram_sub_le`: Change of the weight: `L_k(ν, φ') - L_k(ν, φ) ≤ N_k⁻¹ ∫ (φ' - φ) B_k dν`, where `L_k` is `logGram` and `B_k` the Bergman function of `φ`, if the functions `(φ' - φ) |p|² e^{-kφ}` are integrable (otherwise the integral of the right-hand side can be `0` in Lean, and the inequality can fail).
+
+### `AnalysisToolkit.Pluripotential.GoodWeight`
+
+- `Pluripotential.finrank_real_Cn`: The real dimension of `ℂⁿ` is `2n`.
+- `Pluripotential.integrable_exp_sub_mul_logWeight`: The function `exp (a - b log (1 + |z|²))` is integrable on `ℂⁿ` if `b > n`.
+- `Pluripotential.eventually_add_one_le_mul`: For `ε > 0` the condition `n + 1 ≤ k ε` holds for all large `k`.
+- `Pluripotential.continuous_bergmanFun`: The Bergman function of a finite family of polynomials is continuous if the weight is.
+- `Pluripotential.IsGoodWeight.one_add_le`: For `n ≥ 1` the bounds of a good weight are compatible only if `1 + ε ≤ L`.
+- `Pluripotential.IsGoodWeight.isAdmissible`: For a good weight `φ`, and `n < k ε`, the pair of Lebesgue measure and `φ` is admissible: the polynomials of degree at most `k` are square integrable for `e^{-kφ} dV`.
+- `Pluripotential.differentiable_polyEval_line`: A polynomial is holomorphic on every complex line.
+- `Pluripotential.sq_norm_mul_setIntegral_le`: The sub-mean value property of `|F|²` on the ball of radius `ρ` and centre `0`, integrated against a weight `g ≥ 0` which is invariant under the rotations `w ↦ e^{iθ} w`: `|F 0|² ∫ g ≤ ∫ |F|² g`, for `F` continuous on `ℂⁿ` and holomorphic on the complex lines through `0`.
+- `Pluripotential.IsGoodWeight.exists_sq_norm_le`: The local upper bound for the polynomials, uniform on a compact set `S`: `|p|² e^{-kφ} ≤ C kⁿ ∫ |p|² e^{-kφ}` on `S` if `deg p ≤ k` and `n < k ε`.
+- `Pluripotential.IsGoodWeight.exists_majorant`: The normalized Bergman functions `N_k⁻¹ B_k` of a good weight have a common integrable majorant `G`, for all large `k`.
+
+### `AnalysisToolkit.Pluripotential.Bergman`
+
+- `Pluripotential.integral_exp_neg_hermitian`: The Gaussian integral of a positive definite Hermitian form: `∫ exp (-∑ wᵢ w̄ⱼ Hᵢⱼ) = πⁿ / det H`.
+- `Pluripotential.IsGoodWeight.eventually_bergmanFun_le`: **The local upper bound** (Berman): at every point `z` the normalized Bergman functions are asymptotically at most the Monge–Ampère density of the weight: `N_k⁻¹ B_k z ≤ maDensity φ z + δ` for large `k`, which depends on `z` and `δ` and not on the basis.
+- `Pluripotential.IsGoodWeight.eventually_le_integral_bergman`: **The Bergman measures of a good weight**: if `f` is continuous and `0 ≤ f ≤ F`, then for large `k` the integral `N_k⁻¹ ∫ f B_k` is at least `∫ f maDensity φ - F (Lⁿ - 1) - δ`.
+
+### `AnalysisToolkit.Pluripotential.Comparison`
+
+- **`Pluripotential.HasBernsteinMarkov`**: The Bernstein–Markov property of `(μ, φ)` on `K`: for every `ε > 0` there is `C` with `|p|² e^{-kφ} ≤ C e^{εk} ∫ |p|² e^{-kφ} dμ` on `K` for all `k ≥ 1` and all `p` of degree at most `k`.
+- `Pluripotential.HasBernsteinMarkov.of_le_mul_pow`: The Bernstein–Markov property follows from a bound with a power of `k`, that is, `|p|² e^{-kφ} ≤ C k^N ∫ |p|² e^{-kφ} dμ` on `K` for all `k ≥ 1` and all `p` of degree at most `k`.
+- `Pluripotential.HasBernsteinMarkov.isAdmissible`: If `(μ, φ)` has the Bernstein–Markov property on `K` and the competitors of the envelope satisfy `HasGrowthBound`, then `(μ, φ)` is admissible for every `k ≥ 1`.
+- `Pluripotential.exists_forall_le_integral_bergman`: **The lower bound**: for all large `k` and `i`, `∫ χ (h + M) maDensity (u i) - M - δ ≤ N_k⁻¹ ∫ h B_k dμ`, where `B_k` is the Bergman function of `(μ, φ)` and `N_k` the dimension.
+
+### `AnalysisToolkit.Pluripotential.Equilibrium`
+
+- **`Pluripotential.IsMongeAmpereLimit`**: The measures `c det (∂²u_i/∂z_j∂z̄_k) dV` tend to `μeq`, on the continuous functions with compact support, for every decreasing sequence `u_i` of smooth plurisubharmonic functions with limit `V` on `ℂⁿ`.
+- `Pluripotential.isSmoothPsh_comp_reCn_add`: The function `g (Re z) + Λ ‖Im z‖²` is plurisubharmonic if `Λ` bounds the second derivative of `g`.
+- `Pluripotential.exists_isSmoothPsh_extension`: Every smooth function `g` with compact support in `ℝⁿ` agrees on a given ball of `ℝⁿ` with a smooth plurisubharmonic function `h` of logarithmic growth on `ℂⁿ`, with `h ≥ -M` if `|g| ≤ M`, and `h ≥ g` on `ℝⁿ`.
+- `Pluripotential.IsMongeAmpereLimit.unique`: **Uniqueness of the Monge–Ampère measure**: if `V` is the limit of a decreasing sequence of smooth plurisubharmonic functions, there is at most one constant `c` and one probability measure `m` with `IsMongeAmpereLimit V c m`.
+- `Pluripotential.tendsto_bergman_of_range_toCn`: The convergence `N_k⁻¹ ∫ f B_k dμ → ∫ f dμeq` of the Bergman measures, for continuous `f` with compact support, if the limit measure `μeq` is carried by `ℝⁿ`.
+
+### `AnalysisToolkit.Pluripotential.Existence`
+
+- `Pluripotential.IsSmoothPsh.integral_maDensity_eq_one`: A smooth plurisubharmonic function which differs from `log (1 + ‖z‖²)` by a bounded function has Monge–Ampère mass `1`.
+- `Pluripotential.exists_subseq_tendsto_integral_maDensity`: Prokhorov: the densities of smooth plurisubharmonic functions with `|u_i - log (1 + ‖z‖²)| ≤ C` have a subsequence which converges to a probability measure, tested with the continuous functions of compact support.
+- `Pluripotential.exists_isSmoothPsh_eq_zero`: For every radius `r` there is a nonnegative smooth plurisubharmonic function of logarithmic growth which vanishes on the ball of radius `r` of `ℝⁿ` and whose zeros in the ball of radius `r` of `ℂⁿ` are real.
+- `Pluripotential.measure_compl_range_toCn_eq_zero`: A weak limit of the Monge–Ampère densities of functions which converge locally uniformly to the envelope of `K ⊆ ℝⁿ` is carried by `ℝⁿ`.
+- `Pluripotential.exists_mongeAmpereMeasure`: **The Monge–Ampère measure of the envelope exists**: there is a probability measure `m` carried by the compact set `K ⊆ ℝⁿ` with `∫ f maDensity (u_j) → ∫ f dm` for every decreasing sequence `u_j` of smooth plurisubharmonic functions with limit the envelope of `φ` on an open set `W`, and every continuous `f` with compact support in `W`.
+- `Pluripotential.exists_tendsto_bergman`: **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set `K ⊆ ℝⁿ ⊆ ℂⁿ` and a weight `φ`, continuous on `ℂⁿ`: `N_k⁻¹ ∫ f B_k dμ → ∫ f dm` for every continuous `f`, where `B_k` is the Bergman function of `(μ, φ)` and `N_k = #(Idx n k)` the dimension of the space of the polynomials of degree at most `k`.
+- `Pluripotential.tendsto_bergman`: **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set `K ⊆ ℝⁿ ⊆ ℂⁿ` and a weight `φ`, continuous on `ℂⁿ`: the Bergman measures `N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of the polynomials of degree at most `k`, converge to `μeq`, tested with every continuous function `f`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.leviForm`: the Levi form of a function on a complex normed space; `complexHessian_apply_leviForm` relates both (`TauCeti.Analysis.Complex.LeviForm.Basic`)
+- `TauCeti.wirtingerDeriv_conjWirtingerDeriv_eq_leviForm`: the Levi form with the derivatives `∂` and `∂̄` (`TauCeti.Analysis.Complex.Wirtinger.LeviForm`)
+- `TauCeti.mongeAmpereMeasure`: the real Monge–Ampère measure of a convex function (not compiled in the package store) (`TauCeti.Analysis.Convex.MongeAmpere.Basic`)
+
+## Volume, Laplacian and eigenfunctions on Riemannian manifolds
+
+Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` without boundary modelled on `EuclideanSpace ℝ (Fin d)`. `Δ = div grad` (`laplacian d`), eigenfunctions are real with `-Δφ = lam φ`, and the volume (`IsRiemannianVolume d V`: `√det(g_ij) dy` in every preferred chart) is not normalized. `Manifold.Defs` uses Mathlib only. The instances that make a smooth metric `C¹` and continuous are scoped: write `open scoped AnalysisToolkit.RiemannianManifold` to use the lemmas on the volume and to state anything with `TauCeti.Manifold.laplaceBeltrami`.
+
+### `AnalysisToolkit.Manifold.Defs`
+
+- **`RiemannianManifold.metricMatrix`**: The matrix `g_ij = ⟪∂_i, ∂_j⟫` of the metric in the coordinates of the preferred chart at `α`, at the point of coordinates `y`: the Gram matrix of the images of the standard basis vectors under the derivative of the inverse chart at `y`.
+- **`RiemannianManifold.IsRiemannianVolume`**: `V` is the volume of the metric, as a measure (not normalized): every measurable set `s` inside the domain of the preferred chart at `α` has measure `∫ √det(g_ij) dy` over its image in the coordinates, where `dy` is the Lebesgue measure of `EuclideanSpace ℝ (Fin d)`.
+- `RiemannianManifold.isContMDiffRiemannianBundle_one`: A smooth Riemannian metric is of class `C¹`.
+- **`RiemannianManifold.gradient`**: The gradient of the real function `φ` at `x`: the tangent vector whose scalar product with each tangent vector `v` is the derivative of `φ` at `x` in the direction `v`.
+- **`RiemannianManifold.laplacian`**: The Laplace–Beltrami operator `Δ φ = div (grad φ)` of a real function `φ`, where the divergence of a vector field is the trace of its Levi-Civita covariant derivative.
+- **`RiemannianManifold.IsLaplaceEigenfunction`**: `φ` is a smooth real function on `M` with `-Δ φ = lam φ` at every point.
+- **`RiemannianManifold.IsLaplaceEigenbasis`**: The real functions `φ₀, φ₁, …` are an orthonormal basis of `L²(V)` consisting of eigenfunctions, `-Δφ_i = lam_i φ_i`, with `0 = lam₀ < lam₁ ≤ lam₂ ≤ ⋯`.
+
+### `AnalysisToolkit.Manifold.Basic`
+
+- `RiemannianManifold.isContinuousRiemannianBundle_of_smooth`: A smooth Riemannian metric is continuous.
+- `RiemannianManifold.gradient_eq_mgradient`: The gradient `gradient d` is the gradient `TauCeti.Manifold.mgradient` of Tau Ceti.
+- `RiemannianManifold.inner_gradient`: The scalar product of the gradient of `φ` at `x` with a tangent vector `v` is the derivative of `φ` at `x` in the direction `v`.
+- `RiemannianManifold.laplacian_eq_laplaceBeltrami`: The Laplacian `laplacian d` is the Laplace–Beltrami operator of Tau Ceti.
+- `RiemannianManifold.IsLaplaceEigenfunction.laplaceBeltrami_eq`: The equation `Δ φ = -lam φ` of an eigenfunction, for the Laplace–Beltrami operator of Tau Ceti.
+- `RiemannianManifold.isLaplaceEigenfunction_const`: A constant function is an eigenfunction with eigenvalue `0`.
+- `RiemannianManifold.IsLaplaceEigenfunction.add`: The sum of two eigenfunctions with the same eigenvalue is an eigenfunction with that eigenvalue.
+- `RiemannianManifold.IsLaplaceEigenfunction.const_smul`: A multiple of an eigenfunction is an eigenfunction with the same eigenvalue.
+- `RiemannianManifold.stdChartVolumeDensity_eq_sqrt_det_metricMatrix`: The volume density of Tau Ceti in the coordinates of a chart is `√det(g_ij)`.
+- `RiemannianManifold.isRiemannianVolume_riemannianVolume`: The Riemannian volume of Tau Ceti satisfies `IsRiemannianVolume`: in the coordinates of every preferred chart `chartAt α` it is `√det(g_ij) dy`.
+- `RiemannianManifold.IsRiemannianVolume.eq_riemannianVolume`: `IsRiemannianVolume` determines the measure: it is the Riemannian volume of Tau Ceti.
+- `RiemannianManifold.IsRiemannianVolume.isFiniteMeasure`: The volume of a compact Riemannian manifold is finite.
+- `RiemannianManifold.IsRiemannianVolume.isOpenPosMeasure`: Nonempty open sets of a Riemannian manifold have positive volume.
+- `RiemannianManifold.preconnectedSpace_of_isRiemannianManifold`: A Riemannian manifold whose distance is finite, as that of a (pseudo)metric space, is preconnected: it is connected or empty.
+- `RiemannianManifold.IsLaplaceEigenfunction.integrable`: The eigenfunctions of a compact manifold are integrable for every finite measure.
+- `RiemannianManifold.IsLaplaceEigenfunction.memLp`: The eigenfunctions of a compact manifold are in `L^p` of every finite measure.
+- `RiemannianManifold.IsLaplaceEigenfunction.integral_mul_eq_zero`: Eigenfunctions of a compact manifold with different eigenvalues are orthogonal for the Riemannian volume.
+- `RiemannianManifold.IsLaplaceEigenfunction.nonneg`: The eigenvalue of an eigenfunction of a compact manifold that is not identically `0` is nonnegative.
+- `RiemannianManifold.IsLaplaceEigenfunction.exists_eq_const`: On a compact connected manifold, an eigenfunction with eigenvalue `0` is constant.
+
+### `AnalysisToolkit.Manifold.Eigenbasis`
+
+- `RiemannianManifold.IsLaplaceEigenbasis.lam_nonneg`: The eigenvalues of an eigenbasis are nonnegative.
+- `RiemannianManifold.IsLaplaceEigenbasis.memLp`: The functions of an eigenbasis are in `L²(V)`, for any measure `V`.
+- `RiemannianManifold.IsLaplaceEigenbasis.hasSum_sq_integral_mul`: **Parseval's identity** for an eigenbasis: for `f` in `L²(V)`, the squares of the coefficients `∫ f φ_i` sum to `∫ f²`.
+- `RiemannianManifold.IsLaplaceEigenbasis.finite_setOf_le`: Only finitely many eigenvalues of an eigenbasis of a compact manifold are at most `L`.
+- `RiemannianManifold.IsLaplaceEigenbasis.finite_setOf_lt`: Only finitely many eigenvalues of an eigenbasis of a compact manifold are smaller than `L`.
+- `RiemannianManifold.IsLaplaceEigenbasis.tendsto_lam_atTop`: The eigenvalues of an eigenbasis of a compact manifold tend to infinity.
+- `RiemannianManifold.IsLaplaceEigenbasis.preconnectedSpace`: A compact Hausdorff manifold whose volume has an eigenbasis is connected.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_eq_const`: On a compact connected manifold, the first function of an eigenbasis is a constant `c` with `c² V(M) = 1`.
+- `RiemannianManifold.IsLaplaceEigenbasis.integral_mul_zero_eq_zero_iff`: On a compact connected manifold, a function is orthogonal to the first function of an eigenbasis if and only if its integral is `0`.
+- `RiemannianManifold.exists_isLaplaceEigenbasis`: A nonempty compact connected Riemannian manifold of positive dimension has an orthonormal basis of `L²(V)`, where `V` is the Riemannian volume, of real eigenfunctions of the Laplacian, ordered by the eigenvalue.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.riemannianVolume`: the volume measure; on a Lindelöf manifold with its Borel σ-algebra, the only one with `IsRiemannianVolume` (`TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume`)
+- `TauCeti.Manifold.laplaceBeltrami`: the Laplace–Beltrami operator, equal to `laplacian` (`TauCeti.Geometry.Manifold.Riemannian.Laplacian`)
+- `TauCeti.Manifold.mgradient`: the gradient, equal to `gradient` (`TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic`)
+- `TauCeti.Manifold.apply_eq_of_laplaceBeltrami_eq_zero`: a harmonic `C²` function on a compact connected manifold is constant (not compiled in the package store); `IsLaplaceEigenfunction.exists_eq_const` is the case of smooth functions (`TauCeti.Geometry.Manifold.Riemannian.Harmonic`)
+- `TauCeti.Manifold.SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul`: the spectral theorem: a Hilbert basis of smooth eigenfunctions of a compact manifold (`TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenbasis`)
+- `IsRiemannianManifold`: the distance is the one of the metric (`Mathlib.Geometry.Manifold.Riemannian.Basic`)
+- `CovariantDerivative.leviCivitaConnection`: the Levi-Civita connection (`Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita`)
+
+## Fourier analysis on the torus
+
+The torus is `ι → Circle`, `ι` countable (finite or infinite), with the Haar probability measure `haarT ι`; frequencies are `ι →₀ ℤ`, `coeff f α = ∫ f conj(z^α)`, and `MemHardy p f` says that `f ∈ L^p` has coefficients only at nonnegative frequencies (the usual `H^p` for `p ≥ 1`; not to be used for `p < 1`). `Torus.UnitAddTorus` relates the coefficients with those of Mathlib on `AddCircle T` and `UnitAddTorus d`. Polynomials of one variable, with the circle averages of their norms, are in "Polynomials on the unit circle".
+
+### `AnalysisToolkit.Torus.Defs`
+
+- **`translationAverage`**: The average `∫ f(ζ z) dν(ζ)` of the translates of `f`, with respect to the measure `ν`, which is a probability measure in most uses.
+- **`Torus.haarC`**: The Haar probability measure of the circle.
+- **`Torus.haarT`**: The Haar probability measure of the torus `ι → Circle`, for countably many variables.
+- **`Torus.mono`**: The monomial `z^α = ∏ z_i^{α_i}` on the torus, for a frequency `α ∈ ℤ^(ι)`.
+- **`Torus.coeff`**: The Fourier coefficient `∫ f(z) conj(z^α) dm(z)` of a function on the torus.
+- **`Torus.trigPoly`**: The trigonometric polynomial `∑ c_α z^α` on the torus.
+- **`Torus.cone`**: The set `ℕ^(ι)` of the frequencies with nonnegative entries.
+- **`Torus.MemHardy`**: The Hardy space `H^p` of the torus: the functions of `L^p` whose Fourier coefficients vanish outside `ℕ^(ι)`.
+- **`Torus.monoMap`**: The map `z ↦ (z^{a_k})_k` between tori given by a family `a` of frequencies.
+- **`Torus.multiplier`**: The Fourier multiplier on trigonometric polynomials: the coefficient at `α` is multiplied by `w α`.
+
+### `AnalysisToolkit.Torus.Basic`
+
+- `Torus.mono_zero`: The monomial of frequency `0` is `1`.
+- `Torus.mono_add`: Monomials are multiplicative in the frequency.
+- `Torus.mono_neg`: The monomial of frequency `-α` is the conjugate of that of `α`.
+- `Torus.mono_sub`: `z^(α - β)` is `z^α` times the conjugate of `z^β`.
+- `Torus.mono_single`: The monomial with frequency `n` in the variable `i` and `0` in the others is `z_i ^ n`.
+- `Torus.mono_apply_mul`: Monomials are multiplicative on the torus.
+- `Torus.mono_apply_one`: Monomials take the value `1` at the unit of the torus.
+- `Torus.norm_mono`: Monomials are unimodular.
+- `Torus.continuous_mono`: Monomials are continuous.
+- `Torus.continuous_trigPoly`: Trigonometric polynomials are continuous.
+- `Torus.trigPoly_add`: `trigPoly` is additive in the coefficients.
+- `Torus.trigPoly_single`: The trigonometric polynomial with the single coefficient `a` at `α` is `a z^α`.
+- `Torus.continuous_monoMap`: The maps `monoMap a` are continuous.
+- `Torus.mono_sum`: The monomial of a finite sum of frequencies is the product of the monomials.
+- `Torus.coe_monoMap`: The components of `monoMap` are monomials.
+- `Torus.mono_mulSingle`: At the point that is `w` in the variable `i` and `1` in the others, `z^α` equals `w ^ α_i`.
+- `Torus.trigPoly_eq_linearCombination`: The value of a trigonometric polynomial at a point is a `Finsupp.linearCombination` of the values of the monomials.
+- `Torus.trigPoly_smul`: The trigonometric polynomial with coefficients `a c_α` is `a` times the one with coefficients `c_α`.
+- `Torus.trigPoly_sub`: The trigonometric polynomial of a difference of coefficients is the difference of the trigonometric polynomials.
+- `Torus.trigPoly_sum`: `trigPoly` commutes with finite sums of coefficients.
+- `Torus.mono_monoMap`: The monomial of frequency `α` at the point `monoMap a z` is the monomial at `z` of frequency `∑ α_k a_k`.
+- `Torus.exists_trigPoly_near`: The trigonometric polynomials are uniformly dense in the continuous functions.
+
+### `AnalysisToolkit.Torus.Fourier`
+
+- `Torus.isProbabilityMeasure_haarC`: `haarC` has total mass one.
+- `Torus.isHaarMeasure_haarC`: `haarC` is a Haar measure.
+- `Torus.isProbabilityMeasure_haarT`: `haarT` has total mass one.
+- `Torus.isHaarMeasure_haarT`: `haarT` is a Haar measure.
+- `Torus.haarT_eq_pi`: For finitely many variables the Haar measure of the torus is the product measure.
+- `Torus.haarT_eq_infinitePi`: The Haar measure of the torus is the product of the Haar measures of the circles, also for infinitely many variables.
+- `Torus.measurePreserving_toCircle`: `AddCircle.toCircle` maps the normalized Haar measure to the normalized Haar measure.
+- `Torus.measurePreserving_mul_mulSingle`: Rotating one variable of a random point of the torus by an independent random point of the circle preserves the Haar measure.
+- `Torus.memLp_of_continuous_haarT`: A continuous function on the torus is in every `L^p`.
+- `Torus.integrable_of_continuous_haarT`: A continuous function on the torus is integrable.
+- `Torus.integral_eq_integral_integral_mulSingle`: The integral over the torus is the integral of the averages over one variable.
+- `Torus.integral_coe_zpow_haarC`: The integral of `w ^ n` over the circle, `n ∈ ℤ`, is `1` if `n = 0` and `0` otherwise.
+- `Torus.integral_mono_haarT`: **Orthogonality of the monomials**: the integral of `z^α` over the torus is `1` if `α = 0` and `0` otherwise.
+- `Torus.coeff_trigPoly`: The Fourier coefficients of a trigonometric polynomial are its coefficients.
+- `Torus.coeff_mono`: The Fourier coefficient of the monomial `z^α` at `β` is `1` if `α = β` and `0` otherwise.
+- `Torus.integral_norm_sq_trigPoly`: **Parseval's formula**: the integral of `‖∑ c_α z^α‖ ^ 2` over the torus is `∑ ‖c_α‖ ^ 2`.
+- `Torus.coeff_congr`: Functions that agree a.e. have the same Fourier coefficients.
+- `Torus.integrable_mul_conj_mono`: The integrand of a Fourier coefficient of an integrable function is integrable.
+- `Torus.coeff_add`: The Fourier coefficients of the sum of two integrable functions are the sums of their Fourier coefficients.
+- `Torus.coeff_const_smul`: The Fourier coefficients of `c • f` are `c` times those of `f`.
+- `Torus.coeff_sub`: The Fourier coefficients of the difference of two integrable functions are the differences of their Fourier coefficients.
+- `Torus.norm_coeff_le`: The Fourier coefficients are bounded by the `L^1` norm.
+- `Torus.ext_of_integral_mono`: **Uniqueness of the Fourier coefficients of a measure**: two finite measures on the torus with the same integrals of the monomials are equal.
+- `Torus.eq_haarT_of_integral_mono`: A probability measure whose nontrivial Fourier coefficients vanish is the Haar measure.
+- `Torus.ae_eq_of_coeff_eq`: **Uniqueness of the Fourier coefficients**: two integrable functions on the torus with the same Fourier coefficients are equal almost everywhere.
+- `Torus.measurePreserving_monoMap`: If the frequencies `a_k` are linearly independent over `ℤ`, the monomials `z^{a_k}` are independent variables with uniform distribution: the map `z ↦ (z^{a_k})_k` carries the Haar measure to the Haar measure, which is the product of those of the circles (`haarT_eq_infinitePi`).
+- `Torus.coeff_translate`: The Fourier coefficient at `α` of the translate `z ↦ f (w z)` is `w^α` times that of `f`.
+- `Torus.coeff_Lp_add`: The Fourier coefficient of a sum in `L^p`, `p ≥ 1`, is the sum of the coefficients.
+- `Torus.coeff_Lp_smul`: The Fourier coefficient of `c • f`, `f ∈ L^p`, is `c` times that of `f`.
+- **`Torus.hardySubmodule`**: The Hardy space `H^p` of the torus, `p ≥ 1`, as a subspace of `L^p`.
+- `Torus.MemHardy.mono_exponent`: The Hardy spaces decrease with the exponent.
+- `Torus.MemHardy.congr_ae`: A function that agrees almost everywhere with a function of `H^p` is in `H^p`.
+- `Torus.MemHardy.add`: The sum of two functions of `H^p`, `p ≥ 1`, is in `H^p`.
+- `Torus.MemHardy.const_smul`: The multiples of a function of `H^p` are in `H^p`.
+- `Torus.memHardy_trigPoly_iff`: A trigonometric polynomial is in `H^p` if and only if its frequencies are in `ℕ^(ι)`.
+- `Torus.mem_hardySubmodule_iff`: An element of `L^p`, `p ≥ 1`, is in the subspace `hardySubmodule` if and only if it is a function of `H^p`.
+- `Torus.MemHardy.toLp_mem`: The class in `L^p`, `p ≥ 1`, of a function of `H^p` is in the subspace `hardySubmodule`.
+- `Torus.isClosed_hardySubmodule`: The Hardy space `H^p` of the torus, `p ≥ 1`, is closed in `L^p`.
+- `Torus.Lp_ext_coeff`: An element of `L^p`, `p ≥ 1`, is determined by its Fourier coefficients.
+
+### `AnalysisToolkit.Torus.UnitAddTorus`
+
+- `Torus.fourierCoeff_comp_toCircle`: The Fourier coefficients on `AddCircle T` of `g ∘ AddCircle.toCircle` are the integrals of `w ^ (-n) * g w` over the circle.
+- `Torus.measurePreserving_toCircle_pi`: The map `t ↦ (e^{2πi t_j})_j` from `UnitAddTorus d` to `d → Circle` maps the volume to the Haar probability measure.
+- `Torus.mono_toCircle_eq_mFourier`: Mathlib's monomial `UnitAddTorus.mFourier` is the monomial `mono` at the corresponding point of `d → Circle`.
+- `Torus.mFourierCoeff_comp_toCircle`: Mathlib's Fourier coefficients on `UnitAddTorus d` are the coefficients `coeff` on `d → Circle`.
+
+### `AnalysisToolkit.Torus.Average`
+
+- `measurePreserving_prod_comp_mul`: Translation by a random element preserves a left invariant measure: if `ν` is a probability measure and `g` is measurable, then `(y, x) ↦ g y * x` maps `ν ⊗ μ` to `μ`.
+- `translationAverage_congr_ae`: The averages of two functions that are a.e. equal are a.e. equal.
+- `aestronglyMeasurable_translationAverage`: The average of an a.e. strongly measurable function is a.e. strongly measurable.
+- `eLpNorm_translationAverage_le`: **Averaging over translations is a contraction of `L^p`**, `1 ≤ p ≤ ∞`: if `ν` is a probability measure, the `L^p` norm of the average of `f` is at most that of `f`.
+- `memLp_translationAverage`: The average of a function of `L^p`, `1 ≤ p ≤ ∞`, for a probability measure is in `L^p`.
+- `Torus.coeff_translationAverage`: The Fourier coefficient at `α` of the average of an integrable function `f` for a finite measure `ν` is `∫ ζ^α dν(ζ)` times the coefficient of `f` at `α`.
+
+### `AnalysisToolkit.Torus.Fejer`
+
+- `Torus.exists_fejer`: There is a sequence of probability measures on the torus, each with finitely many nonzero Fourier coefficients, such that the coefficient at every frequency tends to `1`.
+- `Torus.exists_translationAverage_tendsto`: There is a sequence of probability measures `ν N` on the torus (in the proof, Fejér kernels) such that, for every integrable `f`, the averages of `f` for `ν N` are almost everywhere equal to trigonometric polynomials whose coefficients converge to those of `f`; if `f` is in `L^p`, `1 ≤ p ≤ ∞`, their norms are at most `‖f‖_p`, and they converge to `f` in `L^p` if `p < ∞`.
+- `Torus.exists_trigPoly_tendsto`: For an integrable `f` there are trigonometric polynomials (in the proof, Fejér means) with frequencies in the spectrum of `f` whose coefficients converge to those of `f`; if `f` is in `L^p`, `1 ≤ p ≤ ∞`, their norms are at most `‖f‖_p`, and they converge to `f` in `L^p` if `p < ∞`.
+- `Torus.exists_trigPoly_eLpNorm_sub_lt`: **The trigonometric polynomials are dense in `L^p`** of the torus, `1 ≤ p < ∞`.
+- `Torus.MemHardy.exists_trigPoly_eLpNorm_sub_lt`: **The analytic polynomials are dense in `H^p`** of the torus, `1 ≤ p < ∞`.
+- `Torus.MemHardy.exists_trigPoly_tendsto_ae`: A function of `H^p` of the torus, `p ≥ 1`, `p = ∞` included, is the limit almost everywhere of analytic polynomials whose `L^p` norms do not exceed its own.
+
+### `AnalysisToolkit.Torus.Multiplier`
+
+- `Torus.multiplier_apply`: The coefficients of `multiplier w c` are those of `c` multiplied by `w`.
+- `Torus.eLpNorm_two_trigPoly`: **Parseval's formula**: the `L^2` norm of `∑ c_α z^α` is the square root of `∑ ‖c_α‖ ^ 2`.
+- `Torus.exists_multiplier_of_trigPoly`: If the multiplier `w` is bounded by `C` in `L^p`, `1 ≤ p ≤ ∞`, on the polynomials with frequencies in `S`, then for every `f ∈ L^p` with spectrum in `S` there is `g ∈ L^p` with Fourier coefficients `w α · f̂(α)` and `‖g‖_p ≤ C ‖f‖_p`.
+
+### `AnalysisToolkit.Torus.CircleUniqueness`
+
+- `Torus.ae_eq_zero_or_ae_ne_zero_circle`: An integrable function on the circle whose Fourier coefficients of negative index vanish is zero almost everywhere or different from zero almost everywhere (**uniqueness theorem of F. and M. Riesz**).
+- `Torus.ae_eq_zero_of_fourierCoeff_neg`: An integrable function on `AddCircle T` whose Fourier coefficients of negative index vanish, and that vanishes on a set of positive measure is zero almost everywhere (**uniqueness theorem of F. and M. Riesz**).
+
+### `AnalysisToolkit.Torus.Uniqueness`
+
+- `Torus.MemHardy.ae_ne_zero`: A function of `H^p` of the torus, `p ≥ 1`, that is not zero almost everywhere is different from zero almost everywhere.
+
+### In Mathlib and Tau Ceti
+
+- `ContinuousAt.eNorm_le_eLpNorm_top`: a function is bounded at every point of continuity by its `L^∞` norm, for a measure that is positive on open sets (`TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn`)
+- `UnitAddTorus.mFourier`, `UnitAddTorus.mFourierCoeff`, `UnitAddTorus.hasSum_sq_mFourierCoeff`: Fourier series on the additive torus with finitely many variables, with Parseval's formula in `L²` (`Mathlib.Analysis.Fourier.AddCircleMulti`)
+- `MeasureTheory.Integrable.ae_eq_of_forall_mFourierCoeff_eq`: uniqueness of the coefficients of an integrable function on `UnitAddTorus d` (`TauCeti.Analysis.Fourier.Torus.Uniqueness`)
+- `UnitAddTorus.span_mFourierLp_closure_eq_top`: density of the trigonometric polynomials in `L^p`, `p < ∞`, finitely many variables (`Mathlib.Analysis.Fourier.AddCircleMulti`)
+- `MeasureTheory.Integrable.ae_eq_of_forall_fourierCoeff_eq`: uniqueness of the coefficients of an integrable function on `AddCircle T` (`TauCeti.Analysis.Fourier.Uniqueness`)
+- `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq`: a finite measure on `Circle` is determined by its Fourier coefficients (not compiled in the package store) (`TauCeti.Analysis.Bochner.Herglotz`)
+- `AddChar.dense_span_range_addCharContinuousMap`: uniform density of the span of a separating family of characters of a compact additive group (not compiled in the package store) (`TauCeti.Analysis.Fourier.CompactAbelian`)
+- `MeasureTheory.Measure.infinitePi.isHaarMeasure`: an infinite product of Haar probability measures is a Haar measure (not compiled in the package store) (`TauCeti.MeasureTheory.Measure.Haar.InfinitePi`)
+- `TauCeti.UnitAddTorus.fourierMultiplier`: Fourier multipliers on `L²` of `UnitAddTorus d` (not compiled in the package store) (`TauCeti.Analysis.Fourier.Torus.Multiplier`)
+- `TauCeti.hardySubmodule`: the Hardy space `H²` of the circle, as a closed subspace of `L²` of `AddCircle 1` (`TauCeti.Analysis.Fourier.Hardy.Basic`)
+- `TauCeti.HardySpace.ae_ne_zero`: a nonzero function of the Hardy space `H²` of the circle is nonzero almost everywhere (`TauCeti.Analysis.Fourier.Hardy.BoundaryUniqueness`)
+- `TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le`: the uniqueness theorem of F. and M. Riesz for holomorphic functions in the disc (`TauCeti.Analysis.Complex.Radial.Uniqueness`)
+- `TauCeti.fejerKernel`: the Fejér kernel on `AddCircle T` (not compiled in the package store) (`TauCeti.Analysis.Fourier.Fejer`)
+- `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top`: Minkowski's integral inequality (`TauCeti.MeasureTheory.Integral.MinkowskiIntegral`)
+
+## Orthogonality in L^p
+
+`‖f‖_p ≤ ‖f + h‖_p` on a subspace if and only if `∫ |f|^{p-2} f h̄ = 0` on it, `1 ≤ p < ∞` (for `p = 1` the condition is always sufficient, and it is necessary if `f ≠ 0` a.e.). For a subspace of the type `Lp` use the form for one function, `forall_eLpNorm_le_eLpNorm_add_smul_iff`.
+
+### `AnalysisToolkit.Measures.LpOrthogonality`
+
+- `eLpNorm_le_eLpNorm_add_of_integral_eq_zero`: **Sufficiency of the integral condition for orthogonality in `L^p`**, `1 ≤ p < ∞`: if `f ∈ L^p` and `∫ |f|^{p-2} f h̄ = 0` then `‖f‖_p ≤ ‖f + h‖_p`.
+- `forall_eLpNorm_le_eLpNorm_add_iff`: **Shapiro's characterization of orthogonality in `L^p`**, `1 ≤ p < ∞`: for a vector space `Y` of functions that are in `L^p`, `‖f‖_p ≤ ‖f + h‖_p` for every `h ∈ Y` if and only if `∫ |f|^{p-2} f h̄ = 0` for every `h ∈ Y`.
+- `forall_eLpNorm_le_eLpNorm_add_smul_iff`: **Shapiro's characterization of orthogonality in `L^p`** for one function `h ∈ L^p`, `1 ≤ p < ∞`: `‖f‖_p ≤ ‖f + a h‖_p` for every scalar `a` if and only if `∫ |f|^{p-2} f h̄ = 0`.
+
+### In Mathlib and Tau Ceti
+
+- `Submodule.norm_eq_iInf_iff_inner_eq_zero`: the case of a Hilbert space (`Mathlib.Analysis.InnerProductSpace.Projection.Minimal`)

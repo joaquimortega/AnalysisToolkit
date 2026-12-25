@@ -38,7 +38,7 @@ def first_sentence(doc):
 def declarations(path):
     text, spaces = path.read_text(encoding="utf-8"), []
     for line, kind, name, body in chunks(text):
-        for l in body.split("\n"):
+        for l in re.sub(r"/-.*?-/", "", body, flags=re.S).split("\n"):
             if m := re.match(r"namespace (\S+)", l): spaces.append(m[1])
             elif (m := re.match(r"end (\S+)", l)) and spaces and spaces[-1] == m[1]: spaces.pop()
         if not name or re.search(r"^(@\[[^\]]*\]\s*)?private\b", re.sub(r"/-.*?-/", "", body, flags=re.S), re.M):

@@ -151,7 +151,7 @@ related = [
 
 [[topic]]
 title = "Polynomials on the unit circle"
-intro = "Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`)."
+intro = "Norms are circle averages, `Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1`, that is with respect to `dθ / 2π`; `CirclePolynomials.Basic` relates them to `∫₀^{2π}`, to `AddCircle` and to the Haar measure of `Circle`. Polynomials are `ℂ[X]` with `natDegree ≤ n`, and trigonometric polynomials are sums of `z ^ k`, `k ∈ ℤ`; in `CirclePolynomials.Trigonometric` they are functions of the angle, `IsTrigPolyLE n f` with `f : ℝ → ℂ` (`isTrigPolyLE_iff`). Fourier coefficients and Hardy spaces of several variables, on `ι → Circle`, are in \"Fourier analysis on the torus\"."
 modules = ["CirclePolynomials.Basic", "CirclePolynomials.Mahler", "CirclePolynomials.Bernstein", "CirclePolynomials.Hardy", "CirclePolynomials.Dilation", "CirclePolynomials.RieszRealPart", "CirclePolynomials.RieszAnalyticPart", "CirclePolynomials.Riesz", "CirclePolynomials.RieszProjections", "CirclePolynomials.Arcs", "CirclePolynomials.PlancherelPolya", "CirclePolynomials.Trigonometric"]
 related = [
   { names = ["Polynomial.sum_sq_norm_coeff_eq_circleAverage"], module = "Mathlib.Analysis.Polynomial.Fourier", text = "Parseval's identity for a polynomial" },
@@ -201,7 +201,7 @@ related = [
   { names = ["TauCeti.determinantalEnsemble"], module = "TauCeti.Probability.Determinantal.Ensemble", text = "the ensemble of an orthonormal family; `dppMeasure_finiteRankKernel` relates both" },
   { names = ["TauCeti.finiteRankKernel"], module = "TauCeti.MeasureTheory.Integral.Kernel.FiniteRank", text = "the kernel `∑ φ i x * conj (φ i y)`" },
   { names = ["TauCeti.IsDeterminantal"], module = "TauCeti.Probability.Determinantal.PointProcess", text = "determinantal point processes, also with infinitely many points" },
-  { names = ["TauCeti.IsDeterminantal.covariance_count", "TauCeti.IsDeterminantal.variance_count"], module = "TauCeti.Probability.Determinantal.SecondMoment", text = "covariance and variance of the number of points in bounded sets, for any determinantal process (not compiled in the package store)" },
+  { names = ["TauCeti.IsDeterminantal.covariance_count", "TauCeti.IsDeterminantal.variance_count"], module = "TauCeti.Probability.Determinantal.SecondMoment", text = "covariance and variance of the number of points in bounded sets, for any determinantal process" },
   { names = ["TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp"], module = "TauCeti.Probability.Determinantal.ExponentialMoment", text = "exponential tails of the number of points (not compiled in the package store)" },
   { names = ["TauCeti.IsDeterminantal.count_univ_projectionKernel"], module = "TauCeti.Probability.Determinantal.Projection", text = "the number of points of a projection kernel (not compiled in the package store)" },
   { names = ["TauCeti.determinantalCountLaw"], module = "TauCeti.Probability.Determinantal.Count", text = "the joint law of the numbers of points in sets (not compiled in the package store)" },
@@ -223,4 +223,57 @@ related = [
   { names = ["MeasureTheory.Measure.toSphere_singleton", "LinearIsometryEquiv.map_toSphere"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "points have area zero, and the area is invariant under isometries" },
   { names = ["MvPolynomial.sphereEval", "MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction"], module = "TauCeti.Analysis.MvPolynomial.Sphere", text = "the restriction of polynomials to the sphere, and the density of the spherical harmonics" },
   { names = ["MvPolynomial.harmonicSubmodule"], module = "TauCeti.RingTheory.MvPolynomial.Harmonic", text = "homogeneous harmonic polynomials" },
+]
+
+[[topic]]
+title = "Pluripotential theory in ℂⁿ and Bergman measures"
+intro = "In the namespace `AnalysisToolkit.Pluripotential`. Weights enter as `|p|² e^{-kφ}` for polynomials of degree at most `k`; the model weight is `logWeight z = log (1 + ‖z‖²)`, and `maDensity u = (n!/πⁿ) det (∂²u/∂zᵢ∂z̄ⱼ)` has mass `1` for it. The envelope `polyEnvelope S φ` is defined with polynomials (for `φ = 0` it is twice the usual extremal function, because of the square). The main results are for a compact set of `ℝⁿ ⊆ ℂⁿ` with finite, continuous envelope and the Bernstein–Markov property: `exists_mongeAmpereMeasure`, `tendsto_bergman` (theorem of Berman, Boucksom and Witt Nyström) and `exists_tendsto_bergman`, the existence of the measure and the convergence in one statement (for decreasing sequences on `ℂⁿ`; `exists_mongeAmpereMeasure` is also for those on an open set). The hypotheses are `HasGrowthBound`, the continuity of the envelope and `HasBernsteinMarkov`. For the weight `0` and a convex set of `ℝⁿ` with interior points, `hasGrowthBound_of_interior` and `continuous_polyEnvelope_convex` give the first two (`HasGrowthBound.mono` extends the first one to weights bounded above on the set); the Bernstein–Markov property has to be proved by the user, and `HasBernsteinMarkov.of_le_mul_pow` reduces it to a bound with a power of `k`. The Monge–Ampère measure of a function that is not smooth is only defined through decreasing smooth approximations. The change of variables under holomorphic maps, and varieties are not here."
+modules = ["Pluripotential.Defs", "Pluripotential.RealPoints", "Pluripotential.Hessian", "Pluripotential.Smoothing", "Pluripotential.Envelope", "Pluripotential.ConvexBody", "Pluripotential.Piola", "Pluripotential.Mass", "Pluripotential.WeakContinuity", "Pluripotential.Localization", "Pluripotential.Polynomials", "Pluripotential.Gram", "Pluripotential.GoodWeight", "Pluripotential.Bergman", "Pluripotential.Comparison", "Pluripotential.Equilibrium", "Pluripotential.Existence"]
+related = [
+  { names = ["TauCeti.leviForm"], module = "TauCeti.Analysis.Complex.LeviForm.Basic", text = "the Levi form of a function on a complex normed space; `complexHessian_apply_leviForm` relates both" },
+  { names = ["TauCeti.wirtingerDeriv_conjWirtingerDeriv_eq_leviForm"], module = "TauCeti.Analysis.Complex.Wirtinger.LeviForm", text = "the Levi form with the derivatives `∂` and `∂̄`" },
+  { names = ["TauCeti.mongeAmpereMeasure"], module = "TauCeti.Analysis.Convex.MongeAmpere.Basic", text = "the real Monge–Ampère measure of a convex function (not compiled in the package store)" },
+]
+
+[[topic]]
+title = "Volume, Laplacian and eigenfunctions on Riemannian manifolds"
+intro = "Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` without boundary modelled on `EuclideanSpace ℝ (Fin d)`. `Δ = div grad` (`laplacian d`), eigenfunctions are real with `-Δφ = lam φ`, and the volume (`IsRiemannianVolume d V`: `√det(g_ij) dy` in every preferred chart) is not normalized. `Manifold.Defs` uses Mathlib only. The instances that make a smooth metric `C¹` and continuous are scoped: write `open scoped AnalysisToolkit.RiemannianManifold` to use the lemmas on the volume and to state anything with `TauCeti.Manifold.laplaceBeltrami`."
+modules = ["Manifold.Defs", "Manifold.Basic", "Manifold.Eigenbasis"]
+related = [
+  { names = ["TauCeti.riemannianVolume"], module = "TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume", text = "the volume measure; on a Lindelöf manifold with its Borel σ-algebra, the only one with `IsRiemannianVolume`" },
+  { names = ["TauCeti.Manifold.laplaceBeltrami"], module = "TauCeti.Geometry.Manifold.Riemannian.Laplacian", text = "the Laplace–Beltrami operator, equal to `laplacian`" },
+  { names = ["TauCeti.Manifold.mgradient"], module = "TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic", text = "the gradient, equal to `gradient`" },
+  { names = ["TauCeti.Manifold.apply_eq_of_laplaceBeltrami_eq_zero"], module = "TauCeti.Geometry.Manifold.Riemannian.Harmonic", text = "a harmonic `C²` function on a compact connected manifold is constant (not compiled in the package store); `IsLaplaceEigenfunction.exists_eq_const` is the case of smooth functions" },
+  { names = ["TauCeti.Manifold.SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul"], module = "TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenbasis", text = "the spectral theorem: a Hilbert basis of smooth eigenfunctions of a compact manifold" },
+  { names = ["IsRiemannianManifold"], module = "Mathlib.Geometry.Manifold.Riemannian.Basic", text = "the distance is the one of the metric" },
+  { names = ["CovariantDerivative.leviCivitaConnection"], module = "Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita", text = "the Levi-Civita connection" },
+]
+
+[[topic]]
+title = "Fourier analysis on the torus"
+intro = "The torus is `ι → Circle`, `ι` countable (finite or infinite), with the Haar probability measure `haarT ι`; frequencies are `ι →₀ ℤ`, `coeff f α = ∫ f conj(z^α)`, and `MemHardy p f` says that `f ∈ L^p` has coefficients only at nonnegative frequencies (the usual `H^p` for `p ≥ 1`; not to be used for `p < 1`). `Torus.UnitAddTorus` relates the coefficients with those of Mathlib on `AddCircle T` and `UnitAddTorus d`. Polynomials of one variable, with the circle averages of their norms, are in \"Polynomials on the unit circle\"."
+modules = ["Torus.Defs", "Torus.Basic", "Torus.Fourier", "Torus.UnitAddTorus", "Torus.Average", "Torus.Fejer", "Torus.Multiplier", "Torus.CircleUniqueness", "Torus.Uniqueness"]
+related = [
+  { names = ["ContinuousAt.eNorm_le_eLpNorm_top"], module = "TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn", text = "a function is bounded at every point of continuity by its `L^∞` norm, for a measure that is positive on open sets" },
+  { names = ["UnitAddTorus.mFourier", "UnitAddTorus.mFourierCoeff", "UnitAddTorus.hasSum_sq_mFourierCoeff"], module = "Mathlib.Analysis.Fourier.AddCircleMulti", text = "Fourier series on the additive torus with finitely many variables, with Parseval's formula in `L²`" },
+  { names = ["MeasureTheory.Integrable.ae_eq_of_forall_mFourierCoeff_eq"], module = "TauCeti.Analysis.Fourier.Torus.Uniqueness", text = "uniqueness of the coefficients of an integrable function on `UnitAddTorus d`" },
+  { names = ["UnitAddTorus.span_mFourierLp_closure_eq_top"], module = "Mathlib.Analysis.Fourier.AddCircleMulti", text = "density of the trigonometric polynomials in `L^p`, `p < ∞`, finitely many variables" },
+  { names = ["MeasureTheory.Integrable.ae_eq_of_forall_fourierCoeff_eq"], module = "TauCeti.Analysis.Fourier.Uniqueness", text = "uniqueness of the coefficients of an integrable function on `AddCircle T`" },
+  { names = ["MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq"], module = "TauCeti.Analysis.Bochner.Herglotz", text = "a finite measure on `Circle` is determined by its Fourier coefficients (not compiled in the package store)" },
+  { names = ["AddChar.dense_span_range_addCharContinuousMap"], module = "TauCeti.Analysis.Fourier.CompactAbelian", text = "uniform density of the span of a separating family of characters of a compact additive group (not compiled in the package store)" },
+  { names = ["MeasureTheory.Measure.infinitePi.isHaarMeasure"], module = "TauCeti.MeasureTheory.Measure.Haar.InfinitePi", text = "an infinite product of Haar probability measures is a Haar measure (not compiled in the package store)" },
+  { names = ["TauCeti.UnitAddTorus.fourierMultiplier"], module = "TauCeti.Analysis.Fourier.Torus.Multiplier", text = "Fourier multipliers on `L²` of `UnitAddTorus d` (not compiled in the package store)" },
+  { names = ["TauCeti.hardySubmodule"], module = "TauCeti.Analysis.Fourier.Hardy.Basic", text = "the Hardy space `H²` of the circle, as a closed subspace of `L²` of `AddCircle 1`" },
+  { names = ["TauCeti.HardySpace.ae_ne_zero"], module = "TauCeti.Analysis.Fourier.Hardy.BoundaryUniqueness", text = "a nonzero function of the Hardy space `H²` of the circle is nonzero almost everywhere" },
+  { names = ["TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le"], module = "TauCeti.Analysis.Complex.Radial.Uniqueness", text = "the uniqueness theorem of F. and M. Riesz for holomorphic functions in the disc" },
+  { names = ["TauCeti.fejerKernel"], module = "TauCeti.Analysis.Fourier.Fejer", text = "the Fejér kernel on `AddCircle T` (not compiled in the package store)" },
+  { names = ["TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top"], module = "TauCeti.MeasureTheory.Integral.MinkowskiIntegral", text = "Minkowski's integral inequality" },
+]
+
+[[topic]]
+title = "Orthogonality in L^p"
+intro = "`‖f‖_p ≤ ‖f + h‖_p` on a subspace if and only if `∫ |f|^{p-2} f h̄ = 0` on it, `1 ≤ p < ∞` (for `p = 1` the condition is always sufficient, and it is necessary if `f ≠ 0` a.e.). For a subspace of the type `Lp` use the form for one function, `forall_eLpNorm_le_eLpNorm_add_smul_iff`."
+modules = ["Measures.LpOrthogonality"]
+related = [
+  { names = ["Submodule.norm_eq_iInf_iff_inner_eq_zero"], module = "Mathlib.Analysis.InnerProductSpace.Projection.Minimal", text = "the case of a Hilbert space" },
 ]

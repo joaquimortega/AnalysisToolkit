@@ -1,6 +1,6 @@
 # Guide for porting a topic into AnalysisToolkit
 
-Goal: extraction and porting, not new mathematics. Sources are sibling projects of `/data/lean/papers-lean` (READ ONLY, Apache-2.0, same author),
+Goal: extraction and porting, not new mathematics. Sources are sibling projects of the folder of the papers (READ ONLY, Apache-2.0, same author),
 mostly on Lean v4.36.0; the library is on v4.37.0-rc2 and uses the module system.
 
 ## Rules for the content

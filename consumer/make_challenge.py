@@ -8,7 +8,10 @@ CONFIG.json: {"root": "MyPaper", "challenge": "MyPaperChallenge", "solution": "M
 Optional: "prefixes" (module prefixes whose definitions are copied; default: the libraries of the
 lakefile, AnalysisToolkit and TauCeti), "config" (default comparator/config.json), "hidden" (definitions
 whose body is not exposed and that make the heights of others different: `check_constants.sh` shows
-`kind or height`; for the Hardy spaces of Tau Ceti, `["TauCeti.hardySubmodule"]`).
+`kind or height`; for the Hardy spaces of Tau Ceti, `["TauCeti.hardySubmodule"]`), "also" (declarations to
+copy although no constant mentions them: coercions, which Lean unfolds), "without" (`{module: [instances]}`:
+instances of Mathlib that the module does not import and that Lean would find in the challenge file, where
+the whole of Mathlib is imported: they are switched off in the part of that module).
 
 Run from the root of the paper, after building it (packages may be read-only).  The challenge file
 imports only Mathlib; it contains, in the order of the imports, the definitions of the paper, of
@@ -129,7 +132,11 @@ def skeleton(mod, keep, decls, sorry=()):
     text = "\n".join(out) + "\n"
     # The end of the sections that the file leaves open.
     text += "".join(f"\nend {x}".rstrip() + "\n" for x in reversed(sections(text)))
-    return f"{RESET % mod}\n\nsection\n\n{text}\nend\n"
+    # In a file that is not a `module` everything is public and exposed; the challenge file is a `module`.
+    head = "section" if re.search(r"^module[ ]*$", "\n".join(code), re.M) else "@[expose] public section"
+    if off := cfg.get("without", {}).get(mod):
+        head += "\n\nattribute [-instance] " + " ".join(off)
+    return f"{RESET % mod}\n\n{head}\n\n{text}\nend\n"
 
 
 COMMAND = r"(?:open|variable|universe|include|omit|set_option|attribute)\b[^\n]*\n(?:  [^\n]*\n)*"
@@ -190,7 +197,7 @@ def distinct_notations(text):
 # Everything is copied by position: the compiled files must be those of the present sources.
 if subprocess.run(["lake", "build", "--no-build", root], capture_output=True).returncode:
     sys.exit(f"{root} is not built, or not up to date: build it first")
-out = deps(root, prefixes, cfg["theorems"])
+out = deps(root, prefixes, [*cfg["theorems"], *("+" + n for n in cfg.get("also", []))])
 user = lambda name: re.sub(r"^_private\..*?\.0\.", "", name)
 need, lemmas = {}, []
 for r in out:
@@ -208,6 +215,9 @@ for r in out:
         decls.setdefault(r[2], []).append((int(r[3]), int(r[4])))
     elif r[0] == "where":
         where.setdefault(r[2], set()).add(int(r[3]))
+for m in cfg.get("without", {}):
+    if m not in order:
+        print(f'"without": nothing is copied from {m}')
 # One part for each module, with its definitions and its main theorems, as in the source.
 parts = [skeleton(m, need.get(m, set()), decls[m], where.get(m, set())) for m in order]
 copied = {user(r[2]) for r in out if r[0] == "need"} | set(cfg["theorems"])

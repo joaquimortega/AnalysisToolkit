@@ -11,16 +11,22 @@ different files: they only set how Lean names the auxiliary proofs and computes 
 definitions (a hint for the unfolding, which is not part of their meaning), and add nothing.
 -/
 
+namespace AddCircle end AddCircle
+namespace Bundle end Bundle
 namespace Complex end Complex
 namespace ComplexOrder end ComplexOrder
 namespace ContDiff end ContDiff
+namespace Distribution end Distribution
 namespace ENNReal end ENNReal
 namespace Filter end Filter
 namespace Finset end Finset
+namespace FourierTransform end FourierTransform
 namespace Function end Function
 namespace InnerProductSpace end InnerProductSpace
 namespace Interval end Interval
+namespace Manifold end Manifold
 namespace Matrix end Matrix
+namespace MatrixOrder end MatrixOrder
 namespace MeasureTheory end MeasureTheory
 namespace Metric end Metric
 namespace Module end Module
@@ -1363,6 +1369,180 @@ end
 end
 
 run_cmd do
+  let source := `AnalysisToolkit.Manifold.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Bundle
+
+open scoped ENNReal Manifold ContDiff
+
+namespace AnalysisToolkit.RiemannianManifold
+
+section Volume
+
+variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+
+/-- The matrix `g_ij = ⟪∂_i, ∂_j⟫` of the metric in the coordinates of the preferred chart at `α`,
+at the point of coordinates `y`: the Gram matrix of the images of the standard basis vectors under
+the derivative of the inverse chart at `y`. It is meaningful for `y` in the target of the chart. -/
+def metricMatrix (α : M) (y : EuclideanSpace ℝ (Fin d)) : Matrix (Fin d) (Fin d) ℝ :=
+  Matrix.gram ℝ fun i ↦ mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) (𝓡 d) (extChartAt (𝓡 d) α).symm y
+    (EuclideanSpace.single i (1 : ℝ))
+
+/-- `V` is the volume of the metric, as a measure (not normalized): every measurable set `s` inside
+the domain of the preferred chart at `α` has measure `∫ √det(g_ij) dy` over its image in the
+coordinates, where `dy` is the Lebesgue measure of `EuclideanSpace ℝ (Fin d)`. If `M` is Lindelöf
+(for instance second countable) and has its Borel σ-algebra, this determines `V`, see
+`IsRiemannianVolume.eq_riemannianVolume`; without these assumptions it may not. -/
+def IsRiemannianVolume [MeasurableSpace M] (V : Measure M) : Prop :=
+  ∀ (α : M) (s : Set M), MeasurableSet s → s ⊆ (chartAt (EuclideanSpace ℝ (Fin d)) α).source →
+    V s = ∫⁻ y in extChartAt (𝓡 d) α '' s, ENNReal.ofReal √(metricMatrix d α y).det
+
+end Volume
+
+section Laplace
+
+variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+
+/-- A smooth Riemannian metric is of class `C¹`. The instance is scoped: it is active inside the
+namespace `AnalysisToolkit.RiemannianManifold`, or after
+`open scoped AnalysisToolkit.RiemannianManifold`. -/
+scoped instance isContMDiffRiemannianBundle_one :
+    IsContMDiffRiemannianBundle (𝓡 d) 1 (EuclideanSpace ℝ (Fin d))
+      (fun x : M ↦ TangentSpace (𝓡 d) x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+
+/-- The gradient of the real function `φ` at `x`: the tangent vector whose scalar product with each
+tangent vector `v` is the derivative of `φ` at `x` in the direction `v`. It is `0` if `φ` is not
+differentiable at `x`. -/
+def gradient (φ : M → ℝ) (x : M) : TangentSpace (𝓡 d) x :=
+  let _ : FiniteDimensional ℝ (TangentSpace (𝓡 d) x) :=
+    VectorBundle.finiteDimensional ℝ (EuclideanSpace ℝ (Fin d)) (TangentSpace (𝓡 d)) x
+  let _ := FiniteDimensional.completeSpace ℝ (TangentSpace (𝓡 d) x)
+  (InnerProductSpace.toDual ℝ (TangentSpace (𝓡 d) x)).symm (mvfderiv (𝓡 d) φ x)
+
+/-- The Laplace–Beltrami operator `Δ φ = div (grad φ)` of a real function `φ`, where the divergence
+of a vector field is the trace of its Levi-Civita covariant derivative. With this sign, `Δ` is the
+sum of the second derivatives on `ℝ^d`, and the eigenvalues of `-Δ` on a compact manifold are
+nonnegative (`IsLaplaceEigenfunction.nonneg`). It is meaningful where the vector field `grad φ` is
+differentiable, for instance if `φ` is `C²` near `x`; it is `0` where that field is not
+differentiable. -/
+def laplacian (φ : M → ℝ) (x : M) : ℝ :=
+  LinearMap.trace ℝ (TangentSpace (𝓡 d) x)
+    (CovariantDerivative.leviCivitaConnection (𝓡 d) M (gradient d φ) x).toLinearMap
+
+/-- `φ` is a smooth real function on `M` with `-Δ φ = lam φ` at every point. The zero function is
+not excluded. -/
+structure IsLaplaceEigenfunction (φ : M → ℝ) (lam : ℝ) : Prop where
+  /-- `φ` is smooth. -/
+  contMDiff : ContMDiff (𝓡 d) 𝓘(ℝ) ∞ φ
+  /-- The equation `-Δφ = lam φ`. -/
+  neg_laplacian : ∀ x, -laplacian d φ x = lam * φ x
+
+/-- The real functions `φ₀, φ₁, …` are an orthonormal basis of `L²(V)` consisting of eigenfunctions,
+`-Δφ_i = lam_i φ_i`, with `0 = lam₀ < lam₁ ≤ lam₂ ≤ ⋯`. It is meant for a compact connected manifold
+of dimension `d ≥ 1` with its volume `V`, where it exists (`exists_isLaplaceEigenbasis`), or with a
+multiple of `V`, as the normalized volume. It cannot hold if `d = 0` or `M` is empty, and on a
+compact Hausdorff manifold with its volume the inequality `0 < lam₁` forces `M` to be connected
+(`IsLaplaceEigenbasis.preconnectedSpace`). On a manifold that is not compact, `lam` may depend on
+the basis (boundary conditions). -/
+structure IsLaplaceEigenbasis [MeasurableSpace M] (V : Measure M) (φ : ℕ → M → ℝ) (lam : ℕ → ℝ) :
+    Prop where
+  /-- Every `φ_i` is an eigenfunction. -/
+  eigenfunction : ∀ i, IsLaplaceEigenfunction d (φ i) (lam i)
+  /-- The functions are orthonormal. -/
+  orthonormal : ∀ i j, ∫ x, φ i x * φ j x ∂V = if i = j then 1 else 0
+  /-- The system is complete in `L²(V)`. -/
+  complete : ∀ g : M → ℝ, MemLp g 2 V → (∀ i, ∫ x, g x * φ i x ∂V = 0) → g =ᵐ[V] 0
+  /-- `lam₀ = 0`. -/
+  lam_zero : lam 0 = 0
+  /-- `lam₁ > 0`. -/
+  lam_one_pos : 0 < lam 1
+  /-- The eigenvalues are in increasing order. -/
+  monotone : Monotone lam
+
+end Laplace
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Eigenbasis
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Bundle Filter
+
+open scoped ENNReal Manifold ContDiff Topology
+
+namespace AnalysisToolkit.RiemannianManifold
+
+section Eigenbasis
+
+variable {d : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [IsManifold (𝓡 d) ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [MeasurableSpace M] {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
+
+/-- **Parseval's identity** for an eigenbasis: for `f` in `L²(V)`, the squares of the coefficients
+`∫ f φ_i` sum to `∫ f²`. The manifold need not be compact, and `V` is any measure. -/
+theorem IsLaplaceEigenbasis.hasSum_sq_integral_mul [OpensMeasurableSpace M]
+    (h : IsLaplaceEigenbasis d V φ lam) {f : M → ℝ} (hf : MemLp f 2 V) :
+    HasSum (fun i ↦ (∫ x, f x * φ i x ∂V) ^ 2) (∫ x, f x ^ 2 ∂V) := by
+  sorry
+
+variable [CompactSpace M] [T2Space M] [BorelSpace M]
+
+/-- Only finitely many eigenvalues of an eigenbasis of a compact manifold are smaller than `L`. -/
+theorem IsLaplaceEigenbasis.finite_setOf_lt (h : IsLaplaceEigenbasis d V φ lam) (L : ℝ) :
+    {i | lam i < L}.Finite := by
+  sorry
+
+omit [BorelSpace M] in
+/-- On a compact connected manifold, a function is orthogonal to the first function of an eigenbasis
+if and only if its integral is `0`. If `V` is the volume, `IsLaplaceEigenbasis.preconnectedSpace`
+gives the assumption that the manifold is connected. -/
+theorem IsLaplaceEigenbasis.integral_mul_zero_eq_zero_iff [PreconnectedSpace M]
+    (h : IsLaplaceEigenbasis d V φ lam) {f : M → ℝ} :
+    ∫ x, f x * φ 0 x ∂V = 0 ↔ ∫ x, f x ∂V = 0 := by
+  sorry
+
+/-- A nonempty compact connected Riemannian manifold of positive dimension has an orthonormal
+basis of `L²(V)`, where `V` is the Riemannian volume, of real eigenfunctions of the Laplacian,
+ordered by the eigenvalue. For a manifold with a Riemannian distance,
+`preconnectedSpace_of_isRiemannianManifold` gives the assumption that it is connected. -/
+theorem exists_isLaplaceEigenbasis [PreconnectedSpace M] [Nonempty M] (hd : 0 < d)
+    (hV : IsRiemannianVolume d V) :
+    ∃ (φ : ℕ → M → ℝ) (lam : ℕ → ℝ), IsLaplaceEigenbasis d V φ lam := by
+  sorry
+
+end Eigenbasis
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
   let source := `AnalysisToolkit.Measures.Porous
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1630,6 +1810,39 @@ theorem tendsto_probabilityMeasure_of_lipschitz_le_liminf [PseudoMetricSpace X] 
     (h : ∀ f : X → ℝ≥0, (∃ L, LipschitzWith L f) → HasCompactSupport f →
       ∫⁻ x, f x ∂(μ : Measure X) ≤ liminf (fun i ↦ ∫⁻ x, f x ∂(μs i : Measure X)) l) :
     Tendsto μs l (𝓝 μ) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Measures.LpOrthogonality
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set
+
+open scoped ENNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [MeasurableSpace X] {μ : Measure X} {p : ℝ≥0∞} {f h : X → 𝕜}
+
+/-- **Shapiro's characterization of orthogonality in `L^p`**, `1 ≤ p < ∞`: for a vector space `Y` of
+functions that are in `L^p`, `‖f‖_p ≤ ‖f + h‖_p` for every `h ∈ Y` if and only if
+`∫ |f|^{p-2} f h̄ = 0` for every `h ∈ Y`. If `p = 1` it is assumed that `f ≠ 0` almost everywhere,
+which only the necessity of the condition needs. -/
+theorem forall_eLpNorm_le_eLpNorm_add_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (hf : MemLp f p μ)
+    (h1 : p = 1 → ∀ᵐ x ∂μ, f x ≠ 0) (Y : Submodule 𝕜 (X → 𝕜)) (hY : ∀ h ∈ Y, MemLp h p μ) :
+    (∀ h ∈ Y, eLpNorm f p μ ≤ eLpNorm (f + h) p μ) ↔
+      ∀ h ∈ Y, ∫ x, ((‖f x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) * f x * conj (h x) ∂μ = 0 := by
   sorry
 
 end AnalysisToolkit
@@ -2176,6 +2389,644 @@ theorem dslope_mem_paleyWienerLp (hf : f ∈ paleyWienerLp t p) {α : ℂ} (hα 
   sorry
 
 end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+@[expose] public noncomputable section
+
+namespace AnalysisToolkit.Pluripotential
+
+/-- The space `ℝⁿ` with its Euclidean norm. -/
+abbrev Rn (n : ℕ) : Type := EuclideanSpace ℝ (Fin n)
+
+/-- The space `ℂⁿ` with its Euclidean norm. -/
+abbrev Cn (n : ℕ) : Type := EuclideanSpace ℂ (Fin n)
+
+variable {n : ℕ}
+
+/-- The inclusion of `ℝⁿ` in `ℂⁿ`. -/
+def toCn (x : Rn n) : Cn n := WithLp.toLp 2 fun i ↦ (x i : ℂ)
+
+/-- The value of a polynomial at a point of `ℂⁿ`. -/
+def polyEval (p : MvPolynomial (Fin n) ℂ) (z : Cn n) : ℂ := MvPolynomial.eval (fun i ↦ z i) p
+
+/-- The complex Hessian `∂²u / ∂zᵢ∂z̄ⱼ`. -/
+def complexHessian (u : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ := fun i j ↦
+  let D (v w : Cn n) : ℂ := (fderiv ℝ (fderiv ℝ u) z v w : ℝ)
+  let e (i : Fin n) : Cn n := EuclideanSpace.single i 1
+  (D (e i) (e j) + D (Complex.I • e i) (Complex.I • e j) +
+    Complex.I * (D (e i) (Complex.I • e j) - D (Complex.I • e i) (e j))) / 4
+
+/-- The weight `log (1 + ‖z‖²)` of the Fubini–Study metric. -/
+def logWeight (z : Cn n) : ℝ := Real.log (1 + ‖z‖ ^ 2)
+
+/-- `u` is a smooth plurisubharmonic function on `ℂⁿ`. -/
+structure IsSmoothPsh (u : Cn n → ℝ) : Prop where
+  contDiff : ContDiff ℝ ∞ u
+  posSemidef : ∀ z, (complexHessian u z).PosSemidef
+
+/-- The growth at infinity `u ≤ L log (1 + ‖z‖²) + C`. Since `log (1 + ‖z‖²)` is asymptotic to
+`2 log ‖z‖`, the usual Lelong class is `L = 1 / 2`; `L = 1` is the growth of the envelopes for the
+normalization `|p|² ≤ e^{mφ}`. -/
+def HasLogGrowth (L : ℝ) (u : Cn n → ℝ) : Prop := ∃ C : ℝ, ∀ z, u z ≤ L * logWeight z + C
+
+/-- The density `(n! / πⁿ) det (∂²u / ∂zᵢ∂z̄ⱼ)` of the Monge–Ampère measure of a smooth function. -/
+def maDensity (u : Cn n → ℝ) (z : Cn n) : ℝ :=
+  n.factorial / Real.pi ^ n * (complexHessian u z).det.re
+
+/-- The sub-mean value property on the circles of the complex lines: `u z` is at most the mean of
+`u (z + e^{iθ} w)`. It is meant for functions that are integrable on the circles, for instance
+continuous ones: the integral of a function that is not integrable is `0` in Lean. -/
+def IsSubmean (u : Cn n → ℝ) : Prop :=
+  ∀ z w : Cn n,
+    u z ≤ (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, u (z + Complex.exp (θ * Complex.I) • w)
+
+/-- The class of weights on `ℂⁿ` for which the Bergman measures are computed directly: smooth
+plurisubharmonic functions with `(1 + ε) log (1 + ‖z‖²) - C ≤ φ ≤ L log (1 + ‖z‖²) + C`. -/
+structure IsGoodWeight (φ : Cn n → ℝ) (ε L : ℝ) : Prop where
+  isSmoothPsh : IsSmoothPsh φ
+  lower : ∃ C : ℝ, ∀ z, (1 + ε) * logWeight z - C ≤ φ z
+  upper : HasLogGrowth L φ
+
+/-- `(m, p)` is a competitor of the envelope of `φ` on `S`: `deg p ≤ m` and `|p|² ≤ e^{mφ}` on
+`S`. -/
+structure IsCompetitor (S : Set (Cn n)) (φ : Cn n → ℝ) (m : ℕ) (p : MvPolynomial (Fin n) ℂ) :
+    Prop where
+  one_le : 1 ≤ m
+  totalDegree_le : p.totalDegree ≤ m
+  sq_norm_le : ∀ w ∈ S, ‖polyEval p w‖ ^ 2 ≤ Real.exp (m * φ w)
+
+/-- The polynomial envelope: the supremum of `m⁻¹ log |p(z)|²` over the competitors with
+`p(z) ≠ 0`. For `φ = 0` it is twice the usual extremal function of `S`, because of the square. Where
+the supremum is infinite the value in Lean is `0`: for `S = {0}` and `φ = 0` it is the function `0`.
+So its continuity alone does not say that the supremum is finite; that is `HasGrowthBound S φ`. -/
+def polyEnvelope (S : Set (Cn n)) (φ : Cn n → ℝ) (z : Cn n) : ℝ :=
+  sSup {t | ∃ m p, IsCompetitor S φ m p ∧ polyEval p z ≠ 0 ∧
+    t = Real.log (‖polyEval p z‖ ^ 2) / m}
+
+/-- The multi-indices of degree at most `k`. -/
+abbrev Idx (n k : ℕ) : Type := {s : Fin n → Fin (k + 1) // ∑ i, (s i : ℕ) ≤ k}
+
+/-- The monomial `z ^ s`. -/
+def monom {k : ℕ} (s : Idx n k) : MvPolynomial (Fin n) ℂ := ∏ i, MvPolynomial.X i ^ (s.val i : ℕ)
+
+/-- The scalar product `∫ p q̄ e^{-kφ} dν`. -/
+def polyInner (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ) (p q : MvPolynomial (Fin n) ℂ) : ℂ :=
+  ∫ z, polyEval p z * starRingEnd ℂ (polyEval q z) * (Real.exp (-(k * φ z)) : ℂ) ∂ν
+
+/-- `e` is an orthonormal basis of the polynomials of degree at most `k` in `L²(e^{-kφ} ν)`. The
+basis has the same index set as the monomials. -/
+structure IsPolyONB (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ)
+    (e : Idx n k → MvPolynomial (Fin n) ℂ) : Prop where
+  totalDegree_le : ∀ i, (e i).totalDegree ≤ k
+  orthonormal : ∀ i j, polyInner ν φ k (e i) (e j) = if i = j then 1 else 0
+
+/-- The Bergman function `B_k = ∑ |eᵢ|² e^{-kφ}` of an orthonormal basis. It is the diagonal of
+the reproducing kernel of the polynomials of degree at most `k` in `L²(e^{-kφ} ν)`; the module
+`AnalysisToolkit.Kernels.FiniteDimensional` has the general theory of these kernels. -/
+def bergmanFun (φ : Cn n → ℝ) (k : ℕ) (e : Idx n k → MvPolynomial (Fin n) ℂ) (z : Cn n) : ℝ :=
+  (∑ i, ‖polyEval (e i) z‖ ^ 2) * Real.exp (-(k * φ z))
+
+/-- The Gram matrix of the monomials in `L²(e^{-kφ} ν)`. -/
+def gram (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ) : Matrix (Idx n k) (Idx n k) ℂ :=
+  fun s t ↦ polyInner ν φ k (monom t) (monom s)
+
+/-- `L_k(ν, φ) = -(k N_k)⁻¹ log det` of the Gram matrix. -/
+def logGram (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ) : ℝ :=
+  -((k : ℝ) * Fintype.card (Idx n k))⁻¹ * Real.log (gram ν φ k).det.re
+
+/-- All the polynomials of degree at most `k` are square integrable for the weight `e^{-kφ}`, and
+the norm is not zero for `p ≠ 0`. The second condition is enough: `IsAdmissible.of_pos`. -/
+structure IsAdmissible (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ) : Prop where
+  integrable : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
+    Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z))) ν
+  pos : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k → p ≠ 0 →
+    0 < ∫ z, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ∂ν
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Hessian
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- The regularized maximum at a point: if `v` and `w` are `C²` at `z` with positive semidefinite
+complex Hessians and `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then the complex Hessian of
+`v + θ (w - v)` at `z` is positive semidefinite. -/
+theorem posSemidef_complexHessian_regularizedMax {v w : Cn n → ℝ} {z : Cn n}
+    (hv : ContDiffAt ℝ 2 v z) (hw : ContDiffAt ℝ 2 w z)
+    (hvp : (complexHessian v z).PosSemidef) (hwp : (complexHessian w z).PosSemidef)
+    {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) (h0 : ∀ s, 0 ≤ deriv θ s) (h1 : ∀ s, deriv θ s ≤ 1)
+    (h2 : ∀ s, 0 ≤ deriv (deriv θ) s) :
+    (complexHessian (fun z ↦ v z + θ (w z - v z)) z).PosSemidef := by
+  sorry
+
+/-- The Monge–Ampère density of `logWeight` has total mass `1`. -/
+theorem integral_maDensity_logWeight : ∫ z : Cn n, maDensity logWeight z = 1 := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Envelope
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- The uniform bound `|p|² ≤ e^{m (log (1 + ‖z‖²) + C)}` on `ℂⁿ` for all the competitors `(m, p)`
+of the envelope of `φ` on `S`, with one constant `C`. It makes the envelope finite: without it the
+supremum in `polyEnvelope` can be infinite, and then its value in Lean is `0`. -/
+@[expose] def HasGrowthBound (S : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
+  ∃ C : ℝ, ∀ m p, IsCompetitor S φ m p → ∀ z, ‖polyEval p z‖ ^ 2 ≤ Real.exp (m * (logWeight z + C))
+
+/-- A continuous envelope is at most its mean on every circle of every complex line. -/
+theorem isSubmean_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
+    (hφ : BddBelow (φ '' S)) (hc : Continuous (polyEnvelope S φ)) :
+    IsSubmean (polyEnvelope S φ) := by
+  sorry
+
+/-- For a compact set, a continuous envelope is uniformly continuous. -/
+theorem uniformContinuous_polyEnvelope {S : Set (Cn n)} (hS : IsCompact S) {φ : Cn n → ℝ}
+    (hφ : ContinuousOn φ S) (h : HasGrowthBound S φ) (hc : Continuous (polyEnvelope S φ)) :
+    UniformContinuous (polyEnvelope S φ) := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Gram
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder MatrixOrder ComplexConjugate Matrix
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ} {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
+
+variable {e : Idx n k → MvPolynomial (Fin n) ℂ}
+
+/-- The Bergman function does not depend on the orthonormal basis. -/
+theorem IsPolyONB.bergmanFun_eq {e e' : Idx n k → MvPolynomial (Fin n) ℂ}
+    (he : IsPolyONB ν φ k e) (he' : IsPolyONB ν φ k e') : bergmanFun φ k e = bergmanFun φ k e' := by
+  sorry
+
+/-- Change of the weight: `L_k(ν, φ') - L_k(ν, φ) ≤ N_k⁻¹ ∫ (φ' - φ) B_k dν`, where `L_k` is
+`logGram` and `B_k` the Bergman function of `φ`, if the functions `(φ' - φ) |p|² e^{-kφ}` are
+integrable (otherwise the integral of the right-hand side can be `0` in Lean, and the inequality can
+fail). It says that `logGram` is concave in the weight. -/
+theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
+    (h' : IsAdmissible ν φ' k) (he : IsPolyONB ν φ k e)
+    (hint : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k → Integrable (fun z ↦
+      (φ' z - φ z) * (‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)))) ν) :
+    logGram ν φ' k - logGram ν φ k ≤
+      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, (φ' z - φ z) * bergmanFun φ k e z ∂ν := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Piola
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- If `u - v` has compact support, the integral of `det H(u) - det H(v)` is `0`, where `H` is the
+complex Hessian. -/
+theorem integral_det_sub_eq_zero {u v : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (hv : ContDiff ℝ ∞ v)
+    (hc : HasCompactSupport fun z ↦ u z - v z) :
+    ∫ z, ((complexHessian u z).det - (complexHessian v z).det) = 0 := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Mass
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- **Total mass**: a smooth plurisubharmonic function with `u ≤ L log (1 + ‖z‖²) + C` has
+Monge–Ampère mass at most `Lⁿ`. -/
+theorem IsSmoothPsh.integral_maDensity_le {u : Cn n → ℝ} (hu : IsSmoothPsh u) {L : ℝ} (hL : 0 ≤ L)
+    (hg : HasLogGrowth L u) :
+    Integrable (maDensity u) ∧ ∫ z, maDensity u z ≤ L ^ n := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Bergman
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+variable {φ : Cn n → ℝ} {ε L : ℝ}
+
+/-- **The local upper bound** (Berman): at every point `z` the normalized Bergman functions are
+asymptotically at most the Monge–Ampère density of the weight: `N_k⁻¹ B_k z ≤ maDensity φ z + δ` for
+large `k`, which depends on `z` and `δ` and not on the basis. -/
+theorem IsGoodWeight.eventually_bergmanFun_le (hφ : IsGoodWeight φ ε L) (z : Cn n) {δ : ℝ}
+    (hδ : 0 < δ) : ∀ᶠ k : ℕ in atTop, ∀ e, IsPolyONB volume φ k e →
+      (Fintype.card (Idx n k) : ℝ)⁻¹ * bergmanFun φ k e z ≤ maDensity φ z + δ := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Smoothing
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- **Smoothing.** A uniformly continuous function with the sub-mean value property is the uniform
+limit of a decreasing sequence of smooth plurisubharmonic functions. -/
+theorem IsSubmean.exists_antitone {P : Cn n → ℝ} (hP : IsSubmean P) (hc : UniformContinuous P) :
+    ∃ u : ℕ → Cn n → ℝ, (∀ i, IsSmoothPsh (u i)) ∧ (∀ z, Antitone fun i ↦ u i z) ∧
+      (∀ i z, P z ≤ u i z ∧ u i z ≤ P z + 1) ∧ TendstoUniformly u P atTop := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.WeakContinuity
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- **Weak continuity** of the Monge–Ampère density: `|∫ f (maDensity u - maDensity v)| ≤ C δ` for
+smooth plurisubharmonic `u`, `v` of growth at most `L` with `|u - v| ≤ δ` on the support of `f`. The
+constant depends only on the smooth function `f` of compact support, on `L` and on `n`. -/
+theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hc : HasCompactSupport f) {L : ℝ} (hL : 0 ≤ L) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u v : Cn n → ℝ, IsSmoothPsh u → HasLogGrowth L u → IsSmoothPsh v →
+      HasLogGrowth L v → ∀ δ : ℝ, 0 ≤ δ → (∀ z ∈ tsupport f, |u z - v z| ≤ δ) →
+        |∫ z, f z * (maDensity u z - maDensity v z)| ≤ C * δ := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Comparison
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+variable {K : Set (Cn n)} {φ : Cn n → ℝ}
+
+/-- The Bernstein–Markov property of `(μ, φ)` on `K`: for every `ε > 0` there is `C` with
+`|p|² e^{-kφ} ≤ C e^{εk} ∫ |p|² e^{-kφ} dμ` on `K` for all `k ≥ 1` and all `p` of degree at
+most `k`. -/
+@[expose] def HasBernsteinMarkov (μ : Measure (Cn n)) (K : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
+  ∀ ε > (0 : ℝ), ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
+    ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
+      C * Real.exp (ε * k) * ∫ w, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ∂μ
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.ConvexBody
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+variable {L : Set (Rn n)}
+
+/-- The envelope of the weight `0` on a convex set `L ⊆ ℝⁿ` with interior points is continuous on
+`ℂⁿ`. It is twice the usual extremal function of `L`. -/
+theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hi : (interior L).Nonempty) :
+    Continuous (polyEnvelope (toCn '' L) fun _ ↦ 0) := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Equilibrium
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+variable {K : Set (Cn n)} {φ : Cn n → ℝ}
+
+/-- The measures `c det (∂²u_i/∂z_j∂z̄_k) dV` tend to `μeq`, on the continuous functions with
+compact support, for every decreasing sequence `u_i` of smooth plurisubharmonic functions with
+limit `V` on `ℂⁿ`. The determinant has no factor: `c = n! / πⁿ` is the normalization of `maDensity`,
+for which `μeq` has mass `1` if `V - logWeight` is bounded, as for the envelopes of
+`exists_tendsto_bergman`. The condition is empty if there is no such sequence, for instance if `V`
+is not plurisubharmonic. -/
+@[expose] def IsMongeAmpereLimit (V : Cn n → ℝ) (c : ℝ) (μeq : Measure (Cn n)) : Prop :=
+  ∀ u : ℕ → Cn n → ℝ, (∀ i, IsSmoothPsh (u i)) → (∀ z, Antitone fun i ↦ u i z) →
+    (∀ z, Tendsto (fun i ↦ u i z) atTop (𝓝 (V z))) →
+    ∀ f : Cn n → ℝ, Continuous f → HasCompactSupport f →
+      Tendsto (fun i ↦ c * ∫ z, f z * (complexHessian (u i) z).det.re) atTop (𝓝 (∫ z, f z ∂μeq))
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Localization
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- `u` is smooth and plurisubharmonic on the open set `W`. -/
+@[expose] def IsSmoothPshOn (u : Cn n → ℝ) (W : Set (Cn n)) : Prop :=
+  ContDiffOn ℝ ∞ u W ∧ ∀ z ∈ W, (complexHessian u z).PosSemidef
+
+/-- `∫ f maDensity (u_j) - ∫ f maDensity (v_j) → 0` if `u_j`, `v_j` are smooth plurisubharmonic
+functions on the open set `W` which converge locally uniformly on `W` to the same function, and `f`
+is continuous with compact support in `W`. -/
+theorem tendsto_integral_maDensity_sub {W : Set (Cn n)} (hW : IsOpen W) {V : Cn n → ℝ}
+    {u v : ℕ → Cn n → ℝ} (hu : ∀ j, IsSmoothPshOn (u j) W)
+    (hv : ∀ j, IsSmoothPshOn (v j) W) (huV : TendstoLocallyUniformlyOn u V atTop W)
+    (hvV : TendstoLocallyUniformlyOn v V atTop W) {f : Cn n → ℝ} (hf : Continuous f)
+    (hfc : HasCompactSupport f) (hfW : tsupport f ⊆ W) :
+    Tendsto (fun j ↦ (∫ z, f z * maDensity (u j) z) - ∫ z, f z * maDensity (v j) z) atTop
+      (𝓝 0) := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Pluripotential.Existence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace AnalysisToolkit.Pluripotential
+
+variable {n : ℕ}
+
+/-- A smooth plurisubharmonic function which differs from `log (1 + ‖z‖²)` by a bounded function
+has Monge–Ampère mass `1`. -/
+theorem IsSmoothPsh.integral_maDensity_eq_one {u : Cn n → ℝ} (hu : IsSmoothPsh u) {C : ℝ}
+    (hC : ∀ z, |u z - logWeight z| ≤ C) : ∫ z, maDensity u z = 1 := by
+  sorry
+
+variable {K : Set (Cn n)} {φ : Cn n → ℝ}
+
+/-- **The Monge–Ampère measure of the envelope exists**: there is a probability measure `m` carried
+by the compact set `K ⊆ ℝⁿ` with `∫ f maDensity (u_j) → ∫ f dm` for every decreasing sequence `u_j`
+of smooth plurisubharmonic functions with limit the envelope of `φ` on an open set `W`, and every
+continuous `f` with compact support in `W`. The finite measure `μ` is used only to prove that `m` is
+carried by `K`; `m` does not depend on it (`IsMongeAmpereLimit.unique`, with `W = ℂⁿ`). -/
+theorem exists_mongeAmpereMeasure {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
+    (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ) (hgr : HasGrowthBound K φ)
+    (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ) :
+    ∃ m : Measure (Cn n), IsProbabilityMeasure m ∧ m Kᶜ = 0 ∧
+      ∀ (W : Set (Cn n)) (u : ℕ → Cn n → ℝ), IsOpen W → (∀ j, IsSmoothPshOn (u j) W) →
+        (∀ z ∈ W, Antitone fun j ↦ u j z) →
+        (∀ z ∈ W, Tendsto (fun j ↦ u j z) atTop (𝓝 (polyEnvelope K φ z))) →
+        ∀ f : Cn n → ℝ, Continuous f → HasCompactSupport f → tsupport f ⊆ W →
+          Tendsto (fun j ↦ ∫ z, f z * maDensity (u j) z) atTop (𝓝 (∫ z, f z ∂m)) := by
+  sorry
+
+/-- **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set `K ⊆
+ℝⁿ ⊆ ℂⁿ` and a weight `φ`, continuous on `ℂⁿ`: `N_k⁻¹ ∫ f B_k dμ → ∫ f dm` for every continuous `f`,
+where `B_k` is the Bergman function of `(μ, φ)` and `N_k = #(Idx n k)` the dimension of the space of
+the polynomials of degree at most `k`. There is a probability measure `m`, carried by `K`, which
+does not depend on `μ` nor on `f`: the limit of `n! / πⁿ det (∂²u_i/∂z_j∂z̄_k) dV` for the
+decreasing sequences `u_i` of smooth plurisubharmonic functions with limit the envelope of `φ` on
+`K`.
+
+Hypotheses: the envelope is finite, with logarithmic growth (`HasGrowthBound`), and continuous, and
+`(μ, φ)` has the Bernstein–Markov property. Decreasing sequences as above exist, by
+`isSubmean_polyEnvelope`, `uniformContinuous_polyEnvelope` and `IsSubmean.exists_antitone`; so `m`
+is unique, by `IsMongeAmpereLimit.unique`, and depends only on `K` and `φ`.
+
+Example: `K = toCn '' L` with `L ⊆ ℝⁿ` compact, convex and with interior points, `φ = 0`, and `μ`
+the image under `toCn` of the Lebesgue measure of `ℝⁿ` on `L`. The hypotheses on the envelope are
+`hasGrowthBound_of_interior` and `continuous_polyEnvelope_convex`; the Bernstein–Markov property is
+known, but it is not proved in the library. -/
+theorem exists_tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
+    (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ) (hgr : HasGrowthBound K φ)
+    (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ) :
+    ∃ m : Measure (Cn n), IsProbabilityMeasure m ∧ m Kᶜ = 0 ∧
+      IsMongeAmpereLimit (polyEnvelope K φ) (n.factorial / Real.pi ^ n) m ∧
+      ∀ e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ, (∀ k, 1 ≤ k → IsPolyONB μ φ k (e k)) →
+        ∀ f : Cn n → ℝ, Continuous f →
+          Tendsto (fun k : ℕ ↦ (Fintype.card (Idx n k) : ℝ)⁻¹ *
+            ∫ z, f z * bergmanFun φ k (e k) z ∂μ) atTop (𝓝 (∫ z, f z ∂m)) := by
+  sorry
+
+/-- **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set `K ⊆
+ℝⁿ ⊆ ℂⁿ` and a weight `φ`, continuous on `ℂⁿ`: the Bergman measures `N_k⁻¹ B_k μ`, where `N_k =
+#(Idx n k)` is the dimension of the space of the polynomials of degree at most `k`, converge to
+`μeq`, tested with every continuous function `f`. Hypotheses: the envelope of `φ` on `K` is finite,
+with logarithmic growth (`HasGrowthBound`), and continuous; `(μ, φ)` has the Bernstein–Markov
+property; `μeq` is a probability measure with `IsMongeAmpereLimit`, that is, the Monge–Ampère
+measure of the envelope. There is exactly one, and `c = n! / πⁿ`: `exists_tendsto_bergman` gives the
+existence and `IsMongeAmpereLimit.unique` the uniqueness. -/
+theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
+    (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ) (hgr : HasGrowthBound K φ)
+    (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ)
+    {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ} (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k))
+    {μeq : Measure (Cn n)} [IsProbabilityMeasure μeq] {c : ℝ}
+    (hμeq : IsMongeAmpereLimit (polyEnvelope K φ) c μeq) {f : Cn n → ℝ} (hf : Continuous f) :
+    Tendsto (fun k : ℕ ↦ (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, f z * bergmanFun φ k (e k) z ∂μ)
+      atTop (𝓝 (∫ z, f z ∂μeq)) := by
+  sorry
+
+end AnalysisToolkit.Pluripotential
 
 end
 
@@ -3012,6 +3863,284 @@ theorem integral_rotatePolynomial {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1
   sorry
 
 end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+@[expose] public noncomputable section
+
+namespace AnalysisToolkit
+
+/-- The average `∫ f(ζ z) dν(ζ)` of the translates of `f`, with respect to the measure `ν`, which is
+a probability measure in most uses. Its value is `0` at the points `z` where `ζ ↦ f(ζ z)` is not
+integrable, and everywhere if `E` is not complete. -/
+def translationAverage {G E : Type*} [Mul G] [MeasurableSpace G] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (ν : Measure G) (f : G → E) (z : G) : E :=
+  ∫ ζ, f (ζ * z) ∂ν
+
+namespace Torus
+
+variable {ι κ : Type*}
+
+/-- The Haar probability measure of the torus `ι → Circle`, for countably many variables. -/
+def haarT (ι : Type*) [Countable ι] : Measure (ι → Circle) := Measure.haarMeasure ⊤
+
+/-- The monomial `z^α = ∏ z_i^{α_i}` on the torus, for a frequency `α ∈ ℤ^(ι)`. -/
+def mono (α : ι →₀ ℤ) (z : ι → Circle) : ℂ := α.prod fun i n ↦ (z i : ℂ) ^ n
+
+/-- The Fourier coefficient `∫ f(z) conj(z^α) dm(z)` of a function on the torus. It is `0` if the
+integrand is not integrable. -/
+def coeff [Countable ι] (f : (ι → Circle) → ℂ) (α : ι →₀ ℤ) : ℂ :=
+  ∫ z, f z * conj (mono α z) ∂haarT ι
+
+/-- The trigonometric polynomial `∑ c_α z^α` on the torus. -/
+def trigPoly (c : (ι →₀ ℤ) →₀ ℂ) (z : ι → Circle) : ℂ := c.sum fun α a ↦ a * mono α z
+
+/-- The set `ℕ^(ι)` of the frequencies with nonnegative entries. -/
+def cone (ι : Type*) : Set (ι →₀ ℤ) := {α | ∀ i, 0 ≤ α i}
+
+/-- The Hardy space `H^p` of the torus: the functions of `L^p` whose Fourier coefficients vanish
+outside `ℕ^(ι)`. This is the usual Hardy space for `p ≥ 1`. It must not be used for `p < 1`: every
+function of `L^p` that is not integrable satisfies the condition, because its coefficients `coeff`
+are `0` by convention, and for `p < 1` the functions with `MemHardy p` do not form a vector space
+(if there is at least one variable). -/
+structure MemHardy [Countable ι] (p : ℝ≥0∞) (f : (ι → Circle) → ℂ) : Prop where
+  /-- The function is in `L^p`. -/
+  memLp : MemLp f p (haarT ι)
+  /-- The Fourier coefficients vanish outside `ℕ^(ι)`. -/
+  coeff_eq_zero : ∀ α ∉ cone ι, coeff f α = 0
+
+/-- The map `z ↦ (z^{a_k})_k` between tori given by a family `a` of frequencies. -/
+def monoMap (a : κ → ι →₀ ℤ) (z : ι → Circle) : κ → Circle :=
+  fun k ↦ (a k).prod fun i n ↦ z i ^ n
+
+/-- The Fourier multiplier on trigonometric polynomials: the coefficient at `α` is multiplied by
+`w α`. -/
+def multiplier (w : (ι →₀ ℤ) → ℂ) : ((ι →₀ ℤ) →₀ ℂ) →ₗ[ℂ] ((ι →₀ ℤ) →₀ ℂ) :=
+  Finsupp.lsum ℂ fun α ↦ w α • Finsupp.lsingle α
+
+end Torus
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Fourier
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public noncomputable section
+
+namespace AnalysisToolkit.Torus
+
+variable {ι κ : Type*}
+
+variable [Countable ι]
+
+/-- **Uniqueness of the Fourier coefficients**: two integrable functions on the torus with the same
+Fourier coefficients are equal almost everywhere. -/
+theorem ae_eq_of_coeff_eq {f g : (ι → Circle) → ℂ} (hf : Integrable f (haarT ι))
+    (hg : Integrable g (haarT ι)) (h : coeff f = coeff g) : f =ᵐ[haarT ι] g := by
+  sorry
+
+/-- If the frequencies `a_k` are linearly independent over `ℤ`, the monomials `z^{a_k}` are
+independent variables with uniform distribution: the map `z ↦ (z^{a_k})_k` carries the Haar measure
+to the Haar measure, which is the product of those of the circles (`haarT_eq_infinitePi`). -/
+theorem measurePreserving_monoMap [Countable κ] {a : κ → ι →₀ ℤ} (ha : LinearIndependent ℤ a) :
+    MeasurePreserving (monoMap a) (haarT ι) (haarT κ) := by
+  sorry
+
+end AnalysisToolkit.Torus
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Average
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit
+
+section Group
+
+variable {G E Y : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [MeasurableSpace Y] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
+  {p : ℝ≥0∞} {f g : G → E}
+
+variable (ν : Measure G)
+
+/-- **Averaging over translations is a contraction of `L^p`**, `1 ≤ p ≤ ∞`: if `ν` is a probability
+measure, the `L^p` norm of the average of `f` is at most that of `f`. -/
+theorem eLpNorm_translationAverage_le [IsProbabilityMeasure ν] (hp : 1 ≤ p) :
+    eLpNorm (translationAverage ν f) p μ ≤ eLpNorm f p μ := by
+  sorry
+
+end Group
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.CircleUniqueness
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology AddCircle
+
+open scoped ENNReal NNReal Real ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit.Torus
+
+variable {v w : UnitAddCircle → ℂ} {z : ℂ} {ρ : ℝ}
+
+variable {u : UnitAddCircle → ℂ}
+
+/-- An integrable function on `AddCircle T` whose Fourier coefficients of negative index vanish, and
+that vanishes on a set of positive measure is zero almost everywhere (**uniqueness theorem of F. and
+M. Riesz**). -/
+theorem ae_eq_zero_of_fourierCoeff_neg {T : ℝ} [Fact (0 < T)] {u : AddCircle T → ℂ}
+    (hu : Integrable u haarAddCircle) (hneg : ∀ n < 0, AddCircle.fourierCoeff u n = 0)
+    (h0 : ¬ ∀ᵐ t ∂haarAddCircle, u t ≠ 0) : u =ᵐ[haarAddCircle] 0 := by
+  sorry
+
+end AnalysisToolkit.Torus
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Fejer
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public noncomputable section
+
+namespace AnalysisToolkit.Torus
+
+variable {ι : Type*} [Countable ι] {p : ℝ≥0∞}
+
+/-- For an integrable `f` there are trigonometric polynomials (in the proof, Fejér means) with
+frequencies in the spectrum of `f` whose coefficients converge to those of `f`; if `f` is in `L^p`,
+`1 ≤ p ≤ ∞`, their norms are at most `‖f‖_p`, and they converge to `f` in `L^p` if `p < ∞`. The
+spectrum is the set of the `α` with `coeff f α ≠ 0`. The polynomials do not depend on `p`. -/
+theorem exists_trigPoly_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f (haarT ι)) :
+    ∃ c : ℕ → (ι →₀ ℤ) →₀ ℂ, (∀ N α, coeff f α = 0 → c N α = 0) ∧
+      (∀ α, Tendsto (fun N ↦ c N α) atTop (𝓝 (coeff f α))) ∧
+      ∀ p : ℝ≥0∞, 1 ≤ p → MemLp f p (haarT ι) →
+        (∀ N, eLpNorm (trigPoly (c N)) p (haarT ι) ≤ eLpNorm f p (haarT ι)) ∧
+        (p ≠ ∞ → Tendsto (fun N ↦ eLpNorm (f - trigPoly (c N)) p (haarT ι)) atTop (𝓝 0)) := by
+  sorry
+
+end AnalysisToolkit.Torus
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Multiplier
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit.Torus
+
+variable {ι : Type*} [Countable ι] {p : ℝ≥0∞}
+
+/-- If the multiplier `w` is bounded by `C` in `L^p`, `1 ≤ p ≤ ∞`, on the polynomials with
+frequencies in `S`, then for every `f ∈ L^p` with spectrum in `S` there is `g ∈ L^p` with Fourier
+coefficients `w α · f̂(α)` and `‖g‖_p ≤ C ‖f‖_p`. By `ae_eq_of_coeff_eq`, `g` is unique almost
+everywhere. A constant `C < 0` means `C = 0`. -/
+theorem exists_multiplier_of_trigPoly (hp : 1 ≤ p) (S : Set (ι →₀ ℤ)) (w : (ι →₀ ℤ) → ℂ) (C : ℝ)
+    (h : ∀ c : (ι →₀ ℤ) →₀ ℂ, (c.support : Set (ι →₀ ℤ)) ⊆ S →
+      eLpNorm (trigPoly (multiplier w c)) p (haarT ι) ≤
+        ENNReal.ofReal C * eLpNorm (trigPoly c) p (haarT ι))
+    {f : (ι → Circle) → ℂ} (hf : MemLp f p (haarT ι)) (hS : ∀ α ∉ S, coeff f α = 0) :
+    ∃ g, MemLp g p (haarT ι) ∧ (∀ α, coeff g α = w α * coeff f α) ∧
+      eLpNorm g p (haarT ι) ≤ ENNReal.ofReal C * eLpNorm f p (haarT ι) := by
+  sorry
+
+end AnalysisToolkit.Torus
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Torus.Uniqueness
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit.Torus
+
+/-- A function of `H^p` of the torus, `p ≥ 1`, that is not zero almost everywhere is different
+from zero almost everywhere. -/
+theorem MemHardy.ae_ne_zero {ι : Type*} [Countable ι] {p : ℝ≥0∞} {f : (ι → Circle) → ℂ}
+    (hf : MemHardy p f) (hp : 1 ≤ p) (h0 : ¬ f =ᵐ[haarT ι] 0) :
+    ∀ᵐ z ∂haarT ι, f z ≠ 0 := by
+  sorry
+
+end AnalysisToolkit.Torus
 
 end
 

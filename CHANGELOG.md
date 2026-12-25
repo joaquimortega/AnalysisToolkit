@@ -2,6 +2,28 @@
 
 Releases are tags and are never moved. Public names are only added; a name that changes keeps a deprecated alias.
 
+## v0.5.0 (2026-12-25): Monge–Ampère densities and Bergman measures, torus, Riemannian manifolds
+
+Only additions in the library; the names of v0.4.0 do not change, and papers of v0.4.0 build without changes (tried with two).
+
+- **Pluripotential theory in `ℂⁿ`** (`Pluripotential/`, namespace `AnalysisToolkit.Pluripotential`): complex Hessian and Monge–Ampère density of smooth functions, their mass and weak continuity, integration
+  by parts with the Piola identity; smoothing of uniformly continuous functions with the sub-mean value property; polynomial envelopes, for the weight `0` continuous for convex sets of `ℝⁿ` with interior points; Gram
+  determinants and Bergman functions of polynomials of degree at most `k`; the theorem of Berman, Boucksom and Witt Nyström on the convergence of the Bergman measures, and the existence of the Monge–Ampère
+  measure of the envelope, both for a compact set of `ℝⁿ` whose envelope is finite with logarithmic growth (`HasGrowthBound`) and continuous, and a measure with the Bernstein–Markov property.
+- **The torus** (`Torus/`), with finitely or countably many variables: monomials and Fourier coefficients for the Haar probability measure of `ι → Circle`, which is the product of those of the circles;
+  uniqueness of the coefficients of integrable functions and of finite measures; independence of the monomials with linearly independent frequencies; averages over translations; Fejér means; the Hardy spaces
+  `H^p`, `p ≥ 1`, as closed subspaces of `L^p`; density of the polynomials in `L^p` and in `H^p`, `1 ≤ p < ∞`; Fourier multipliers, `1 ≤ p ≤ ∞`; `f ≠ 0` almost everywhere for `f ≠ 0` in `H^p`, `p ≥ 1`; and the
+  relation with the coefficients of Mathlib. Also the characterization of orthogonality in `L^p`, `1 ≤ p < ∞`, by an integral, on any measure space (`Measures/LpOrthogonality`); for `p = 1` the necessity
+  assumes `f ≠ 0` almost everywhere.
+- **Riemannian manifolds** (`Manifold/`): volume, gradient, Laplacian and eigenbases of the Laplacian in terms of Mathlib only (`Manifold/Defs`), so that a statement file can copy
+  them, and the proofs that they agree with those of Tau Ceti: uniqueness of the volume on Lindelöf (for instance second countable) manifolds and its finiteness on
+  compact ones, existence of an eigenbasis on a nonempty compact connected manifold of positive dimension, Parseval's identity, `lam_i → ∞` on compact manifolds.
+- **Scripts for the papers**, each repair with a test that fails with the scripts of v0.4.0:
+  - `make_challenge.py`: definitions from a file that is not a `module`; new keys `also` (declarations that Lean unfolds, such as coercions) and `without` (instances of Mathlib that the source of a definition did not import).
+  - `setup_packages.sh` has no local paths: it looks for the folder `toolkit-releases` next to the paper or above it, and uses the package store of the release.
+  - `merge_impl.sh` can run in a worktree. The folder has a `.gitignore` for `__pycache__`: copy it with `cp -r …/consumer/. scripts/`.
+  - New: `AllAxioms.lean` (the axioms of all the constants of a project, not only of the main theorems) and `check_results.py` (which numbered results of the PDF are not in the list of theorems).
+
 ## v0.4.0 (2026-12-24): scripts for the papers; sphere, kernels, determinantal processes
 
 Only additions in the library; the names of v0.3.0 do not change, and a paper of v0.3.0 builds without changes.

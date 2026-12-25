@@ -1,0 +1,19 @@
+{
+ "root": "Cases.WithoutPlain",
+ "challenge": "WithoutPlainChallenge",
+ "solution": "WithoutPlainSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/WithoutPlain.config.json",
+ "theorems": [
+  "Cases.withoutPlain_main"
+ ],
+ "without": {
+  "Cases.PartOfMathlibPlain": [
+   "CompleteLattice.toCompletePartialOrder",
+   "ChainCompletePartialOrder.instOfCompleteLattice",
+   "CompleteLattice.toConditionallyCompleteLattice"
+  ]
+ }
+}

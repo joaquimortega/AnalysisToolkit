@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Squash-merge a task branch into the present branch, build, and check the statements.
-# Usage, from the root of the paper: scripts/merge_impl.sh NAME "commit message" [PREFIX]
+# Usage, from the root of the paper or of a worktree: scripts/merge_impl.sh NAME "commit message" [PREFIX]
 #   (branch PREFIX/NAME, worktree ../wt-<paper>/NAME; default prefix: impl)
 # REF is the commit with the reviewed statements (default: scaffold-reviewed). The worktree and the branch are removed
 # only if the build has no errors and no public statement changed: otherwise the merge stays, and they stay.
@@ -8,7 +8,9 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 t="${1:?usage: merge_impl.sh NAME MESSAGE [PREFIX]}"; msg="${2:?commit message}"; prefix="${3:-impl}"
 branch="$prefix/$t"; lib="$(python3 "$here/project.py" root)"; ref="${REF:-scaffold-reviewed}"
-wt="../wt-$(basename "$PWD")/$t"
+# The name of the paper is that of its main folder, also when the script runs in a worktree.
+paper="$(git rev-parse --path-format=absolute --git-common-dir | xargs dirname)"
+wt="$(dirname "$paper")/wt-$(basename "$paper")/$t"
 "$here/set_identity.sh"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "REFUSED: there are changes that are not committed"; exit 1; }
 if [ -d "$wt" ] && [ -n "$(git -C "$wt" status --porcelain)" ]; then

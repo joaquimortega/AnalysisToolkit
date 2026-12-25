@@ -1,0 +1,15 @@
+{
+ "root": "Cases.Also",
+ "challenge": "AlsoChallenge",
+ "solution": "AlsoSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/Also.config.json",
+ "theorems": [
+  "Cases.also_main"
+ ],
+ "also": [
+  "Cases.instCoeBox"
+ ]
+}

@@ -60,9 +60,41 @@ try:
     write("lakefile.toml", 'name = "Paper"\ndefaultTargets = ["Paper"]\n\n[leanOptions]\nautoImplicit = false\n\n[[require]]\nname = "AnalysisToolkit"\n'
           'git = "https://github.com/joaquimortega/AnalysisToolkit"\nrev = "v0.3.0"\n\n[[lean_lib]]\nname = "Paper"\n[lean_lib.leanOptions]\nweak.linter.missingDocs = true\n')
     shutil.copy(top / "lean-toolchain", paper)
-    write(".gitignore", ".lake/\nliterature/\nscratch/\nfixed/\n__pycache__/\n")
+    write(".gitignore", ".lake/\nliterature/\nscratch/\nfixed/\n")
     write("literature/paper.pdf", "x")
     shutil.copytree(scripts, paper / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    # setup_packages.sh, in a folder with a small release and a small store, before `git init` and in a worktree.
+    # The variables that name other folders are not set.
+    store, rel = tmp / "store", tmp / "toolkit-releases/v0.3.0"
+    (store / "mathlib").mkdir(parents=True)
+    write(".lake/build/lib/lean/AnalysisToolkit/A.olean", "", rel)
+    (rel / ".lake/packages").symlink_to(store)
+    write("lake-manifest.json", json.dumps({"name": "AnalysisToolkit", "packages": []}), rel)
+    write(".gitignore", ".lake/\n", rel)
+    run("git", "init", "-q", "-b", "main", cwd=rel)
+    run("git", "config", "user.name", "Test", cwd=rel)
+    run("git", "config", "user.email", "someone@example.org", cwd=rel)
+    commit("release", cwd=rel)
+    for v in ("TOOLKIT_RELEASES", "TOOLKIT_STORE"):
+        os.environ.pop(v, None)
+
+    def linked(folder):
+        code, out = run("bash", scripts / "setup_packages.sh", "v0.3.0", cwd=folder)
+        p = folder / ".lake/packages"
+        ok = code == 0 and (p / "mathlib").resolve() == store / "mathlib" and (p / "AnalysisToolkit").resolve() == rel
+        return ok, out
+    check("setup_packages: finds the release and its store, before `git init`", *linked(paper))
+    plain = tmp / "MR0000002"
+    write("lakefile.toml", 'name = "Plain"\n', plain)
+    write(".gitignore", ".lake/\nlake-manifest.json\n", plain)
+    run("git", "init", "-q", "-b", "main", cwd=plain)
+    run("git", "config", "user.name", "Test", cwd=plain)
+    run("git", "config", "user.email", "someone@example.org", cwd=plain)
+    commit("plain", cwd=plain)
+    run("git", "worktree", "add", "-q", "-b", "other", tmp / "wt-MR0000002/other", cwd=plain)
+    check("setup_packages: finds them from a worktree", *linked(tmp / "wt-MR0000002/other"))
+    shutil.rmtree(paper / ".lake")
+
     # The tests do not need the store: a stub in the place of setup_packages.sh, and lbuild without packages.
     write("scripts/setup_packages.sh", "#!/bin/sh\nmkdir -p .lake/packages\necho $1 > .lake/tag\n")
     write("scripts/lbuild", "#!/bin/sh\necho 'Build completed successfully'\ntest ! -e BREAK\n")
@@ -106,6 +138,19 @@ try:
     write("Paper/A.lean", A)
     (paper / "Paper/C.lean").unlink()
 
+    check("the compiled Python files are not in `git status`", (paper / "scripts/__pycache__").exists()
+          and "__pycache__" not in run("git", "status", "--porcelain")[1], run("git", "status", "--porcelain")[1])
+
+    # check_results.py: a result with a theorem, one that is only in a document, a missing one; references do not count
+    write("comparator/challenge.json", json.dumps({"root": "Paper", "theorems": ["Paper.theorem1_1", "Paper.theorem1_12"]}))
+    write("scratch/paper.txt", "Theorem 1.1. Let\n  Lemma 2. Let\nBy Lemma 7 this\nLemma 8, we have\nlemma 9] it\nCorollary 1.2 (X). Let\n")
+    write("scratch/table.md", "| Lemma 2 | `helper` |\n| Corollary 1.2 | not formalized |\n")
+    code, out = run("python3", "scripts/check_results.py", "scratch/paper.txt", "scratch/table.md")
+    check("check_results: finds the result that is missing", code == 1 and "3 numbered results, 1 missing" in out and "MISSING corollary 1.2" in out
+          and "theorem 1.1: Paper.theorem1_1\n" in out, out)
+    shutil.rmtree(paper / "comparator")
+    shutil.rmtree(paper / "scratch")
+
     # check_names.py
     write("NOTEBOOK.md", "`one_eq`, `Paper.Sub.deep_name`, `deep_name`, `Pair.first`, `Paper.Sub.B`, `old_name`\n")
     code, out = run("python3", "scripts/check_names.py", "NOTEBOOK.md")
@@ -139,6 +184,19 @@ try:
     run("git", "commit", "-qam", "z", cwd=wt)
     code, out = run("scripts/merge_impl.sh", "z", "Change")
     check("merge_impl: keeps the branch if a statement changed", code == 1 and wt.exists(), out)
+
+    # A merge that runs in a worktree: it finds the worktree of the other branch by the name of the paper.
+    for t in ("base", "part"):
+        run("scripts/new_worktree.sh", t)
+    base, part = tmp / "wt-MR0000001/base", tmp / "wt-MR0000001/part"
+    (part / "Paper/P.lean").write_text(HEAD + "theorem of_p : one = one := rfl\n\nend Paper\n")
+    code, out = run("scripts/merge_impl.sh", "part", "Add P", cwd=base)
+    check("merge_impl from a worktree: refuses changes that are not committed", code == 1 and "REFUSED" in out, out)
+    run("git", "add", "Paper", cwd=part)
+    run("git", "commit", "-qm", "P", cwd=part)
+    code, out = run("scripts/merge_impl.sh", "part", "Add P", cwd=base, REF="main")
+    check("merge_impl from a worktree: merges there and removes the other one", code == 0 and not part.exists() and (base / "Paper/P.lean").exists()
+          and not (paper / "Paper/P.lean").exists(), out)
 
     # make_challenge.py must not write over the root file
     write("comparator/challenge.json", json.dumps({"root": "Paper", "challenge": "PaperChallenge", "solution": "Paper", "theorems": ["Paper.one_eq"]}))

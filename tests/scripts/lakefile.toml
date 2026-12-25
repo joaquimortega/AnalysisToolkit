@@ -77,3 +77,27 @@ name = "HiddenChallenge"
 
 [[lean_lib]]
 name = "HiddenSolution"
+
+[[lean_lib]]
+name = "NonModuleChallenge"
+
+[[lean_lib]]
+name = "NonModuleSolution"
+
+[[lean_lib]]
+name = "AlsoChallenge"
+
+[[lean_lib]]
+name = "AlsoSolution"
+
+[[lean_lib]]
+name = "WithoutChallenge"
+
+[[lean_lib]]
+name = "WithoutSolution"
+
+[[lean_lib]]
+name = "WithoutPlainChallenge"
+
+[[lean_lib]]
+name = "WithoutPlainSolution"

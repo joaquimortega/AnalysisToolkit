@@ -9,9 +9,10 @@ In this order, if nothing else is proposed (`TOOLKIT_PROPOSALS.md` in the worker
 - **Spectral layer of a compact Riemannian manifold** (`BeurlingLandau/` of MR2956935: decay of the kernel from finite speed of propagation, local Weyl law), copied in MR3010851 and MR3403969. It is large,
   and no paper of the queue asks for it.
 - **Submanifolds of `ℝ^m`, their volume and charts** (`RealSampling/Geometry` of MR3805019: MR3808652, MR4348905).
-- **Weak products** (MR2993031, MR3885157) and the folder `Monotonicity/` of MR4929479 (used in MR3885157).
+- **Equality of the Monge–Ampère measures under a holomorphic change of variables**, which MR3805019 needs to use `exists_mongeAmpereMeasure` with its definition of equilibrium measure (for all charts).
+- **The folder `Monotonicity/`** of MR4929479 (three users, with MR3885157 and MR4895872; between 5000 and 12000 lines, and no paper of the queue asks for it), and weak products (MR2993031, MR3885157).
 - **Jacobi polynomials and zonal kernels on the sphere** (peak functions, sub-mean value property; MR2418285, MR2726443, MR3550366), the part of the sphere that is not here.
-- **The torus**: Riesz projection, Fejér and Poisson means. MR2993031 uses `UnitAddCircle` and MR4386412 `Circle`: decide the form first.
+- **The Riesz projection on the torus** (MR2993031), in the model `ι → Circle` of `Torus/`, and Poisson means (MR3858278, MR4198688).
 
 Small additions:
 
@@ -19,6 +20,9 @@ Small additions:
   measure is `μ`. No finished paper proves it, so it is not here; the potentials of the library ask for global integrability, or are local.
 - **A counting bound for pseudohyperbolically separated sequences** with the constant that comes from the area of the discs.
 - **Comparison of the radius of mass one at two points** by a power of `1 + |z - ζ| / ρ(z)`. It is in the project of MR2006561.
+- **Parseval's formula for every function of `L²` of the torus** with countably many variables; `Torus/` has it for trigonometric polynomials, and Mathlib for finitely many variables.
+- **The Bernstein–Markov property of Lebesgue measure on a convex body** (weight `0`), the hypothesis of `exists_tendsto_bergman` that the library does not give for any measure.
+- **`Pluripotential`**: `bergmanFun` as the diagonal of a kernel of `Kernels.FiniteDimensional`, and the main theorems for a weight that is continuous only on `K`.
 
 ## Left out for now
 
@@ -36,6 +40,6 @@ Small additions:
   paper of the queue asks for it.
 - **Weighted Fock spaces with doubling weights** (MR2538941, MR2754834, MR2956927): Bergman kernel and Fekete points; they use the radius of mass one, which is here. The
   multiplier theorem of MR1949832 (an entire function with `|h| ≍ e^φ` off its zeros) is a main theorem and stays in that project; if these papers need it, it should enter.
-- **Hardy spaces**, on the disc and on the polydisc (MR2993031, MR3240999, MR3858278, MR4386412, MR4608510).
+- **Hardy spaces of holomorphic functions** on the disc and on the polydisc, and their boundary values (MR2993031, MR3240999, MR3858278). The spaces `H^p` of functions on the torus are in `Torus/`.
 - **Several variables and manifolds** (MR2217685, MR2956935, MR3010851, MR3459956): the d-bar equation for forms and Hörmander's theorem in `ℂⁿ`.
 - **Other densities**: the densities of Beurling–Malliavin and of Korenblum (MR2277823) are not of the general form of the library, which is uniform in the centre.

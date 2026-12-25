@@ -1,6 +1,6 @@
 # v0.2: weights and sequences
 
-Paths of sources are relative to `/data/lean/papers-lean`. OC = `MR1949832/OrtegaCerdaMultipliers` (best copy; also in MR2006561, MR1612330, MR1340337, and, namespace `OCS`, in
+Paths of sources are relative to the folder of the papers. OC = `MR1949832/OrtegaCerdaMultipliers` (best copy; also in MR2006561, MR1612330, MR1340337, and, namespace `OCS`, in
 `MR1682065/OrtegaCerdaSeip/Foundations`). BOC = `MR1655834/BerndtssonOrtegaCerda`. BD = `MR1655834/BeurlingDensity`. SM = `MR1676043/SamplingMeasures`.
 Main theorems of papers stay in the papers: only definitions and tools enter.
 

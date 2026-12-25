@@ -10,11 +10,11 @@ or by the start of a new docstring or declaration in column 0.
 import re, sys
 
 START = re.compile(
-    r"^(?:/--|@\[|(?:(?:private|protected|public|noncomputable|nonrec|local)\s+)*"
+    r"^(?:/--|@\[|(?:(?:private|protected|public|noncomputable|nonrec|local|scoped)\s+)*"
     r"(?:theorem|lemma|def|abbrev|structure|class|instance|inductive)\b"
     r"|(?:section|end|namespace|variable|open|attribute|omit|include|/-!|set_option)\b|/-!)")
 NAME = re.compile(
-    r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|noncomputable|nonrec|local)\s+)*"
+    r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|noncomputable|nonrec|local|scoped)\s+)*"
     r"(theorem|lemma|def|abbrev|structure|class|instance|inductive)\s+(?:\(priority[^)]*\)\s*)?([^\s:({\[]+)", re.M)
 
 
