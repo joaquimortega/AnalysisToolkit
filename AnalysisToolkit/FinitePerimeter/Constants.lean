@@ -6,8 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import AnalysisToolkit.Sphere.Euclidean.Polar
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # The constant of the norm representations
@@ -20,8 +20,6 @@ of a Euclidean space of dimension `d`, for a unit vector `e`.
 * `bbmConst d p`: the constant `K_{d,p}`.
 * `bbmConst_pos`, `bbmConst_zero_left`, `bbmConst_one_left`, `bbmConst_one`, `bbmConst_two`,
   `bbmConst_two_one`: positivity and values.
-* `lintegral_comp_norm_mul_comp_direction`: polar coordinates for a product of a radial function and
-  a function of the direction.
 * `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} ‖v‖^p`, for the uniform probability
   measure `σ` of the sphere (`TauCeti.Probability.uniformSphereMeasure`). The case `p = 1` is
   `TauCeti.Probability.integral_abs_inner_uniformSphereMeasure`.
@@ -104,29 +102,6 @@ theorem bbmConst_two_one : bbmConst 2 1 = 2 / Real.pi := by
   rw [bbmConst_one, Nat.cast_ofNat, h, show (2 : ℝ) / 2 = 1 by norm_num, Real.Gamma_one]
   field_simp
   rw [Real.sq_sqrt Real.pi_pos.le]
-
-/-- Polar coordinates with a radius and a direction, the two are independent:
-`∫ g(|h|) F(h/|h|) dh = (∫ g(|h|) dh) (∫ F dσ)`. -/
-theorem lintegral_comp_norm_mul_comp_direction [Nontrivial E] {g : ℝ → ℝ≥0∞} (hg : Measurable g)
-    {F : E → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ h : E, g ‖h‖ * F (‖h‖⁻¹ • h) =
-      (∫⁻ h : E, g ‖h‖) * ∫⁻ ξ : Metric.sphere (0 : E) 1, F ξ ∂uniformSphereMeasure E := by
-  set S := (volume : Measure E).toSphere
-  have key (F : E → ℝ≥0∞) (hF : Measurable F) :
-      ∫⁻ h : E, g ‖h‖ * F (‖h‖⁻¹ • h) =
-        (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * g r) *
-          ∫⁻ ξ : Metric.sphere (0 : E) 1, F ξ ∂S := by
-    rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (by fun_prop),
-      ← lintegral_const_mul _ (by fun_prop)]
-    refine lintegral_congr fun ξ ↦ ?_
-    rw [← lintegral_mul_const _ (by fun_prop)]
-    refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    simp [norm_smul, abs_of_pos hr, smul_smul, inv_mul_cancel₀ hr.ne', mul_assoc]
-  have h1 := key 1 measurable_const
-  simp only [Pi.one_apply, mul_one, lintegral_const, one_mul] at h1
-  have hS0 : S univ ≠ 0 := Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
-  rw [key F hF, h1, uniformSphereMeasure_def, lintegral_smul_measure, smul_eq_mul, mul_assoc,
-    ← mul_assoc (S univ), ENNReal.mul_inv_cancel hS0 (measure_ne_top _ _), one_mul]
 
 /-- The Gaussian moment `∫ |h₀|^p e^{-|h|²} dh` in coordinates. -/
 private lemma integral_abs_rpow_mul_exp_neg_sq_norm (m : ℕ) {p : ℝ} (hp : 0 < p) :
@@ -246,11 +221,24 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : 0 <
   exact ((ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 (by positivity)).ne'
     ENNReal.ofReal_ne_top).1 hpol).symm
 
-/-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d ≥ 1`, with
-the normalized surface measure. -/
-theorem lintegral_eNorm_inner_rpow [Nontrivial E] {p : ℝ} (hp : 0 < p) (v : E) :
+/-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the
+normalized surface measure, for `p ≥ 0`. In dimension `0` the sphere is empty and both sides are
+`0`. -/
+theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : 0 ≤ p) (v : E) :
     ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · have : IsEmpty (Metric.sphere (0 : E) 1) :=
+      ⟨fun x ↦ by have := x.property; simp [Subsingleton.elim (x : E) 0] at this⟩
+    simp [Module.finrank_zero_of_subsingleton]
+  rcases hp.eq_or_lt with rfl | hp
+  · have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2)
+      (by have : 0 < Module.finrank ℝ E := Module.finrank_pos
+          positivity)
+    have h1 : bbmConst (Module.finrank ℝ E) 0 = 1 := by
+      rw [bbmConst, add_zero, zero_add, Real.Gamma_one_half_eq]
+      field_simp
+    simp [h1]
   rcases eq_or_ne v 0 with rfl | hv
   · simp [ENNReal.zero_rpow_of_pos hp]
   set u := ‖v‖⁻¹ • v with huv

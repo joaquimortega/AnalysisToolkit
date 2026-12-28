@@ -11,9 +11,11 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Local estimates of holomorphic functions](#local-estimates-of-holomorphic-functions)
 - [Jensen's inequality for finitely many zeros](#jensens-inequality-for-finitely-many-zeros)
 - [Weighted L² theory of the d-bar operator](#weighted-l-theory-of-the-d-bar-operator)
+- [The d-bar equation in several variables](#the-d-bar-equation-in-several-variables)
 - [Subharmonic weights](#subharmonic-weights)
 - [Averaging kernels and potentials](#averaging-kernels-and-potentials)
 - [Geometry of the unit disc](#geometry-of-the-unit-disc)
+- [Jones's bounded solution of d-bar in the half-plane](#joness-bounded-solution-of-d-bar-in-the-half-plane)
 - [Separated sequences, Carleson measures and densities](#separated-sequences-carleson-measures-and-densities)
 - [Locally doubling measures and the radius of mass one](#locally-doubling-measures-and-the-radius-of-mass-one)
 - [Holomorphic functions with prescribed modulus and zeros](#holomorphic-functions-with-prescribed-modulus-and-zeros)
@@ -24,12 +26,17 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Poisson distribution and incomplete Gamma integrals](#poisson-distribution-and-incomplete-gamma-integrals)
 - [Reproducing kernels in finite dimension, frames](#reproducing-kernels-in-finite-dimension-frames)
 - [Weak limits of measures with Lipschitz functions](#weak-limits-of-measures-with-lipschitz-functions)
+- [Fekete points and Lagrange functions](#fekete-points-and-lagrange-functions)
 - [Determinantal processes of projection kernels](#determinantal-processes-of-projection-kernels)
+- [Gaussian analytic functions](#gaussian-analytic-functions)
 - [The sphere 𝕊² in the plane model](#the-sphere--in-the-plane-model)
 - [The sphere 𝕊^d in Euclidean space](#the-sphere-d-in-euclidean-space)
+- [The unit sphere of ℂⁿ and the projective space ℂℙⁿ](#the-unit-sphere-of--and-the-projective-space-)
+- [Sets of finite perimeter and norm representations](#sets-of-finite-perimeter-and-norm-representations)
 - [Pluripotential theory in ℂⁿ and Bergman measures](#pluripotential-theory-in--and-bergman-measures)
 - [Volume, Laplacian and eigenfunctions on Riemannian manifolds](#volume-laplacian-and-eigenfunctions-on-riemannian-manifolds)
 - [Fourier analysis on the torus](#fourier-analysis-on-the-torus)
+- [Smooth cut-off functions](#smooth-cut-off-functions)
 - [Orthogonality in L^p](#orthogonality-in-lp)
 
 ## Wirtinger calculus
@@ -143,8 +150,14 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - `integral_dbar_eq_zero`: `∫ ∂̄A = 0` for `A` of class `C¹` with compact support.
 - `integral_dz_eq_zero`: `∫ ∂A = 0` for `A` of class `C¹` with compact support.
 
+### `AnalysisToolkit.Complex.HarmonicComp`
+
+- `InnerProductSpace.HarmonicAt.comp_analyticAt`: If `u` is harmonic at `g z` and `g` is holomorphic at `z`, then `u ∘ g` is harmonic at `z`.
+- `InnerProductSpace.HarmonicOnNhd.comp_analyticOnNhd`: If `u` is harmonic on a neighbourhood of `t` and `g` is holomorphic on a neighbourhood of `s` and maps `s` to `t`, then `u ∘ g` is harmonic on a neighbourhood of `s`.
+
 ### In Mathlib and Tau Ceti
 
+- `InnerProductSpace.HarmonicAt.comp_CLM`: composition on the other side, with a continuous linear map (`Mathlib.Analysis.InnerProductSpace.Harmonic.Basic`)
 - `TauCeti.wirtingerDeriv`, `TauCeti.conjWirtingerDeriv`: the same operators for functions between complex normed spaces, as continuous linear maps, with their calculus (`TauCeti.Analysis.Complex.Wirtinger.Basic`)
 - `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`: the Laplacian `Laplacian.laplacian` (notation `Δ`), without the factor `¼` (`Mathlib.Analysis.InnerProductSpace.Laplacian`)
 
@@ -317,6 +330,53 @@ For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le`
 ### In Mathlib and Tau Ceti
 
 - `LinearMap.exists_comp_eq_of_norm_le`: a functional bounded by `‖A d‖` factors through `A` (`TauCeti.Analysis.Normed.Operator.Extend`)
+
+## The d-bar equation in several variables
+
+Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely.
+
+### `AnalysisToolkit.Dbar.Several.Hormander`
+
+- `exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a smooth real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
+
+### `AnalysisToolkit.Dbar.Several.Duality`
+
+- `exists_integral_mul_conj_dbarAdj_eq_of_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let the Levi form of `φ` be at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
+
+### `AnalysisToolkit.Dbar.Several.Estimate`
+
+- `mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`: **The basic estimate for weakly closed forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, let `β` be a `(0,1)`-form with coefficients in `L²(e^{-φ})` which is `∂̄`-closed in the sense of distributions, and let `b ∈ L²(e^{-φ})` be its weak adjoint, `∫ ⟨∂̄w, β⟩ e^{-φ} = ∫ w b̄ e^{-φ}` for all test functions `w`.
+
+### `AnalysisToolkit.Dbar.Several.Mollify`
+
+- `mul_integral_norm_sq_le_of_hasCompactSupport`: **The basic estimate for compactly supported weak forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, and `β` a `(0,1)`-form with compactly supported coefficients in `L²`, such that, in the sense of distributions, `-∑ⱼ ∂ⱼβⱼ = b - ∑ⱼ (∂ⱼφ) βⱼ` and `∂̄ᵢβⱼ - ∂̄ⱼβᵢ = θᵢⱼ`, with `b` and `θᵢⱼ` compactly supported in `L²`.
+
+### `AnalysisToolkit.Dbar.Several.BasicEstimate`
+
+- **`dbarAdj`**: The **formal adjoint** of `∂̄` on `(0,1)`-forms `α = ∑ αⱼ dz̄ⱼ` in `L²(e^{-φ})`: `dbarAdj φ α = -∑ⱼ (∂ⱼαⱼ - (∂ⱼφ) αⱼ)`, where `∂ⱼ` is `TauCeti.wirtingerDeriv` in the `j`-th coordinate direction.
+- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: for a test form `α` and a smooth function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
+- `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if the Levi form of `φ` is at least `c ‖v‖²`, then for every smooth compactly supported `(0,1)`-form `α`, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
+
+### `AnalysisToolkit.Dbar.Several.WeaklyHolomorphic`
+
+- **`IsDbarClosed`**: A `(0,1)`-form `g`, given as a map to the antilinear maps, is smooth and `∂̄`-closed: `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`.
+- `IsDbarClosed.contDiff_apply`: The values of a smooth `∂̄`-closed form on a fixed vector are smooth.
+- `isDbarClosed_conjWirtingerDeriv`: `∂̄u` of a smooth function `u` is a smooth `∂̄`-closed form.
+- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` for `C¹` functions `u`, `χ` on a finite dimensional complex space, one of which, `χ`, has compact support.
+- `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: Weyl's lemma: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
+
+### `AnalysisToolkit.Dbar.Several.Levi`
+
+- `integral_mul_leviForm_eq_integral_leviForm_mul`: **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is Tau Ceti's `leviForm`.
+- `le_circleAverage_of_re_leviForm_nonneg`: **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u` be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and have `L_u(v, v) ≥ 0`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.leviForm`: the Levi form of a real function, with its calculus (`TauCeti.Analysis.Complex.LeviForm.Basic`)
+- `TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm`: the Levi form as a mixed second Wirtinger derivative (`TauCeti.Analysis.Complex.Wirtinger.LeviForm`)
+- `TauCeti.exists_contDiff_conjWirtingerDeriv_eq`: smooth solutions of `∂̄u = g` for smooth closed forms, without estimate (`TauCeti.Analysis.Complex.Wirtinger.WholeSpace`)
+- `TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq`: Weyl's lemma for `∂̄` in one variable (`TauCeti.Analysis.Complex.Wirtinger.Weyl`)
+- `TauCeti.sum_re_leviForm_apply_self`: the trace of the Levi form is `Δ/4` (`TauCeti.Analysis.Complex.LeviForm.Laplacian`)
 
 ## Subharmonic weights
 
@@ -573,6 +633,33 @@ The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbol
 - `TauCeti.PoincareDisc`: the disc as a metric space (`TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace`)
 - `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: Laplacian of the composition with a holomorphic function (`TauCeti.Analysis.Complex.Conformal.Laplacian`)
 
+## Jones's bounded solution of d-bar in the half-plane
+
+For a finite measure `ρ` carried by `{h ≤ im w}` and `‖θ‖ ≤ 1`, `jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane; if `ρ` is Carleson at the scales `r ≥ h` with constant `K`, then `‖u‖ ≤ (3/π) e^{6K}` on `0 ≤ im z ≤ h/5`. The interpolation formula of Jones (values at points as data) is a different statement.
+
+### `AnalysisToolkit.HalfPlane.Jones.Kernel`
+
+- **`jonesDbarExponent`**: The exponent of Jones's kernel: `∫_{Im w ≤ Im ζ} (i/(ζ - w̄) - i/(z - w̄)) dρ w`.
+- **`jonesDbarKernel`**: P.
+- **`jonesDbarSol`**: P.
+- `measurable_jonesDbarExponent`: The exponent of Jones's kernel is jointly measurable.
+- `measurable_jonesDbarKernel`: Jones's kernel is jointly measurable.
+- `differentiableOn_jonesDbarExponent`: For a finite measure `ρ` carried by `{0 ≤ Im w}` and `0 < Im ζ`, the exponent `z ↦ jonesDbarExponent ρ z ζ` is holomorphic in the upper half-plane.
+
+### `AnalysisToolkit.HalfPlane.Jones.Estimates`
+
+- `IsCarlesonWith.lintegral_poisson_le_three_mul_of_le`: **Poisson bound above height `h`.** If `ν (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h > 0`, then `∫ t/(|w - s|² + t²) dν w ≤ 3K` for `s ∈ ℝ` and `t ≥ h`.
+- `norm_jonesDbarSol_le_of_isCarlesonWith`: **P.
+- `norm_jonesDbarKernel_le_div`: Bound of Jones's kernel in the closed upper half-plane, with no Carleson condition: if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, then `‖jonesDbarKernel ρ z ζ‖ ≤ (2/π) e^{ρ(ℂ)/(2h)} / ‖z - ζ‖`.
+- `norm_jonesDbarSol_le_div_norm_sq`: **Decay of Jones's solution.** If `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, and by the disc `{‖w‖ ≤ R}`, and `‖θ‖ ≤ 1`, then `‖jonesDbarSol ρ θ z‖ ≤ (8R/π) e^{ρ(ℂ)/(2h)} ρ(ℂ) / ‖z‖²` for `0 ≤ Im z` and `2R ≤ ‖z‖`.
+
+### `AnalysisToolkit.HalfPlane.Jones.Solution`
+
+- `locallyIntegrableOn_jonesDbarSol`: Jones's solution is locally integrable on the upper half-plane.
+- `isWeakDbarSol_jonesDbarSol`: **P.
+- `differentiableOn_jonesDbarSol`: Jones's solution is holomorphic in the upper half-plane off a closed set carrying `ρ`.
+- `exists_isWeakDbarSol_norm_le_of_isCarlesonWith`: **Bounded solutions of `∂̄u = ν` for a Carleson datum.** Let `h > 0` and let `ν` be an integrable function vanishing a.e. on `{Im w < h}` such that the measure `ρ = |ν| dm` satisfies `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ`, `r ≥ h`.
+
 ## Separated sequences, Carleson measures and densities
 
 The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases.
@@ -598,6 +685,7 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 - `encard_inter_le_of_subset_iUnion_dBall`: If a set `T` is covered by finitely many balls of radius `δ/2` with centres in `S`, then it contains at most as many points of a `δ`-separated set `Γ ⊆ S` as there are balls.
 - `encard_mul_le_measure`: **Packing.** If sets `B a`, `a ∈ Γ`, are disjoint, lie in `T` and have measure at least `c`, then `#Γ · c ≤ μ T`.
 - `exists_subset_separated_cover`: Every set contains a maximal `δ`-separated subset: the balls of radius `δ` around its points cover the set.
+- `exists_finset_subset_separated_cover`: In a totally bounded subset `Γ` of a pseudometric space there is a finite `δ`-separated set such that the balls of radius `δ` around its points cover `Γ`.
 - `IsSeparatedFor.isFiniteUnionSeparatedFor`: A separated set is a finite union of separated sets.
 - `IsFiniteUnionSeparatedFor.union`: A union of two finite unions of separated sets is one.
 - `IsFiniteUnionSeparatedFor.mono`: Subsets of finite unions of separated sets are finite unions of separated sets.
@@ -656,6 +744,8 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 - `ofReal_mul_encard_le_of_isCarlesonWith`: Points of a Carleson sequence far from the real line are sparse: `A · #{a ∈ Λ ∩ D(x, r) : |Im a| ≥ A} ≤ K r`.
 - `exists_isCarlesonWith_one_add_abs_im`: If `Λ` is separated and `∑_{a ∈ Λ} |Im a| δ_a` is a Carleson measure, then `∑_{a ∈ Λ} (1 + |Im a|) δ_a` is a Carleson measure at the scales `r ≥ 1`.
 - `isCarleson_image_add_ofReal_mul_I`: A vertical translate of a separated set with `∑ |Im a| δ_a` Carleson has the same property.
+- `integrable_inv_sub_sq_add_sq`: The function `x ↦ 1 / ((x - a)² + y²)`, `y ≠ 0`, is integrable on `ℝ`.
+- `integral_univ_inv_sub_sq_add_sq`: `∫ dx / ((x - a)² + y²) = π / |y|` for `y ≠ 0`.
 - `IsCarlesonWith.lintegral_poisson_le_three_mul`: **Poisson bound.** `∫ t/(|w - s|² + t²) dν(w) ≤ 3K` for `s ∈ ℝ` and `t ≥ 1`.
 - `IsCarlesonWith.lintegral_poisson_le_two_mul`: **Poisson bound, full scale.** If `ν(D(x, r)) ≤ K r` for every disc centred on `ℝ`, then `∫ t/(|w − s|² + t²) dν(w) ≤ 2K` for `s ∈ ℝ`, `t > 0`.
 - `IsCarlesonWith.setLIntegral_compl_ball_one_div_norm_sub_sq_le`: **Tail bound.** `∫_{|x - w| ≥ R} dν(w)/|x - w|² ≤ 6K/R` for `x ∈ ℝ` and `R ≥ 1`.
@@ -762,6 +852,7 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 
 ### In Mathlib and Tau Ceti
 
+- `Metric.isCover_maximalSeparatedSet`: maximal separated sets when the packing number is finite, with `ε < edist` and covering radius `≤ ε` (`Mathlib.Topology.MetricSpace.CoveringNumbers`)
 - `Metric.IsSeparated`: separated sets in a metric space, with strict inequality (`Mathlib.Topology.MetricSpace.MetricSeparated`)
 - `Delone.DeloneSet`: sets that are uniformly discrete and relatively dense, with their radii (`Mathlib.Analysis.AperiodicOrder.Delone.Basic`)
 - `TauCeti.exists_strictMono_isKuratowskiLimit`, `TauCeti.IsKuratowskiLimit.unique`: weak limits of sequences of sets: every sequence of subsets of a second countable space has a convergent subsequence (not compiled in the package store) (`TauCeti.Topology.Sets.KuratowskiLimit`)
@@ -1314,6 +1405,47 @@ One-sided limits: a `liminf` or `limsup` inequality for Lipschitz functions give
 
 - `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`: weak convergence of probability measures tested with bounded Lipschitz functions (`Mathlib.MeasureTheory.Measure.Portmanteau`)
 
+## Fekete points and Lagrange functions
+
+For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed field, Fekete points are tuples `x : ι → X` that maximize `‖det (b i (x k))‖` for a basis `b` of `V`. `lagrangeFunction f x j` is defined for any family `f` of functions with values in a field. Main results: Fekete points exist for continuous functions on a compact space; the Lagrange functions at Fekete points are bounded by `1` and interpolate; a Bernstein inequality gives separation. Weights: take the space of the weighted functions (it may have smaller dimension if the weight has zeros).
+
+### `AnalysisToolkit.Kernels.Lagrange`
+
+- **`lagrangeFunction`**: The Lagrange function `ℓⱼ` of the family `f` at the points `x`: the determinant of `(f i (x k))` with `y` in the place of `x j`, divided by the determinant of `(f i (x k))`.
+- `linearIndependent_iff_exists_det_ne_zero`: A finite family of functions with values in a field is linearly independent if and only if the determinant `det (f i (x k))` is not zero for some points `x`.
+- `exists_det_ne_zero_of_basis`: The determinant of a basis of a space of functions is not zero at some points.
+- `lagrangeFunction_eq_sum`: The Lagrange function `ℓⱼ` expanded with the cofactors of the matrix `(f i (x k))`.
+- `lagrangeFunction_mem`: The Lagrange functions of a family in a space of functions belong to the space.
+- `lagrangeFunction_apply`: `ℓⱼ (x k) = δⱼₖ` if the determinant at `x` is not zero.
+- `sum_mul_lagrangeFunction`: The Lagrange interpolation formula: if the determinant at `x` is not zero, then `∑ j, s (x j) * ℓⱼ y = s y` for every `s` in the linear span of the family.
+- `det_eval_basis_eq_mul`: Change of basis: the determinant of a second basis of a space of functions is the determinant of the first one times the determinant of the change of basis, at all points.
+- `lagrangeFunction_basis_eq`: The Lagrange functions of a space of functions do not depend on the basis.
+- `lagrangeFunction_pow_eq_eval_lagrangeBasis`: For the monomials `1, t, …, tⁿ⁻¹` and distinct points, the Lagrange functions are the Lagrange polynomials `Lagrange.basis` of Mathlib.
+
+### `AnalysisToolkit.Kernels.Fekete`
+
+- **`IsFekete`**: `x` is a family of Fekete points of the space of functions `V`: for some basis `b` of `V`, the points `x` maximize `‖det (b i (y k))‖` among all families of points `y`.
+- `isFekete_iff`: Fekete points can be tested with any basis.
+- `IsFekete.card_eq`: There are `dim V` Fekete points.
+- `IsFekete.comp_equiv`: Fekete points may be reindexed.
+- `IsFekete.det_ne_zero`: The determinant of any basis does not vanish at Fekete points.
+- `IsFekete.injective`: Fekete points are distinct.
+- `IsFekete.norm_lagrangeFunction_le`: The Lagrange functions of Fekete points have modulus at most `1` everywhere.
+- `IsFekete.exists_lagrange`: The Lagrange functions of Fekete points: there are `l j ∈ V` with `l j (x k) = δⱼₖ` and `‖l j y‖ ≤ 1`, and every `f ∈ V` is `∑ j, f (x j) * l j`.
+- `IsFekete.norm_apply_le`: An element of `V` bounded by `C` at Fekete points is bounded by `card ι * C` everywhere: the interpolation operator at Fekete points has norm at most `dim V`.
+- `IsFekete.one_le_mul_dist`: **Separation of Fekete points.** Suppose that the elements of `V` bounded by `1` are `K`-Lipschitz.
+- `IsFekete.inv_le_dist`: Different Fekete points are at distance at least `K⁻¹` if the elements of `V` bounded by `1` are `K`-Lipschitz.
+- `exists_isFekete_of_continuous`: Fekete points exist for a finite dimensional space of continuous functions on a compact space.
+- `exists_isFekete`: **Existence of Fekete points** on a compact space, when the products `s * conj t` of elements of `V` are continuous.
+
+### In Mathlib and Tau Ceti
+
+- `Lagrange.basis`, `Lagrange.interpolate`: Lagrange interpolation by polynomials; `lagrangeFunction_pow_eq_eval_lagrangeBasis` relates both (`Mathlib.LinearAlgebra.Lagrange`)
+- `Matrix.vandermonde`, `Matrix.det_vandermonde_ne_zero_iff`: the determinant for the monomials (`Mathlib.LinearAlgebra.Vandermonde`)
+- `Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero`: a nonsingular matrix with columns in a set that separates vectors (not compiled in the package store) (`TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows`)
+- `Matrix.exists_det_ne_zero_iff`: the equivalence, for square matrices with rows in a set of vectors (not compiled in the package store) (`TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows`)
+- `Subadditive.tendsto_lim`: Fekete's lemma on subadditive sequences, a different result of Fekete (`Mathlib.Analysis.Subadditive`)
+
 ## Determinantal processes of projection kernels
 
 `dppMeasure μ K n` is the law of the `n` points, as a vector, of the process of a Hermitian projection kernel `K` of trace `n` on a measurable space with a σ-finite measure `μ`. `intensityTwo` is the second joint intensity. Kernels of infinite trace are not here.
@@ -1390,6 +1522,96 @@ One-sided limits: a `liminf` or `limsup` inequality for Lipschitz functions give
 - `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: exponential tails of the number of points (not compiled in the package store) (`TauCeti.Probability.Determinantal.ExponentialMoment`)
 - `TauCeti.IsDeterminantal.count_univ_projectionKernel`: the number of points of a projection kernel (not compiled in the package store) (`TauCeti.Probability.Determinantal.Projection`)
 - `TauCeti.determinantalCountLaw`: the joint law of the numbers of points in sets (not compiled in the package store) (`TauCeti.Probability.Determinantal.Count`)
+
+## Gaussian analytic functions
+
+The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`.
+
+### `AnalysisToolkit.GaussianAnalytic.Basic`
+
+- **`covKernel`**: The covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))` of the random function `∑ₙ aₙ uₙ`.
+- **`corr`**: The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the normalized function.
+- **`IsGAFSystem`**: The hypotheses under which `∑ aₙ uₙ` is a Gaussian analytic function: the `uₙ` are entire and `∑ ‖uₙ‖²` is bounded on compact sets.
+- **`IsGaussianSeq`**: `(aₙ)` is a sequence of independent random variables, each with the standard proper complex Gaussian law (density `π⁻¹ e^{-‖z‖²}`).
+- **`gaf`**: The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the series need not converge absolutely).
+- **`normGaf`**: The normalized function `f̂(z) = f(z) / K(z, z)^{1/2}`, where `f = gaf u a ω`.
+- `IsGAFSystem.summable`: For a system of this kind `∑ |uₙ(z)|²` converges at every point.
+- `summable_mul_conj`: The series `∑ uₙ(z) conj uₙ(w)` converges.
+- `covKernel_self`: `K(z, z) = ∑ ‖uₙ(z)‖²`.
+- `conj_covKernel`: The covariance kernel is Hermitian.
+- `IsGAFSystem.continuous_covKernel`: The covariance kernel is continuous.
+- `IsGAFSystem.differentiable_covKernel`: The covariance kernel is holomorphic in the first variable.
+- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite.
+- `norm_corr_le_one`: `|θ(z, w)| ≤ 1`.
+- `corr_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
+- `posSemidef_corr`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite.
+- `conj_corr`: The normalized correlation is Hermitian.
+- `norm_corr_comm`: The modulus of the normalized correlation is symmetric.
+- `IsGAFSystem.continuous_corr`: The correlation is continuous if the kernel is positive on the diagonal.
+
+### `AnalysisToolkit.GaussianAnalytic.Law`
+
+- `properComplexGaussianScalar_absolutelyContinuous`: A standard proper complex Gaussian has a density.
+- `ae_ne_zero_properComplexGaussianScalar`: A standard proper complex Gaussian is almost surely not zero.
+- `IsGaussianSeq.isProbabilityMeasure`: A space which carries a sequence of independent Gaussians is a probability space.
+- `IsGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
+- `ae_tendstoLocallyUniformly_gaf`: Almost surely the series `∑ aₙ uₙ` converges locally uniformly.
+- `ae_differentiable_gaf`: Almost surely `∑ aₙ uₙ` is entire.
+- `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`.
+- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function.
+- `hasLaw_normGaf`: The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is the correlation `θ(zᵢ, zⱼ)`.
+- `hasLaw_normGaf_apply`: If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian.
+
+### `AnalysisToolkit.GaussianAnalytic.Zeros`
+
+- **`zeroMeasure`**: The counting measure of the zeros of `f`, with multiplicity: the mass of a point is the order of `f` there, `analyticOrderNatAt f z`.
+- `zeroMeasure_zero`: The zero function has no zeros counted by `zeroMeasure`.
+- `zeroMeasure_lt_top`: A bounded set contains finitely many zeros of an entire function, counted with multiplicity.
+- `zeroMeasure_eq_zero_iff`: For a measurable set `U`, a nonzero entire function has no zeros in `U` if and only if its counting measure vanishes on `U`.
+- `isFiniteMeasureOnCompacts_zeroMeasure`: The counting measure of the zeros of an entire function is finite on compact sets.
+- `isIntegerValued_zeroMeasure`: The counting measure of the zeros is integer-valued.
+- **`zeroPointMeasure`**: The zeros of an entire function, with multiplicity, as a point measure.
+- `toMeasure_zeroPointMeasure`: The measure underlying `zeroPointMeasure` is `zeroMeasure`.
+- `locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for an entire function `f`.
+- `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, where `n` is the counting measure of the zeros of the entire function `f`.
+- `countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
+- `ae_gaf_ne_zero`: If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`.
+- `ae_integral_zeroMeasure_gaf`: The linear statistics in terms of the normalized function `f̂`.
+- `aemeasurable_integral_zeroMeasure`: The smooth linear statistics of the zeros are random variables.
+- `aemeasurable_zeroMeasure`: The number of zeros in a bounded open set is a random variable.
+
+### `AnalysisToolkit.GaussianAnalytic.SimpleZeros`
+
+- `ae_deriv_ne_zero`: **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does not vanish at any zero `z` with `K(z, z) > 0`.
+
+### `AnalysisToolkit.GaussianAnalytic.LogMoments`
+
+- `memLp_log_norm_properComplexGaussianScalar`: `log ‖z‖` belongs to every `Lᵖ`, `p < ∞`, of the standard complex Gaussian.
+- `integral_log_norm_properComplexGaussianScalar`: `E log ‖z‖ = -γ / 2` for a standard complex Gaussian `z`.
+- `integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar`: `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and `v ≥ 0`.
+- `integral_exp_neg_pair_properComplexGaussianScalar`: The joint Laplace transform of `‖X‖²` and `‖Y‖²`, where `X = ζ₁` and `Y = conj θ ζ₁ + (1 - ‖θ‖²)^{1/2} ζ₂` with `ζ₁, ζ₂` independent standard complex Gaussians, so that `E X conj Y = θ`.
+
+### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
+
+- **`dilog`**: The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges).
+- `summable_dilog`: The series of the dilogarithm converges on `[0, 1]`.
+- `dilog_bounds`: `t ≤ Li₂(t) ≤ 2 t` on `[0, 1]`.
+- `covariance_log_norm`: **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.
+
+### `AnalysisToolkit.GaussianAnalytic.MeanVariance`
+
+- `integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log |f̂| dm` is in `L²(P)`, has mean `-(γ/2) ∫ h dm` and variance `¼ ∬ h(z) h(w) Li₂(|θ(z, w)|²)`.
+- `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros; the linear statistic is moreover in `L²`.
+- `variance_integral_zeroMeasure`: The variance of a smooth linear statistic of the zeros.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.Probability.properComplexGaussianScalar`, `TauCeti.Probability.properComplexGaussianMeasure`: the laws of the coefficients and of the values (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic`)
+- `TauCeti.Probability.map_norm_sq_properComplexGaussianScalar`: `‖ζ‖²` has the exponential law of rate `1` (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus`)
+- `TauCeti.PointMeasure`: point measures; `zeroPointMeasure` is the one of the zeros of an entire function (`TauCeti.MeasureTheory.Measure.PointMeasure.Basic`)
+- `MeromorphicOn.divisor`: the divisor of a meromorphic function, as a function and not as a measure (`Mathlib.Analysis.Meromorphic.Divisor`)
+- `ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le`: the Lévy–Ottaviani inequality (`TauCeti.Probability.IndependentSeries.LevyOttaviani`)
+- `Real.integral_Ioi_inv_mul_exp_neg_mul_sub`: Frullani's integral for the exponential (`TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp`)
 
 ## The sphere 𝕊² in the plane model
 
@@ -1651,11 +1873,172 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 - `sphereMeasure_two_univ`: The area of the unit sphere of `ℝ³` is `4π`.
 - `map_sphereOfComplex_eq_normSphereMeasure`: The inverse stereographic projection carries `chordalMeasure` to the normalized surface measure of `𝕊²`.
 
+### `AnalysisToolkit.Sphere.Euclidean.Polar`
+
+- `lintegral_comp_norm_mul_comp_direction`: The norm and the direction of a vector are independent for a radial weight: `∫ g(|h|) F(h/|h|) dh = (∫ g(|h|) dh) (∫ F dσ)`, also if the integral of the weight is infinite.
+
+### `AnalysisToolkit.Sphere.Euclidean.Zonal`
+
+- **`sphereArea`**: The area `ω_d = 2 π^{(d+1)/2} / Γ((d+1)/2)` of the unit sphere `𝕊^d` of `ℝ^{d+1}`; it is the total mass of `sphereMeasure d`.
+- `sphereArea_pos`: The area of the sphere is positive.
+- `sphereMeasure_univ`: The total mass of the surface measure of `𝕊^d` is `sphereArea d`.
+- `sphereMeasure_real_univ`: The total mass of the surface measure of `𝕊^d` is `sphereArea d`, as a real number.
+- `sphereArea_div`: `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))`.
+- `map_inner_normSphereMeasure`: **The law of `⟨u, v⟩`**: for `d ≥ 1` and `v ∈ 𝕊^d`, the image of the normalized surface measure under `u ↦ ⟨u, v⟩` is `ω_{d-1} / ω_d` times the Jacobi measure with parameters `(d/2 - 1, d/2 - 1)`, of density `(1 - t²)^{d/2-1}` on `(-1, 1)`.
+- `lintegral_comp_inner`: The integral of a zonal function with values in `[0, ∞]`: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 g(t) (1 - t²)^{d/2-1} dt`.
+- `integral_comp_inner`: The integral of a zonal function: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 (1 - t²)^{d/2-1} g(t) dt`.
+- `integrable_comp_inner_iff`: A zonal function `g(⟨u, v⟩)` is integrable if and only if `(1 - t²)^{d/2-1} g(t)` is integrable on `(-1, 1)`.
+- `lintegral_geoDist`: The integral of a function of the geodesic distance to `z`, with values in `[0, ∞]`: `∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π f(θ) sin^{d-1} θ dθ`.
+- `integral_geoDist`: The integral of a function of the geodesic distance to `z`: `∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π sin^{d-1} θ f(θ) dθ`.
+- `lintegral_prod_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
+- `integrable_prod_comp_inner_iff`: `g(⟨x, y⟩)` is integrable on `𝕊^d × 𝕊^d` if and only if `g(⟨u, v⟩)` is integrable on `𝕊^d`, for any `v`.
+- `integral_prod_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
+
 ### In Mathlib and Tau Ceti
 
 - `MeasureTheory.Measure.toSphere_singleton`, `LinearIsometryEquiv.map_toSphere`: points have area zero, and the area is invariant under isometries (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
 - `MvPolynomial.sphereEval`, `MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction`: the restriction of polynomials to the sphere, and the density of the spherical harmonics (`TauCeti.Analysis.MvPolynomial.Sphere`)
 - `MvPolynomial.harmonicSubmodule`: homogeneous harmonic polynomials (`TauCeti.RingTheory.MvPolynomial.Harmonic`)
+
+## The unit sphere of ℂⁿ and the projective space ℂℙⁿ
+
+The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the surface measure divided by the area. For the real sphere `Sph d` of this library, `normSphereMeasure d` is the same measure (`normSphereMeasure_eq_uniformSphereMeasure`). `ℂℙⁿ` is `TauCeti.ComplexProjectiveSpace n` with `projectiveMeasure n`, the image of the measure of the sphere. `fubiniStudyMeasure d` is `d!/πᵈ (1+‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, a probability measure. The independence of the direction and the norm of a vector for a radial weight is `lintegral_comp_norm_mul_comp_direction` (`Sphere.Euclidean.Polar`).
+
+### `AnalysisToolkit.Sphere.Complex.Measure`
+
+- `normSphereMeasure_eq_uniformSphereMeasure`: The normalized surface measure `normSphereMeasure d` of the unit sphere of `ℝ^{d+1}` is the uniform measure `uniformSphereMeasure` of Tau Ceti.
+- `isOpenPosMeasure_uniformSphereMeasure`: The nonempty open subsets of the unit sphere have positive uniform measure.
+- `map_linearIsometryEquiv_uniformSphereMeasure`: A complex linear isometry `A : E ≃ F`, restricted to the unit spheres, carries the uniform measure of the sphere of `E` to that of `F`.
+- `measurePreserving_smul_uniformSphereMeasure`: The action of a unitary map preserves the uniform measure of the sphere.
+- `smulInvariantMeasure_linearIsometryEquiv_uniformSphereMeasure`: The uniform measure of the sphere is invariant under the unitary group.
+- `eq_measure_univ_smul_uniformSphereMeasure_of_map_linearIsometryEquiv`: **Uniqueness of the invariant measure.** An s-finite measure on the unit sphere of a complex space that is invariant under all unitary maps is its total mass times the uniform measure.
+
+### `AnalysisToolkit.Sphere.Complex.Monomials`
+
+- `integral_complex_norm_pow_mul_exp_neg_mul_sq`: **The Gaussian moments** of `ℂ`: `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` for `b > 0`.
+- `integral_uniformSphereMeasure_prod_norm_sq_pow`: **The moments of the uniform measure** of the unit sphere of `ℂⁿ`: `∫ |ζ^α|² dσ = (n-1)! α! / (|α| + n - 1)!`.
+- `integral_uniformSphereMeasure_monomial_mul_conj_of_ne`: **Orthogonality of the monomials** on the unit sphere of `ℂⁿ`: if `α ≠ β` then `∫ ζ^α conj ζ^β dσ = 0`.
+
+### `AnalysisToolkit.Sphere.Complex.CoordinateLaw`
+
+- `map_sum_norm_sq_uniformSphereMeasure`: The law of the squared norm of a proper nonempty block `s` of complex coordinates of a uniform point of the unit sphere of `ℂⁿ` is the Beta distribution of parameters `#s` and `n - #s`.
+- `map_norm_inner_sq_uniformSphereMeasure`: **The law of `|⟨η, ζ⟩|²`** for a unit vector `η` and a uniform point `ζ` of the unit sphere of a complex space of dimension `n ≥ 2` is the Beta distribution of parameters `1` and `n - 1`.
+- `measureReal_setOf_lt_norm_inner_sq`: **The measure of a cap**: in complex dimension `n ≥ 2`, for a unit vector `η` and `0 ≤ r ≤ 1`, `σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`.
+
+### `AnalysisToolkit.Sphere.Complex.AffineChart`
+
+- **`affineChartSphere`**: The point `(1, z) / √(1 + ‖z‖²)` of the unit sphere of `ℂ^{d+1}`: the unit vector with positive first coordinate on the complex line of `(1, z)`.
+- `coe_affineChartSphere`: The vector of `affineChartSphere z` is `(1, z) / √(1 + ‖z‖²)`.
+- `continuous_affineChartSphere`: The affine chart is continuous.
+- **`fubiniStudyMeasure`**: The **Fubini–Study measure** of the affine chart: the measure `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, where `dz` is the Lebesgue measure.
+- `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: **The change of variables to the affine chart**: for a function `f` on the unit sphere of `ℂ^{d+1}` that is invariant under the circle, `∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`.
+- `isProbabilityMeasure_fubiniStudyMeasure`: The Fubini–Study measure of `ℂᵈ` is a probability measure.
+
+### `AnalysisToolkit.Sphere.Complex.Projective`
+
+- `instMeasurableSpaceComplexProjectiveSpace`: The Borel σ-algebra of `ℂℙⁿ`.
+- `instBorelSpaceComplexProjectiveSpace`: The σ-algebra of `ℂℙⁿ` is the Borel one.
+- **`projectiveMeasure`**: The invariant probability measure of `ℂℙⁿ`: the image of the uniform probability measure of the unit sphere of `ℂ^{n+1}` by the quotient map.
+- `isProbabilityMeasure_projectiveMeasure`: `projectiveMeasure n` is a probability measure.
+- `isOpenPosMeasure_projectiveMeasure`: The nonempty open subsets of `ℂℙⁿ` have positive measure.
+- `smulInvariantMeasure_projectiveMeasure`: `projectiveMeasure n` is invariant under the unitary group.
+- `eq_measure_univ_smul_projectiveMeasure`: **Uniqueness of the invariant measure of `ℂℙⁿ`**: an s-finite measure invariant under the unitary group is its total mass times `projectiveMeasure n`.
+- `map_mk_affineChartSphere_fubiniStudyMeasure`: **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure `n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`.
+- `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: The integral of a function on `ℂℙⁿ` computed on the sphere and in the affine chart.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.Probability.uniformSphereMeasure`, `TauCeti.Probability.map_sphereDirection_prod_norm_withDensity`, `TauCeti.Probability.stdGaussian_map_sphereDirection`: the uniform law on the sphere of a real space, its invariance under real isometries, and the direction of a radial law or of a Gaussian vector (`TauCeti.Probability.Distributions.Uniform.Sphere.Basic`)
+- `TauCeti.Probability.eq_measure_univ_smul_uniformSphereMeasure`: uniqueness for the invariance under the real orthogonal group (`TauCeti.Probability.Distributions.Uniform.Sphere.Rotation`)
+- `TauCeti.Probability.map_sq_uniformSphereMeasure`, `TauCeti.Probability.map_sum_sq_uniformSphereMeasure`: Dirichlet and Beta laws of the real coordinates (`TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet`)
+- `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: integration in polar coordinates (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
+- `TauCeti.ComplexProjectiveSpace`: complex projective space as the sphere modulo the circle (`TauCeti.Topology.ComplexProjectiveSpace.Basic`)
+- `Projectivization`: the projectivization of a vector space, another model of `ℂℙⁿ` (`Mathlib.LinearAlgebra.Projectivization.Basic`)
+
+## Sets of finite perimeter and norm representations
+
+Total variation, perimeter and essential boundary are those of Tau Ceti, for `volume`; the weak derivative is `TauCeti.HasWeakFDerivOn`. `gradEnergy p f` is `∫ ‖Df‖^p` and `interaction p K f` is `∫∫ ‖f x - f y‖^p / |x - y|^p K x y`, both in `[0, ∞]`. The constant `bbmConst d p` (Bourgain–Brezis–Mironescu) is the mean of `|⟨e, ξ⟩|^p` on the unit sphere. Main results: for radial kernels `K` of mass tending to one that concentrate on the diagonal, and for kernels that are close to them (`IsRadialMollifier`, `IsWeakRadialMollifier`, `IsAsympRadialMollifier`), `interaction p K f` tends to `bbmConst d p * gradEnergy p f` if `1 < p` (Bourgain, Brezis and Mironescu) and to `bbmConst d 1` times the total variation if `p = 1` (Dávila); the perimeter is the Hausdorff measure `μHE[d - 1]` of the essential boundary for every null measurable set, also if it is infinite, in every dimension; the essential boundary of any set is measurable.
+
+### `AnalysisToolkit.FinitePerimeter.Defs`
+
+- **`gradEnergy`**: The Sobolev energy `∫ ‖Df‖^p` of `f`, where `Df` is the weak derivative of `f` on the whole space with respect to `volume`; it is `∞` if `f` has no weak derivative.
+- `TauCeti.HasWeakFDerivOn.gradEnergy_eq`: The energy of a function with weak derivative `U` is `∫ ‖U‖^p`.
+- **`interaction`**: The double integral `∫∫ ‖f x - f y‖^p / |x - y|^p K x y dy dx` of the increments of `f` against the kernel `K`.
+- `interaction_congr_ae`: The double integral only depends on the almost everywhere class of the function.
+- **`IsRadialMollifier`**: A family of **radial mollifiers** on `E`: measurable functions `ϱ i` of the radius with `∫ ϱ i ‖x‖ dx → 1` and `∫_{‖x‖ ≥ δ} ϱ i ‖x‖ dx → 0` for every `δ > 0`.
+- **`IsWeakRadialMollifier`**: **Weak radial `p`-mollifiers**: radial functions that need not be integrable at infinity.
+- **`IsAsympRadialMollifier`**: **Asymptotically radial `p`-mollifiers** in the set `Ω`: symmetric finite kernels `ϱ i x y` that concentrate on the diagonal, with mass tending to one, and that are close near the diagonal to radial functions `h i (dist x y)`, the same for all the points.
+
+### `AnalysisToolkit.FinitePerimeter.Constants`
+
+- **`bbmConst`**: The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations.
+- `bbmConst_zero_left`: `K_{0,p} = 0`: the sphere of a space of dimension `0` is empty.
+- `bbmConst_pos`: `K_{d,p} > 0` for `d ≥ 1`, `p > -1`.
+- `bbmConst_one_left`: `K_{1,p} = 1` for `p > -1`: on the line there is no constant.
+- `bbmConst_two`: `K_{d,2} = 1/d`; for `d = 0` both sides are `0`.
+- `bbmConst_one`: `K_{d,1} = Γ(d/2) / (√π Γ((d+1)/2))`.
+- `bbmConst_two_one`: `K_{2,1} = 2/π`.
+- `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the normalized surface measure, for `p ≥ 0`.
+
+### `AnalysisToolkit.FinitePerimeter.Regularization`
+
+- `fderiv_normed_convolution`: The derivative of the mollification of a weakly differentiable function is the mollification of its weak derivative.
+- `lintegral_eNorm_fderiv_normed_convolution_rpow_le`: Mollification does not increase the Sobolev energy.
+- `lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn`: The integral of the derivative of a mollification is at most the total variation of the function.
+- `gradEnergy_le_liminf_normed_convolution`: **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`.
+- `interaction_normed_convolution_le`: Mollification does not increase the double integral with a radial weight.
+- `interaction_le_liminf_normed_convolution`: The double integral is lower semicontinuous along mollifications with bumps of shrinking radius and bounded eccentricity.
+
+### `AnalysisToolkit.FinitePerimeter.Representation`
+
+- `interaction_le_gradEnergy`: The double integral of a locally integrable function with a radial weight is at most `K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`.
+- `interaction_le_totalVariationOn`: The bound for `p = 1` with the total variation.
+- `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: The lower bound for a differentiable function and `0 < p`: `K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`.
+- `tendsto_interaction_of_isRadialMollifier`: **Theorem of Bourgain, Brezis and Mironescu** on a Euclidean space, `1 < p < ∞`: for radial mollifiers the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`.
+- `tendsto_interaction_one_of_isRadialMollifier`: **Theorem of Dávila** on a Euclidean space: for radial mollifiers and `p = 1` the double integrals of a locally integrable `f` tend to `K_{d,1}` times the total variation of `f`, which may be `∞`.
+
+### `AnalysisToolkit.FinitePerimeter.Weak`
+
+- `tendsto_lintegral_eNorm_sub_rpow_mul`: Error terms, `0 < p`: if the weights `w i` are measurable and symmetric with `∫⁻ y, w i x y ≤ S i` at every point `x` where `f x ≠ 0`, and `S i → 0`, then `∫∫ ‖f x - f y‖^p w i x y → 0` for measurable `f` with `∫ ‖f‖^p < ∞`.
+- `tendsto_interaction_of_isWeakRadialMollifier`: The theorem of Bourgain, Brezis and Mironescu for `f ∈ L^p`, `1 < p < ∞`, and weak radial mollifiers, which need not be integrable at infinity.
+- `tendsto_interaction_one_of_isWeakRadialMollifier`: The theorem of Dávila for `f ∈ L¹` and weak radial mollifiers, which need not be integrable at infinity.
+
+### `AnalysisToolkit.FinitePerimeter.AsymptoticallyRadial`
+
+- `tendsto_interaction_of_isAsympRadialMollifier`: **Asymptotically radial mollifiers**, `1 < p < ∞`: if `f ∈ L^p` has compact support contained in `Ω` and `ϱ i` are asymptotically radial `p`-mollifiers in `Ω`, the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`.
+- `tendsto_interaction_one_of_isAsympRadialMollifier`: **Asymptotically radial mollifiers**, `p = 1`: if `f` is integrable with compact support contained in `Ω` and `ϱ i` are asymptotically radial `1`-mollifiers in `Ω`, the double integrals tend to `K_{d,1}` times the total variation of `f`.
+- `IsRadialMollifier.isWeakRadialMollifier`: A family of radial mollifiers is a family of weak radial `p`-mollifiers for every `p ≥ 0`.
+- `IsWeakRadialMollifier.isAsympRadialMollifier`: Finite weak radial `p`-mollifiers `ϱ i` give the asymptotically radial `p`-mollifiers `ϱ i (dist x y)`, in every set.
+- `isRadialMollifier_indicator_ball`: An example of radial mollifiers: the normalized indicators of the balls of radius `1 / (n + 1)`.
+
+### `AnalysisToolkit.FinitePerimeter.EssentialBoundary`
+
+- `measurableSet_essentialInterior`: The essential interior of any set is measurable.
+- `measurableSet_essentialExterior`: The essential exterior of any set is measurable.
+- `measurableSet_essentialBoundary`: The essential boundary of any set is measurable.
+- `essentialBoundary_preimage_linearIsometryEquiv`: The essential boundary commutes with linear isometries.
+- `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet`: **De Giorgi and Federer**: the perimeter of a set in an open set `Ω` is the measure `H^{d-1}` of the part of its essential boundary in `Ω`, also when one of them is infinite.
+- `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary`: **De Giorgi and Federer** on the whole space: the perimeter of a null measurable set is the measure `H^{d-1}` (`μHE[d - 1]`, with the Euclidean normalization) of its essential boundary, also when one of them is infinite.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.totalVariationOn`: total variation on an open set, lower semicontinuity, and the value for weakly differentiable functions (`TauCeti.Analysis.BoundedVariation.TotalVariation`)
+- `TauCeti.perimeter`: the perimeter of a set (`TauCeti.Analysis.BoundedVariation.Perimeter`)
+- `TauCeti.essentialBoundary`, `TauCeti.essentialInterior`, `TauCeti.essentialExterior`: densities, essential interior, exterior and boundary (`TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic`)
+- `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: De Giorgi's theorem with the reduced boundary, in dimension at least 2 and for locally finite perimeter (`TauCeti.Analysis.BoundedVariation.DeGiorgi`)
+- `TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter`, `TauCeti.essentialBoundary_inter_ae_eq_reducedBoundary`: Federer's theorem, in dimension at least 2 and for locally finite perimeter (`TauCeti.Analysis.BoundedVariation.EssentialBoundary`)
+- `TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter`: the same on the line: the perimeter counts the points of the essential boundary (`TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary`)
+- `TauCeti.tendsto_lintegral_enorm_fderiv_normed_convolution`: the total variation as the limit for mollifications (`TauCeti.Analysis.BoundedVariation.Convolution`)
+- `TauCeti.Probability.integral_abs_inner_uniformSphereMeasure`: the mean of `|⟨v, ξ⟩|` on the sphere (not compiled in the package store) (`TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner`)
+- `TauCeti.perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter`: Federer's criterion: the inequality `≤` in every dimension, without finiteness (`TauCeti.Analysis.BoundedVariation.Slicing.Criterion`)
+- `TauCeti.HasWeakFDerivOn`: weak derivatives on an open set (`TauCeti.Analysis.Sobolev.WeakDeriv.Basic`)
+- `TauCeti.MemBV`: functions of bounded variation: integrable with finite total variation (`TauCeti.Analysis.BoundedVariation.Space`)
+- `TauCeti.HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply`: the derivative of a mollification, for `L^p` functions with weak derivative in `L^q` (`TauCeti.Analysis.Sobolev.Mollification.Interior`)
+- `TauCeti.hasWeakLineDerivOn_top_iff_convolution`: weak derivatives of locally integrable functions through mollification (not compiled in the package store) (`TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic`)
+- `TauCeti.slobodeckijEnergy`: the double integral with the kernel `‖x - y‖^(-d - s p)` (not compiled in the package store) (`TauCeti.Analysis.Sobolev.Fractional.Basic`)
+- `TauCeti.Probability.map_sq_inner_uniformSphereMeasure`: the law of `⟨v, ξ⟩²` on the sphere, for a unit vector `v`, is a Beta law, in dimension at least 2; `bbmConst d p` is its moment of order `p/2` (`TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate`)
+- `Besicovitch.ae_tendsto_measure_inter_div`: Lebesgue's density theorem (`Mathlib.MeasureTheory.Covering.Besicovitch`)
+- `eVariationOn`: variation of functions of one ordered variable, a different notion (`Mathlib.Topology.EMetricSpace.BoundedVariation`)
 
 ## Pluripotential theory in ℂⁿ and Bergman measures
 
@@ -1707,9 +2090,11 @@ In the namespace `AnalysisToolkit.Pluripotential`. Weights enter as `|p|² e^{-k
 ### `AnalysisToolkit.Pluripotential.Hessian`
 
 - `Pluripotential.complexHessian_apply_leviForm`: The entries of the complex Hessian of a `C²` function are those of Tau Ceti's Levi form: `∂²u/∂zᵢ∂z̄ⱼ = L(eⱼ, eᵢ)`.
+- `Pluripotential.sum_mul_complexHessian_eq_leviForm`: The Hermitian form of the complex Hessian of a `C²` function is the diagonal of Tau Ceti's Levi form: `∑ vᵢ v̄ⱼ ∂²u/∂zᵢ∂z̄ⱼ = L_u(v, v)`.
 - `Pluripotential.sum_mul_complexHessian`: The Levi form: `∑ vᵢ v̄ⱼ ∂²u/∂zᵢ∂z̄ⱼ = ¼ (D²u(v, v) + D²u(iv, iv))`.
 - `Pluripotential.isHermitian_complexHessian`: The complex Hessian of a `C²` function is Hermitian.
 - `Pluripotential.posSemidef_complexHessian_iff`: The complex Hessian is positive semidefinite if and only if `D²u(v, v) + D²u(iv, iv) ≥ 0` for every `v`.
+- `Pluripotential.mul_sq_norm_le_re_leviForm_of_posSemidef`: If the complex Hessian of a `C²` function `u` at `z` is at least `c` times the identity, then the Levi form of `u` at `z` satisfies `c ‖v‖² ≤ L_u(v, v)`.
 - `Pluripotential.complexHessian_add`: The complex Hessian of a sum of `C²` functions is the sum of the complex Hessians.
 - `Pluripotential.complexHessian_const_mul`: The complex Hessian commutes with real scalar factors.
 - `Pluripotential.complexHessian_add_const`: Adding a constant does not change the complex Hessian.
@@ -2090,6 +2475,22 @@ The torus is `ι → Circle`, `ι` countable (finite or infinite), with the Haar
 - `TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le`: the uniqueness theorem of F. and M. Riesz for holomorphic functions in the disc (`TauCeti.Analysis.Complex.Radial.Uniqueness`)
 - `TauCeti.fejerKernel`: the Fejér kernel on `AddCircle T` (not compiled in the package store) (`TauCeti.Analysis.Fourier.Fejer`)
 - `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top`: Minkowski's integral inequality (`TauCeti.MeasureTheory.Integral.MinkowskiIntegral`)
+
+## Smooth cut-off functions
+
+Cut-offs on real inner product spaces with bounds of the first two derivatives. The constants do not depend on the space, the centre or the radii.
+
+### `AnalysisToolkit.Analysis.Cutoff`
+
+- `exists_abs_deriv_smoothCutoff_le`: The first two derivatives of `smoothCutoff a b` are bounded by `C / (b - a)` and `C / (b - a)²`, where the constant `C` does not depend on `a`, `b`.
+- `exists_contDiff_cutoff_closedBall`: **Cut-off between two concentric balls.** There is a constant `C`, which does not depend on the space, the centre `c` or the radii, such that for `0 ≤ r < R` some smooth function `χ` with values in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and satisfies `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`.
+- `exists_contDiff_cutoff_seq`: **Exhausting sequence of cut-offs.** There is a constant `C`, which does not depend on the space, such that on every finite-dimensional real inner product space there are smooth compactly supported functions `χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius `k + 1`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and `‖∇χₖ‖² ≤ C χₖ / (k + 1)²`.
+
+### In Mathlib and Tau Ceti
+
+- `ContDiffBump`: smooth bump functions, without bounds of the derivatives at scale (`Mathlib.Analysis.Calculus.BumpFunction.Basic`)
+- `exists_contDiff_support_eq_eq_one_iff`: a smooth function that is positive exactly on an open set and equal to one exactly on a closed subset (`Mathlib.Geometry.Manifold.PartitionOfUnity`)
+- `Real.smoothTransition`: the smooth step behind `smoothCutoff` (`Mathlib.Analysis.SpecialFunctions.SmoothTransition`)
 
 ## Orthogonality in L^p
 

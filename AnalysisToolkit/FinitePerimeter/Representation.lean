@@ -26,7 +26,8 @@ the double integrals `∫∫ |f x - f y|^p / |x - y|^p ϱ i |x - y|` tend to `K_
 * `tendsto_interaction_of_isRadialMollifier`, `tendsto_interaction_one_of_isRadialMollifier`.
 
 The upper bound is proved for smooth functions (Jensen's inequality, Fubini, polar coordinates) and
-passes to the mollifications; the lower bound for smooth functions follows from Fatou's lemma.
+passes to the mollifications; the lower bound for differentiable functions follows from Fatou's
+lemma.
 
 Fatou's lemma is the reason for the hypothesis that the filter of the mollifiers is countably
 generated in the lower bound and in the limit theorems. It is presumably not needed, but this is not
@@ -73,7 +74,7 @@ private lemma lintegral_radial_mul_inner [Nontrivial E] {p : ℝ} (hp : 0 < p) {
       (∫⁻ h : E, g ‖h‖) *
         (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p) := by
   rw [lintegral_comp_norm_mul_comp_direction hg (F := fun w : E ↦ ‖⟪v, w⟫_ℝ‖ₑ ^ p) (by fun_prop),
-    lintegral_eNorm_inner_rpow hp v]
+    lintegral_eNorm_inner_rpow hp.le v]
 
 /-- The upper bound for a smooth function:
 `∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`. -/
@@ -199,7 +200,7 @@ private lemma tendsto_lintegral_ofReal_abs_inner_sub_rpow [Nontrivial E] {p : �
     Tendsto (fun η : ℝ ↦ ∫⁻ ξ : Metric.sphere (0 : E) 1,
         ENNReal.ofReal (|⟪v, (ξ : E)⟫_ℝ| - η) ^ p ∂uniformSphereMeasure E) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p)) := by
-  rw [← lintegral_eNorm_inner_rpow hp v]
+  rw [← lintegral_eNorm_inner_rpow hp.le v]
   refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ ‖v‖ₑ ^ p)
     (.of_forall fun η ↦ by fun_prop) ?_ ?_ (ae_of_all _ fun ξ ↦ ?_)
   · filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)

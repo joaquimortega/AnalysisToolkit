@@ -82,10 +82,10 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Definitions, one of each**: the pseudohyperbolic distance `‖(z-w)/(z-conj w)‖` for complex numbers, with bridges to Mathlib's distance of `ℍ` (`tanh (dist/2)`) and, by the Cayley map, to the one of the disc;
   the Blaschke factor and the product over an indexed family `Z : ι → ℂ` (sets by `Subtype.val`, multiplicities allowed), modulus = product of distances; `carlesonDelta Z` (uniform separation) by that product; `IsHInftyInterpolating Z` and its constant.
   Carleson measures are `IsCarlesonWith`. No predicate `IsSequence`: `Injective Z` and `0 < (Z j).im` are hypotheses where they are needed.
-- **Main statements**: convergence, modulus `≤ 1`, modulus `1` on the line and zeros of the product; division of a bounded function by its zeros; Carleson and separated imply uniformly separated, with a constant; Carleson's interpolation theorem `IsHInftyInterpolating Z ↔ 0 < carlesonDelta Z`
+- **Main statements**: convergence, modulus `≤ 1`, modulus `1` on the line and zeros of the product; division of a bounded function by its zeros; Carleson and separated imply uniformly separated, with a constant, and the converse (MR2500512, `Necessity/SepCarleson.lean`); Carleson's interpolation theorem `IsHInftyInterpolating Z ↔ 0 < carlesonDelta Z`
   with the bound of the constant; the interpolation formula of Jones; the bounded solution of `∂̄u = ν` of Jones on a strip.
 - **The two formulas of Jones** are different theorems (values at points; a measure as datum) with the same exponential weight. Both stay, and the docstrings say so. The support in `10 ≤ im w` of the source is a normalization: state it for `h ≤ im w`, `h > 0`, by scaling.
-- **Out**: spaces of Bernstein type, `sigmaDist`, canonical products of genus one (Tau Ceti has them), uniformly separated implies Carleson (in no source), a common form for disc and half-plane.
+- **Out**: spaces of Bernstein type, `sigmaDist`, canonical products of genus one (Tau Ceti has them), a common form for disc and half-plane.
 - **Order**: distance and product first; then the interpolation family and the `∂̄` formula, independent. If the unification of the products needs new mathematics or more than a day, stop and leave the group out.
 
 ## 9. Jacobi polynomials and zonal kernels

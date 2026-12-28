@@ -2,6 +2,24 @@
 
 Releases are tags and are never moved. Public names are only added; a name that changes keeps a deprecated alias.
 
+## v0.6.0 (in preparation)
+
+Only additions in the library; the names of v0.5.0 do not change.
+
+- **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight with a lower bound of its Levi form, with a smooth solution, and the parts of its proof
+  that are useful alone (basic estimate, duality, mollification, weakly holomorphic functions).
+- **Fekete points and Lagrange functions** (`Kernels/{Lagrange, Fekete}`), for a finite dimensional space of functions with values in a normed field: existence, Lagrange functions bounded by `1`, separation from a Bernstein inequality.
+- **The sphere of `ℂⁿ` and `ℂℙⁿ`** (`Sphere/Complex/`): invariance and uniqueness of the measure of the sphere, integrals of monomials, laws of blocks of coordinates, change of variables to the affine chart with the
+  Fubini–Study measure, the invariant probability measure of `ℂℙⁿ` and its uniqueness. Also integrals of zonal functions on the real sphere (`Sphere/Euclidean/Zonal`) and the independence of norm and direction (`Sphere/Euclidean/Polar`).
+- **Sets of finite perimeter** (`FinitePerimeter/`): the theorems of Bourgain, Brezis and Mironescu (`p > 1`) and of Dávila (`p = 1`) for radial mollifiers and for kernels close to them; the perimeter as the Hausdorff measure of the
+  essential boundary for every null measurable set, in every open set and dimension.
+- **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
+- **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
+- **Small additions**: cut-off functions with bounds of the first two derivatives (`Analysis/Cutoff`), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
+  the integral of `1/((x - a)² + y²)`.
+- **Scripts for the papers**: `make_challenge.py` handles `open N hiding …` when the names are on several lines, when no name is left to hide (the namespace is still opened), before `in`, and when another namespace
+  has a copied declaration with the same name. Four new test cases, which fail with the script of v0.5.0.
+
 ## v0.5.0 (2026-12-25): Monge–Ampère densities and Bergman measures, torus, Riemannian manifolds
 
 Only additions in the library; the names of v0.4.0 do not change, and papers of v0.4.0 build without changes (tried with two).

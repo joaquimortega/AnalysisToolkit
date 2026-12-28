@@ -8,7 +8,7 @@ module
 public import Mathlib
 public import AnalysisToolkit.Sphere.Complex.Measure
 public import TauCeti.Analysis.Normed.Module.Normalize
-import AnalysisToolkit.FinitePerimeter.Constants
+import AnalysisToolkit.Sphere.Euclidean.Polar
 import AnalysisToolkit.Sphere.Complex.Monomials
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 

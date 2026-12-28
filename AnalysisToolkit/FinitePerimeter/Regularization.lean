@@ -15,9 +15,9 @@ import TauCeti.MeasureTheory.Function.Lp.Dual
 # Mollification and the energies
 
 The mollifications `φ ⋆ f` with normalized smooth bumps `φ` do not increase the Sobolev energy
-`∫ ‖∇f‖^p`, the total variation and the double integrals with a radial weight; the energy and the
-double integrals are lower semicontinuous along bumps of shrinking radius. The corresponding
-statements for the total variation are in Tau Ceti
+`∫ ‖∇f‖^p`, the total variation and the double integrals with a radial weight; the energy for
+`p > 1` and the double integrals are lower semicontinuous along bumps of shrinking radius. The
+corresponding statements for the total variation are in Tau Ceti
 (`ContDiffBump.totalVariationOn_normed_convolution_le`,
 `TauCeti.tendsto_lintegral_enorm_fderiv_normed_convolution`).
 
@@ -181,7 +181,7 @@ theorem lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn (φ : Cont
 
 /-- **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`. For `p = 1`
 it is false: the right side is then the total variation, and `gradEnergy 1 f = ∞` for the indicator
-of a ball. -/
+of a ball in dimension `d ≥ 1`. -/
 theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
     (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
     {p : ℝ} (hp : 1 < p) :

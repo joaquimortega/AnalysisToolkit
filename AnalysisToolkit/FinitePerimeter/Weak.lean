@@ -38,14 +38,15 @@ variable {ι : Type*} {l : Filter ι}
 section ErrorTerms
 
 variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ] [NormedAddCommGroup F]
-  [MeasurableSpace F] [BorelSpace F]
+  [MeasurableSpace F] [OpensMeasurableSpace F]
 
-/-- The `p`-th power of the increments against a symmetric weight. -/
+/-- The `p`-th power of the increments against a symmetric weight. The constant `C` is that of the
+inequality `(a + b)^p ≤ C (a^p + b^p)`. -/
 private lemma lintegral_eNorm_sub_rpow_mul_le {f : α → F} (hf : Measurable f) {p : ℝ}
-    (hp : 1 ≤ p) {w : α → α → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
-    (hs : ∀ x y, w x y = w y x) :
+    (hp : 0 < p) {C : ℝ≥0∞} (hC : ∀ a b : ℝ≥0∞, (a + b) ^ p ≤ C * (a ^ p + b ^ p))
+    {w : α → α → ℝ≥0∞} (hw : Measurable (Function.uncurry w)) (hs : ∀ x y, w x y = w y x) :
     ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w x y ∂μ ∂μ ≤
-      (2 : ℝ≥0∞) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y ∂μ ∂μ := by
+      C * 2 * ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y ∂μ ∂μ := by
   have hm1 : Measurable (Function.uncurry fun x y ↦ ‖f x‖ₑ ^ p * w x y) :=
     ((hf.comp measurable_fst).eNorm.pow_const p).mul hw
   have hm2 : Measurable (Function.uncurry fun x y ↦ ‖f y‖ₑ ^ p * w x y) :=
@@ -56,49 +57,49 @@ private lemma lintegral_eNorm_sub_rpow_mul_le {f : α → F} (hf : Measurable f)
     rw [lintegral_lintegral_swap hm2.aemeasurable, ← h1]
     simp only [hs]
   have hle (x y : α) : ‖f x - f y‖ₑ ^ p * w x y ≤
-      (2 : ℝ≥0∞) ^ (p - 1) * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) := by
+      C * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) := by
     rw [← add_mul, ← mul_assoc]
     gcongr
-    refine (ENNReal.rpow_le_rpow ?_ (zero_le_one.trans hp)).trans
-      (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp)
-    exact eNorm_sub_le
-  have h2p : (2 : ℝ≥0∞) ^ p = 2 ^ (p - 1) * 2 := by
-    conv_rhs => arg 2; rw [← ENNReal.rpow_one 2]
-    rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, sub_add_cancel]
+    exact (ENNReal.rpow_le_rpow eNorm_sub_le hp.le).trans (hC _ _)
   refine (lintegral_mono fun x ↦ lintegral_mono (hle x)).trans_eq ?_
-  have h3 (x : α) : ∫⁻ y, (2 : ℝ≥0∞) ^ (p - 1) * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) ∂μ =
-      2 ^ (p - 1) * ((∫⁻ y, ‖f x‖ₑ ^ p * w x y ∂μ) + ∫⁻ y, ‖f y‖ₑ ^ p * w x y ∂μ) := by
+  have h3 (x : α) : ∫⁻ y, C * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) ∂μ =
+      C * ((∫⁻ y, ‖f x‖ₑ ^ p * w x y ∂μ) + ∫⁻ y, ‖f y‖ₑ ^ p * w x y ∂μ) := by
     rw [lintegral_const_mul, lintegral_add_left]
     · exact hm1.comp measurable_prodMk_left
     · exact (hm1.comp measurable_prodMk_left).add (hm2.comp measurable_prodMk_left)
   simp only [h3]
-  rw [lintegral_const_mul, lintegral_add_left, h1, h2, h2p]
+  rw [lintegral_const_mul, lintegral_add_left, h1, h2]
   · ring
   · exact hm1.lintegral_prod_right'
   · exact hm1.lintegral_prod_right'.add hm2.lintegral_prod_right'
 
-/-- Error terms: if the weights `w i` are measurable and symmetric with
+/-- Error terms, `0 < p`: if the weights `w i` are measurable and symmetric with
 `∫⁻ y, w i x y ≤ S i` at every point `x` where `f x ≠ 0`, and `S i → 0`, then
 `∫∫ ‖f x - f y‖^p w i x y → 0` for measurable `f` with `∫ ‖f‖^p < ∞`. -/
 theorem tendsto_lintegral_eNorm_sub_rpow_mul {f : α → F} (hf : Measurable f) {p : ℝ}
-    (hp : 1 ≤ p) (hN : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ⊤) {w : ι → α → α → ℝ≥0∞}
+    (hp : 0 < p) (hN : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ⊤) {w : ι → α → α → ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i))) (hs : ∀ i x y, w i x y = w i y x)
     {S : ι → ℝ≥0∞} (hS : Tendsto S l (𝓝 0)) (hwS : ∀ i x, f x ≠ 0 → ∫⁻ y, w i x y ∂μ ≤ S i) :
     Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w i x y ∂μ ∂μ) l (𝓝 0) := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have h2 : (2 : ℝ≥0∞) ^ p ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp0.le ENNReal.ofNat_ne_top
-  have hlim : Tendsto (fun i ↦ (2 : ℝ≥0∞) ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * S i)) l
-      (𝓝 (2 ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * 0))) :=
+  obtain ⟨C, hC, hCle⟩ : ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ a b : ℝ≥0∞, (a + b) ^ p ≤ C * (a ^ p + b ^ p) := by
+    rcases le_total 1 p with h | h
+    · exact ⟨2 ^ (p - 1), ENNReal.rpow_ne_top_of_nonneg (by linarith) ENNReal.ofNat_ne_top,
+        fun a b ↦ ENNReal.rpow_add_le_mul_rpow_add_rpow a b h⟩
+    · exact ⟨1, ENNReal.one_ne_top, fun a b ↦ by
+        simpa using ENNReal.rpow_add_le_add_rpow a b hp.le h⟩
+  have h2 : C * 2 ≠ ⊤ := ENNReal.mul_ne_top hC ENNReal.ofNat_ne_top
+  have hlim : Tendsto (fun i ↦ C * 2 * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * S i)) l
+      (𝓝 (C * 2 * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * 0))) :=
     ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hS (Or.inr hN)) (Or.inr h2)
   rw [mul_zero, mul_zero] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
     fun i ↦ ?_
-  refine (lintegral_eNorm_sub_rpow_mul_le hf hp (hw i) (hs i)).trans ?_
+  refine (lintegral_eNorm_sub_rpow_mul_le hf hp hCle (hw i) (hs i)).trans ?_
   gcongr
   rw [← lintegral_mul_const _ (hf.eNorm.pow_const p)]
   refine lintegral_mono fun x ↦ ?_
   by_cases h : f x = 0
-  · simp [h, ENNReal.zero_rpow_of_pos hp0]
+  · simp [h, ENNReal.zero_rpow_of_pos hp]
   · gcongr
     exact hwS i x h
 
@@ -160,7 +161,7 @@ private lemma tendsto_interaction_of_weak_of_forall {p : ℝ} (hp : 1 ≤ p) {f 
     rw [← neg_sub, hWe]
   set R : ι → ℝ≥0∞ := fun i ↦ ∫⁻ x, ∫⁻ y, ‖f' x - f' y‖ₑ ^ p * W i (x - y)
   have hR : Tendsto R l (𝓝 0) := by
-    refine tendsto_lintegral_eNorm_sub_rpow_mul hfm hp hNt hwm hws
+    refine tendsto_lintegral_eNorm_sub_rpow_mul hfm hp0 hNt hwm hws
       (S := fun i ↦ ∫⁻ h, W i h) ?_ fun i x _ ↦ (lintegral_sub_left_eq_self (W i) x).le
     simp only [hW, lintegral_indicator measurableSet_ball.compl]
     exact hϱ.tendsto_compl_ball 1 one_pos
