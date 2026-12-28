@@ -86,7 +86,7 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
   borelize M
   obtain ⟨W, hW, hpW, ρ, hρ, hρp, hdρ, heq⟩ := hsm p hp
   obtain ⟨φ, hpφ, hφ, hφs, hφL, hφsL, -⟩ :=
-    exists_frozenChart (I := I) p (r := 1 + η) (lt_add_of_pos_right 1 hη)
+    exists_chart_lipschitzOnWith (I := I) p (r := 1 + η) (lt_add_of_pos_right 1 hη)
   set V : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) := φ.target ∩ φ.symm ⁻¹' W
   have hVo : IsOpen V := φ.isOpen_inter_preimage_symm hW
   have hpV : φ p ∈ V := ⟨φ.map_source hpφ, by rwa [mem_preimage, φ.left_inv hpφ]⟩

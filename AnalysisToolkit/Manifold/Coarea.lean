@@ -237,7 +237,7 @@ private lemma exists_approx {u : M → ℝ} {U : Set M} (hU : IsOpen U)
         ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M := by
   rcases U.eq_empty_or_nonempty with rfl | hne
   · exact ⟨0, aemeasurable_const, by simp⟩
-  choose φ hp _ hsmooth hl hl' hgrad using fun p : M ↦ exists_frozenChart (I := I) p hr
+  choose φ hp _ hsmooth hl hl' hgrad using fun p : M ↦ exists_chart_lipschitzOnWith (I := I) p hr
   obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
     (fun x : U ↦ (φ x).source ∩ U) fun x ↦ (φ x).open_source.inter hU
   have hcover : ⋃ x : U, (φ x).source ∩ U = U :=

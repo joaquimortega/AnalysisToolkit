@@ -13,11 +13,21 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
-# Frozen charts, and the volume as a Hausdorff measure
+# Almost isometric charts, and the Riemannian volume as a Hausdorff measure
 
-Near each point a Riemannian manifold has charts with values in a Euclidean space that change the
-Riemannian distance by a factor as close to `1` as we want. The Riemannian volume is the normalized
-`n`-dimensional Hausdorff measure of the Riemannian distance.
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.exists_chart_lipschitzOnWith`: for every `r > 1`, each point
+  of a Riemannian manifold has a smooth chart with values in a Euclidean space which is
+  `r`-Lipschitz in both directions and changes the length of gradients at most by the factor `r`.
+* `AnalysisToolkit.RiemannianManifold.riemannianVolume_eq_euclideanHausdorffMeasure`: the Riemannian
+  volume is the `n`-dimensional Hausdorff measure of the Riemannian distance, normalized as in
+  Euclidean space.
+
+The manifold is smooth, without boundary, `T₃` and (for the volume) second countable.
+
+**Provenance.** MR4929479, `Monotonicity/Geometry/Hausdorff.lean`, with the chart lemma renamed
+(`exists_frozenChart` in the source).
 -/
 
 @[expose] public section
@@ -37,11 +47,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
+/-- The norm of the derivative of `g` read in the linear coordinates `ι ∘ B`, `ι` an isometry, is
+the norm of the derivative of `g` composed with `B⁻¹`. -/
+private lemma norm_fderiv_comp_trans_isometry_symm {X V W : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (g : X → ℝ) (B : X ≃L[ℝ] V) (ι : V ≃ₗᵢ[ℝ] W) (z : X) :
+    ‖fderiv ℝ (g ∘ (B.trans ι.toContinuousLinearEquiv).symm) (ι (B z))‖ =
+      ‖(fderiv ℝ g z).comp (B.symm : V →L[ℝ] X)‖ := by
+  set A := B.trans ι.toContinuousLinearEquiv
+  have h2 : A.symm (ι (B z)) = z := A.symm_apply_apply z
+  have h3 : fderiv ℝ (g ∘ A.symm) (ι (B z)) = ((fderiv ℝ g z).comp (B.symm : V →L[ℝ] X)).comp
+      (ι.symm.toContinuousLinearEquiv : W →L[ℝ] V) := by
+    rw [A.symm.comp_right_fderiv, h2]
+    rfl
+  rw [h3]
+  exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ ι.symm
+
 omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-/-- **Frozen charts.** For `r > 1`, every point `p` has a smooth chart `φ` with values in the
-Euclidean space of the same dimension, such that `φ` and its inverse are `r`-Lipschitz for the
+/-- **Almost isometric charts.** For `r > 1`, every point `p` has a smooth chart `φ` with values in
+the Euclidean space of the same dimension, such that `φ` and its inverse are `r`-Lipschitz for the
 Riemannian distance and the gradients of the functions change at most by the factor `r`. -/
-theorem exists_frozenChart (p : M) {r : NNReal} (hr : 1 < r) :
+theorem exists_chart_lipschitzOnWith (p : M) {r : NNReal} (hr : 1 < r) :
     letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
     ∃ φ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (finrank ℝ E))), p ∈ φ.source ∧
       ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) ∞ φ φ.source ∧
@@ -58,10 +84,9 @@ theorem exists_frozenChart (p : M) {r : NNReal} (hr : 1 < r) :
   have hdim : finrank ℝ (TangentSpace I p) = finrank ℝ E := rfl
   let ι : TangentSpace I p ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
     ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr hdim)).repr
-  let A : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
-    (e.continuousLinearEquivAt ℝ p hp).symm.trans ι.toContinuousLinearEquiv
-  have hAs : ∀ v : E, (e.continuousLinearEquivAt ℝ p hp).symm v = e.symmL ℝ p v :=
-    fun v ↦ by
+  set B := (e.continuousLinearEquivAt ℝ p hp).symm
+  let A : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) := B.trans ι.toContinuousLinearEquiv
+  have hAs : ∀ v : E, B v = e.symmL ℝ p v := fun v ↦ by
       rw [Trivialization.symm_continuousLinearEquivAt_eq, Trivialization.symmL_apply]
       exact hp
   have hA : ∀ v : E, A v = ι (e.symmL ℝ p v) := fun v ↦ congrArg ι (hAs v)
@@ -104,19 +129,14 @@ theorem exists_frozenChart (p : M) {r : NNReal} (hr : 1 < r) :
     set ℓ := fderiv ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p x)
     have hf : ‖fderiv ℝ (u ∘ φ.symm) (φ x)‖ =
         ‖(ℓ ∘L e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ)‖ := by
-      have h1 : u ∘ φ.symm = (u ∘ (extChartAt I p).symm) ∘ A.symm := rfl
-      have h2 : A.symm (φ x) = extChartAt I p x := A.symm_apply_apply _
-      have h3 : fderiv ℝ (u ∘ φ.symm) (φ x) =
-          (ℓ ∘L e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ) ∘L
-            (ι.symm.toContinuousLinearEquiv : _ →L[ℝ] TangentSpace I p) := by
-        rw [h1, A.symm.comp_right_fderiv, h2]
+      have h := norm_fderiv_comp_trans_isometry_symm (u ∘ (extChartAt I p).symm) B ι
+        (extChartAt I p x)
+      have hB : (B.symm : TangentSpace I p →L[ℝ] E) = e.continuousLinearMapAt ℝ p := by
         ext w
-        change ℓ (A.symm w) = ℓ (e.continuousLinearMapAt ℝ p (ι.symm w))
-        congr 1
         rw [e.continuousLinearMapAt_apply_of_mem (R := ℝ) hp]
         rfl
-      rw [h3]
-      exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ ι.symm
+      rw [hB] at h
+      exact h
     have hw := hW x (hsrc hx).2.2
     have key : ∀ a b : ℝ, 0 ≤ b → a ≤ r * b →
         ENNReal.ofReal a ≤ r * ENNReal.ofReal b := fun a b _ h ↦ by
@@ -136,7 +156,7 @@ theorem riemannianVolume_eq_euclideanHausdorffMeasure :
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
   have : IsRiemannianManifold I M := ⟨fun x y ↦ rfl⟩
   choose φ hp _ hs' _ hl' _ using fun p : M ↦
-    exists_frozenChart (I := I) p (r := 2) one_lt_two
+    exists_chart_lipschitzOnWith (I := I) p (r := 2) one_lt_two
   have key : ∀ p, (riemannianVolume I M).restrict (φ p).source =
       (μHE[finrank ℝ E]).restrict (φ p).source := by
     intro p

@@ -227,7 +227,7 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
   obtain ⟨p⟩ := ‹Nonempty M›
-  obtain ⟨φ, hp, hφ, hφs, hL, hLs, -⟩ := exists_frozenChart (I := I) p (r := 2) one_lt_two
+  obtain ⟨φ, hp, hφ, hφs, hL, hLs, -⟩ := exists_chart_lipschitzOnWith (I := I) p (r := 2) one_lt_two
   set y₀ := φ p
   obtain ⟨R₀, hR₀, hR₀s⟩ := Metric.nhds_basis_closedBall.mem_iff.1
     (φ.open_target.mem_nhds (φ.map_source hp))
