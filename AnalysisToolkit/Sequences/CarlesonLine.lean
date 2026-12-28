@@ -22,18 +22,20 @@ sequences, and Poisson integrals of Carleson measures.
 * `isCarleson_image_add_ofReal_mul_I`: stability under vertical translations.
 * `IsCarlesonWith.lintegral_poisson_le_three_mul`,
   `IsCarlesonWith.setLIntegral_compl_ball_one_div_norm_sub_sq_le`: Poisson integrals.
+* `integral_univ_inv_sub_sq_add_sq`: `∫ dx / ((x - a)² + y²) = π / |y|`.
 
 A sequence with weights `c` is the measure `(Measure.count.restrict Λ).withDensity c`.
 
 **Provenance.** `OrtegaCerdaSeip/Carleson/{Basic, Sequences, Poisson}.lean` of MR1682065 (same
 author, Apache-2.0). Changes: stated with `IsCarlesonWith`; separation is Euclidean separation (the
-source assumes separation for `|z - w| / (1 + |z - w̄|)`, which is stronger).
+source assumes separation for `|z - w| / (1 + |z - w̄|)`, which is stronger). The integral
+`∫ dx / ((x - a)² + y²)` with its integrability is new here.
 -/
 
 public section
 
 open MeasureTheory Metric Set Complex
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Real
 
 namespace AnalysisToolkit
 
@@ -286,6 +288,31 @@ theorem isCarleson_image_add_ofReal_mul_I {Λ : Set ℂ} (hsep : IsSeparatedFor 
     exact le_add_self
 
 /-! ## Poisson integrals -/
+
+/-- The function `x ↦ 1 / ((x - a)² + y²)`, `y ≠ 0`, is integrable on `ℝ`. -/
+theorem integrable_inv_sub_sq_add_sq (a : ℝ) {y : ℝ} (hy : y ≠ 0) :
+    Integrable fun x : ℝ ↦ ((x - a) ^ 2 + y ^ 2)⁻¹ := by
+  refine (((integrable_inv_one_add_sq.comp_mul_left' (inv_ne_zero hy)).comp_sub_right a).const_mul
+    (y ^ 2)⁻¹).congr (.of_forall fun x ↦ ?_)
+  simp only
+  rw [← mul_inv]
+  congr 1
+  field_simp
+  ring
+
+/-- `∫ dx / ((x - a)² + y²) = π / |y|` for `y ≠ 0`. -/
+theorem integral_univ_inv_sub_sq_add_sq (a : ℝ) {y : ℝ} (hy : y ≠ 0) :
+    ∫ x : ℝ, ((x - a) ^ 2 + y ^ 2)⁻¹ = π / |y| := by
+  have h : ∀ x : ℝ, (x ^ 2 + y ^ 2)⁻¹ = (y ^ 2)⁻¹ * (1 + (y⁻¹ * x) ^ 2)⁻¹ := fun x ↦ by
+    rw [← mul_inv]
+    congr 1
+    field_simp
+    ring
+  rw [integral_sub_right_eq_self (fun x : ℝ ↦ (x ^ 2 + y ^ 2)⁻¹) a]
+  simp_rw [h]
+  rw [integral_const_mul, integral_univ_inv_one_add_mul_sq, abs_inv, div_inv_eq_mul, ← sq_abs y]
+  have := abs_ne_zero.2 hy
+  field_simp
 
 /-- `∫_0^{1/t} √(t/s) ds = 2`. -/
 private theorem lintegral_sqrt_div_eq {t : ℝ} (ht : 0 < t) :
