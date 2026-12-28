@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.FinitePerimeter.Sphere.Regularization
+import AnalysisToolkit.Sphere.Euclidean.Caps
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
 
@@ -102,7 +103,8 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
     (hgeo.ennreal_ofReal.pow_const p).inv.mul (hϱ.comp hgeo)
   have hwinv : ∀ (ν : Rot d) (x y : Sph d), w (ν • x) (ν • y) = w x y := fun ν x y ↦ by
     have : geoDist (ν • x) (ν • y) = geoDist x y := by
-      rw [geoDist, geoDist, coe_smul_rot, coe_smul_rot, LinearIsometryEquiv.inner_map_map]
+      rw [← Unitary.linearIsometryEquiv_smul_unitSphere ν x,
+        ← Unitary.linearIsometryEquiv_smul_unitSphere ν y, geoDist_smul]
     simp only [hw, this]
   -- the integrand after a rotation
   set F : Rot d → Sph d × Sph d → ℝ≥0∞ := fun ν q ↦

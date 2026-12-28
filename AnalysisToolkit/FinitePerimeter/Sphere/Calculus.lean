@@ -235,7 +235,7 @@ private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d}
     refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
     have h0 : W =ᶠ[𝓝 (x : Amb 0)] fun _ ↦ 0 := by
       filter_upwards [isOpen_compl_singleton.mem_nhds (ne_zero_of_mem_unit_sphere x)] with z hz
-      exact eq_zero_of_inner_eq_zero hz (by rw [real_inner_comm, hperp])
+      exact eq_zero_of_inner_eq_zero_of_dim_zero hz (by rw [real_inner_comm, hperp])
     simp [divergence, h0.fderiv_eq]
   let χ : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
   set β : Amb d → ℝ := fun z ↦ χ (‖z‖ ^ 2) with hβ
@@ -358,7 +358,8 @@ theorem sphereDiv_of_dim_zero (φ : Amb 0 → Amb 0) (x : Sph 0) : sphereDiv φ 
   have h : L = (innerSL ℝ (x : Amb 0)).smulRight (L x) := by
     ext1 v
     have hv : v = ⟪(x : Amb 0), v⟫_ℝ • (x : Amb 0) := by
-      refine sub_eq_zero.1 (eq_zero_of_inner_eq_zero (ne_zero_of_mem_unit_sphere x) ?_)
+      refine sub_eq_zero.1
+        (eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere x) ?_)
       rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere,
         real_inner_comm v]
       ring
@@ -379,8 +380,8 @@ theorem IsSphereC1.hasDerivAt_geodesic {f : Sph d → ℝ} (hf : IsSphereC1 f) (
       ⟪sphereGrad f (g • greatCirclePoint d t), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d t)⟫_ℝ
           t := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rw [eq_zero_of_inner_eq_zero (ne_zero_of_mem_unit_sphere _) (inner_sphereGrad_self f _),
-      inner_zero_left]
+  · rw [eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere _)
+      (inner_sphereGrad_self f _), inner_zero_left]
     exact hasDerivAt_const t (f (g • greatCirclePoint 0 0))
   set A : Amb d →L[ℝ] Amb d := (g : Amb d →L[ℝ] Amb d)
   have h1 : HasDerivAt (fun s : ℝ ↦ (greatCirclePoint d s : Amb d)) (greatCircleTangent d t) t := by

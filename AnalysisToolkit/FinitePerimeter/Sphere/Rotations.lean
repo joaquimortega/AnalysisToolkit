@@ -74,7 +74,8 @@ def greatCircleTangent (d : ℕ) (r : ℝ) : Amb d :=
 
 /-- In dimension one a vector orthogonal to a nonzero vector is zero: the sphere `𝕊^0` has no
 tangent vectors. -/
-theorem eq_zero_of_inner_eq_zero {z v : Amb 0} (hz : z ≠ 0) (h : ⟪v, z⟫_ℝ = 0) : v = 0 := by
+theorem eq_zero_of_inner_eq_zero_of_dim_zero {z v : Amb 0} (hz : z ≠ 0) (h : ⟪v, z⟫_ℝ = 0) :
+    v = 0 := by
   have h0 : z 0 ≠ 0 := fun h0 ↦ hz (by ext i; rw [Fin.eq_zero i, h0]; rfl)
   ext i
   rw [Fin.eq_zero i]
@@ -248,7 +249,8 @@ theorem lintegral_haarRot_inner {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
         ∂haarRot d =
       ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖V x‖ₑ ^ p ∂normSphereMeasure d := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · have h0 (x : Sph 0) : V x = 0 := eq_zero_of_inner_eq_zero (ne_zero_of_mem_unit_sphere x) (ht x)
+  · have h0 (x : Sph 0) : V x = 0 :=
+      eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere x) (ht x)
     simp [h0, ENNReal.zero_rpow_of_pos hp]
   set e := greatCirclePoint d 0 with he
   set e₀ : Amb d := EuclideanSpace.single 0 1 with he₀

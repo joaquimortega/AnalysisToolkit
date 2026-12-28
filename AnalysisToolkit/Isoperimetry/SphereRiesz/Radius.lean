@@ -22,7 +22,8 @@ continuous function of `r`.
 ## Main results
 
 * `normSphereMeasure_metricSphere`: the chordal spheres are null sets.
-* `exists_normSphereMeasure_ball_eq`: every number in `(0, 1]` is the measure of a chordal ball.
+* `exists_normSphereMeasure_ball_eq`: for `d ≥ 1` every number in `(0, 1]` is the measure of a
+  chordal ball.
 * `normSphereMeasure_zero_apply`: the measure of the two points of `𝕊^0`.
 * `exists_sphericalCap_measure_eq`: for every set there is a spherical cap of the same measure, in
   every dimension.
@@ -92,8 +93,8 @@ theorem normSphereMeasure_metricSphere (hd : 1 ≤ d) (e : Sph d) (r : ℝ) :
   change geoDist e x = geoDist e x0
   linarith
 
-/-- Every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that
-reaches it. -/
+/-- On `𝕊^d`, `d ≥ 1`, every number in `(0, 1]` is the measure of the first open chordal ball with
+centre `e` that reaches it. -/
 theorem exists_normSphereMeasure_ball_eq (hd : 1 ≤ d) (e : Sph d) {m : ℝ≥0∞} (hm0 : 0 < m)
     (hm1 : m ≤ 1) :
     ∃ R, normSphereMeasure d (Metric.ball e R) = m ∧

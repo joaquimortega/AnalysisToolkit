@@ -37,23 +37,11 @@ namespace AnalysisToolkit
 
 /-- `ω₁/ω₂ = 1/2`. -/
 private lemma sphereArea_one_div_two : sphereArea (2 - 1) / sphereArea 2 = 1 / 2 := by
-  have h1 : sphereArea (2 - 1) = 2 * Real.pi := by
-    norm_num [sphereArea]
-  have h2 : sphereArea 2 = 4 * Real.pi := by
-    have h3 : Real.Gamma (((2 : ℕ) + 1 : ℝ) / 2) = 1 / 2 * √Real.pi := by
-      rw [← Real.Gamma_one_half_eq, ← Real.Gamma_add_one (by norm_num)]
-      norm_num
-    have h4 : Real.pi ^ (((2 : ℕ) + 1 : ℝ) / 2) = Real.pi * √Real.pi := by
-      rw [show ((2 : ℕ) + 1 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add Real.pi_pos,
-        Real.rpow_one, Real.sqrt_eq_rpow]
-    have h5 : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-    rw [sphereArea, h3, h4]
-    field_simp
-    norm_num
-  rw [h1, h2]
-  have := Real.pi_pos.ne'
+  have h : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  rw [sphereArea_div one_le_two, Nat.cast_ofNat, show (2 : ℝ) / 2 = 1 by norm_num, Real.Gamma_one,
+    show ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
+    Real.Gamma_one_half_eq]
   field_simp
-  norm_num
 
 /-- The measure of a ball of `𝕊²` is `(1 - cos r)/2`. -/
 theorem normSphereMeasure_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Icc 0 Real.pi) :

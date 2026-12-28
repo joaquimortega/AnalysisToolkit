@@ -247,11 +247,11 @@ theorem lineReflection_eq (p : Amb d) :
   change (2 * (‖p‖ ^ 2)⁻¹) • (⟪p, v⟫_ℝ • p) - v = 2 • ((⟪p, v⟫_ℝ / ‖p‖ ^ 2) • p) - v
   module
 
-/-- The reflection in the line of `x + y` sends `y` to `x`. -/
-theorem lineReflection_add {x y : Amb d} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+/-- The reflection in the line of `x + y` sends `y` to `x`, for vectors of the same norm. -/
+theorem lineReflection_add {x y : Amb d} (hxy : ‖x‖ = ‖y‖)
     (h : x + y ≠ 0) : lineReflection (x + y) y = x := by
   have h1 : ‖x + y‖ ^ 2 = 2 * ⟪x + y, y⟫_ℝ := by
-    rw [norm_add_sq_real, inner_add_left, real_inner_self_eq_norm_sq, hx, hy]
+    rw [norm_add_sq_real, inner_add_left, real_inner_self_eq_norm_sq, hxy]
     ring
   have h2 : ⟪x + y, y⟫_ℝ ≠ 0 := by
     intro h0
@@ -264,15 +264,15 @@ theorem lineReflection_add {x y : Amb d} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
   rw [smul_smul, h3, one_smul, add_sub_cancel_right]
 
 /-- The reflection depends smoothly on the line. -/
-theorem contDiffAt_lineReflection {p : Amb d → Amb d} {z : Amb d} (hp : ContDiffAt ℝ 1 p z)
-    (h : p z ≠ 0) : ContDiffAt ℝ 1 (fun z ↦ lineReflection (p z)) z := by
-  have h1 : ContDiffAt ℝ 1 (fun z ↦ 2 * (‖p z‖ ^ 2)⁻¹) z :=
+theorem contDiffAt_lineReflection {n : ℕ∞ω} {p : Amb d → Amb d} {z : Amb d}
+    (hp : ContDiffAt ℝ n p z) (h : p z ≠ 0) : ContDiffAt ℝ n (fun z ↦ lineReflection (p z)) z := by
+  have h1 : ContDiffAt ℝ n (fun z ↦ 2 * (‖p z‖ ^ 2)⁻¹) z :=
     contDiffAt_const.mul ((hp.norm_sq ℝ).inv (pow_ne_zero 2 (norm_ne_zero_iff.2 h)))
-  have hl : ContDiffAt ℝ 1 (fun z ↦ (innerSL ℝ (p z), p z)) z :=
+  have hl : ContDiffAt ℝ n (fun z ↦ (innerSL ℝ (p z), p z)) z :=
     ((innerSL ℝ).contDiff.contDiffAt.comp z hp).prodMk hp
-  have hb : ContDiff ℝ 1 fun q : (Amb d →L[ℝ] ℝ) × Amb d ↦ q.1.smulRight q.2 :=
+  have hb : ContDiff ℝ n fun q : (Amb d →L[ℝ] ℝ) × Amb d ↦ q.1.smulRight q.2 :=
     isBoundedBilinearMap_smulRight.contDiff
-  have h2 : ContDiffAt ℝ 1 (fun z ↦ (innerSL ℝ (p z)).smulRight (p z)) z :=
+  have h2 : ContDiffAt ℝ n (fun z ↦ (innerSL ℝ (p z)).smulRight (p z)) z :=
     hb.contDiffAt.comp z hl
   exact (h1.smul h2).sub contDiffAt_const
 
