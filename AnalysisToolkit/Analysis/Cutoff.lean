@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import AnalysisToolkit.Weights.AveragingKernel
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # Smooth cut-off functions with bounds of the derivatives
@@ -15,18 +15,25 @@ Cut-offs on real inner product spaces whose first and second derivatives are bou
 that depend only on the function `Real.smoothTransition` of Mathlib: they do not depend on the
 space, its dimension, the centre or the radii.
 
-## Main results
+## Main definitions and results
 
+* `smoothCutoff a b`: the smooth nonincreasing function on `ℝ` that is `1` on `(-∞, a]` and `0` on
+  `[b, ∞)`, for `a < b`.
 * `exists_abs_deriv_smoothCutoff_le`: the first two derivatives of `smoothCutoff a b` are bounded
   by `C / (b - a)` and `C / (b - a)²`.
-* `exists_contDiff_cutoff_closedBall`: for `0 ≤ r < R` a smooth `χ` with values in `[0, 1]`, equal
+* `exists_contDiff_cutoff_closedBall`: for `r < R` a smooth `χ` with values in `[0, 1]`, equal
   to `1` on the closed ball of radius `r`, supported in that of radius `R`, with
   `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`.
-* `exists_contDiff_cutoff_seq`: in finite dimension, compactly supported cut-offs `χₖ` equal to
-  `1` on the ball of radius `k + 1`, with `‖∇χₖ‖ ≤ C / (k + 1)`.
+* `exists_contDiff_cutoff_seq`: cut-offs `χₖ` equal to `1` on the ball of radius `k + 1` and
+  supported in that of radius `2 (k + 1)`, with `‖∇χₖ‖ ≤ C / (k + 1)`.
+
+Tau Ceti has cut-offs with the first two bounds, with a constant for each space
+(`TauCeti.exists_forall_contDiff_cutoff_closedBall`). New here: one constant for all spaces, no
+completeness, and the bound `‖∇χ‖² ≤ C χ / (R - r)²`.
 
 **Provenance.** Cut-offs of this kind are used in the formalizations of MR3459956, MR2538941 and
-MR2217685 (among others), each for its own space and with fewer bounds; the proofs here are new.
+MR2217685 (among others), each for its own space and with fewer bounds. `smoothCutoff` was in
+`AnalysisToolkit.Weights.AveragingKernel` (from MR1949832), which imports this module.
 -/
 
 public section
@@ -38,29 +45,52 @@ namespace AnalysisToolkit
 
 /-! ### The cut-off on the line -/
 
+@[expose] public section Definitions
+
+/-- The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`,
+nonincreasing (for `a < b`). It is a function on `ℝ`, to be composed with `|z|²`. -/
+noncomputable def smoothCutoff (a b t : ℝ) : ℝ := 1 - Real.smoothTransition ((t - a) / (b - a))
+
+end Definitions
+
+variable {a b : ℝ}
+
+/-- The cut-off is smooth. -/
+theorem contDiff_smoothCutoff (a b : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (smoothCutoff a b) :=
+  contDiff_const.sub (Real.smoothTransition.contDiff.comp
+    ((contDiff_id.sub contDiff_const).div_const _))
+
+/-- The cut-off is `1` on `(-∞, a]`. -/
+theorem smoothCutoff_of_le (hab : a < b) {t : ℝ} (ht : t ≤ a) : smoothCutoff a b t = 1 := by
+  rw [smoothCutoff, Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
+    (by linarith) (by linarith)), sub_zero]
+
+/-- The cut-off is `0` on `[b, ∞)`. -/
+theorem smoothCutoff_of_ge (hab : a < b) {t : ℝ} (ht : b ≤ t) : smoothCutoff a b t = 0 := by
+  rw [smoothCutoff, Real.smoothTransition.one_of_one_le, sub_self]
+  rw [le_div_iff₀ (by linarith)]
+  linarith
+
+/-- The cut-off takes values in `[0, 1]`. -/
+theorem smoothCutoff_mem_Icc (a b t : ℝ) : smoothCutoff a b t ∈ Icc (0 : ℝ) 1 := by
+  have h1 := Real.smoothTransition.nonneg ((t - a) / (b - a))
+  have h2 := Real.smoothTransition.le_one ((t - a) / (b - a))
+  exact ⟨by rw [smoothCutoff]; linarith, by rw [smoothCutoff]; linarith⟩
+
+/-- Dilation of the cut-off: the squared radii `a`, `b` are multiplied by `ε ^ 2`. -/
+theorem smoothCutoff_scale (a b : ℝ) {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
+    smoothCutoff (ε ^ 2 * a) (ε ^ 2 * b) t = smoothCutoff a b (t / ε ^ 2) := by
+  rw [smoothCutoff, smoothCutoff, ← mul_sub]
+  congr 2
+  field_simp
+
 private theorem exists_abs_deriv_smoothTransition_le : ∃ M : ℝ, 0 ≤ M ∧
     (∀ t, |deriv Real.smoothTransition t| ≤ M) ∧
     ∀ t, |deriv (deriv Real.smoothTransition) t| ≤ M := by
-  have hsm : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
-  have hd : ContDiff ℝ ∞ (deriv Real.smoothTransition) := (contDiff_infty_iff_deriv.1 hsm).2
-  have hdd : ContDiff ℝ ∞ (deriv (deriv Real.smoothTransition)) :=
-    (contDiff_infty_iff_deriv.1 hd).2
-  have hcs : HasCompactSupport (deriv Real.smoothTransition) := by
-    refine HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun t ht ↦ ?_
-    rcases not_and_or.1 ht with h | h
-    · have : Real.smoothTransition =ᶠ[𝓝 t] fun _ ↦ 0 :=
-        (eventually_lt_nhds (not_le.1 h)).mono fun s hs ↦
-          Real.smoothTransition.zero_of_nonpos hs.le
-      rw [this.deriv_eq, deriv_const]
-    · have : Real.smoothTransition =ᶠ[𝓝 t] fun _ ↦ 1 :=
-        (eventually_gt_nhds (not_le.1 h)).mono fun s hs ↦
-          Real.smoothTransition.one_of_one_le hs.le
-      rw [this.deriv_eq, deriv_const]
-  obtain ⟨M₁, h₁⟩ := hd.continuous.bounded_above_of_compact_support hcs
-  obtain ⟨M₂, h₂⟩ := hdd.continuous.bounded_above_of_compact_support hcs.deriv
-  have hM : 0 ≤ M₁ := (norm_nonneg _).trans (h₁ 0)
-  exact ⟨max M₁ M₂, hM.trans (le_max_left _ _), fun t ↦ (h₁ t).trans (le_max_left _ _),
-    fun t ↦ (h₂ t).trans (le_max_right _ _)⟩
+  obtain ⟨L₁, h₁⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  obtain ⟨L₂, h₂⟩ := Real.smoothTransition.exists_forall_norm_deriv_deriv_le
+  exact ⟨max L₁ L₂, ((norm_nonneg _).trans (h₁ 0)).trans (le_max_left _ _),
+    fun t ↦ (h₁ t).trans (le_max_left _ _), fun t ↦ (h₂ t).trans (le_max_right _ _)⟩
 
 private theorem deriv_smoothCutoff (a b : ℝ) :
     deriv (smoothCutoff a b) =
@@ -109,18 +139,34 @@ private theorem deriv_deriv_smoothCutoff_of_gt {a b t : ℝ} (hab : a < b) (ht :
 /-! ### Cut-offs of balls -/
 
 /-- **Cut-off between two concentric balls.** There is a constant `C`, which does not depend on the
-space, the centre `c` or the radii, such that for `0 ≤ r < R` some smooth function `χ` with values
-in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and satisfies
-`‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`. -/
+space (in a given universe), the centre `c` or the radii, such that for `r < R` some smooth function
+`χ` with values in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and
+satisfies `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`. -/
 theorem exists_contDiff_cutoff_closedBall : ∃ C : ℝ, 0 ≤ C ∧
     ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (c : E) {r R : ℝ},
-      0 ≤ r → r < R → ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
+      r < R → ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
         EqOn χ 1 (closedBall c r) ∧ tsupport χ ⊆ closedBall c R ∧
         ∀ x, ‖fderiv ℝ χ x‖ ≤ C / (R - r) ∧ ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ C / (R - r) ^ 2 ∧
           ‖fderiv ℝ χ x‖ ^ 2 ≤ C * χ x / (R - r) ^ 2 := by
   obtain ⟨M, hM, hσ⟩ := exists_abs_deriv_smoothCutoff_le
   refine ⟨16 * M + 16 * M ^ 2, by positivity, ?_⟩
-  intro E _ _ c r R hr hrR
+  intro E _ _ c r R hrR
+  rcases lt_or_ge r 0 with hr | hr
+  · -- the inner ball is empty
+    have hd : 0 < R - r := sub_pos.2 hrR
+    have h0 : ∀ x : E, fderiv ℝ (fun _ : E ↦ (0 : ℝ)) x = 0 := fun x ↦ by simp
+    have h1 : fderiv ℝ (fderiv ℝ (fun _ : E ↦ (0 : ℝ))) = 0 := by
+      rw [show fderiv ℝ (fun _ : E ↦ (0 : ℝ)) = fun _ ↦ 0 from funext h0]
+      funext x
+      simp
+    refine ⟨fun _ ↦ 0, contDiff_const, by simp, ?_, ?_, fun x ↦ ?_⟩
+    · rw [closedBall_eq_empty.2 hr]
+      exact eqOn_empty _ _
+    · have h2 : tsupport (fun _ : E ↦ (0 : ℝ)) = ∅ := tsupport_eq_empty_iff.2 rfl
+      rw [h2]
+      exact empty_subset _
+    rw [h0, h1, Pi.zero_apply, norm_zero, ContinuousLinearMap.opNorm_zero]
+    exact ⟨div_nonneg (by positivity) hd.le, div_nonneg (by positivity) (sq_nonneg _), by simp⟩
   have hR : 0 < R := hr.trans_lt hrR
   have hd : 0 < R - r := sub_pos.2 hrR
   have hab : r ^ 2 < R ^ 2 := pow_lt_pow_left₀ hrR hr two_ne_zero
@@ -250,27 +296,26 @@ theorem exists_contDiff_cutoff_closedBall : ∃ C : ℝ, 0 ≤ C ∧
           linarith
 
 /-- **Exhausting sequence of cut-offs.** There is a constant `C`, which does not depend on the
-space, such that on every finite-dimensional real inner product space there are smooth compactly
-supported functions `χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius
-`k + 1`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and
-`‖∇χₖ‖² ≤ C χₖ / (k + 1)²`. -/
+space (in a given universe), such that on every real inner product space there are smooth functions
+`χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius `k + 1` and supported in
+that of radius `2 (k + 1)`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and
+`‖∇χₖ‖² ≤ C χₖ / (k + 1)²`. In finite dimension the `χ k` therefore have compact support. -/
 theorem exists_contDiff_cutoff_seq : ∃ C : ℝ, 0 ≤ C ∧
-    ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E],
-      ∃ χ : ℕ → E → ℝ, (∀ k, ContDiff ℝ ∞ (χ k)) ∧ (∀ k, HasCompactSupport (χ k)) ∧
+    ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E],
+      ∃ χ : ℕ → E → ℝ, (∀ k, ContDiff ℝ ∞ (χ k)) ∧
+        (∀ k : ℕ, tsupport (χ k) ⊆ closedBall 0 (2 * (k + 1))) ∧
         (∀ k x, χ k x ∈ Icc (0 : ℝ) 1) ∧ (∀ k : ℕ, EqOn (χ k) 1 (closedBall 0 (k + 1))) ∧
         ∀ (k : ℕ) x, ‖fderiv ℝ (χ k) x‖ ≤ C / (k + 1) ∧
           ‖fderiv ℝ (fderiv ℝ (χ k)) x‖ ≤ C / (k + 1) ^ 2 ∧
           ‖fderiv ℝ (χ k) x‖ ^ 2 ≤ C * χ k x / (k + 1) ^ 2 := by
   obtain ⟨C, hC, h⟩ := exists_contDiff_cutoff_closedBall
   refine ⟨C, hC, ?_⟩
-  intro E _ _ _
+  intro E _ _
   have hk : ∀ k : ℕ, (0 : ℝ) < k + 1 := fun k ↦ by positivity
   choose χ hs h01 h1 hsupp hb using fun k : ℕ ↦
-    h (0 : E) (r := k + 1) (R := 2 * (k + 1)) (hk k).le (by linarith [hk k])
+    h (0 : E) (r := k + 1) (R := 2 * (k + 1)) (by linarith [hk k])
   have he : ∀ k : ℕ, (2 * ((k : ℝ) + 1) - (k + 1)) = k + 1 := fun k ↦ by ring
   simp only [he] at hb
-  have : ProperSpace E := FiniteDimensional.proper ℝ E
-  exact ⟨χ, hs, fun k ↦ .of_support_subset_isCompact (isCompact_closedBall _ _)
-    ((subset_tsupport _).trans (hsupp k)), h01, h1, hb⟩
+  exact ⟨χ, hs, hsupp, h01, h1, hb⟩
 
 end AnalysisToolkit

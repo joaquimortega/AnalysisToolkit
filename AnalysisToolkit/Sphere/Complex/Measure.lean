@@ -92,10 +92,15 @@ end Isometry
 section Uniqueness
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [InnerProductSpace ℝ E]
-  [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **Uniqueness of the invariant measure.** An s-finite measure on the unit sphere of a complex
-space that is invariant under all unitary maps is its total mass times the uniform measure. -/
+space that is invariant under all unitary maps is its total mass times the uniform measure.
+
+The invariance is asked in the form `ν.map (A • ·) = ν`. From an instance
+`SMulInvariantMeasure (E ≃ₗᵢ[ℂ] E) (sphere (0 : E) 1) ν` it is obtained as
+`fun A ↦ Measure.ext fun s hs ↦ by rw [Measure.map_apply (measurable_const_smul A) hs,
+SMulInvariantMeasure.measure_preimage_smul A hs]`. -/
 theorem eq_measure_univ_smul_uniformSphereMeasure_of_map_linearIsometryEquiv
     (ν : Measure (sphere (0 : E) 1)) [SFinite ν]
     (hν : ∀ A : E ≃ₗᵢ[ℂ] E, ν.map (fun ζ ↦ A • ζ) = ν) :

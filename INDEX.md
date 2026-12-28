@@ -158,6 +158,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 
 ### In Mathlib and Tau Ceti
 
+- `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: the Laplacian of `f ∘ g` for `g` holomorphic, behind `HarmonicAt.comp_analyticAt` (`TauCeti.Analysis.Complex.Conformal.Laplacian`)
 - `InnerProductSpace.HarmonicAt.comp_CLM`: composition on the other side, with a continuous linear map (`Mathlib.Analysis.InnerProductSpace.Harmonic.Basic`)
 - `TauCeti.wirtingerDeriv`, `TauCeti.conjWirtingerDeriv`: the same operators for functions between complex normed spaces, as continuous linear maps, with their calculus (`TauCeti.Analysis.Complex.Wirtinger.Basic`)
 - `InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane`: the Laplacian `Laplacian.laplacian` (notation `Δ`), without the factor `¼` (`Mathlib.Analysis.InnerProductSpace.Laplacian`)
@@ -460,13 +461,8 @@ Radial kernels of mass one, their potentials (`Δ potential = kernel - Dirac mas
 
 ### `AnalysisToolkit.Weights.AveragingKernel`
 
-- **`smoothCutoff`**: The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`, nonincreasing (for `a < b`).
 - **`averagingProfile`**: The normalized cut-off `smoothCutoff a b / ∫₀ᵇ smoothCutoff a b`, a radial profile with support bound `b` when `0 < a < b`.
 - **`averagingKernel`**: The smooth radial averaging kernel of the radii `√a < √b`: `z ↦ σ(|z|²) / (π ∫₀ᵇ σ)`, with `σ = smoothCutoff a b`.
-- `contDiff_smoothCutoff`: The cut-off is smooth.
-- `smoothCutoff_of_le`: The cut-off is `1` on `(-∞, a]`.
-- `smoothCutoff_of_ge`: The cut-off is `0` on `[b, ∞)`.
-- `smoothCutoff_mem_Icc`: The cut-off takes values in `[0, 1]`.
 - `isRadialProfile_averagingProfile`: `averagingProfile a b` is a radial profile with support bound `b`.
 - `antitone_averagingProfile`: The averaging profile is antitone.
 - `regularizedNegLog_averagingProfile_anti`: For separated radii the regularized logarithms are ordered: a wider kernel gives a smaller function.
@@ -474,7 +470,6 @@ Radial kernels of mass one, their potentials (`Δ potential = kernel - Dirac mas
 - `averagingKernel_le`: `averagingKernel a b ≤ (π a)⁻¹`.
 - `averagingKernel_le_indicator`: The averaging kernel is at most `(π a)⁻¹` times the indicator of the disc of radius `√b`.
 - `indicator_le_averagingKernel`: The averaging kernel is at least `(π b)⁻¹` times the indicator of the disc of radius `√a`.
-- `smoothCutoff_scale`: Dilation of the cut-off: the squared radii `a`, `b` are multiplied by `ε ^ 2`.
 - `averagingKernel_scale`: Dilation of the averaging kernel: the kernel of the squared radii `ε ^ 2 * a`, `ε ^ 2 * b`, that is of the radii `ε √a < ε √b`, is the `L¹` dilate of the one of the radii `√a < √b`.
 - `regularizedNegLog_scale`: Dilation of the regularized logarithm: the squared radii `a`, `b` are multiplied by `ε ^ 2`.
 
@@ -686,6 +681,7 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 - `encard_inter_le_of_subset_iUnion_dBall`: If a set `T` is covered by finitely many balls of radius `δ/2` with centres in `S`, then it contains at most as many points of a `δ`-separated set `Γ ⊆ S` as there are balls.
 - `encard_mul_le_measure`: **Packing.** If sets `B a`, `a ∈ Γ`, are disjoint, lie in `T` and have measure at least `c`, then `#Γ · c ≤ μ T`.
 - `exists_subset_separated_cover`: Every set contains a maximal `δ`-separated subset: the balls of radius `δ` around its points cover the set.
+- `finite_of_separated_of_totallyBounded`: A `δ`-separated subset of a totally bounded set of a pseudometric space is finite.
 - `exists_finset_subset_separated_cover`: In a totally bounded subset `Γ` of a pseudometric space there is a finite `δ`-separated set such that the balls of radius `δ` around its points cover `Γ`.
 - `IsSeparatedFor.isFiniteUnionSeparatedFor`: A separated set is a finite union of separated sets.
 - `IsFiniteUnionSeparatedFor.union`: A union of two finite unions of separated sets is one.
@@ -746,7 +742,7 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 - `exists_isCarlesonWith_one_add_abs_im`: If `Λ` is separated and `∑_{a ∈ Λ} |Im a| δ_a` is a Carleson measure, then `∑_{a ∈ Λ} (1 + |Im a|) δ_a` is a Carleson measure at the scales `r ≥ 1`.
 - `isCarleson_image_add_ofReal_mul_I`: A vertical translate of a separated set with `∑ |Im a| δ_a` Carleson has the same property.
 - `integrable_inv_sub_sq_add_sq`: The function `x ↦ 1 / ((x - a)² + y²)`, `y ≠ 0`, is integrable on `ℝ`.
-- `integral_univ_inv_sub_sq_add_sq`: `∫ dx / ((x - a)² + y²) = π / |y|` for `y ≠ 0`.
+- `integral_univ_inv_sub_sq_add_sq`: `∫ dx / ((x - a)² + y²) = π / |y|`; for `y = 0` both sides are `0`, by convention.
 - `IsCarlesonWith.lintegral_poisson_le_three_mul`: **Poisson bound.** `∫ t/(|w - s|² + t²) dν(w) ≤ 3K` for `s ∈ ℝ` and `t ≥ 1`.
 - `IsCarlesonWith.lintegral_poisson_le_two_mul`: **Poisson bound, full scale.** If `ν(D(x, r)) ≤ K r` for every disc centred on `ℝ`, then `∫ t/(|w − s|² + t²) dν(w) ≤ 2K` for `s ∈ ℝ`, `t > 0`.
 - `IsCarlesonWith.setLIntegral_compl_ball_one_div_norm_sub_sq_le`: **Tail bound.** `∫_{|x - w| ≥ R} dν(w)/|x - w|² ≤ 6K/R` for `x ∈ ℝ` and `R ≥ 1`.
@@ -853,6 +849,8 @@ The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr
 
 ### In Mathlib and Tau Ceti
 
+- `Metric.exists_finite_isCover_of_totallyBounded`: finite covers of totally bounded sets, without separation (`Mathlib.Topology.MetricSpace.Cover`)
+- `ProbabilityTheory.integral_cauchyPDFReal_eq_one`, `ProbabilityTheory.integrable_cauchyPDFReal`: the Cauchy distribution: `integral_univ_inv_sub_sq_add_sq` without the normalization (`Mathlib.Probability.Distributions.Cauchy`)
 - `Metric.isCover_maximalSeparatedSet`: maximal separated sets when the packing number is finite, with `ε < edist` and covering radius `≤ ε` (`Mathlib.Topology.MetricSpace.CoveringNumbers`)
 - `Metric.IsSeparated`: separated sets in a metric space, with strict inequality (`Mathlib.Topology.MetricSpace.MetricSeparated`)
 - `Delone.DeloneSet`: sets that are uniformly discrete and relatively dense, with their radii (`Mathlib.Analysis.AperiodicOrder.Delone.Basic`)
@@ -1882,19 +1880,21 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 ### `AnalysisToolkit.Sphere.Euclidean.Zonal`
 
 - **`sphereArea`**: The area `ω_d = 2 π^{(d+1)/2} / Γ((d+1)/2)` of the unit sphere `𝕊^d` of `ℝ^{d+1}`; it is the total mass of `sphereMeasure d`.
+- `sphereArea_eq_roundSphereVolume`: `sphereArea d` is the area `TauCeti.roundSphereVolume d` of Tau Ceti.
 - `sphereArea_pos`: The area of the sphere is positive.
 - `sphereMeasure_univ`: The total mass of the surface measure of `𝕊^d` is `sphereArea d`.
 - `sphereMeasure_real_univ`: The total mass of the surface measure of `𝕊^d` is `sphereArea d`, as a real number.
-- `sphereArea_div`: `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))`.
+- `sphereArea_div`: `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))` for `d ≥ 1`.
 - `map_inner_normSphereMeasure`: **The law of `⟨u, v⟩`**: for `d ≥ 1` and `v ∈ 𝕊^d`, the image of the normalized surface measure under `u ↦ ⟨u, v⟩` is `ω_{d-1} / ω_d` times the Jacobi measure with parameters `(d/2 - 1, d/2 - 1)`, of density `(1 - t²)^{d/2-1}` on `(-1, 1)`.
-- `lintegral_comp_inner`: The integral of a zonal function with values in `[0, ∞]`: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 g(t) (1 - t²)^{d/2-1} dt`.
-- `integral_comp_inner`: The integral of a zonal function: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 (1 - t²)^{d/2-1} g(t) dt`.
-- `integrable_comp_inner_iff`: A zonal function `g(⟨u, v⟩)` is integrable if and only if `(1 - t²)^{d/2-1} g(t)` is integrable on `(-1, 1)`.
+- `lintegral_normSphereMeasure_comp_inner`: The integral of a zonal function with values in `[0, ∞]`: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 g(t) (1 - t²)^{d/2-1} dt`.
+- `integral_normSphereMeasure_comp_inner`: The integral of a zonal function: `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 (1 - t²)^{d/2-1} g(t) dt`.
+- `integrable_normSphereMeasure_comp_inner_iff`: A zonal function `g(⟨u, v⟩)` is integrable if and only if `(1 - t²)^{d/2-1} g(t)` is integrable on `(-1, 1)`.
 - `lintegral_geoDist`: The integral of a function of the geodesic distance to `z`, with values in `[0, ∞]`: `∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π f(θ) sin^{d-1} θ dθ`.
 - `integral_geoDist`: The integral of a function of the geodesic distance to `z`: `∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π sin^{d-1} θ f(θ) dθ`.
-- `lintegral_prod_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
-- `integrable_prod_comp_inner_iff`: `g(⟨x, y⟩)` is integrable on `𝕊^d × 𝕊^d` if and only if `g(⟨u, v⟩)` is integrable on `𝕊^d`, for any `v`.
-- `integral_prod_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
+- `integrable_geoDist_iff`: A function of the geodesic distance to `z` is integrable if and only if `sin^{d-1} θ f(θ)` is integrable on `(0, π)`.
+- `lintegral_prod_normSphereMeasure_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
+- `integrable_prod_normSphereMeasure_comp_inner_iff`: `g(⟨x, y⟩)` is integrable on `𝕊^d × 𝕊^d` if and only if `g(⟨u, v⟩)` is integrable on `𝕊^d`, for any `v`.
+- `integral_prod_normSphereMeasure_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
 
 ### `AnalysisToolkit.Sphere.Euclidean.ZonalPolynomials`
 
@@ -1921,6 +1921,8 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 - `MvPolynomial.harmonicSubmodule`: homogeneous harmonic polynomials (`TauCeti.RingTheory.MvPolynomial.Harmonic`)
 - `TauCeti.Probability.map_inner_uniformSphereMeasure`: the law of the scalar product with a point, for the uniform probability on a sphere (`TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate`)
 - `TauCeti.IsDoubling`: doubling measures, the hypothesis of `exists_peak_mul_le` (`TauCeti.MeasureTheory.Measure.Doubling`)
+- `TauCeti.roundSphereVolume`: the area of the unit sphere, equal to `sphereArea` (`TauCeti.Geometry.Euclidean.Volume.Sphere`)
+- `Polynomial.jacobiMeasure`: the weight of the law of the scalar product with a point (`TauCeti.Analysis.SpecialFunctions.Jacobi.Measure`)
 
 ## Jacobi and Gegenbauer polynomials on [-1, 1]
 
@@ -1977,19 +1979,23 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 - `integral_complex_norm_pow_mul_exp_neg_mul_sq`: **The Gaussian moments** of `ℂ`: `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` for `b > 0`.
 - `integral_uniformSphereMeasure_prod_norm_sq_pow`: **The moments of the uniform measure** of the unit sphere of `ℂⁿ`: `∫ |ζ^α|² dσ = (n-1)! α! / (|α| + n - 1)!`.
 - `integral_uniformSphereMeasure_monomial_mul_conj_of_ne`: **Orthogonality of the monomials** on the unit sphere of `ℂⁿ`: if `α ≠ β` then `∫ ζ^α conj ζ^β dσ = 0`.
+- `integral_uniformSphereMeasure_monomial_mul_conj`: **The integrals of the monomials** on the unit sphere of `ℂⁿ`: `∫ ζ^α conj ζ^β dσ` is `(n-1)! α! / (|α| + n - 1)!` if `α = β`, and `0` otherwise.
 
 ### `AnalysisToolkit.Sphere.Complex.CoordinateLaw`
 
 - `map_sum_norm_sq_uniformSphereMeasure`: The law of the squared norm of a proper nonempty block `s` of complex coordinates of a uniform point of the unit sphere of `ℂⁿ` is the Beta distribution of parameters `#s` and `n - #s`.
 - `map_norm_inner_sq_uniformSphereMeasure`: **The law of `|⟨η, ζ⟩|²`** for a unit vector `η` and a uniform point `ζ` of the unit sphere of a complex space of dimension `n ≥ 2` is the Beta distribution of parameters `1` and `n - 1`.
-- `measureReal_setOf_lt_norm_inner_sq`: **The measure of a cap**: in complex dimension `n ≥ 2`, for a unit vector `η` and `0 ≤ r ≤ 1`, `σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`.
+- `uniformSphereMeasure_real_setOf_lt_norm_inner_sq`: **The measure of a cap**: in complex dimension `n`, for a unit vector `η` and `0 ≤ r < 1`, `σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`.
 
 ### `AnalysisToolkit.Sphere.Complex.AffineChart`
 
-- **`affineChartSphere`**: The point `(1, z) / √(1 + ‖z‖²)` of the unit sphere of `ℂ^{d+1}`: the unit vector with positive first coordinate on the complex line of `(1, z)`.
-- `coe_affineChartSphere`: The vector of `affineChartSphere z` is `(1, z) / √(1 + ‖z‖²)`.
-- `continuous_affineChartSphere`: The affine chart is continuous.
+- **`affineUnitVector`**: The point `(1, z) / √(1 + ‖z‖²)` of the unit sphere of `ℂ^{d+1}`: the unit vector with positive first coordinate on the complex line of `(1, z)`.
+- `coe_affineUnitVector`: The vector of `affineUnitVector z` is `(1, z) / √(1 + ‖z‖²)`.
+- `affineUnitVector_zero`: The coordinate `0` of `affineUnitVector z` is `1 / √(1 + ‖z‖²)`.
+- `affineUnitVector_succ`: The coordinate `i + 1` of `affineUnitVector z` is `z i / √(1 + ‖z‖²)`.
+- `continuous_affineUnitVector`: The map `affineUnitVector` is continuous.
 - **`fubiniStudyMeasure`**: The **Fubini–Study measure** of the affine chart: the measure `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, where `dz` is the Lebesgue measure.
+- `integral_fubiniStudyMeasure`: Integrals against the Fubini–Study measure as integrals against the Lebesgue measure.
 - `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: **The change of variables to the affine chart**: for a function `f` on the unit sphere of `ℂ^{d+1}` that is invariant under the circle, `∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`.
 - `isProbabilityMeasure_fubiniStudyMeasure`: The Fubini–Study measure of `ℂᵈ` is a probability measure.
 
@@ -2002,8 +2008,10 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 - `isOpenPosMeasure_projectiveMeasure`: The nonempty open subsets of `ℂℙⁿ` have positive measure.
 - `smulInvariantMeasure_projectiveMeasure`: `projectiveMeasure n` is invariant under the unitary group.
 - `eq_measure_univ_smul_projectiveMeasure`: **Uniqueness of the invariant measure of `ℂℙⁿ`**: an s-finite measure invariant under the unitary group is its total mass times `projectiveMeasure n`.
-- `map_mk_affineChartSphere_fubiniStudyMeasure`: **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure `n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`.
-- `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: The integral of a function on `ℂℙⁿ` computed on the sphere and in the affine chart.
+- `map_mk_affineUnitVector_fubiniStudyMeasure`: **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure `n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`.
+- `lintegral_projectiveMeasure`: Integrals on `ℂℙⁿ` in the affine chart.
+- `integral_projectiveMeasure`: Bochner integrals on `ℂℙⁿ` in the affine chart.
+- `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: **The change of variables to the affine chart** for the Bochner integral of a function on the unit sphere of `ℂ^{n+1}` that is invariant under the circle.
 
 ### In Mathlib and Tau Ceti
 
@@ -2013,6 +2021,8 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 - `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: integration in polar coordinates (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
 - `TauCeti.ComplexProjectiveSpace`: complex projective space as the sphere modulo the circle (`TauCeti.Topology.ComplexProjectiveSpace.Basic`)
 - `Projectivization`: the projectivization of a vector space, another model of `ℂℙⁿ` (`Mathlib.LinearAlgebra.Projectivization.Basic`)
+- `TauCeti.ComplexProjectiveSpace.affineChart`, `TauCeti.ComplexProjectiveSpace.affineParam`, `TauCeti.ComplexProjectiveSpace.affineUnitVector`: the affine charts of `ℂℙⁿ`; `affineUnitVector` of this library is the case of the coordinate `0` (not compiled in the package store) (`TauCeti.Topology.ComplexProjectiveSpace.Charts`)
+- `TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq`: Gaussian radial moments in any dimension (not compiled in the package store) (`TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments`)
 
 ## Sets of finite perimeter and norm representations
 
@@ -2546,16 +2556,24 @@ The torus is `ι → Circle`, `ι` countable (finite or infinite), with the Haar
 
 ## Smooth cut-off functions
 
-Cut-offs on real inner product spaces with bounds of the first two derivatives. The constants do not depend on the space, the centre or the radii.
+Cut-offs on real inner product spaces with bounds of the first two derivatives, and the bound `‖∇χ‖² ≤ C χ / (R - r)²`. The constants do not depend on the space, the centre or the radii, and the space need not be complete.
 
 ### `AnalysisToolkit.Analysis.Cutoff`
 
+- **`smoothCutoff`**: The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`, nonincreasing (for `a < b`).
+- `contDiff_smoothCutoff`: The cut-off is smooth.
+- `smoothCutoff_of_le`: The cut-off is `1` on `(-∞, a]`.
+- `smoothCutoff_of_ge`: The cut-off is `0` on `[b, ∞)`.
+- `smoothCutoff_mem_Icc`: The cut-off takes values in `[0, 1]`.
+- `smoothCutoff_scale`: Dilation of the cut-off: the squared radii `a`, `b` are multiplied by `ε ^ 2`.
 - `exists_abs_deriv_smoothCutoff_le`: The first two derivatives of `smoothCutoff a b` are bounded by `C / (b - a)` and `C / (b - a)²`, where the constant `C` does not depend on `a`, `b`.
-- `exists_contDiff_cutoff_closedBall`: **Cut-off between two concentric balls.** There is a constant `C`, which does not depend on the space, the centre `c` or the radii, such that for `0 ≤ r < R` some smooth function `χ` with values in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and satisfies `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`.
-- `exists_contDiff_cutoff_seq`: **Exhausting sequence of cut-offs.** There is a constant `C`, which does not depend on the space, such that on every finite-dimensional real inner product space there are smooth compactly supported functions `χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius `k + 1`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and `‖∇χₖ‖² ≤ C χₖ / (k + 1)²`.
+- `exists_contDiff_cutoff_closedBall`: **Cut-off between two concentric balls.** There is a constant `C`, which does not depend on the space (in a given universe), the centre `c` or the radii, such that for `r < R` some smooth function `χ` with values in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and satisfies `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`.
+- `exists_contDiff_cutoff_seq`: **Exhausting sequence of cut-offs.** There is a constant `C`, which does not depend on the space (in a given universe), such that on every real inner product space there are smooth functions `χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius `k + 1` and supported in that of radius `2 (k + 1)`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and `‖∇χₖ‖² ≤ C χₖ / (k + 1)²`.
 
 ### In Mathlib and Tau Ceti
 
+- `TauCeti.exists_forall_contDiff_cutoff_closedBall`, `TauCeti.exists_forall_contDiff_cutoff_ball`, `TauCeti.exists_cutoff_fderiv_bound`, `TauCeti.exists_expanding_cutoff`: cut-offs with bounds of the derivatives, with a constant for each space and without `‖∇χ‖² ≤ C χ / (R - r)²` (`TauCeti.Analysis.Calculus.BumpFunction.Cutoff`)
+- `TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith`: cut-offs with Lipschitz constant as close to `1 / (R - r)` as desired (`TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff`)
 - `ContDiffBump`: smooth bump functions, without bounds of the derivatives at scale (`Mathlib.Analysis.Calculus.BumpFunction.Basic`)
 - `exists_contDiff_support_eq_eq_one_iff`: a smooth function that is positive exactly on an open set and equal to one exactly on a closed subset (`Mathlib.Geometry.Manifold.PartitionOfUnity`)
 - `Real.smoothTransition`: the smooth step behind `smoothCutoff` (`Mathlib.Analysis.SpecialFunctions.SmoothTransition`)
