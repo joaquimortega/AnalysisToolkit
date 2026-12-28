@@ -12,10 +12,20 @@ public import AnalysisToolkit.Manifold.BallVolume
 /-!
 # The spectral system of a compact Riemannian manifold is localized
 
-The four facts of `Spectral.SpectralSystem.IsLocalized` for the eigenfunctions of the Laplacian.
+The eigenfunctions of the Laplacian on a nonempty compact connected Riemannian manifold without
+boundary, of dimension `m ≥ 1`, form a localized spectral system (`SpectralSystem.IsLocalized`):
+balls have volume `c₀ r^m (1 + o(1))`, the local Weyl law holds, the reproducing kernels are bounded
+below on the diagonal, and the kernels of smooth even multipliers decay faster than any power, with
+a Lipschitz version.
+
+## Main results
+
+* `SpectralSystem.IsLaplace.isLocalized`.
+
+**Provenance.** `BeurlingLandau/Manifold/Localized.lean` of MR2956935 (same author, Apache-2.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Module Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
