@@ -19,9 +19,11 @@ import AnalysisToolkit.Manifold.Minkowski.Pieces
 
 The boundary is cut into finitely many compact pieces, each in a chart that is almost isometric and
 in which the set lies below the graph of a Lipschitz function with a small constant
-(`AnalysisToolkit.RiemannianManifold.exists_pieces`). Near each piece the points outside the set lie
+(`AnalysisToolkit.RiemannianManifold.Minkowski.exists_pieces`).
+Near each piece the points outside the set lie
 in a thin slab above the graph
-(`AnalysisToolkit.RiemannianManifold.GraphChart.eventually_volume_le`). Only the upper bound of the
+(`AnalysisToolkit.RiemannianManifold.Minkowski.GraphChart.eventually_volume_le`).
+Only the upper bound of the
 Minkowski content is proved.
 
 **Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski.lean`; the theorem is renamed
@@ -34,6 +36,8 @@ open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal NNReal Topology Manifold
 
 namespace AnalysisToolkit.RiemannianManifold
+
+open Minkowski
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 

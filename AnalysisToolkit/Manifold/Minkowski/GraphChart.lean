@@ -13,10 +13,12 @@ public import AnalysisToolkit.Manifold.Minkowski.Graph
 
 ## Main definitions and results
 
-* `AnalysisToolkit.RiemannianManifold.GraphChart I A η`: a chart with values in `ℝⁿ⁻¹ × ℝ`,
+* `AnalysisToolkit.RiemannianManifold.Minkowski.GraphChart I A η`: a chart
+  with values in `ℝⁿ⁻¹ × ℝ`,
   `(1 + η)`-Lipschitz in both directions, in which `A` lies below the graph of an `η`-Lipschitz
   function inside a cylinder.
-* `AnalysisToolkit.RiemannianManifold.exists_graphChart`: if `A` is open with smooth boundary, every
+* `AnalysisToolkit.RiemannianManifold.Minkowski.exists_graphChart`: if `A` is
+  open with smooth boundary, every
   boundary point is the centre of a graph chart, for every `0 < η < 1`.
 
 **Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski/GraphChart.lean`; long proof divided.
@@ -27,7 +29,7 @@ public import AnalysisToolkit.Manifold.Minkowski.Graph
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal NNReal Topology Manifold InnerProductSpace
 
-namespace AnalysisToolkit.RiemannianManifold
+namespace AnalysisToolkit.RiemannianManifold.Minkowski
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -163,4 +165,4 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
     obtain ⟨hxW, -, hz⟩ := hval x hx h1 h2
     exact hz.1 (eq_zero_of_mem_frontier hA hW hρ.continuousOn heq hxW hxf)
 
-end AnalysisToolkit.RiemannianManifold
+end AnalysisToolkit.RiemannianManifold.Minkowski

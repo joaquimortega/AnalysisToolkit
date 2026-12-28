@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # The zero set of a function with nonzero derivative as a Lipschitz graph
@@ -60,13 +61,6 @@ private theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (
   exact LinearIsometryEquiv.symm_apply_apply _ _
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- The `L²` norm of a pair is at most the sum of the norms of its components. -/
-theorem WithLp.norm_le_norm_fst_add_norm_snd {X Y : Type*} [SeminormedAddCommGroup X]
-    [SeminormedAddCommGroup Y] (w : WithLp 2 (X × Y)) : ‖w‖ ≤ ‖w.fst‖ + ‖w.snd‖ := by
-  have h := WithLp.prod_norm_sq_eq_of_L2 w
-  nlinarith [norm_nonneg w, norm_nonneg w.fst, norm_nonneg w.snd,
-    mul_nonneg (norm_nonneg w.fst) (norm_nonneg w.snd)]
 
 omit [InnerProductSpace ℝ F] in
 /-- A function close to `c z`, `c > 0`, on a cylinder of radius and half height `a`, and zero at the
@@ -191,7 +185,7 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     intro w h1 h2
     refine hball ?_
     rw [Metric.mem_ball, dist_eq_norm]
-    refine (WithLp.norm_le_norm_fst_add_norm_snd _).trans_lt ?_
+    refine (WithLp.prod_norm_le_norm_fst_add_norm_snd _).trans_lt ?_
     rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
     linarith
   have hest : ∀ w ∈ s, ∀ w' ∈ s, |h w - h w' - c * (w.snd - w'.snd)|
@@ -200,7 +194,7 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     have h1 := happ w hw w' hw'
     rw [hh', Real.coe_toNNReal _ (mul_pos hδ hc).le, Real.norm_eq_abs, WithLp.sub_snd] at h1
     refine h1.trans (mul_le_mul_of_nonneg_left ?_ (mul_pos hδ hc).le)
-    have := WithLp.norm_le_norm_fst_add_norm_snd (w - w')
+    have := WithLp.prod_norm_le_norm_fst_add_norm_snd (w - w')
     rwa [WithLp.sub_fst, WithLp.sub_snd] at this
   obtain ⟨hmono, hzero⟩ := exists_zero_of_almost_vertical hc hδ hδ2 h0 ha
     (happ.continuousOn.mono fun w hw ↦ (hmk w hw.1 hw.2).1)

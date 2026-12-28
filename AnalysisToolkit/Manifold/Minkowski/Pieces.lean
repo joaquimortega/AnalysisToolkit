@@ -13,13 +13,16 @@ import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 ## Main results
 
-* `AnalysisToolkit.RiemannianManifold.exists_pieces`: a compact smooth boundary of finite measure is
+* `AnalysisToolkit.RiemannianManifold.Minkowski.exists_pieces`: a compact smooth
+  boundary of finite measure is
   covered by finitely many compact pieces, each in a box of a graph chart, whose measures add up to
   at most the measure of the boundary.
-* `AnalysisToolkit.RiemannianManifold.GraphChart.eventually_volume_le`: the volume of the points
+* `AnalysisToolkit.RiemannianManifold.Minkowski.GraphChart.eventually_volume_le`: the volume
+  of the points
   outside `A` within distance `ε` of one piece is at most a constant close to `1`, times `ε`, times
   the volume of a small neighbourhood of the projection of the piece.
-* `AnalysisToolkit.RiemannianManifold.exists_mem_frontier_edist_lt`: a point outside an open set
+* `AnalysisToolkit.RiemannianManifold.Minkowski.exists_mem_frontier_edist_lt`: a
+  point outside an open set
   which is `ε`-close to its closure is `ε`-close to its boundary.
 
 **Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski/Pieces.lean`; long proofs divided.
@@ -30,7 +33,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal NNReal Topology Manifold
 
-namespace AnalysisToolkit.RiemannianManifold
+namespace AnalysisToolkit.RiemannianManifold.Minkowski
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -142,7 +145,7 @@ private theorem isCompact_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) : Is
     · refine (Metric.isBounded_closedBall (x := WithLp.toLp 2 (Φ.base, Φ.graph Φ.base))
         (r := s + Φ.height)).subset fun w hw ↦ ?_
       rw [Metric.mem_closedBall, dist_eq_norm]
-      refine (WithLp.norm_le_norm_fst_add_norm_snd _).trans ?_
+      refine (WithLp.prod_norm_le_norm_fst_add_norm_snd _).trans ?_
       rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
       exact add_le_add hw.1 hw.2
   refine hCc.image_of_continuousOn (Φ.chart.continuousOn_symm.mono fun w hw ↦ ?_)
@@ -437,4 +440,4 @@ theorem exists_mem_frontier_edist_lt (hA : IsOpen A) {x a : M} (hx : x ∉ A)
   exact Manifold.riemannianEDist_le_pathELength
     (hγ.mono (Icc_subset_Icc le_rfl ht₀.1.2)) hγ0 rfl h0.le
 
-end AnalysisToolkit.RiemannianManifold
+end AnalysisToolkit.RiemannianManifold.Minkowski
