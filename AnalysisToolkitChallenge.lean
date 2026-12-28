@@ -282,6 +282,8 @@ run_cmd do
 
 section
 
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex Complex.instRCLike NormedAlgebra.toAlgebra NormedCommRing.toSeminormedCommRing NormedField.toField RCLike.toNormedAlgebra Real.normedField SeminormedCommRing.toSeminormedRing SeminormedRing.toRing NormedSpace.toModule Real.instRCLike instInnerProductSpaceRealComplex
+
 public section
 
 namespace LinearMap
@@ -343,6 +345,8 @@ end ComplexOfMapISmul
 end
 
 end
+
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``LinearMap.complexOfMapISmul 0)
 
 run_cmd do
   let source := `TauCeti.Analysis.Normed.Module.Ball.Action
@@ -450,6 +454,8 @@ run_cmd do
 
 section
 
+attribute [-instance] NormedDivisionRing.toDivisionRing Coalgebra.IsFrobenius.instFinite StarRingEquivClass.toRingEquivClass Module.Invertible.instFinite
+
 public section
 
 open scoped InnerProductSpace
@@ -472,6 +478,30 @@ namespace Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
+
+section MultiplicationAndTrace
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Multiplying on the left by `Aᴴ` corresponds under `Matrix.toEuclideanLin` to composing with
+`LinearMap.adjoint A.toEuclideanLin`. -/
+theorem toEuclideanLin_conjTranspose_mul {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+    [DecidableEq n] [DecidableEq p] (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) :
+    (Aᴴ * B).toEuclideanLin = LinearMap.adjoint A.toEuclideanLin ∘ₗ B.toEuclideanLin := by
+  classical
+  rw [toLpLin_mul_same, toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, acts on Euclidean space as a linear
+isometry. -/
+noncomputable def toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    EuclideanSpace 𝕜 ι →ₗᵢ[𝕜] EuclideanSpace 𝕜 κ :=
+  S.toEuclideanLin.isometryOfInner fun x y ↦ by
+    classical
+    rw [← LinearMap.adjoint_inner_right, ← LinearMap.comp_apply,
+      ← toEuclideanLin_conjTranspose_mul, hS]
+    simp [toEuclideanLin]
+
+end MultiplicationAndTrace
 
 /-- A unitary matrix acts on `EuclideanSpace 𝕜 ι` as a linear isometry equivalence, and this is a
 group isomorphism from the unitary group to the linear isometry group: the continuous linear map
@@ -569,6 +599,8 @@ run_cmd do
 
 section
 
+attribute [-instance] instIsRegularRingOfIsDedekindDomain IsRegularRing.toIsNoetherian PolynormableSpace.continuousSMul IsRegularLocalRing.toIsNoetherian instIsNoetherianRingOfIsArtinianRing Coalgebra.IsFrobenius.instFinite Module.Invertible.instFinite IsDedekindRing.toIsNoetherian
+
 public section
 
 namespace TauCeti
@@ -596,6 +628,9 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex Complex.instFiniteDimensionalReal LocallyConvexSpace.toPolynormableSpace
+attribute [-simp] Real.ringHom_apply
 
 public section
 
@@ -830,6 +865,8 @@ run_cmd do
 
 section
 
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex Complex.instRCLike NormedAlgebra.toAlgebra NormedCommRing.toSeminormedCommRing NormedField.toField RCLike.toNormedAlgebra Real.normedField SeminormedCommRing.toSeminormedRing SeminormedRing.toRing
+
 public section
 
 namespace Complex
@@ -881,6 +918,9 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex
+attribute [-push_cast] algebraMap.coe_inv
 
 public section
 
@@ -935,12 +975,18 @@ end
 
 end
 
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``ContinuousLinearMap.complexLinearPart 0)
+
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``ContinuousLinearMap.complexAntilinearPart 0)
+
 run_cmd do
   let source := `TauCeti.Analysis.Complex.Wirtinger.Basic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex
 
 public section
 
@@ -1478,6 +1524,8 @@ run_cmd do
 
 section
 
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex
+
 public section
 
 open Complex ComplexConjugate
@@ -1516,6 +1564,8 @@ end LinearMap.BilinForm
 end
 
 end
+
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``LinearMap.BilinForm.leviForm 0)
 
 run_cmd do
   let source := `TauCeti.Analysis.Complex.LeviForm.Basic
@@ -2576,6 +2626,8 @@ run_cmd do
 
 section
 
+attribute [-instance] LocallyConvexSpace.toPolynormableSpace
+
 public section
 
 namespace TestFunction
@@ -2599,12 +2651,16 @@ end
 
 end
 
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``TestFunction.divergenceCLM 0)
+
 run_cmd do
   let source := `TauCeti.Analysis.BoundedVariation.TotalVariation
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CompleteLattice.toCompletePartialOrder
 
 public section
 
@@ -2634,6 +2690,8 @@ end
 end
 
 end
+
+run_cmd Lean.modifyEnv (Lean.setDefHeightOverride · ``TauCeti.totalVariationOn 0)
 
 run_cmd do
   let source := `TauCeti.Analysis.BoundedVariation.Perimeter
@@ -3085,6 +3143,8 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex
 
 public section
 
@@ -4332,6 +4392,8 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] instIsManifoldMinSmoothnessOfNatWithTopENat instIsManifoldMinSmoothnessOfNatWithTopENat_1 instIsManifoldOfNatWithTopENatOfMinSmoothness_1 instIsManifoldOfNatWithTopENatOfMinSmoothness
 
 public section
 
@@ -7720,6 +7782,8 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+attribute [-instance] CommCStarAlgebra.toNormedCommRing CommCStarAlgebra.toNonUnitalCommCStarAlgebra instCommCStarAlgebraComplex
 
 public section
 

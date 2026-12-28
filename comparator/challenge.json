@@ -2,6 +2,110 @@
   "root": "AnalysisToolkit",
   "challenge": "AnalysisToolkitChallenge",
   "solution": "AnalysisToolkitSolution",
+  "without": {
+    "TauCeti.LinearAlgebra.Complex.Module": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex",
+      "Complex.instRCLike",
+      "NormedAlgebra.toAlgebra",
+      "NormedCommRing.toSeminormedCommRing",
+      "NormedField.toField",
+      "RCLike.toNormedAlgebra",
+      "Real.normedField",
+      "SeminormedCommRing.toSeminormedRing",
+      "SeminormedRing.toRing",
+      "NormedSpace.toModule",
+      "Real.instRCLike",
+      "instInnerProductSpaceRealComplex"
+    ],
+    "TauCeti.Topology.Algebra.Module.ComplexSmulI": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex",
+      "Complex.instRCLike",
+      "NormedAlgebra.toAlgebra",
+      "NormedCommRing.toSeminormedCommRing",
+      "NormedField.toField",
+      "RCLike.toNormedAlgebra",
+      "Real.normedField",
+      "SeminormedCommRing.toSeminormedRing",
+      "SeminormedRing.toRing"
+    ],
+    "TauCeti.Analysis.Normed.Operator.ComplexLinearPart": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex",
+      "push_cast algebraMap.coe_inv"
+    ],
+    "TauCeti.LinearAlgebra.Complex.LeviForm": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex"
+    ],
+    "TauCeti.Analysis.Matrix.EuclideanLin": [
+      "NormedDivisionRing.toDivisionRing",
+      "Coalgebra.IsFrobenius.instFinite",
+      "StarRingEquivClass.toRingEquivClass",
+      "Module.Invertible.instFinite"
+    ],
+    "TauCeti.Topology.ComplexProjectiveSpace.Basic": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex"
+    ],
+    "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex"
+    ],
+    "TauCeti.Analysis.Complex.Euclidean.Space": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex",
+      "Complex.instFiniteDimensionalReal",
+      "LocallyConvexSpace.toPolynormableSpace",
+      "simp Real.ringHom_apply"
+    ],
+    "TauCeti.Analysis.Complex.Wirtinger.Basic": [
+      "CommCStarAlgebra.toNormedCommRing",
+      "CommCStarAlgebra.toNonUnitalCommCStarAlgebra",
+      "instCommCStarAlgebraComplex"
+    ],
+    "TauCeti.Analysis.BoundedVariation.TotalVariation": [
+      "CompleteLattice.toCompletePartialOrder"
+    ],
+    "TauCeti.Analysis.Distribution.TestFunction.Divergence": [
+      "LocallyConvexSpace.toPolynormableSpace"
+    ],
+    "TauCeti.Topology.Algebra.Module.Trace": [
+      "instIsRegularRingOfIsDedekindDomain",
+      "IsRegularRing.toIsNoetherian",
+      "PolynormableSpace.continuousSMul",
+      "IsRegularLocalRing.toIsNoetherian",
+      "instIsNoetherianRingOfIsArtinianRing",
+      "Coalgebra.IsFrobenius.instFinite",
+      "Module.Invertible.instFinite",
+      "IsDedekindRing.toIsNoetherian"
+    ],
+    "TauCeti.Geometry.Manifold.Riemannian.Basic": [
+      "instIsManifoldMinSmoothnessOfNatWithTopENat",
+      "instIsManifoldMinSmoothnessOfNatWithTopENat_1",
+      "instIsManifoldOfNatWithTopENatOfMinSmoothness_1",
+      "instIsManifoldOfNatWithTopENatOfMinSmoothness"
+    ]
+  },
+  "also": [
+    "Matrix.toEuclideanLinearIsometry"
+  ],
+  "hidden": [
+    "LinearMap.complexOfMapISmul",
+    "ContinuousLinearMap.complexLinearPart",
+    "ContinuousLinearMap.complexAntilinearPart",
+    "LinearMap.BilinForm.leviForm",
+    "TestFunction.divergenceCLM",
+    "TauCeti.totalVariationOn"
+  ],
   "theorems": [
     "AnalysisToolkit.differentiableAt_iff_dbar_eq_zero",
     "AnalysisToolkit.dbar_dz_cplx",
