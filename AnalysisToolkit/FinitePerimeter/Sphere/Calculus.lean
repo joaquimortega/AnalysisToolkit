@@ -21,6 +21,7 @@ The functions of class `C¹` on the sphere and their gradient, defined through t
 * `IsSphereC1 f`, `sphereGrad f`: the functions of class `C¹` and their gradient.
 * `IsSphereC1.hasDerivAt_geodesic`: the derivative along the great circles.
 * `IsSphereC1.isSphereWeakGradient`: the gradient is the weak gradient.
+* `integral_sphereDiv_eq_zero`: the divergence theorem on the sphere.
 
 **Provenance.** MR4805837, `LinearStatistics/SphereCalculus.lean` and `SphereCalculus/Prelim.lean`
 (same author, Apache-2.0); the radial projection is `NormedSpace.normalize`.
@@ -421,5 +422,17 @@ theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf :
   rw [integral_add h1 h2] at h0
   linarith
 
+/-- The integral over the sphere of the divergence of a smooth tangent field vanishes. -/
+theorem integral_sphereDiv_eq_zero (hd : 1 ≤ d) {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ)
+    (ht : IsSphereTangent φ) : ∫ x, sphereDiv φ x ∂normSphereMeasure d = 0 := by
+  have hev (z : Amb d) (hz : z ≠ 0) :
+      sphereHomExt (fun _ : Sph d ↦ (1 : ℝ)) =ᶠ[𝓝 z] fun _ ↦ 1 := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds hz] with w (hw : w ≠ 0)
+    rw [sphereHomExt, dite_eq_right hw]
+  have h1 : IsSphereC1 fun _ : Sph d ↦ (1 : ℝ) := fun z hz ↦
+    (contDiffAt_const.congr_of_eventuallyEq (hev z hz)).contDiffWithinAt
+  have h2 (x : Sph d) : sphereGrad (fun _ : Sph d ↦ (1 : ℝ)) x = 0 := by
+    rw [sphereGrad, (hev x (ne_zero_of_mem_unit_sphere x)).gradient_eq, gradient_fun_const]
+  simpa [h2] using (h1.isSphereWeakGradient hd).integral_mul_sphereDiv φ hφ ht
 
 end AnalysisToolkit

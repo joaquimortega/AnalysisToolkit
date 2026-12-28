@@ -30,9 +30,7 @@ If `g` is a random rotation, with the Haar measure of `O(d+1)`, the pair of poin
 **Provenance.** MR4805837, `LinearStatistics/SphereGeometry.lean` (same author, Apache-2.0).
 -/
 
-public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 open MeasureTheory Metric Set Filter Topology TauCeti.Probability
 open scoped ENNReal NNReal ContDiff InnerProductSpace
