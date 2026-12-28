@@ -369,9 +369,8 @@ theorem IsComplete.exists_integral_sq_le (hcomp : S.IsComplete) {η Φ : ℝ →
   obtain ⟨C₁, hC₁, hsw⟩ := exists_sum_weight_le p
   obtain ⟨A, hA, hΦb⟩ := hΦ.decay (p + 2)
   refine ⟨C₁ * A ^ 2, mul_pos hC₁ (pow_pos hA _), fun L B hL hB w X hX hXc hw ↦ ?_⟩
-  have hW : ∀ t : ℝ, 0 ≤ t → 0 ≤ Φ t ^ 2 ∧ Φ t ^ 2 ≤ A ^ 2 / (1 + t) ^ (p + 2) := by
+  have hW : ∀ t : ℝ, 0 ≤ t → Φ t ^ 2 ≤ A ^ 2 / (1 + t) ^ (p + 2) := by
     intro t ht
-    refine ⟨sq_nonneg _, ?_⟩
     have h1 := hΦb t
     rw [abs_of_nonneg ht] at h1
     have h2 : (1 : ℝ) ≤ (1 + t) ^ (p + 2) := one_le_pow₀ (by linarith)

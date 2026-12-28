@@ -23,7 +23,6 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 * `exists_abs_volume_real_ball_sub_le`: `vol (B(z, r)) = ω_m r^m + o(r^m)` as `r → 0`, uniformly in
   `z`, where `ω_m` is the volume of the unit ball of `EuclideanSpace ℝ (Fin m)`.
-* `exists_volume_ball`: the same with an unspecified positive constant.
 * `exists_volume_annulus_le`: `vol (B(z, r + t) \ B(z, r)) ≤ C t (r + t)^(m - 1)`, for all `z`,
   `r ≥ 0` and `t > 0`, if `1 ≤ m`.
 
@@ -189,17 +188,6 @@ theorem exists_abs_volume_real_ball_sub_le {η : ℝ} (hη : 0 < η) :
     nlinarith [mul_nonneg (sub_nonneg.2 hK1) hη.le, mul_le_mul_of_nonneg_left hK1 hc₀pos.le]
   rw [abs_le]
   constructor <;> linarith
-
-variable (I M) in
-/-- `vol (B(z, r)) = c₀ r^m + o(r^m)` as `r → 0`, uniformly in the centre `z`, for some `c₀ > 0`.
-See `exists_abs_volume_real_ball_sub_le` for the value of `c₀`. -/
-theorem exists_volume_ball :
-    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ η : ℝ, 0 < η → ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ z : M,
-      |(riemannianVolume I M).real (Metric.ball z r) - c₀ * r ^ finrank ℝ E| ≤
-        η * r ^ finrank ℝ E :=
-  ⟨_, ENNReal.toReal_pos (Metric.measure_ball_pos volume
-      (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) one_pos).ne' measure_ball_lt_top.ne,
-    fun _ hη ↦ exists_abs_volume_real_ball_sub_le I M hη⟩
 
 omit [IsRiemannianManifold I M] [I.Boundaryless] in
 /-- The volume of a part of a compact subset of a chart source is controlled by the Haar measure of
@@ -526,7 +514,7 @@ private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ :
   ring
 
 variable (I M) in
-/-- The volume of the annuli: `vol (B(z, r + t) \\ B(z, r)) ≤ C t (r + t)^(m - 1)`, where `m ≥ 1`
+/-- The volume of the annuli: `vol (B(z, r + t) \ B(z, r)) ≤ C t (r + t)^(m - 1)`, where `m ≥ 1`
 is the dimension. -/
 theorem exists_volume_annulus_le (hm : 1 ≤ finrank ℝ E) :
     ∃ C : ℝ, 0 < C ∧ ∀ (z : M) (r t : ℝ), 0 ≤ r → 0 < t →

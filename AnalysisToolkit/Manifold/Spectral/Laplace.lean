@@ -285,7 +285,8 @@ theorem reproducingKernel_eq {S' : SpectralSystem M (riemannianVolume I M)} (h :
     h.multiplierKernel_eq h' (fun _ ↦ 1) L x y
 
 /-- The functions of `bandlimited L` are smooth. -/
-theorem contMDiff_of_mem (h : S.IsLaplace I) {L : ℝ} {f : M → ℝ} (hf : f ∈ S.bandlimited L) :
+theorem contMDiff_of_mem_bandlimited (h : S.IsLaplace I) {L : ℝ} {f : M → ℝ}
+    (hf : f ∈ S.bandlimited L) :
     ContMDiff I 𝓘(ℝ) ∞ f :=
   contMDiff_of_mem_laplaceEigenspan (h.bandlimited_eq L ▸ hf)
 
@@ -294,7 +295,7 @@ theorem laplaceBeltrami_sum_mul (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι 
     laplaceBeltrami I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x =
       ∑ i ∈ F, a i * (-S.freq i ^ 2 * S.φ i x) := by
   rw [RiemannianManifold.laplaceBeltrami_sum_mul F a
-    fun i ↦ (h.contMDiff i).of_le (WithTop.coe_le_coe.2 le_top)]
+    fun i _ ↦ (h.contMDiff i).of_le (WithTop.coe_le_coe.2 le_top)]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [h.laplaceBeltrami_eq]
 
 /-- The reproducing kernels are bounded below on the diagonal: the constants have frequency `0`. -/
@@ -325,7 +326,7 @@ theorem integral_norm_mgradient_sq (h : S.IsLaplace I) {L : ℝ} {f : M → ℝ}
       S.freq i ^ 2 * S.coef f i ^ 2 := by
   have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  have hsm := h.contMDiff_of_mem hf
+  have hsm := h.contMDiff_of_mem_bandlimited hf
   have hΔ (x : M) : laplaceBeltrami I f x =
       -∑ i ∈ S.idx L, S.freq i ^ 2 * S.coef f i * S.φ i x := by
     have e : f = fun z ↦ ∑ i ∈ S.idx L, S.coef f i * S.φ i z := funext (S.eq_sum_coef hf)

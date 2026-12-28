@@ -11,7 +11,7 @@ public import AnalysisToolkit.Spectral.System
 # A Fourier representation of multipliers
 
 A *localizer* is a cosine transform `Φ(x) = ∫ η(t) cos (t x) dt` of a continuous function `η`
-supported in `[-1, 1]` that is even, smooth, rapidly decreasing and positive on `[-1, 1]`. A
+supported in `[-1, 1]`, where `Φ` is even, smooth, rapidly decreasing and positive on `[-1, 1]`. A
 multiplier `H` can be written as `H(x) = Φ(x)² ∫ g(t) cos (t x) dt` with a function `g` that decays
 fast. For an operator with finite propagation speed this separates two factors `Φ(√(-Δ) / L)`, which
 move supports by at most a multiple of `1 / L`, from an average of the operators
@@ -40,7 +40,8 @@ open scoped ContDiff ENNReal Topology
 namespace AnalysisToolkit.Spectral
 
 /-- `Φ(x) = ∫ η(t) cos (t x) dt` with `η` continuous and supported in `[-1, 1]`, and `Φ` even,
-smooth, rapidly decreasing and positive on `[-1, 1]`. -/
+smooth, rapidly decreasing and positive on `[-1, 1]`. The fields `even` and `contDiff` are redundant
+(they follow from the others) and are kept for use. -/
 structure IsLocalizer (η Φ : ℝ → ℝ) : Prop where
   /-- The density is continuous. -/
   continuous : Continuous η

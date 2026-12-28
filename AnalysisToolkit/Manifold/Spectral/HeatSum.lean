@@ -62,10 +62,8 @@ theorem SpectralSystem.IsLaplace.exists_tsum_heat_le (h : S.IsLaplace I) :
       ← Real.rpow_mul ht.le]
     congr 1
     ring
-  have hW : ∀ s : ℝ, 0 ≤ s → 0 ≤ Real.exp (-s ^ 2) ∧
-      Real.exp (-s ^ 2) ≤ A / (1 + s) ^ (m + 2) := by
+  have hW : ∀ s : ℝ, 0 ≤ s → Real.exp (-s ^ 2) ≤ A / (1 + s) ^ (m + 2) := by
     intro s hs
-    refine ⟨(Real.exp_pos _).le, ?_⟩
     rw [le_div_iff₀ (by positivity)]
     have h1 : (1 + s) ^ (m + 2) ≤ Real.exp (((m + 2 : ℕ) : ℝ) * s) := by
       rw [Real.exp_natCast_mul]

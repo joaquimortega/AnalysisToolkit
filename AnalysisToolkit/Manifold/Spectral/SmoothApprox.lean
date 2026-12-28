@@ -16,7 +16,7 @@ Lipschitz constant `1` is uniformly approximated by smooth functions with `‖�
 
 ## Main results
 
-* `exists_smooth_approx`.
+* `exists_contMDiff_norm_mgradient_le_of_lipschitzWith`.
 
 ## Implementation notes
 
@@ -221,8 +221,8 @@ omit [MeasurableSpace M] [BorelSpace M] in
 variable (I M) in
 /-- Functions with Lipschitz constant 1 are uniformly approximated by smooth functions with a
 uniform bound for the gradient. -/
-theorem exists_smooth_approx [IsRiemannianManifold I M] :
-    ∃ C : ℝ, 0 < C ∧ ∀ f : M → ℝ, (∀ x y, |f x - f y| ≤ dist x y) → ∀ δ : ℝ, 0 < δ →
+theorem exists_contMDiff_norm_mgradient_le_of_lipschitzWith [IsRiemannianManifold I M] :
+    ∃ C : ℝ, 0 < C ∧ ∀ f : M → ℝ, LipschitzWith 1 f → ∀ δ : ℝ, 0 < δ →
       ∃ ψ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ ψ ∧ (∀ x, |ψ x - f x| ≤ δ) ∧ ∀ x, ‖mgradient I ψ x‖ ≤ C := by
   choose r C hr hC _ hdist hgrad using exists_chart_dist_mgradient (I := I) (M := M)
   set U : M → Set M := fun p ↦
@@ -241,11 +241,13 @@ theorem exists_smooth_approx [IsRiemannianManifold I M] :
   set D₀ : ℝ := ∑ k : t, D k
   have hD₀0 : 0 ≤ D₀ := Finset.sum_nonneg fun k _ ↦ hD0 k
   refine ⟨C₀ * C₀ + D₀ + 1, by positivity, fun f hf δ hδ ↦ ?_⟩
+  have hf' : ∀ x y, |f x - f y| ≤ dist x y := fun x y ↦ by
+    simpa only [NNReal.coe_one, one_mul, Real.dist_eq] using hf.dist_le_mul x y
   set ε : ℝ := min 1 δ
   have hε : 0 < ε := lt_min one_pos hδ
   have hF : ∀ k : t, ∃ G : E → ℝ, ContDiff ℝ ∞ G ∧ LipschitzWith C₀.toNNReal G ∧
       ∀ x ∈ U k, |G (extChartAt I (k : M) x) - f x| ≤ ε := fun k ↦
-    exists_contDiff_lipschitzWith_near_chart hf (k : M) (hr k) hC₀0
+    exists_contDiff_lipschitzWith_near_chart hf' (k : M) (hr k) hC₀0
       (fun x hx y hy ↦ (hdist k x hx y hy).trans
         (mul_le_mul_of_nonneg_right (hCle k) (norm_nonneg _))) hε
   choose G hG hGl hGf using hF

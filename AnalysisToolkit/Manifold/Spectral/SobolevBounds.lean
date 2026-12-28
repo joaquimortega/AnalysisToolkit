@@ -12,20 +12,20 @@ public import AnalysisToolkit.Manifold.Spectral.Laplace
 # Sup and gradient bounds for band-limited functions
 
 For the eigenfunctions of the Laplacian on a compact Riemannian manifold without boundary and
-`f ∈ E_L = S.bandlimited L`, `L ≥ 1`: `|f|² ≤ C L^m ‖f‖²` and `|∇f|² ≤ C L^{m+2} ‖f‖²`. They follow
+`f ∈ S.bandlimited L`, `L ≥ 1`: `|f|² ≤ C L^m ‖f‖²` and `|∇f|² ≤ C L^{m+2} ‖f‖²`. They follow
 from the mean value inequality applied to `u²` and to `|∇u|²`, where `u` is the backwards heat flow
 of `f`.
 
 ## Main results
 
-* `SpectralSystem.IsLaplace.hasSupBound`, `SpectralSystem.IsLaplace.exists_gradient_le`,
+* `SpectralSystem.IsLaplace.hasSupBound`, `SpectralSystem.IsLaplace.exists_norm_mgradient_sq_le`,
   `SpectralSystem.IsLaplace.hasLipschitzBound`.
 
 ## Implementation notes
 
 * The absorption step is done with the infimum of the set of admissible constants (`le_of_absorb`),
   without normalising `‖f‖₂ = 1`.
-* The range `1 ≤ L ≤ L₀` is handled by monotonicity of `E_L` (`exists_bound_of_large`).
+* The range `1 ≤ L ≤ L₀` is handled by monotonicity of `S.bandlimited L` (`exists_bound_of_large`).
 
 **Provenance.** Second part of `BeurlingLandau/Manifold/MeanValue.lean` of MR2956935 (same author,
 Apache-2.0); long proofs divided.
@@ -80,7 +80,7 @@ private theorem le_of_absorb {J : Type*} {a b : J → ℝ} (hb : ∀ j, 0 ≤ b 
 variable {S : SpectralSystem M (riemannianVolume I M)}
 
 omit [I.Boundaryless] in
-/-- A bound for large `L` of a quantity attached to `f ∈ E_L` holds for all `L ≥ 1`. -/
+/-- A bound for large `L` of a quantity attached to `f ∈ S.bandlimited L` holds for all `L ≥ 1`. -/
 private theorem exists_bound_of_large (p : ℕ) (Q : (M → ℝ) → M → ℝ) {C L₀ : ℝ} (hC : 0 < C)
     (hL₀ : 1 ≤ L₀) (h : ∀ L : ℝ, L₀ ≤ L → ∀ f ∈ S.bandlimited L, ∀ x,
       Q f x ≤ C * L ^ p * ∫ y, f y ^ 2 ∂riemannianVolume I M) :
@@ -99,7 +99,7 @@ private theorem exists_bound_of_large (p : ℕ) (Q : (M → ℝ) → M → ℝ) 
     refine (h L₀ le_rfl f hf' x).trans (mul_le_mul_of_nonneg_right ?_ hI)
     exact le_mul_of_one_le_right (by positivity) hLp
 
-/-! ### The heat flow backwards from `f ∈ E_L` -/
+/-! ### The heat flow backwards from `f ∈ S.bandlimited L` -/
 
 /-- The coefficients of the solution of the heat equation that equals `f` at time `T`. -/
 private noncomputable def heatCoef (S : SpectralSystem M (riemannianVolume I M)) (f : M → ℝ)
@@ -161,7 +161,8 @@ private theorem sum_heatCoef_self {L T : ℝ} {f : M → ℝ} (hf : f ∈ S.band
   simp [heatCoef]
 
 omit [I.Boundaryless] in
-/-- On `E_L` the values are bounded by the `L²` norm, with a constant that depends on `L`. -/
+/-- On `S.bandlimited L` the values are bounded by the `L²` norm, with a constant depending on
+`L`. -/
 private theorem exists_sq_le_mul_integral_sq (L : ℝ) :
     ∃ A : ℝ, ∀ f ∈ S.bandlimited L, ∀ x, f x ^ 2 ≤ A * ∫ y, f y ^ 2 ∂riemannianVolume I M := by
   have hc : Continuous (fun x ↦ ∑ i ∈ S.idx L, S.φ i x ^ 2) :=
@@ -174,7 +175,8 @@ private theorem exists_sq_le_mul_integral_sq (L : ℝ) :
   exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hA x trivial))
     (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
 
-/-- On `E_L` the gradient is bounded by the `L²` norm, with a constant that depends on `L`. -/
+/-- On `S.bandlimited L` the gradient is bounded by the `L²` norm, with a constant depending
+on `L`. -/
 private theorem exists_normSq_mgradient_le_mul_integral_sq (h : S.IsLaplace I) (L : ℝ) :
     ∃ A : ℝ, ∀ f ∈ S.bandlimited L, ∀ x,
       ‖mgradient I f x‖ ^ 2 ≤ A * ∫ y, f y ^ 2 ∂riemannianVolume I M := by
@@ -186,7 +188,7 @@ private theorem exists_normSq_mgradient_le_mul_integral_sq (h : S.IsLaplace I) (
   have e : f = fun z ↦ ∑ i ∈ S.idx L, S.coef f i * S.φ i z := funext (S.eq_sum_coef hf)
   have e' : mgradient I f x = ∑ i ∈ S.idx L, S.coef f i • mgradient I (S.φ i) x :=
     (congrArg (fun v ↦ mgradient I v x) e).trans (mgradient_sum_mul _ _
-      fun i ↦ (h.contMDiff i).mdifferentiable (by simp) x)
+      fun i _ ↦ (h.contMDiff i).mdifferentiable (by simp) x)
   rw [e', S.integral_sq_eq_sum hf]
   have h1 : ‖∑ i ∈ S.idx L, S.coef f i • mgradient I (S.φ i) x‖ ≤
       ∑ i ∈ S.idx L, |S.coef f i| * ‖mgradient I (S.φ i) x‖ :=
@@ -201,7 +203,7 @@ private theorem exists_normSq_mgradient_le_mul_integral_sq (h : S.IsLaplace I) (
 
 /-! ### The bounds -/
 
-/-- The facts on the time `T = L⁻²` used in the bounds for `E_L`. -/
+/-- The facts on the time `T = L⁻²` used in the bounds for `S.bandlimited L`. -/
 private theorem heat_time (m : ℕ) {L T₀ : ℝ} (hT₀ : 0 < T₀) (hL1 : 1 ≤ L) (hLT : T₀⁻¹ ≤ L) :
     0 < (L ^ 2)⁻¹ ∧ (L ^ 2)⁻¹ * L ^ 2 = 1 ∧ (L ^ 2)⁻¹ ≤ T₀ ∧ √(L ^ 2)⁻¹ = L⁻¹ ∧
       ((L ^ 2)⁻¹) ^ (-(m : ℝ) / 2) = L ^ m := by
@@ -226,7 +228,7 @@ private theorem heatFlow_normSq_mgradient (h : S.IsLaplace I) (f : M → ℝ) (F
     ∀ t, ContMDiff I 𝓘(ℝ) ∞ (fun z ↦ ‖mgradient I (u t) z‖ ^ 2) := by
   have hgrad : ∀ (a : S.ι → ℝ) (x : M),
       mgradient I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x = ∑ i ∈ F, a i • mgradient I (S.φ i) x :=
-    fun a x ↦ mgradient_sum_mul _ a fun i ↦ (h.contMDiff i).mdifferentiable (by simp) x
+    fun a x ↦ mgradient_sum_mul _ a fun i _ ↦ (h.contMDiff i).mdifferentiable (by simp) x
   have hsum : ∀ (a b : S.ι → ℝ) (x : M),
       ⟪∑ i ∈ F, a i • mgradient I (S.φ i) x, ∑ j ∈ F, b j • mgradient I (S.φ j) x⟫_ℝ =
         ∑ i ∈ F, ∑ j ∈ F,
@@ -294,9 +296,9 @@ private theorem heatFlow_normSq_mgradient (h : S.IsLaplace I) (f : M → ℝ) (F
     exact ContMDiff.sum fun i _ ↦ ContMDiff.sum fun j _ ↦ contMDiff_const.mul (hΓs i j)
 
 
-/-- `|f|² ≤ C L^m ‖f‖²` for `f ∈ E_L` and `L ≥ 1`, where `m` is the dimension. -/
+/-- `|f|² ≤ C L^m ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is the dimension. -/
 theorem SpectralSystem.IsLaplace.hasSupBound (h : S.IsLaplace I) : S.HasSupBound (finrank ℝ E) := by
-  obtain ⟨C, T₀, hC, hT₀, -, hmv⟩ := exists_mean_value I M 0
+  obtain ⟨C, T₀, hC, hT₀, -, hmv⟩ := exists_le_of_heat_subsolution I M 0
   set m := finrank ℝ E
   set C₁ : ℝ := C * Real.exp 1 with hC₁
   have : 0 < C₁ := by positivity
@@ -348,8 +350,8 @@ theorem SpectralSystem.IsLaplace.hasSupBound (h : S.IsLaplace I) : S.HasSupBound
     have hmain := hmv T hT hTT₀ (fun t z ↦ u t z ^ 2) (fun t z ↦ 2 * u t z * u' t z)
       (B * (Real.exp 1 * N)) (hcu.pow 2) ((continuous_const.mul hcu).mul hcu')
       (fun t z ↦ ((hdu t z).pow 2).congr_deriv (by ring))
-      (fun t ↦ (contDiff_id.pow 2 : ContDiff ℝ ∞ fun r : ℝ ↦ r ^ 2).comp_contMDiff (hsm t))
-      (fun t z ↦ sq_nonneg _) (fun t z ↦ ?_) (fun t ht ht' z ↦ ?_) x
+      (fun t _ ↦ (contDiff_id.pow 2 : ContDiff ℝ ∞ fun r : ℝ ↦ r ^ 2).comp_contMDiff (hsm t))
+      (fun t _ z ↦ sq_nonneg _) (fun t _ z ↦ ?_) (fun t ht z ↦ ?_) x
     · have e : u T x = f x := sum_heatCoef_self hf x
       rw [e, hTm, hsqrt] at hmain
       have h1 := integral_sq_heat_le hf hTL le_rfl (by linarith : T / 2 ≤ T)
@@ -358,18 +360,18 @@ theorem SpectralSystem.IsLaplace.hasSupBound (h : S.IsLaplace I) : S.HasSupBound
       refine (add_le_add h2 le_rfl).trans_eq ?_
       rw [hC₁]
       ring
-    · rw [laplaceBeltrami_sq (hsm t), hΔ, zero_mul]
+    · rw [laplaceBeltrami_sq ((hsm t).of_le (WithTop.coe_le_coe.2 le_top)), hΔ, zero_mul]
       have := sq_nonneg ‖mgradient I (u t) z‖
       linarith
     · refine (hB (⟨u t, S.sum_mem_bandlimited _⟩, z)).trans ?_
-      exact mul_le_mul_of_nonneg_left (integral_sq_heat_le hf hTL ht ht') hB0
+      exact mul_le_mul_of_nonneg_left (integral_sq_heat_le hf hTL ht.1 ht.2) hB0
 
-/-- `|∇f|² ≤ C L^{m+2} ‖f‖²` for `f ∈ E_L` and `L ≥ 1`, where `m` is the dimension. -/
-theorem SpectralSystem.IsLaplace.exists_gradient_le (h : S.IsLaplace I) :
+/-- `|∇f|² ≤ C L^{m+2} ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is the dimension. -/
+theorem SpectralSystem.IsLaplace.exists_norm_mgradient_sq_le (h : S.IsLaplace I) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.bandlimited L, ∀ x,
       ‖mgradient I f x‖ ^ 2 ≤ C * L ^ (finrank ℝ E + 2) * ∫ y, f y ^ 2 ∂riemannianVolume I M := by
   obtain ⟨K, -, hbochner⟩ := exists_bochner I M
-  obtain ⟨C, T₀, hC, hT₀, -, hmv⟩ := exists_mean_value I M (2 * K)
+  obtain ⟨C, T₀, hC, hT₀, -, hmv⟩ := exists_le_of_heat_subsolution I M (2 * K)
   set m := finrank ℝ E
   set C₁ : ℝ := C * Real.exp 1 with hC₁
   have : 0 < C₁ := by positivity
@@ -407,8 +409,8 @@ theorem SpectralSystem.IsLaplace.exists_gradient_le (h : S.IsLaplace I) :
     set w' : ℝ → M → ℝ := fun t z ↦
       2 * ⟪mgradient I (u t) z, mgradient I (laplaceBeltrami I (u t)) z⟫_ℝ with hw'
     obtain ⟨hwc, hw'c, hdw, hws⟩ := heatFlow_normSq_mgradient h f (S.idx L) T hu
-    have hmain := hmv T hT hTT₀ w w' (B * (Real.exp 1 * N)) hwc hw'c hdw hws
-      (fun t z ↦ sq_nonneg _) (fun t z ↦ ?_) (fun t ht ht' z ↦ ?_) x
+    have hmain := hmv T hT hTT₀ w w' (B * (Real.exp 1 * N)) hwc hw'c hdw (fun t _ ↦ hws t)
+      (fun t _ z ↦ sq_nonneg _) (fun t _ z ↦ ?_) (fun t ht z ↦ ?_) x
     · have e : u T = f := funext fun z ↦ sum_heatCoef_self hf z
       have h0 : ∫ z, w (T / 2) z ∂riemannianVolume I M ≤ L ^ 2 * (Real.exp 1 * N) := by
         simp only [hw]
@@ -429,18 +431,20 @@ theorem SpectralSystem.IsLaplace.exists_gradient_le (h : S.IsLaplace I) :
       simp only [hw, hw']
       linarith
     · refine (hB (⟨u t, S.sum_mem_bandlimited _⟩, z)).trans ?_
-      exact mul_le_mul_of_nonneg_left (integral_sq_heat_le hf hTL ht ht') hB0
+      exact mul_le_mul_of_nonneg_left (integral_sq_heat_le hf hTL ht.1 ht.2) hB0
 
-/-- The functions of `E_L` satisfy a Lipschitz bound of order `L^{m/2+1}`. -/
+/-- `|f(x) - f(y)|² ≤ C L^{m+2} d(x, y)² ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is
+the dimension. -/
 theorem SpectralSystem.IsLaplace.hasLipschitzBound [IsRiemannianManifold I M]
     (h : S.IsLaplace I) : S.HasLipschitzBound (finrank ℝ E) := by
-  obtain ⟨C, hC, hb⟩ := h.exists_gradient_le
+  obtain ⟨C, hC, hb⟩ := h.exists_norm_mgradient_sq_le
   refine ⟨C, hC, fun L hL f hf x y ↦ ?_⟩
   set A : ℝ := C * L ^ (finrank ℝ E + 2) * ∫ z, f z ^ 2 ∂riemannianVolume I M with hA
   have hL0 : 0 ≤ L := by linarith
   have hA0 : 0 ≤ A :=
     mul_nonneg (mul_nonneg hC.le (pow_nonneg hL0 _)) (integral_nonneg fun z ↦ sq_nonneg _)
-  have h1 := abs_sub_le_of_norm_mgradient_le (I := I) (h.contMDiff_of_mem hf) (B := √A)
+  have h1 := abs_sub_le_of_norm_mgradient_le (I := I)
+    ((h.contMDiff_of_mem_bandlimited hf).of_le (WithTop.coe_le_coe.2 le_top)) (B := √A)
     (fun z ↦ Real.le_sqrt_of_sq_le (hb L hL f hf z)) x y
   have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
   rw [sq_abs, mul_pow, Real.sq_sqrt hA0] at h2

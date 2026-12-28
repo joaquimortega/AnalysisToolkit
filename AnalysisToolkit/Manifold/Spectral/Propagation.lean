@@ -11,8 +11,8 @@ public import AnalysisToolkit.Manifold.Spectral.Laplace
 /-!
 # Finite propagation speed
 
-Finite propagation speed of `cos (t √Δ)` on a compact Riemannian manifold without boundary, by the
-energy method: there is `c > 0` such that `∑ cos (t λ_i) f̂_i v̂_i = 0` if `c |t| < r` and the
+Finite propagation speed of `cos (t √(-Δ))` on a compact Riemannian manifold without boundary, by
+the energy method: there is `c > 0` such that `∑ cos (t λ_i) f̂_i v̂_i = 0` if `c |t| < r` and the
 supports of `f` and `v` are `r` apart.
 
 ## Main results
@@ -25,7 +25,8 @@ supports of `f` and `v` are `r` apart.
 * The energy `∫ θ(ψ - at) (u_t² + |∇u|²)` is differentiated under the integral sign. The sign of the
   derivative is a separate lemma, `integral_energyDeriv_nonpos`, stated for general functions
   `w = u_t`, `u`, `Δu`.
-* The speed obtained is the gradient bound of `exists_smooth_approx`, not the optimal speed `1`.
+* The speed obtained is the gradient bound of `exists_contMDiff_norm_mgradient_le_of_lipschitzWith`,
+  not the optimal speed `1`.
 
 **Provenance.** Second part of `BeurlingLandau/Manifold/Propagation.lean` of MR2956935 (same author,
 Apache-2.0); long proofs divided.
@@ -183,7 +184,7 @@ private theorem integral_energyDeriv_sum_nonpos (h : S.IsLaplace I) {ψ : M → 
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hgrad : ∀ (b : S.ι → ℝ) x, mgradient I (fun y ↦ ∑ i ∈ F, b i * S.φ i y) x =
       ∑ i ∈ F, b i • mgradient I (S.φ i) x := fun b x ↦
-    mgradient_sum_mul F b fun i ↦ (h1 i x).mdifferentiableAt one_ne_zero
+    mgradient_sum_mul F b fun i _ ↦ (h1 i x).mdifferentiableAt one_ne_zero
   have eu : ∀ x, mgradient I u x = ∑ i ∈ F, e i • mgradient I (S.φ i) x := hgrad e
   have ew : ∀ x, mgradient I w x = ∑ i ∈ F, d i • mgradient I (S.φ i) x := hgrad d
   have key := integral_energyDeriv_nonpos hψ ha hθ hθm hws hus hΔu β
@@ -237,7 +238,9 @@ private theorem hasDerivAt_weighted_energy {X : Type*} [TopologicalSpace X] [Com
     refine (hθa.mul hw2).congr_deriv ?_
     simp only [Function.comp_apply, Pi.add_apply, Nat.cast_ofNat, pow_one, Nat.add_one_sub_one]
 
-/-- The energy estimate for the finite sums `u = ∑ c_i (sin (t λ_i) / λ_i) φ_i`. -/
+/-- The energy estimate: if `ψ` is smooth with `‖∇ψ‖ ≤ a` and `θ ≥ 0` is smooth and nondecreasing,
+then for `w(t) = ∑ c_i cos (t λ_i) φ_i` (a finite sum) and `t ≥ 0`,
+`∫ θ(ψ - a t) w(t)² ≤ ∫ θ(ψ) w(0)²`. -/
 theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
     (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ) {a : ℝ} (ha : ∀ x, ‖mgradient I ψ x‖ ≤ a) {θ : ℝ → ℝ}
     (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ) (hθ0 : ∀ x, 0 ≤ θ x)
@@ -417,15 +420,14 @@ omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
 /-- A smooth cut-off `θ ∘ ψ` adapted to the distance to a set `A`, with `‖∇ψ‖ ≤ C`: it vanishes on
 `A`, and `θ (ψ - b) = 1` where the distance to `A` is at least `b + 3δ`. -/
 private theorem exists_cutoff_of_smooth_approx {C : ℝ}
-    (happ : ∀ f : M → ℝ, (∀ x y, |f x - f y| ≤ dist x y) → ∀ δ : ℝ, 0 < δ →
+    (happ : ∀ f : M → ℝ, LipschitzWith 1 f → ∀ δ : ℝ, 0 < δ →
       ∃ ψ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ ψ ∧ (∀ x, |ψ x - f x| ≤ δ) ∧ ∀ x, ‖mgradient I ψ x‖ ≤ C)
     (A : Set M) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (ψ : M → ℝ) (θ : ℝ → ℝ), ContMDiff I 𝓘(ℝ) ∞ ψ ∧ (∀ x, ‖mgradient I ψ x‖ ≤ C) ∧
       ContDiff ℝ ∞ θ ∧ Monotone θ ∧ (∀ y, 0 ≤ θ y) ∧ (∀ y, θ y ≤ 1) ∧
       (∀ x ∈ A, θ (ψ x) = 0) ∧ ∀ x b, b + 3 * δ ≤ Metric.infDist x A → θ (ψ x - b) = 1 := by
-  obtain ⟨ψ₀, hψ₀, happrox, hgrad⟩ := happ (fun x ↦ Metric.infDist x A) (fun x y ↦ by
-    simpa only [NNReal.coe_one, one_mul, Real.dist_eq] using
-      (Metric.lipschitz_infDist_pt A).dist_le_mul x y) δ hδ
+  obtain ⟨ψ₀, hψ₀, happrox, hgrad⟩ :=
+    happ (fun x ↦ Metric.infDist x A) (Metric.lipschitz_infDist_pt A) δ hδ
   refine ⟨fun x ↦ ψ₀ x - δ, fun y ↦ Real.smoothTransition (y / δ), hψ₀.sub contMDiff_const,
     fun x ↦ ?_, Real.smoothTransition.contDiff.comp (contDiff_id.div_const δ),
     fun a b hab ↦ Real.smoothTransition.monotone (div_le_div_of_nonneg_right hab hδ.le),
@@ -521,11 +523,11 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
   have h0 := tendsto_nhds_unique hsummable.hasSum htend
   exact h0 ▸ hsummable.hasSum
 
-/-- Finite propagation speed for `cos (t √Δ)`. -/
+/-- Finite propagation speed for `cos (t √(-Δ))`. -/
 theorem SpectralSystem.IsLaplace.exists_hasPropagation [IsRiemannianManifold I M]
     (h : S.IsLaplace I) :
     ∃ c : ℝ, 0 < c ∧ S.HasPropagation c := by
-  obtain ⟨C, hC, happ⟩ := exists_smooth_approx I M
+  obtain ⟨C, hC, happ⟩ := exists_contMDiff_norm_mgradient_le_of_lipschitzWith I M
   refine ⟨C, hC, fun f v hf hv t r htr hsep ↦ ?_⟩
   -- the cosine is even
   obtain ⟨s, hs, hsr, hcos⟩ : ∃ s : ℝ, 0 ≤ s ∧ C * s < r ∧

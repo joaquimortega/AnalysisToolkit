@@ -136,12 +136,12 @@ theorem transform_mem_bandlimited (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ} (h
 /-- The transform of a cut-off function of parameter `1/2` at level `2 L` is the identity on
 `bandlimited L`. -/
 theorem transform_two_mul {β : ℝ → ℝ} (hβ : IsCutoff (1 / 2) β) {L : ℝ} (hL : 0 < L) {f : M → ℝ}
-    (hf : f ∈ S.bandlimited L) (z : M) : f z = ∫ w, S.multiplierKernel β (2 * L) z w * f w ∂μ := by
+    (hf : f ∈ S.bandlimited L) (z : M) : S.transform β (2 * L) f z = f z := by
   have hi : Integrable f μ := (S.continuous_of_mem_bandlimited hf).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
   have hsub : S.idx L ⊆ S.idx (2 * L) := fun i h ↦
     S.mem_idx.2 (le_trans (S.mem_idx.1 h) (by linarith))
-  change f z = S.transform β (2 * L) f z
+  refine Eq.symm ?_
   rw [S.transform_eq_sum β (2 * L) hi z, S.eq_sum_coef hf z, ← Finset.sum_subset hsub]
   · refine Finset.sum_congr rfl fun i h ↦ ?_
     have h1 : β (S.freq i / (2 * L)) = 1 := by
