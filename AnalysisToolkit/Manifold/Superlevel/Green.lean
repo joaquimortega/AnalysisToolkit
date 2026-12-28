@@ -51,11 +51,11 @@ noncomputable def levelGrad (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ≥0∞ :
   ∫⁻ x in regularSet I u U ∩ u ⁻¹' {r}, ‖mgradient I u x‖ₑ ∂hypersurfaceMeasure I M
 
 /-- `r ↦ ∫_{u = r} |∇u| dℋ` is a.e.-measurable. -/
-private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     AEMeasurable (levelGrad I u U) volume := by
   have hV := isOpen_regularSet (I := I) hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2)
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2)
     (measurable_indicator_enorm_mgradient hUo hu)
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
@@ -63,7 +63,7 @@ private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(�
 
 /-- The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`. -/
 lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
-    (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
     ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
       ∫⁻ r, ENNReal.ofReal (ψ r) * levelGrad I u U r := by
   have hV := isOpen_regularSet (I := I) hUo hu
@@ -75,7 +75,7 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
     (hψ.comp (measurable_indicator_self hUo hu)).ennreal_ofReal.mul
       (measurable_indicator_enorm_mgradient hUo hu)
   have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2) hfm
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M := by
     have h1 : ∀ x ∈ U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 =
@@ -105,20 +105,20 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
 omit [I.Boundaryless] [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] [MeasurableSpace M]
   [BorelSpace M] in
-/-- A function of class `Cⁿ` on an open set `U` is, near a compact set `K ⊆ U`, equal to a function
+/-- A function of class `Cⁿ` on an open set `U` is, near a closed set `K ⊆ U`, equal to a function
 of class `Cⁿ` on the whole manifold. -/
 lemma exists_contMDiff_eventuallyEq {n : ℕ∞} (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) n u U)
-    {K : Set M} (hK : IsCompact K) (hKU : K ⊆ U) :
+    {K : Set M} (hK : IsClosed K) (hKU : K ⊆ U) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) n g ∧ ∀ x ∈ K, g =ᶠ[𝓝 x] u := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨L, hL, hKL, hLU⟩ := exists_compact_between hK hUo hKU
+  obtain ⟨V, hV, hKV, hVU⟩ := normal_exists_closure_subset hK hUo hKU
   obtain ⟨χ, h1, h0, -⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := n)
-    hK.isClosed hKL
+    hK (hKV.trans (interior_maximal subset_closure hV))
   refine ⟨fun x ↦ χ x * u x, fun x ↦ ?_, fun x hx ↦ ?_⟩
   · by_cases hx : x ∈ U
     · exact (χ.contMDiff x).mul (hu.contMDiffAt (hUo.mem_nhds hx))
     · refine contMDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
-      filter_upwards [hL.isClosed.isOpen_compl.mem_nhds fun h ↦ hx (hLU h)] with y hy
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds fun h ↦ hx (hVU h)] with y hy
       rw [h0 y hy, zero_mul]
   · filter_upwards [h1.filter_mono (nhds_le_nhdsSet hx)] with y hy
     rw [hy, one_mul]
@@ -212,7 +212,7 @@ private lemma inner_mgradient_indicator_comp (hUo : IsOpen U)
     · rw [indicator_of_notMem hxU]
 
 /-- Green's identity tested with `φ(u)`, where `φ' = ψ` is supported above the level `r₀`. -/
-private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
+private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 ≤ c)
     {r₀ : ℝ} (hr₀ : τ < r₀) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     (hψ0 : ∀ r, 0 ≤ ψ r) (hψs : tsupport ψ ⊆ Ioi r₀) :
     ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M ≤
@@ -223,14 +223,14 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
   obtain ⟨hFs, hFsupp⟩ := contMDiff_indicator_comp hu.isOpen hu.contMDiffOn hK hφs hφ0
   set F := U.indicator (φ ∘ u)
   have hFc : HasCompactSupport F := hK.of_isClosed_subset (isClosed_tsupport _) hFsupp
-  obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK
+  obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK.isClosed
     (fun x hx ↦ hx.1)
   set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2 with hQ
   have hinner : ∀ x, inner ℝ (mgradient I F x) (mgradient I g x) = Q x :=
     inner_mgradient_indicator_comp hu.isOpen hu.contMDiffOn hφd hψ0' hFsupp hgu
   set K₀ := {x ∈ U | r₀ ≤ u x}
   have hK₀ : IsCompact K₀ := hu.isCompact r₀ hr₀
-  have hint : 0 ≤ c * ∫ r, ψ r := mul_nonneg hc.le (integral_nonneg hψ0)
+  have hint : 0 ≤ c * ∫ r, ψ r := mul_nonneg hc (integral_nonneg hψ0)
   have hbound : ∀ x, -(F x * laplaceBeltrami I g x) ≤
       K₀.indicator (fun _ ↦ c * ∫ r, ψ r) x := by
     intro x
@@ -243,7 +243,7 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
       have hFx : F x = φ (u x) := indicator_of_mem hx.1 _
       obtain ⟨h0, h1⟩ := hφle (u x) hx₀.2
       rw [indicator_of_mem hx₀, hΔ, hFx]
-      nlinarith [mul_le_mul_of_nonneg_left hlow h0, mul_le_mul_of_nonneg_left h1 hc.le]
+      nlinarith [mul_le_mul_of_nonneg_left hlow h0, mul_le_mul_of_nonneg_left h1 hc]
     · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hFsupp h), zero_mul, neg_zero]
       exact indicator_nonneg (fun _ _ ↦ hint) x
   have hQi : Integrable Q (riemannianVolume I M) := by
@@ -281,7 +281,7 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
   rw [integral_indicator_const _ hK₀.measurableSet, smul_eq_mul, mul_comm]
 
 /-- The integral of `∫ |∇u| dℋ` on an interval of levels above `r₀`. -/
-private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
+private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 ≤ c)
     {r₀ p q : ℝ} (hr₀ : τ < r₀) (hp : r₀ < p) (hpq : p < q) :
     ∫⁻ r in Icc p q, levelGrad I u U r ≤
       ENNReal.ofReal (c * (q - p)) * riemannianVolume I M {x ∈ U | r₀ ≤ u x} := by
@@ -299,7 +299,7 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
       exact mem_Ioi.2 (by linarith)
     have h1 := setLIntegral_comp_mul_sq_le hu hc hr₀ b.contDiff b.hasCompactSupport
       (fun _ ↦ b.nonneg) hbs
-    rw [lintegral_comp_mul_sq_enorm_mgradient hu.isOpen hu.contMDiffOn
+    rw [lintegral_comp_mul_sq_enorm_mgradient hu.isOpen (hu.contMDiffOn.of_le one_le_two)
       b.continuous.measurable] at h1
     have h2 : ∫ r, b r ≤ q - p + 2 * δ := by
       have h3 : ∫ r, b r ≤ volume.real (Metric.closedBall ((p + q) / 2) b.rOut) := by
@@ -335,10 +335,15 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
   exact key δ hδ.1 hδ.2
 
 /-- `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`. -/
-lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
+lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c)
     {r₀ : ℝ} (hr₀ : τ < r₀) :
     ∀ᵐ r : ℝ, r₀ < r → levelGrad I u U r ≤
       ENNReal.ofReal c * riemannianVolume I M {x ∈ U | r₀ ≤ u x} := by
+  wlog hc : 0 ≤ c generalizing c
+  · have h := this (c := max c 0) ⟨hu.isOpen, hu.contMDiffOn, hu.isCompact, fun x hx hτ ↦
+      (neg_le_neg (le_max_left c 0)).trans (hu.le_laplacian x hx hτ)⟩ (le_max_right _ _)
+    rwa [max_eq_right (not_le.1 hc).le, ENNReal.ofReal_zero,
+      ← ENNReal.ofReal_of_nonpos (not_le.1 hc).le] at h
   set W := riemannianVolume I M {x ∈ U | r₀ ≤ u x}
   have hWt : W ≠ ⊤ := (hu.isCompact r₀ hr₀).measure_lt_top.ne
   have key : ∀ q : ℚ × ℚ, ∀ᵐ r : ℝ, r₀ < (q.1 : ℝ) → r ∈ Ioo (q.1 : ℝ) q.2 →
@@ -353,7 +358,8 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c
     have hfin : ∫⁻ r in Icc a b, levelGrad I u U r ≠ ⊤ :=
       ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWt)
         (setLIntegral_levelGrad_le hu hc hr₀ hp hpq)
-    have hm := (aemeasurable_levelGrad (I := I) hu.isOpen hu.contMDiffOn).restrict
+    have hm := (aemeasurable_levelGrad (I := I) hu.isOpen
+      (hu.contMDiffOn.of_le one_le_two)).restrict
       (s := Icc a b)
     have htop := (ae_restrict_iff' measurableSet_Icc).1 (ae_lt_top' hm hfin)
     have hi : IntervalIntegrable (fun r ↦ (levelGrad I u U r).toReal) volume a b :=
@@ -369,13 +375,14 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c
       have hsub : ∫⁻ t in Icc r y, levelGrad I u U t ≠ ⊤ :=
         ne_top_of_le_ne_top hfin (lintegral_mono_set (Icc_subset_Icc hmem.1.le hy.2.le))
       have h1 : ∫ t in r..y, (levelGrad I u U t).toReal ≤ c * W.toReal * (y - r) := by
-        have hm' := (aemeasurable_levelGrad (I := I) hu.isOpen hu.contMDiffOn).restrict
+        have hm' := (aemeasurable_levelGrad (I := I) hu.isOpen
+      (hu.contMDiffOn.of_le one_le_two)).restrict
           (s := Icc r y)
         rw [intervalIntegral.integral_of_le hy.1.le, ← integral_Icc_eq_integral_Ioc,
           integral_toReal hm' (ae_lt_top' hm' hsub)]
         refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWt)
           (setLIntegral_levelGrad_le hu hc hr₀ (hp.trans hmem.1) hy.1)).trans_eq ?_
-        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg hc.le (sub_nonneg.2 hy.1.le))]
+        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg hc (sub_nonneg.2 hy.1.le))]
         ring
       have hsub1 : uIcc a y ⊆ uIcc a b := by
         rw [uIcc_of_le hay.le, uIcc_of_le hpq.le]; exact Icc_subset_Icc_right hy.2.le
@@ -390,7 +397,7 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c
       filter_upwards [Ioo_mem_nhdsGT hmem.2] with y hy
       exact hslope y hy
     rw [← ENNReal.ofReal_toReal (hr' (Ioo_subset_Icc_self hmem)).ne,
-      ← ENNReal.ofReal_toReal hWt, ← ENNReal.ofReal_mul hc.le]
+      ← ENNReal.ofReal_toReal hWt, ← ENNReal.ofReal_mul hc]
     exact ENNReal.ofReal_le_ofReal hle
   filter_upwards [ae_all_iff.2 key] with r hr h
   obtain ⟨a, ha, har⟩ := exists_rat_btwn h

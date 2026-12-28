@@ -60,7 +60,7 @@ private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompac
     Riemannian.Tensor.chartInvGramMatrix (I := I) p ((extChartAt I p).symm z) i j
   have hbase : MapsTo (extChartAt I p).symm (extChartAt I p).target
       (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   have hgc : ContinuousOn g K := by
     refine continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_
     exact ((Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p i j

@@ -97,66 +97,62 @@ private theorem isSuperlevelAdmissible (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d
   ⟨hU, hu, hcpt, fun x hx hτ ↦ laplacian_eq_laplaceBeltrami d u x ▸ hlap x hx hτ⟩
 
 /-- **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at
-almost every level `t > τ` below the supremum of `u`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if
-`-c ≤ Δu` where `u > τ` and `h(V A) ≤ |∂A|²` on `M`. -/
-theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
-    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
+almost every level `t > τ`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and
+`h(V A) ≤ |∂A|²` on `M`. At the levels above the supremum of `u` both sides are `0`, by the
+convention `x / 0 = 0`. -/
+theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
     (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) :
-    ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) →
-      ∃ m', HasDerivAt (superlevelVolume V u U) m' t ∧
-        m' ≤ -(h (superlevelVolume V u U t) / (c * superlevelVolume V u U t)) := by
-  have : NeZero d := ⟨by lia⟩
+    ∀ᵐ t : ℝ, τ < t → ∃ m', HasDerivAt (superlevelVolume V u U) m' t ∧
+      m' ≤ -(h (superlevelVolume V u U t) / (c * superlevelVolume V u U t)) := by
   obtain rfl := hV.eq_riemannianVolume
-  exact (isSuperlevelAdmissible hU hu hcpt hlap).ae_deriv_le hiso hreg hc
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).ae_deriv_le hiso hreg
 
 /-- **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and
-`μ(s)`, for levels `τ < s < t` with `0 < μ(t)` and `μ(s) < V(M)`, where
+`μ(s)`, for levels `τ < s ≤ t` with `0 < μ(t)` and `μ(s) < V(M)`, where
 `μ(t) = V {x ∈ U | t ≤ u x}`. -/
-theorem sub_div_le_integral_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
-    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
+theorem sub_div_le_integral_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
-    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {s t : ℝ} (hs : τ < s) (hst : s < t)
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {s t : ℝ} (hs : τ < s) (hst : s ≤ t)
     (ht : 0 < superlevelVolume V u U t) (hsV : superlevelVolume V u U s ∈ massInterval (V univ)) :
     (t - s) / c ≤ ∫ y in (superlevelVolume V u U t)..(superlevelVolume V u U s), y / h y := by
-  have : NeZero d := ⟨by lia⟩
   obtain rfl := hV.eq_riemannianVolume
-  exact (isSuperlevelAdmissible hU hu hcpt hlap).sub_div_le_integral hiso hreg hc hs hst ht hsV
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).sub_div_le_integral hiso hreg hs hst ht hsV
 
-/-- **The comparison theorem**: for levels `τ < t₁ < t₂ < sup u` the equation `g' = -h(g) / (c g)`
+/-- **The comparison theorem**: for levels `τ < t₁ ≤ t₂ < sup u` the equation `g' = -h(g) / (c g)`
 has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where
 `μ(t) = V {x ∈ U | t ≤ u x}`. If `M` is compact, its dimension is assumed to be at least `2`, so
 that the solution does not reach the value `V(M)`. If `μ(t₂) = V(M)` the solution given is the
 constant `V(M)`. -/
-theorem exists_isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
-    (hd' : CompactSpace M → 2 ≤ d) (hiso : IsoperimetricInequality (𝓡 d) V h)
+theorem exists_isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hd : CompactSpace M → 2 ≤ d) (hiso : IsoperimetricInequality (𝓡 d) V h)
     (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
-    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ ≤ t₂)
     (h2 : ∃ x ∈ U, t₂ < u x) :
     ∃ g : ℝ → ℝ, g t₂ = superlevelVolume V u U t₂ ∧ IsProfileSolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume V u U t := by
-  have : NeZero d := ⟨by lia⟩
   obtain rfl := hV.eq_riemannianVolume
   exact (isSuperlevelAdmissible hU hu hcpt hlap).exists_isProfileSolution hiso hreg hc
-    (by simpa using hd') h1 h12 h2
+    (by simpa using hd) h1 h12 h2
 
-/-- **Comparison with a given solution**, in every dimension `d ≥ 1`: for levels `τ < t₁ < t₂`, if
-`g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then
+/-- **Comparison with a given solution**, in every dimension: for levels `τ < t₁ ≤ t₂`, if `g`
+solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then
 `g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`. -/
-theorem isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
-    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
+theorem isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
-    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ ≤ t₂)
     {g : ℝ → ℝ} (hg : IsProfileSolution h c g (Icc t₁ t₂))
     (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (V univ))
     (h2 : g t₂ ≤ superlevelVolume V u U t₂) : g t₁ ≤ superlevelVolume V u U t₁ := by
-  have : NeZero d := ⟨by lia⟩
   obtain rfl := hV.eq_riemannianVolume
-  exact (isSuperlevelAdmissible hU hu hcpt hlap).isProfileSolution_le hiso hreg hc h1 h12 hg hgV h2
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).isProfileSolution_le hiso hreg h1 h12 hg hgV h2
 
 end AnalysisToolkit.RiemannianManifold.IsRiemannianVolume

@@ -81,7 +81,7 @@ Riemannian volume, if the values `x ∈ (0, |M|)` of the volume are of the form 
 `r ∈ (0, R)`, `v` has on `(0, R)` a derivative `v' ≥ 0` with `v'² = h ∘ v`, and every compact set of
 volume `v r`, `r ∈ (0, R)`, has for small `ε > 0` an `ε`-neighbourhood of volume at least
 `v (r + ε)`. The neighbourhoods are those of the Riemannian distance. -/
-theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
+theorem IsoperimetricInequality.of_thickening {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
     (hsurj : ∀ x ∈ massInterval (riemannianVolume I M univ), ∃ r ∈ massInterval R, v r = x)
     (hderiv : ∀ r ∈ massInterval R, HasDerivAt v (v' r) r)
     (hsq : ∀ r ∈ massInterval R, 0 ≤ v' r ∧ v' r ^ 2 = h (v r))

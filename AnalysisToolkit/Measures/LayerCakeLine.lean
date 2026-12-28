@@ -41,9 +41,13 @@ variable {X : Type*} [MeasurableSpace X] {m : Measure X} {u : X → ℝ}
 
 /-- A measure for which all the superlevel sets of one function are finite is σ-finite. The
 function need not be measurable. -/
-theorem sigmaFinite_of_measure_superlevel_lt_top {β : Type*} [Preorder β] [Nonempty β]
+theorem sigmaFinite_of_measure_superlevel_lt_top {β : Type*} [Preorder β]
     [IsCodirectedOrder β] [(atBot : Filter β).IsCountablyGenerated] {u : X → β}
     (h : ∀ t, m {x | t ≤ u x} < ⊤) : SigmaFinite m := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · rw [Measure.eq_zero_of_isEmpty m]
+    infer_instance
+  have : Nonempty β := ⟨u x₀⟩
   obtain ⟨t, ht⟩ := exists_seq_tendsto (atBot : Filter β)
   refine Measure.sigmaFinite_of_countable (S := range fun n ↦ {x | t n ≤ u x})
     (countable_range _) (forall_mem_range.2 fun n ↦ h _) ?_

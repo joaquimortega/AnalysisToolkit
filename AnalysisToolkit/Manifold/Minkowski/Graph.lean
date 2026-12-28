@@ -15,7 +15,7 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 
 * `AnalysisToolkit.RiemannianManifold.exists_lipschitz_graph`: if `h` on `F × ℝ` has the strict
   derivative `c dz`, `c > 0`, at a zero, then nearby `{h < 0}` lies below the graph of an
-  `η`-Lipschitz function and `{h = 0}` is the graph, for any given `0 < η < 1`.
+  `η`-Lipschitz function and `{h = 0}` is the graph, for any given `η > 0`.
 * `AnalysisToolkit.RiemannianManifold.exists_isometry_lipschitz_graph`: the same in `ℝⁿ`, in
   suitable orthonormal coordinates, at a zero where the strict derivative does not vanish.
 
@@ -60,9 +60,9 @@ private theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (
   rw [← h]
   exact LinearIsometryEquiv.symm_apply_apply _ _
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-omit [InnerProductSpace ℝ F] in
+omit [NormedSpace ℝ F] in
 /-- A function close to `c z`, `c > 0`, on a cylinder of radius and half height `a`, and zero at the
 centre, increases along the fibres and vanishes on each of them. -/
 private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
@@ -127,7 +127,7 @@ private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
     exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
   exact ⟨hmono, hzero⟩
 
-omit [InnerProductSpace ℝ F] in
+omit [NormedSpace ℝ F] in
 /-- The fibrewise zeros `g y` of a function close to `c z`, `c > 0`, depend in a Lipschitz way on
 `y`, with constant `δ / (1 - δ)`. -/
 private theorem lipschitzOnWith_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
@@ -159,11 +159,14 @@ private theorem lipschitzOnWith_of_almost_vertical {h : WithLp 2 (F × ℝ) → 
 -/
 theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 2 (F × ℝ)} {c : ℝ}
     (hc : 0 < c) {h' : WithLp 2 (F × ℝ) →L[ℝ] ℝ} (hh' : ∀ w, h' w = c * w.snd)
-    (hd : HasStrictFDerivAt h h' w₀) (h0 : h w₀ = 0) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1)
+    (hd : HasStrictFDerivAt h h' w₀) (h0 : h w₀ = 0) {η : ℝ≥0} (hη : 0 < η)
     {U : Set (WithLp 2 (F × ℝ))} (hU : U ∈ 𝓝 w₀) :
     ∃ g : F → ℝ, LipschitzWith η g ∧ g w₀.fst = w₀.snd ∧ ∃ a > 0,
       ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst < a → dist w.snd w₀.snd ≤ a →
         w ∈ U ∧ (h w < 0 ↔ w.snd < g w.fst) ∧ (h w = 0 ↔ w.snd = g w.fst) := by
+  wlog hη1 : η < 1 generalizing η
+  · obtain ⟨g, hg, hg'⟩ := this (η := 1 / 2) (by norm_num) (NNReal.half_lt_self one_ne_zero)
+    exact ⟨g, hg.weaken ((NNReal.half_lt_self one_ne_zero).le.trans (not_lt.1 hη1)), hg'⟩
   have : (0 : ℝ) < η := hη
   have : (η : ℝ) < 1 := hη1
   set δ : ℝ := η / (1 + η) with hδdef
@@ -241,13 +244,13 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
 private theorem exists_lipschitz_graph_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {f : X → ℝ} {q : X} {L : X →L[ℝ] ℝ} (S : WithLp 2 (F × ℝ) →L[ℝ] X) {w₀ : WithLp 2 (F × ℝ)}
     (hS : S w₀ = q) {c : ℝ} (hc : 0 < c) (hLS : ∀ w, L (S w) = c * w.snd)
-    (hd : HasStrictFDerivAt f L q) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1)
+    (hd : HasStrictFDerivAt f L q) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η)
     {U : Set X} (hU : U ∈ 𝓝 q) :
     ∃ g : F → ℝ, LipschitzWith η g ∧ g w₀.fst = w₀.snd ∧ ∃ a > 0,
       ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst < a → dist w.snd w₀.snd ≤ a →
         S w ∈ U ∧ (f (S w) < 0 ↔ w.snd < g w.fst) ∧ (f (S w) = 0 ↔ w.snd = g w.fst) := by
   subst hS
-  exact exists_lipschitz_graph hc (h' := L.comp S) hLS (hd.comp w₀ S.hasStrictFDerivAt) h0 hη hη1
+  exact exists_lipschitz_graph hc (h' := L.comp S) hLS (hd.comp w₀ S.hasStrictFDerivAt) h0 hη
     (S.continuous.continuousAt hU)
 
 /-- **Local graph in `ℝⁿ`.** Near a zero `q` where the strict derivative of `f` is not `0`, there
@@ -256,7 +259,7 @@ function and `{f = 0}` is the graph. -/
 theorem exists_isometry_lipschitz_graph {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     {q : EuclideanSpace ℝ (Fin n)} {L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ}
     (hd : HasStrictFDerivAt f L q) (hL : L ≠ 0) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η)
-    (hη1 : η < 1) {U : Set (EuclideanSpace ℝ (Fin n))} (hU : U ∈ 𝓝 q) :
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hU : U ∈ 𝓝 q) :
     ∃ T : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
       ∃ g : EuclideanSpace ℝ (Fin (n - 1)) → ℝ, LipschitzWith η g ∧ g (T q).fst = (T q).snd ∧
         ∃ a > 0, ∀ w : WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
@@ -284,7 +287,7 @@ theorem exists_isometry_lipschitz_graph {n : ℕ} {f : EuclideanSpace ℝ (Fin n
       mul_inv_cancel_left₀ hc.ne']
   have hsymm : S (T q) = q := by rw [hS, T.symm_apply_apply]
   have hLS' : ∀ w, L (S w) = ‖v‖ * w.snd := hLS
-  obtain ⟨g, hg, hg0, a, ha, hgr⟩ := exists_lipschitz_graph_comp S hsymm hc hLS' hd h0 hη hη1 hU
+  obtain ⟨g, hg, hg0, a, ha, hgr⟩ := exists_lipschitz_graph_comp S hsymm hc hLS' hd h0 hη hU
   refine ⟨T, g, hg, hg0, a, ha, fun w h1 h2 ↦ ?_⟩
   have h := hgr w h1 h2
   rwa [hS] at h

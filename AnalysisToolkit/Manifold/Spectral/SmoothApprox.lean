@@ -44,9 +44,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M]
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] in
 /-- Around each point there is a chart ball on which both the distance and the gradient are
 controlled by those of the chart. -/
 private theorem exists_chart_dist_mgradient [IsRiemannianManifold I M] (p : M) :
@@ -77,7 +76,7 @@ private theorem exists_chart_dist_mgradient [IsRiemannianManifold I M] (p : M) :
     exact (h2 x (s2 hx) f hf).trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
 
-omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+omit [I.Boundaryless] [CompactSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The gradient of a function glued by a partition of unity `χ` from local functions `g k` that are
 close to a common value `c`. -/
@@ -137,7 +136,7 @@ private theorem norm_mgradient_sum_mul_le {κ : Type*} [Fintype κ] {χ g : κ �
     _ = A + ∑ k, D k := by
         rw [Finset.sum_add_distrib, ← Finset.sum_mul, hsum, one_mul]
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+omit [FiniteDimensional ℝ E] [CompactSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] in
 /-- A function with Lipschitz constant `1`, read in a chart in which the distance is controlled, is
@@ -166,7 +165,7 @@ private theorem exists_contDiff_lipschitzWith_near_chart [FiniteDimensional ℝ 
   rw [e]
   exact (hGg (extChartAt I p x)).le
 
-omit [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] in
+omit [I.Boundaryless] in
 /-- A compact manifold has a finite smooth partition of unity subordinate to a finite subfamily of
 an open cover `U p ∋ p`, with a uniform bound for the gradients. -/
 private theorem exists_partition_norm_mgradient_le (U : M → Set M)
@@ -191,7 +190,7 @@ private theorem exists_partition_norm_mgradient_le (U : M → Set M)
   choose D hD using hbound
   exact ⟨t, χ, D, hχ, hsum, hD⟩
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+omit [CompactSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The gradient of a `K`-Lipschitz smooth function of the chart is bounded by `C K`, where `C`
 bounds the gradient by the derivative in the chart. -/
@@ -217,7 +216,6 @@ private theorem norm_mgradient_comp_extChartAt_le {p x : M} (hx : x ∈ (extChar
   rw [h2.fderiv_eq] at h1
   exact h1.trans (mul_le_mul_of_nonneg_left (norm_fderiv_le_of_lipschitz ℝ hGl) hC)
 
-omit [MeasurableSpace M] [BorelSpace M] in
 variable (I M) in
 /-- Functions with Lipschitz constant 1 are uniformly approximated by smooth functions with a
 uniform bound for the gradient. -/

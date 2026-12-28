@@ -38,7 +38,8 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -80,12 +81,14 @@ namespace IsApproxHeatKernel
 
 variable {C s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
 
+omit [T2Space M] in
 /-- An approximate heat kernel is continuous in space at each time. -/
 theorem continuous (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : ℝ} (hs : 0 < s)
     (hs' : s < s₀) :
     Continuous (g y s) :=
   (hg.contMDiff y s hs hs').continuous
 
+omit [T2Space M] in
 /-- The time derivative of an approximate heat kernel is continuous in space at each time. -/
 theorem continuous_deriv (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : ℝ} (hs : 0 < s)
     (hs' : s < s₀) :
@@ -93,6 +96,7 @@ theorem continuous_deriv (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : �
   (hg.continuousOn' y).comp_continuous (f := fun x ↦ (s, x)) (by fun_prop)
     fun _ ↦ ⟨⟨hs, hs'⟩, trivial⟩
 
+omit [T2Space M] in
 /-- Differentiation of `t ↦ ∫ w(t) g(y, T - t)` under the integral. -/
 theorem hasDerivAt_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {w w' : ℝ → M → ℝ}
     (hw : Continuous (fun p : ℝ × M ↦ w p.1 p.2)) (hw' : Continuous (fun p : ℝ × M ↦ w' p.1 p.2))
@@ -119,7 +123,7 @@ theorem hasDerivAt_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) 
     exact (hw'.continuousOn.mul ((hg.continuousOn y).comp hc.continuousOn hmap)).sub
       (hw.continuousOn.mul ((hg.continuousOn' y).comp hc.continuousOn hmap))
   refine hasDerivAt_integral_of_compactSpace (riemannianVolume I M)
-    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε) (isCompact_closedBall t₀ ε)
+    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε)
     (fun t h ↦ (hw.comp (f := fun x ↦ (t, x)) (by fun_prop)).mul
       (hg.continuous y (hmem t h).1 (hmem t h).2)) hcont fun t h x ↦ ?_
   have h1 := (hg.hasDerivAt y _ (hmem t h).1 (hmem t h).2 x).comp t
@@ -148,6 +152,7 @@ theorem tendsto_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {w 
     rw [Metric.tendsto_nhds]
     intro ε hε
     have hC := hg.C_pos
+    let : UniformSpace M := uniformSpaceOfCompactR1
     have hu := Metric.tendstoUniformly_iff.1
       (Continuous.tendstoUniformly w (by exact hw) T) (ε / (2 * C)) (by positivity)
     have hlt : ∀ᶠ t in 𝓝[<] T, T - t < s₀ :=

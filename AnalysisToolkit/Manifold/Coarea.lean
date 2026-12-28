@@ -77,6 +77,18 @@ lemma continuousOn_norm_mgradient {u : M → ℝ} {U : Set M} (hU : IsOpen U)
   change Real.sqrt (inner ℝ (mgradient I u y) (mgradient I u y)) = _
   rw [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
 
+omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- The points of an open set where the gradient of a `C¹` function does not vanish form an open
+set. -/
+lemma isOpen_setOf_mgradient_ne_zero {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) : IsOpen {x ∈ U | mgradient I u x ≠ 0} := by
+  have h : {x ∈ U | mgradient I u x ≠ 0} = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
+    ext x
+    simp
+  rw [h]
+  exact (continuousOn_norm_mgradient hU hu).isOpen_inter_preimage hU isOpen_Ioi
+
 /-- A set covered by the image of a set under a `K`-Lipschitz map `ψ` has integrals for `μHE[d]`
 bounded by `K ^ d` times the integrals of the pull-back by `ψ`. -/
 private lemma setLIntegral_le_mul_comp {X Y : Type*} [EMetricSpace X] [MeasurableSpace X]
@@ -85,16 +97,9 @@ private lemma setLIntegral_le_mul_comp {X Y : Type*} [EMetricSpace X] [Measurabl
     (h : X → ℝ≥0∞) (d : ℕ) :
     ∫⁻ x in s, h x ∂μHE[d] ≤ (K : ℝ≥0∞) ^ d * ∫⁻ y in t, h (ψ y) ∂μHE[d] := by
   have hm : AEMeasurable ψ (μHE[d].restrict t) := hψ.continuousOn.aemeasurable ht
-  have hle : μHE[d].restrict s ≤ (K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t) := by
-    refine Measure.le_iff.2 fun A hA ↦ ?_
-    rw [Measure.restrict_apply hA, smul_apply, smul_eq_mul,
-      Measure.map_apply_of_aemeasurable hm hA, Measure.restrict_apply' ht]
-    have hsub : A ∩ s ⊆ ψ '' (ψ ⁻¹' A ∩ t) := by
-      rintro x ⟨hxA, hxs⟩
-      obtain ⟨y, hy, rfl⟩ := hs hxs
-      exact ⟨y, ⟨hxA, hy⟩, rfl⟩
-    exact (measure_mono hsub).trans
-      ((hψ.mono inter_subset_right).euclideanHausdorffMeasure_image_le d)
+  have hle : μHE[d].restrict s ≤ (K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t) :=
+    (Measure.restrict_mono hs le_rfl).trans
+      (hψ.restrict_euclideanHausdorffMeasure_image_le_smul_map d ht.nullMeasurableSet)
   calc ∫⁻ x in s, h x ∂μHE[d]
       ≤ ∫⁻ x, h x ∂((K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t)) :=
         lintegral_mono' hle le_rfl
@@ -399,12 +404,8 @@ theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ}
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ t : ℝ, ∫⁻ x in {x ∈ U | mgradient I u x ≠ 0} ∩ u ⁻¹' {t}, f x
         ∂hypersurfaceMeasure I M := by
-  set V := {x ∈ U | mgradient I u x ≠ 0} with hVdef
-  have hV : IsOpen V := by
-    have h : V = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
-      ext x; simp [hVdef]
-    rw [h]
-    exact (continuousOn_norm_mgradient hU hu).isOpen_inter_preimage hU isOpen_Ioi
+  set V := {x ∈ U | mgradient I u x ≠ 0}
+  have hV : IsOpen V := isOpen_setOf_mgradient_ne_zero hU hu
   rw [← lintegral_mul_enorm_mgradient_eq hV (hu.mono fun x hx ↦ hx.1) (fun x hx ↦ hx.2) hf,
     ← lintegral_indicator hU.measurableSet, ← lintegral_indicator hV.measurableSet]
   refine lintegral_congr fun x ↦ ?_

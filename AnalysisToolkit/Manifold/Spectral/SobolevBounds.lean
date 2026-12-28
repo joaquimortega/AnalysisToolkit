@@ -44,7 +44,8 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -79,7 +80,7 @@ private theorem le_of_absorb {J : Type*} {a b : J → ℝ} (hb : ∀ j, 0 ≤ b 
 
 variable {S : SpectralSystem M (riemannianVolume I M)}
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- A bound for large `L` of a quantity attached to `f ∈ S.bandlimited L` holds for all `L ≥ 1`. -/
 private theorem exists_bound_of_large (p : ℕ) (Q : (M → ℝ) → M → ℝ) {C L₀ : ℝ} (hC : 0 < C)
     (hL₀ : 1 ≤ L₀) (h : ∀ L : ℝ, L₀ ≤ L → ∀ f ∈ S.bandlimited L, ∀ x,
@@ -106,7 +107,7 @@ private noncomputable def heatCoef (S : SpectralSystem M (riemannianVolume I M))
     (T t : ℝ) (i : S.ι) : ℝ :=
   S.coef f i * Real.exp ((T - t) * S.freq i ^ 2)
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The coefficients `heatCoef` solve `c' = -λ² c`. -/
 private theorem hasDerivAt_heatCoef (f : M → ℝ) (T t : ℝ) (i : S.ι) :
     HasDerivAt (fun t ↦ heatCoef S f T t i) (-S.freq i ^ 2 * heatCoef S f T t i) t := by
@@ -115,13 +116,13 @@ private theorem hasDerivAt_heatCoef (f : M → ℝ) (T t : ℝ) (i : S.ι) :
   simp only [heatCoef, id]
   ring
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- `heatCoef` is continuous in time. -/
 private theorem continuous_heatCoef (f : M → ℝ) (T : ℝ) (i : S.ι) :
     Continuous (fun t ↦ heatCoef S f T t i) :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_heatCoef f T t i).continuousAt
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- On `[T/2, T]`, `T = L⁻²`, the coefficients grow by a bounded factor. -/
 private theorem sq_heatCoef_le (f : M → ℝ) {L T t : ℝ} (hT : T * L ^ 2 = 1) (ht : T / 2 ≤ t)
     (ht' : t ≤ T) {i : S.ι} (hi : i ∈ S.idx L) :
@@ -135,32 +136,23 @@ private theorem sq_heatCoef_le (f : M → ℝ) {L T t : ℝ} (hT : T * L ^ 2 = 1
   push_cast
   nlinarith
 
-omit [I.Boundaryless] in
-/-- The square of the `L²` norm of the heat flow is the sum of the squares of its coefficients. -/
-private theorem integral_sq_heat (f : M → ℝ) (L T t : ℝ) :
-    ∫ x, (∑ i ∈ S.idx L, heatCoef S f T t i * S.φ i x) ^ 2 ∂riemannianVolume I M =
-      ∑ i ∈ S.idx L, heatCoef S f T t i ^ 2 := by
-  rw [S.integral_sq_eq_sum (S.sum_mem_bandlimited _)]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [S.coef_sum, ite_eq_left (S.mem_idx.1 hi)]
-
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The `L²` norm of the heat flow on `[T/2, T]` is controlled by that of `f`. -/
 private theorem integral_sq_heat_le {L T t : ℝ} {f : M → ℝ} (hf : f ∈ S.bandlimited L)
     (hT : T * L ^ 2 = 1) (ht : T / 2 ≤ t) (ht' : t ≤ T) :
     ∫ x, (∑ i ∈ S.idx L, heatCoef S f T t i * S.φ i x) ^ 2 ∂riemannianVolume I M ≤
       Real.exp 1 * ∫ y, f y ^ 2 ∂riemannianVolume I M := by
-  rw [integral_sq_heat, S.integral_sq_eq_sum hf, Finset.mul_sum]
+  rw [S.integral_sq_sum, S.integral_sq_eq_sum hf, Finset.mul_sum]
   exact Finset.sum_le_sum fun i hi ↦ sq_heatCoef_le f hT ht ht' hi
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- At time `T` the heat flow equals `f`. -/
 private theorem sum_heatCoef_self {L T : ℝ} {f : M → ℝ} (hf : f ∈ S.bandlimited L) (x : M) :
     ∑ i ∈ S.idx L, heatCoef S f T T i * S.φ i x = f x := by
   rw [S.eq_sum_coef hf x]
   simp [heatCoef]
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- On `S.bandlimited L` the values are bounded by the `L²` norm, with a constant depending on
 `L`. -/
 private theorem exists_sq_le_mul_integral_sq (L : ℝ) :
@@ -175,6 +167,7 @@ private theorem exists_sq_le_mul_integral_sq (L : ℝ) :
   exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hA x trivial))
     (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
 
+omit [T2Space M] in
 /-- On `S.bandlimited L` the gradient is bounded by the `L²` norm, with a constant depending
 on `L`. -/
 private theorem exists_normSq_mgradient_le_mul_integral_sq (h : S.IsLaplace I) (L : ℝ) :
@@ -217,6 +210,7 @@ private theorem heat_time (m : ℕ) {L T₀ : ℝ} (hT₀ : 0 < T₀) (hL1 : 1 �
     push_cast
     ring
 
+omit [T2Space M] in
 /-- The regularity of `|∇u|²` for the heat flow `u` of a finite sum of eigenfunctions. -/
 private theorem heatFlow_normSq_mgradient (h : S.IsLaplace I) (f : M → ℝ) (F : Finset S.ι) (T : ℝ)
     {u : ℝ → M → ℝ} (hu : u = fun t z ↦ ∑ i ∈ F, heatCoef S f T t i * S.φ i z) :
@@ -360,7 +354,7 @@ theorem SpectralSystem.IsLaplace.hasSupBound (h : S.IsLaplace I) : S.HasSupBound
       refine (add_le_add h2 le_rfl).trans_eq ?_
       rw [hC₁]
       ring
-    · rw [laplaceBeltrami_sq ((hsm t).of_le (WithTop.coe_le_coe.2 le_top)), hΔ, zero_mul]
+    · rw [laplaceBeltrami_sq ((hsm t z).of_le (WithTop.coe_le_coe.2 le_top)), hΔ, zero_mul]
       have := sq_nonneg ‖mgradient I (u t) z‖
       linarith
     · refine (hB (⟨u t, S.sum_mem_bandlimited _⟩, z)).trans ?_
@@ -433,10 +427,17 @@ theorem SpectralSystem.IsLaplace.exists_norm_mgradient_sq_le (h : S.IsLaplace I)
     · refine (hB (⟨u t, S.sum_mem_bandlimited _⟩, z)).trans ?_
       exact mul_le_mul_of_nonneg_left (integral_sq_heat_le hf hTL ht.1 ht.2) hB0
 
+section Metric
+
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  [MeasurableSpace M] [BorelSpace M] {S : SpectralSystem M (riemannianVolume I M)}
+
 /-- `|f(x) - f(y)|² ≤ C L^{m+2} d(x, y)² ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is
 the dimension. -/
-theorem SpectralSystem.IsLaplace.hasLipschitzBound [IsRiemannianManifold I M]
-    (h : S.IsLaplace I) : S.HasLipschitzBound (finrank ℝ E) := by
+theorem SpectralSystem.IsLaplace.hasLipschitzBound (h : S.IsLaplace I) :
+    S.HasLipschitzBound (finrank ℝ E) := by
   obtain ⟨C, hC, hb⟩ := h.exists_norm_mgradient_sq_le
   refine ⟨C, hC, fun L hL f hf x y ↦ ?_⟩
   set A : ℝ := C * L ^ (finrank ℝ E + 2) * ∫ z, f z ^ 2 ∂riemannianVolume I M with hA
@@ -449,5 +450,7 @@ theorem SpectralSystem.IsLaplace.hasLipschitzBound [IsRiemannianManifold I M]
   have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
   rw [sq_abs, mul_pow, Real.sq_sqrt hA0] at h2
   exact h2.trans_eq (by rw [hA]; ring)
+
+end Metric
 
 end AnalysisToolkit.Spectral

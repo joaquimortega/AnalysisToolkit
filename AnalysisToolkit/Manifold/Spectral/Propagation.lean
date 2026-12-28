@@ -45,7 +45,8 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -191,6 +192,7 @@ private theorem integral_energyDeriv_sum_nonpos (h : S.IsLaplace I) {ψ : M → 
   simp only [eu, ew] at key
   exact key
 
+omit [T2Space M] in
 /-- The inner product of the gradients of two finite sums of eigenfunctions whose coefficients
 depend continuously on the time is continuous in time and space. -/
 private theorem continuous_inner_sum_mgradient (h : S.IsLaplace I) (F : Finset S.ι)
@@ -226,8 +228,7 @@ private theorem hasDerivAt_weighted_energy {X : Type*} [TopologicalSpace X] [Com
     (F := fun s x ↦ θ (ψ x - a * s) * (w s x ^ 2 + Q s x))
     (F' := fun s x ↦ deriv θ (ψ x - a * s) * (-a) * (w s x ^ 2 + Q s x) +
       θ (ψ x - a * s) * (2 * w s x * L s x + 2 * P s x))
-    (Metric.closedBall_mem_nhds s one_pos) (isCompact_closedBall s 1)
-    (fun t _ ↦ hE.comp (Continuous.prodMk_right t))
+    Filter.univ_mem (fun t _ ↦ hE.comp (Continuous.prodMk_right t))
     (Continuous.continuousOn ?_) fun s _ x ↦ ?_
   · exact (((hθ'.comp harg).mul continuous_const).mul ((hw.pow 2).add hQ)).add
       ((hθc.comp harg).mul (((continuous_const.mul hw).mul hL).add (continuous_const.mul hP)))
@@ -320,56 +321,23 @@ theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
     (hint _ (hθt.mul ((hwt.pow 2).add hQt))) fun x ↦ ?_
   exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg _)) (hθ0 _)
 
-omit [I.Boundaryless] in
-/-- The pairing of a finite sum of eigenfunctions with an `L²` function. -/
-private theorem integral_sum_mul_eq_sum_mul_coef (S : SpectralSystem M (riemannianVolume I M))
-    {g : M → ℝ} (hg : MemLp g 2 (riemannianVolume I M)) (F : Finset S.ι) (d : S.ι → ℝ) :
-    ∫ x, (∑ i ∈ F, d i * S.φ i x) * g x ∂riemannianVolume I M = ∑ i ∈ F, d i * S.coef g i := by
-  have hφ : ∀ i, MemLp (S.φ i) 2 (riemannianVolume I M) := fun i ↦
-    (S.continuous_φ i).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hi : ∀ i, Integrable (fun x ↦ d i * (g x * S.φ i x)) (riemannianVolume I M) := fun i ↦
-    (hg.integrable_mul (hφ i)).const_mul (d i)
-  have e : ∀ x, (∑ i ∈ F, d i * S.φ i x) * g x = ∑ i ∈ F, d i * (g x * S.φ i x) := by
-    intro x
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [integral_congr_ae (ae_of_all _ e), integral_finsetSum F fun i _ ↦ hi i]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [integral_const_mul, SpectralSystem.coef]
-
-omit [I.Boundaryless] in
 /-- The error of a partial sum of the expansion of `f`, as in Bessel's identity. -/
-private theorem integral_sq_partialSum_sub (S : SpectralSystem M (riemannianVolume I M))
-    {f : M → ℝ} (hf : MemLp f 2 (riemannianVolume I M)) (F : Finset S.ι) :
-    ∫ x, ((∑ i ∈ F, S.coef f i * S.φ i x) - f x) ^ 2 ∂riemannianVolume I M =
-      (∫ x, f x ^ 2 ∂riemannianVolume I M) - ∑ i ∈ F, S.coef f i ^ 2 := by
-  let μ := riemannianVolume I M
-  set a : S.ι → ℝ := fun i ↦ S.coef f i
-  set Sf : M → ℝ := fun x ↦ ∑ i ∈ F, a i * S.φ i x with hSf
-  change ∫ x, (Sf x - f x) ^ 2 ∂μ = (∫ x, f x ^ 2 ∂μ) - ∑ i ∈ F, a i ^ 2
-  have hcφ : ∀ i, Continuous (S.φ i) := S.continuous_φ
-  have hφ : ∀ i, MemLp (S.φ i) 2 μ := fun i ↦
-    (hcφ i).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hSfc : Continuous Sf := by simp only [hSf]; fun_prop
-  have hSfL : MemLp Sf 2 μ :=
-    hSfc.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hself : ∫ x, Sf x * Sf x ∂μ = ∑ i ∈ F, a i ^ 2 := by
-    rw [integral_sum_mul_eq_sum_mul_coef S hSfL F a]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hco : S.coef Sf i = a i := by
-      refine (integral_sum_mul_eq_sum_mul_coef S (hφ i) F a).trans ?_
-      simp only [SpectralSystem.coef, S.integral_mul, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq, ite_eq_left hi]
-    rw [hco, sq]
-  have hcross : ∫ x, Sf x * f x ∂μ = ∑ i ∈ F, a i ^ 2 := by
-    rw [integral_sum_mul_eq_sum_mul_coef S hf F a]
-    exact Finset.sum_congr rfl fun i _ ↦ (sq (a i)).symm
-  have i1 : Integrable (fun x ↦ Sf x * Sf x) μ := hSfL.integrable_mul hSfL
-  have i2 : Integrable (fun x ↦ Sf x * f x) μ := hSfL.integrable_mul hf
-  have i3 : Integrable (fun x ↦ f x ^ 2) μ := hf.integrable_sq
-  have e : ∀ x, (Sf x - f x) ^ 2 = Sf x * Sf x - 2 * (Sf x * f x) + f x ^ 2 := fun x ↦ by ring
-  have i4 : Integrable (fun x ↦ Sf x * Sf x - 2 * (Sf x * f x)) μ := i1.sub (i2.const_mul 2)
-  rw [integral_congr_ae (ae_of_all _ e), integral_add i4 i3, integral_sub i1 (i2.const_mul 2),
-    integral_const_mul, hself, hcross]
+private theorem integral_sq_partialSum_sub {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {μ : Measure X} (S : SpectralSystem X μ) {f : X → ℝ} (hf : MemLp f 2 μ)
+    (F : Finset S.ι) :
+    ∫ x, ((∑ i ∈ F, S.coef f i * S.φ i x) - f x) ^ 2 ∂μ =
+      (∫ x, f x ^ 2 ∂μ) - ∑ i ∈ F, S.coef f i ^ 2 := by
+  set g : X → ℝ := fun x ↦ ∑ i ∈ F, S.coef f i * S.φ i x
+  have hg : MemLp g 2 μ := memLp_finsetSum F fun i _ ↦ (SpectralSystem.memLp_φ i).const_mul _
+  have hcross : ∫ x, g x * f x ∂μ = ∑ i ∈ F, S.coef f i ^ 2 := by
+    rw [S.integral_sum_mul_eq_sum_coef F _ fun i _ ↦ SpectralSystem.integrable_mul_φ hf i]
+    exact Finset.sum_congr rfl fun i _ ↦ (sq _).symm
+  have e : ∀ x, (g x - f x) ^ 2 = g x ^ 2 - 2 * (g x * f x) + f x ^ 2 := fun x ↦ by ring
+  have i2 : Integrable (fun x ↦ g x * f x) μ := hg.integrable_mul hf
+  have i3 : Integrable (fun x ↦ g x ^ 2 - 2 * (g x * f x)) μ :=
+    hg.integrable_sq.sub (i2.const_mul 2)
+  rw [integral_congr_ae (ae_of_all _ e), integral_add i3 hf.integrable_sq,
+    integral_sub hg.integrable_sq (i2.const_mul 2), integral_const_mul, S.integral_sq_sum, hcross]
   ring
 
 /-- If `|d| ≤ (q⁻¹ e + q V) / 2` for all `q > 0` and `e` tends to `0`, then so does `d`. -/
@@ -415,11 +383,11 @@ private theorem abs_integral_mul_le_of_cutoff {X : Type*} [MeasurableSpace X] {�
   refine (norm_integral_le_of_norm_le i3 (ae_of_all _ hle)).trans_eq ?_
   rw [integral_div, integral_add i1 i2, integral_const_mul, integral_const_mul]
 
-omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+omit [I.Boundaryless] in
 /-- A smooth cut-off `θ ∘ ψ` adapted to the distance to a set `A`, with `‖∇ψ‖ ≤ C`: it vanishes on
 `A`, and `θ (ψ - b) = 1` where the distance to `A` is at least `b + 3δ`. -/
-private theorem exists_cutoff_of_smooth_approx {C : ℝ}
+private theorem exists_cutoff_of_smooth_approx {M : Type*} [MetricSpace M] [ChartedSpace H M]
+    [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {C : ℝ}
     (happ : ∀ f : M → ℝ, LipschitzWith 1 f → ∀ δ : ℝ, 0 < δ →
       ∃ ψ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ ψ ∧ (∀ x, |ψ x - f x| ≤ δ) ∧ ∀ x, ‖mgradient I ψ x‖ ≤ C)
     (A : Set M) {δ : ℝ} (hδ : 0 < δ) :
@@ -467,7 +435,7 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
   let μ := riemannianVolume I M
   -- the partial sums
   set α : S.ι → ℝ := fun i ↦ S.coef f i
-  set b : S.ι → ℝ := fun i ↦ S.coef v i with hbdef
+  set b : S.ι → ℝ := fun i ↦ S.coef v i
   set Sf : Finset S.ι → M → ℝ := fun F x ↦ ∑ i ∈ F, α i * S.φ i x with hSf
   set w : Finset S.ι → M → ℝ := fun F x ↦
     ∑ i ∈ F, α i * Real.cos (s * S.freq i) * S.φ i x with hwdef
@@ -510,8 +478,9 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
       |∑ i ∈ F, Real.cos (s * S.freq i) * α i * b i| ≤ (q⁻¹ * e F + q * V) / 2 := by
     intro q hq F
     have hsumeq : ∑ i ∈ F, Real.cos (s * S.freq i) * α i * b i = ∫ x, w F x * v x ∂μ := by
-      rw [integral_sum_mul_eq_sum_mul_coef S hv F fun i ↦ α i * Real.cos (s * S.freq i)]
-      exact Finset.sum_congr rfl fun i _ ↦ by rw [hbdef]; ring
+      rw [S.integral_sum_mul_eq_sum_coef F (fun i ↦ α i * Real.cos (s * S.freq i))
+        fun i _ ↦ SpectralSystem.integrable_mul_φ hv i]
+      exact Finset.sum_congr rfl fun i _ ↦ congrArg (· * b i) (mul_comm _ _)
     rw [hsumeq]
     exact abs_integral_mul_le_of_cutoff (hint _ (hθt.mul ((hwc F).pow 2))) hv
       (fun x ↦ hθ0 _) hθv hq
@@ -524,7 +493,10 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
   exact h0 ▸ hsummable.hasSum
 
 /-- Finite propagation speed for `cos (t √(-Δ))`. -/
-theorem SpectralSystem.IsLaplace.exists_hasPropagation [IsRiemannianManifold I M]
+theorem SpectralSystem.IsLaplace.exists_hasPropagation {M : Type*} [MetricSpace M] [CompactSpace M]
+    [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+    [MeasurableSpace M] [BorelSpace M] {S : SpectralSystem M (riemannianVolume I M)}
     (h : S.IsLaplace I) :
     ∃ c : ℝ, 0 < c ∧ S.HasPropagation c := by
   obtain ⟨C, hC, happ⟩ := exists_contMDiff_norm_mgradient_le_of_lipschitzWith I M

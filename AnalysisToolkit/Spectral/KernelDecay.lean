@@ -32,7 +32,8 @@ In both estimates the times are cut at `|t| = L d(z, w) / c - 5 - 2 / c`, for ra
 
 **Provenance.** MR2956935, `BeurlingLandau/Kernel.lean`, with the form for multipliers with Fourier
 tails of MR3010851 (same author, Apache-2.0). Changes: names of the library; the Lipschitz bound is
-also given for multipliers with Fourier tails; pseudometric space instead of metric space.
+also given for multipliers with Fourier tails; a pseudometric space instead of a compact metric
+space, and any measure that is positive on open sets instead of a finite one.
 -/
 
 @[expose] public section
@@ -98,9 +99,12 @@ def HasFourierTail (H : ℝ → ℝ) (N : ℕ) : Prop :=
 /-- A continuous `g` with `|g t| ≤ C (1 + |t|)^{-(N+2)}` has tails of order `T^{-N}`. -/
 theorem hasFourierTail_of_decay {H η Φ g : ℝ → ℝ}
     (hΦ : IsLocalizer η Φ)
-    (hgc : Continuous g) {N : ℕ} {C : ℝ} (hC : 0 < C)
+    (hgc : Continuous g) {N : ℕ} {C : ℝ}
     (hg : ∀ t, |g t| ≤ C / (1 + |t|) ^ (N + 2))
     (hHg : ∀ x, H x = Φ x ^ 2 * ∫ t, g t * Real.cos (t * x)) : HasFourierTail H N := by
+  wlog hC : 0 < C generalizing C
+  · refine this (C := max C 1) (fun t ↦ (hg t).trans ?_) (lt_max_of_lt_right one_pos)
+    exact div_le_div_of_nonneg_right (le_max_left _ _) (by positivity)
   have hgi : Integrable g := integrable_of_decay hgc ⟨C, hC, fun t ↦ (hg t).trans
     (div_le_div_of_nonneg_left hC.le (by positivity)
       (pow_le_pow_right₀ (by linarith [abs_nonneg t]) (Nat.le_add_left 2 N)))⟩
@@ -113,19 +117,14 @@ theorem IsMultiplier.hasFourierTail {H : ℝ → ℝ}
     HasFourierTail H N := by
   obtain ⟨η, Φ, hΦ⟩ := exists_isLocalizer
   obtain ⟨g, hgc, hgd, hHg⟩ := hH.exists_fourier hΦ
-  obtain ⟨Cg, hCg, hg2⟩ := hgd (N + 2)
-  exact hasFourierTail_of_decay hΦ hgc hCg hg2 hHg
+  obtain ⟨Cg, -, hg2⟩ := hgd (N + 2)
+  exact hasFourierTail_of_decay hΦ hgc hg2 hHg
 
 namespace SpectralSystem
 
-variable {M : Type*} [PseudoMetricSpace M] [CompactSpace M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ}
-  [μ.IsOpenPosMeasure]
-
-omit [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] in
 /-- The support of a difference of functions supported in balls with near centres. -/
-private theorem dist_lt_of_sub_ne_zero {X X' : M → ℝ} {z z' : M} {ρ d : ℝ}
-    (h : ∀ x, X x ≠ 0 → dist z x < ρ) (h' : ∀ x, X' x ≠ 0 → dist z' x < ρ) (hd : 0 ≤ d)
+private theorem dist_lt_of_sub_ne_zero {M : Type*} [PseudoMetricSpace M] {X X' : M → ℝ} {z z' : M}
+    {ρ d : ℝ} (h : ∀ x, X x ≠ 0 → dist z x < ρ) (h' : ∀ x, X' x ≠ 0 → dist z' x < ρ) (hd : 0 ≤ d)
     (hz : dist z z' ≤ d) (x : M) (hx : (X - X') x ≠ 0) : dist z x < ρ + d := by
   by_cases h0 : X x = 0
   · have h1 := h' x fun h1 ↦ hx (by rw [Pi.sub_apply, h0, h1, sub_zero])
@@ -159,7 +158,9 @@ private theorem four_div_le {c L n : ℝ} (hc : 0 < c) (hL : 0 < L) (hn : 0 < n)
   rw [mul_one_div, div_le_div_iff₀ hn hL, mul_comm c]
   exact h
 
-omit [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] in
+variable {M : Type*} [PseudoMetricSpace M] [MeasurableSpace M] {μ : Measure M}
+  {S : SpectralSystem M μ}
+
 /-- The terms of the kernel of a multiplier with `L < freq i` vanish. -/
 private theorem tsum_kernel {H : ℝ → ℝ} (hH : ∀ x, 1 ≤ |x| → H x = 0) {L : ℝ} (hL : 0 < L)
     (a b : S.ι → ℝ) :
@@ -174,16 +175,20 @@ private theorem tsum_kernel {H : ℝ → ℝ} (hH : ∀ x, 1 ≤ |x| → H x = 0
       exact hi.le
     rw [hH _ this, zero_mul]
 
+variable [OpensMeasurableSpace M]
+
 /-- **Decay of the kernels of multipliers** from finite propagation speed: for a complete system
 with speed `c` and the sup bound in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier
 tails of order `N`, then
 `|∑ H(freq i / L) φ_i(z) φ_i(w)| ≤ C L^m (1 + L d(z, w))^{-N}` for `1 ≤ L`. -/
-theorem kernel_decay_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
+theorem kernel_decay_of_hasFourierTail [μ.IsOpenPosMeasure] {c : ℝ} (hcomp : S.IsComplete)
     (hprop : S.HasPropagation c) {m : ℕ}
     (hsup : S.HasSupBound m) {H : ℝ → ℝ} (hH : ∀ x, 1 ≤ |x| → H x = 0)
     {N : ℕ} (hHN : HasFourierTail H N) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       ∀ z w : M, |S.multiplierKernel H L z w| ≤ C * L ^ m / (1 + L * dist z w) ^ N := by
+  wlog hc : 0 < c generalizing c
+  · exact this (hprop.mono (le_max_left c 1)) (lt_max_of_lt_right one_pos)
   obtain ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩ := hHN
   obtain ⟨Cs, hCs, hs⟩ := hsup
   obtain ⟨Cn, hCn, hn⟩ := hcomp.exists_integral_sq_le hΦ m
@@ -198,14 +203,13 @@ theorem kernel_decay_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsCompl
   filter_upwards [eventually_ge_atTop n₀] with n hnn
   have hnL : 4 * L / c ≤ n := hn₀.trans (Nat.cast_le.2 hnn)
   have hn0 : (0 : ℝ) < n := lt_of_lt_of_le (div_pos (by linarith) hc) hnL
-  have hr : (0 : ℝ) < 1 / n := one_div_pos.2 hn0
   have hsm : ∀ y : M, ∃ X : M → ℝ, MemLp X 2 μ ∧
       (∀ i, S.coef X i = Φ (S.freq i / L) * S.coef (normalizedIndicator μ y (1 / n)) i) ∧
       (∀ x, X x ≠ 0 → dist y x < 2 * c / L + 2 * (1 / n)) ∧ ∫ x, X x ^ 2 ∂μ ≤ P := by
     intro y
-    obtain ⟨X, hX, hXc, hXs⟩ := hcomp.exists_localized_smoothing hc hprop hΦ hL0 y hr
-    exact ⟨X, hX, hXc, hXs, hn L Cs hL hCs.le _ X hX hXc fun Λ hΛ F hF ↦
-      sum_coef_normalizedIndicator_le hCs hs y hr hΛ hF⟩
+    obtain ⟨X, hX, hXc, hXs⟩ := hcomp.exists_localized_smoothing hc.le hprop hΦ hL0 y (1 / n)
+    exact ⟨X, hX, hXc, hXs, hn L Cs hL _ X hX hXc fun Λ hΛ F hF ↦
+      sum_coef_normalizedIndicator_le hCs.le hs y _ hΛ hF⟩
   obtain ⟨X, hX, hXc, hXs, hXn⟩ := hsm z
   obtain ⟨Y, hY, hYc, hYs, hYn⟩ := hsm w
   have hT : c * (L * dist z w / c - 5 - 2 / c) / L
@@ -220,7 +224,7 @@ theorem kernel_decay_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsCompl
     linarith
   have key := hcomp.abs_tsum_le_of_hasPropagation (G := G) hc hprop hgi (fun x ↦ rfl) hL0
     hX hY hXs hYs
-    (P := P) (α := 1) one_pos (by rwa [one_pow, mul_one]) hYn hT
+    (P := P) (α := 1) zero_le_one (by rwa [one_pow, mul_one]) hYn hT
   have e : ∑' i, G (S.freq i / L) * (S.coef X i * S.coef Y i)
       = ∑ i ∈ S.idx L, H (S.freq i / L) *
         S.coef (normalizedIndicator μ z (1 / n)) i *
@@ -237,14 +241,13 @@ theorem kernel_decay_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsCompl
 
 /-- The kernels of a multiplier decay faster than any power of `L d(z, w)`, for a complete system
 with finite propagation speed and the sup bound. -/
-theorem kernel_decay_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
+theorem kernel_decay_of_propagation [μ.IsOpenPosMeasure] {c : ℝ} (hcomp : S.IsComplete)
     (hprop : S.HasPropagation c) {m : ℕ}
     (hsup : S.HasSupBound m) {H : ℝ → ℝ} (hH : IsMultiplier H) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       ∀ z w : M, |S.multiplierKernel H L z w| ≤ C * L ^ m / (1 + L * dist z w) ^ N :=
-  kernel_decay_of_hasFourierTail hc hcomp hprop hsup hH.eq_zero (hH.hasFourierTail N)
+  kernel_decay_of_hasFourierTail hcomp hprop hsup hH.eq_zero (hH.hasFourierTail N)
 
-omit [μ.IsOpenPosMeasure] in
 /-- The Lipschitz estimate at the level of the normalised indicators of the balls of radius `r`,
 with the norms of the smoothed functions as hypotheses. -/
 private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
@@ -270,9 +273,9 @@ private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
   set G : ℝ → ℝ := fun x ↦ ∫ t, g t * Real.cos (t * x)
   set δ : ℝ := dist z z' + 2 * r
   have hδ0 : 0 < δ := add_pos_of_nonneg_of_pos dist_nonneg (by linarith)
-  obtain ⟨X, hX, hXc, hXs⟩ := hcomp.exists_localized_smoothing hc hprop hΦ hL0 z hr
-  obtain ⟨X', hX', hXc', hXs'⟩ := hcomp.exists_localized_smoothing hc hprop hΦ hL0 z' hr
-  obtain ⟨Y, hY, hYc, hYs⟩ := hcomp.exists_localized_smoothing hc hprop hΦ hL0 w hr
+  obtain ⟨X, hX, hXc, hXs⟩ := hcomp.exists_localized_smoothing hc.le hprop hΦ hL0 z r
+  obtain ⟨X', hX', hXc', hXs'⟩ := hcomp.exists_localized_smoothing hc.le hprop hΦ hL0 z' r
+  obtain ⟨Y, hY, hYc, hYs⟩ := hcomp.exists_localized_smoothing hc.le hprop hΦ hL0 w r
   have hDc : ∀ i, S.coef (X - X') i = Φ (S.freq i / L) *
       S.coef (normalizedIndicator μ z r - normalizedIndicator μ z' r) i := by
     intro i
@@ -290,7 +293,7 @@ private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
     rw [e, mul_div_assoc]
     linarith
   have key := hcomp.abs_tsum_le_of_hasPropagation (G := G) hc hprop hgi (fun x ↦ rfl) hL0
-    (hX.sub hX') hY hDs hYs (P := P) (α := L * δ) (mul_pos hL0 hδ0) (hnorm' _ (hX.sub hX') hDc)
+    (hX.sub hX') hY hDs hYs (P := P) (α := L * δ) (mul_pos hL0 hδ0).le (hnorm' _ (hX.sub hX') hDc)
     (hnorm Y hY hYc) hT
   have e : ∑' i, G (S.freq i / L) * (S.coef (X - X') i * S.coef Y i)
       = (∑ i ∈ S.idx L, H (S.freq i / L) *
@@ -317,12 +320,14 @@ private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
 sup and Lipschitz bounds in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier tails of
 order `N`, then for `1 ≤ L` and `d(z, z') ≤ 1 / L` the difference of the kernels at `(z, w)` and
 `(z', w)` is at most `C L^m (L d(z, z')) (1 + L d(z, w))^{-N}`. -/
-theorem kernel_lipschitz_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
+theorem kernel_lipschitz_of_hasFourierTail [μ.IsOpenPosMeasure] {c : ℝ} (hcomp : S.IsComplete)
     (hprop : S.HasPropagation c) {m : ℕ} (hsup : S.HasSupBound m) (hlip : S.HasLipschitzBound m)
     {H : ℝ → ℝ} (hH : ∀ x, 1 ≤ |x| → H x = 0) {N : ℕ} (hHN : HasFourierTail H N) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z z' w : M, dist z z' ≤ 1 / L →
       |S.multiplierKernel H L z w - S.multiplierKernel H L z' w| ≤
         C * L ^ m * (L * dist z z') / (1 + L * dist z w) ^ N := by
+  wlog hc : 0 < c generalizing c
+  · exact this (hprop.mono (le_max_left c 1)) (lt_max_of_lt_right one_pos)
   obtain ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩ := hHN
   obtain ⟨Cs, hCs, hs⟩ := hsup
   obtain ⟨Cl, hCl, hl⟩ := hlip
@@ -358,13 +363,13 @@ theorem kernel_lipschitz_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsC
     have hr : (0 : ℝ) < 1 / n := one_div_pos.2 hn0
     refine abs_sum_coef_sub_le hc hcomp hprop hH hΦ hgi hHg hJ htail hL hP0 hzz hr
       (four_div_le hc hL0 hn0 hnL) (fun Y hY hYc ↦ ?_) (fun X hX hXc ↦ ?_)
-    · refine (hn L Cs hL hCs.le _ Y hY hYc fun Λ hΛ F hF ↦
-        sum_coef_normalizedIndicator_le hCs hs w hr hΛ hF).trans ?_
+    · refine (hn L Cs hL _ Y hY hYc fun Λ hΛ F hF ↦
+        sum_coef_normalizedIndicator_le hCs.le hs w _ hΛ hF).trans ?_
       exact mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hL0.le _)
     · set δ : ℝ := dist z z' + 2 * (1 / n) with hδ
-      have h1 := hn' L (Cl * δ ^ 2) hL (mul_nonneg hCl.le (sq_nonneg _)) _ X hX hXc
+      have h1 := hn' L (Cl * δ ^ 2) hL _ X hX hXc
         fun Λ hΛ F hF ↦ by
-          refine (sum_coef_normalizedIndicator_sub_le hCl hl z z' hr hΛ hF).trans_eq ?_
+          refine (sum_coef_normalizedIndicator_sub_le hCl.le hl z z' _ hΛ hF).trans_eq ?_
           rw [hδ]
           ring
       refine h1.trans ?_
@@ -378,13 +383,13 @@ theorem kernel_lipschitz_of_hasFourierTail {c : ℝ} (hc : 0 < c) (hcomp : S.IsC
 
 /-- The Lipschitz bound of the kernels of a multiplier at distances at most `1 / L`, with decay
 faster than any power of `L d(z, w)`. -/
-theorem kernel_lipschitz_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
+theorem kernel_lipschitz_of_propagation [μ.IsOpenPosMeasure] {c : ℝ} (hcomp : S.IsComplete)
     (hprop : S.HasPropagation c) {m : ℕ} (hsup : S.HasSupBound m) (hlip : S.HasLipschitzBound m)
     {H : ℝ → ℝ} (hH : IsMultiplier H) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z z' w : M, dist z z' ≤ 1 / L →
       |S.multiplierKernel H L z w - S.multiplierKernel H L z' w| ≤
         C * L ^ m * (L * dist z z') / (1 + L * dist z w) ^ N :=
-  kernel_lipschitz_of_hasFourierTail hc hcomp hprop hsup hlip hH.eq_zero (hH.hasFourierTail N)
+  kernel_lipschitz_of_hasFourierTail hcomp hprop hsup hlip hH.eq_zero (hH.hasFourierTail N)
 
 end SpectralSystem
 
