@@ -110,6 +110,44 @@ private theorem lintegral_prod_eNorm_inv_smul_sub_rpow_mul {g : Sph d → ℝ} (
   refine Eq.trans (lintegral_congr fun q ↦ ?_) h
   simp only [Prod.map_fst, Prod.map_snd, hwinv]
 
+/-- The regularization does not increase the double integral of the differences with a weight
+invariant under rotations. -/
+private theorem lintegral_prod_eNorm_sphereRegularize_sub_rpow_mul_le {g : Sph d → ℝ}
+    (hgm : Measurable g) (hg : Integrable g (normSphereMeasure d)) {p : ℝ} (hp : 1 ≤ p)
+    {w : Sph d → Sph d → ℝ≥0∞} (hwm : Measurable fun q : Sph d × Sph d ↦ w q.1 q.2)
+    (hwinv : ∀ (ν : Rot d) (x y : Sph d), w (ν • x) (ν • y) = w x y) (n : ℕ) :
+    ∫⁻ q, ‖sphereRegularize g n q.1 - sphereRegularize g n q.2‖ₑ ^ p * w q.1 q.2
+        ∂(normSphereMeasure d).prod (normSphereMeasure d) ≤
+      ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
+        ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
+  -- the integrand after a rotation
+  set F : Rot d → Sph d × Sph d → ℝ≥0∞ := fun ν q ↦
+    ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p * w q.1 q.2 with hF
+  have hFm : Measurable fun t : Rot d × (Sph d × Sph d) ↦ F t.1 t.2 := by
+    have h1 : Measurable fun t : Rot d × (Sph d × Sph d) ↦ g (t.1⁻¹ • t.2.1) :=
+      (measurable_inv_smul_comp hgm).comp (measurable_fst.prodMk measurable_snd.fst)
+    have h2 : Measurable fun t : Rot d × (Sph d × Sph d) ↦ g (t.1⁻¹ • t.2.2) :=
+      (measurable_inv_smul_comp hgm).comp (measurable_fst.prodMk measurable_snd.snd)
+    exact ((h1.sub h2).eNorm.pow_const p).mul (hwm.comp measurable_snd)
+  calc ∫⁻ q, ‖sphereRegularize g n q.1 - sphereRegularize g n q.2‖ₑ ^ p * w q.1 q.2
+        ∂(normSphereMeasure d).prod (normSphereMeasure d)
+      ≤ ∫⁻ q, ∫⁻ ν, F ν q ∂rotationLaw d n ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
+        refine lintegral_mono fun q ↦ ?_
+        have hm : Measurable fun ν : Rot d ↦ ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p :=
+          ((((measurable_inv_smul_comp hgm).comp (measurable_id.prodMk measurable_const)).sub
+            ((measurable_inv_smul_comp hgm).comp
+              (measurable_id.prodMk measurable_const))).eNorm.pow_const p)
+        simp only [hF]
+        rw [lintegral_mul_const _ hm]
+        gcongr
+        exact eNorm_sphereRegularize_sub_rpow_le hg hp n q.1 q.2
+    _ = ∫⁻ ν, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) ∂rotationLaw d n :=
+        lintegral_lintegral_swap (hFm.comp measurable_swap).aemeasurable
+    _ = ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
+          ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
+        simp only [hF, lintegral_prod_eNorm_inv_smul_sub_rpow_mul hgm p hwm hwinv, lintegral_const,
+          measure_univ, mul_one]
+
 /-- The regularization does not increase the interaction. -/
 theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
     (hf : Integrable f (normSphereMeasure d)) {p : ℝ} (hp : 1 ≤ p) {ϱ : ℝ → ℝ≥0∞}
@@ -136,21 +174,8 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
       rw [← Unitary.linearIsometryEquiv_smul_unitSphere ν x,
         ← Unitary.linearIsometryEquiv_smul_unitSphere ν y, geoDist_smul]
     simp only [hw, this]
-  -- the integrand after a rotation
-  set F : Rot d → Sph d × Sph d → ℝ≥0∞ := fun ν q ↦
-    ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p * w q.1 q.2 with hF
-  have hFm : Measurable fun t : Rot d × (Sph d × Sph d) ↦ F t.1 t.2 := by
-    have h1 : Measurable fun t : Rot d × (Sph d × Sph d) ↦ g (t.1⁻¹ • t.2.1) :=
-      (measurable_inv_smul_comp hgm).comp (measurable_fst.prodMk measurable_snd.fst)
-    have h2 : Measurable fun t : Rot d × (Sph d × Sph d) ↦ g (t.1⁻¹ • t.2.2) :=
-      (measurable_inv_smul_comp hgm).comp (measurable_fst.prodMk measurable_snd.snd)
-    exact ((h1.sub h2).eNorm.pow_const p).mul (hwm.comp measurable_snd)
   have hbase : Measurable fun q : Sph d × Sph d ↦ ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2 :=
     (((hgm.comp measurable_fst).sub (hgm.comp measurable_snd)).eNorm.pow_const p).mul hwm
-  have hinv : ∀ ν : Rot d, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) =
-      ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
-        ∂(normSphereMeasure d).prod (normSphereMeasure d) :=
-    lintegral_prod_eNorm_inv_smul_sub_rpow_mul hgm p hwm hwinv
   rw [lintegral_lintegral (f := fun x y ↦ ‖sphereRegularize g n x - sphereRegularize g n y‖ₑ ^ p *
       w x y), lintegral_lintegral (f := fun x y ↦ ‖g x - g y‖ₑ ^ p * w x y)
     hbase.aemeasurable]
@@ -158,23 +183,7 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
   · have hc := (isSphereC1_sphereRegularize hg n).continuous
     exact ((((hc.comp continuous_fst).sub
       (hc.comp continuous_snd)).measurable.eNorm.pow_const p).mul hwm).aemeasurable
-  calc ∫⁻ q, ‖sphereRegularize g n q.1 - sphereRegularize g n q.2‖ₑ ^ p * w q.1 q.2
-        ∂(normSphereMeasure d).prod (normSphereMeasure d)
-      ≤ ∫⁻ q, ∫⁻ ν, F ν q ∂rotationLaw d n ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
-        refine lintegral_mono fun q ↦ ?_
-        have hm : Measurable fun ν : Rot d ↦ ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p :=
-          ((((measurable_inv_smul_comp hgm).comp (measurable_id.prodMk measurable_const)).sub
-            ((measurable_inv_smul_comp hgm).comp
-              (measurable_id.prodMk measurable_const))).eNorm.pow_const p)
-        simp only [hF]
-        rw [lintegral_mul_const _ hm]
-        gcongr
-        exact eNorm_sphereRegularize_sub_rpow_le hg hp n q.1 q.2
-    _ = ∫⁻ ν, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) ∂rotationLaw d n :=
-        lintegral_lintegral_swap (hFm.comp measurable_swap).aemeasurable
-    _ = ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
-          ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
-        simp only [hinv, lintegral_const, measure_univ, mul_one]
+  exact lintegral_prod_eNorm_sphereRegularize_sub_rpow_mul_le hgm hg hp hwm hwinv n
 
 /-- Lower semicontinuity of the interaction under almost everywhere convergence. -/
 private theorem sphereInteraction_le_liminf_of_ae_tendsto {u : ℕ → Sph d → ℝ}
