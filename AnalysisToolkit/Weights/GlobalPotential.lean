@@ -166,6 +166,64 @@ theorem measurable_planarPotentialKernel :
   exact Measurable.ite (measurableSet_le measurable_const (by fun_prop)) (by fun_prop)
     measurable_const
 
+/-- Bound of the potential kernel by its logarithmic singularity, for `z` and `ζ` bounded. -/
+private theorem abs_planarPotentialKernel_le_add_log {z ζ : ℂ} {r R : ℝ} (hR1 : 1 ≤ R)
+    (hz : ‖z‖ ≤ r) (hζ : ‖ζ‖ ≤ R) :
+    |planarPotentialKernel z ζ| ≤
+      (2 * π)⁻¹ * (Real.log R + r + r ^ 2 / 2 + |Real.log ‖z - ζ‖|) := by
+  have hr : 0 ≤ r := (norm_nonneg z).trans hz
+  set H : ℝ := if 1 ≤ ‖ζ‖ then Real.log ‖ζ‖ - (z / ζ).re - (z ^ 2 / (2 * ζ ^ 2)).re else 0
+    with hH
+  have hHB : |H| ≤ Real.log R + r + r ^ 2 / 2 := by
+    by_cases h : 1 ≤ ‖ζ‖
+    · rw [hH, ite_eq_left h]
+      have h1 : |Real.log ‖ζ‖| ≤ Real.log R := by
+        rw [abs_of_nonneg (Real.log_nonneg h)]
+        exact Real.log_le_log (one_pos.trans_le h) hζ
+      have h2 : |(z / ζ).re| ≤ r := by
+        refine (Complex.abs_re_le_norm _).trans ?_
+        rw [norm_div]
+        exact (div_le_self (norm_nonneg _) h).trans hz
+      have h3 : |(z ^ 2 / (2 * ζ ^ 2)).re| ≤ r ^ 2 / 2 := by
+        refine (Complex.abs_re_le_norm _).trans ?_
+        rw [norm_div, norm_mul, norm_pow, norm_pow, Complex.norm_two]
+        refine div_le_div₀ (sq_nonneg _) (pow_le_pow_left₀ (norm_nonneg _) hz 2) two_pos ?_
+        exact le_mul_of_one_le_right zero_le_two (one_le_pow₀ h)
+      exact (abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add h1 h2)) h3)
+    · rw [hH, ite_eq_right h, abs_zero]
+      have := Real.log_nonneg hR1
+      positivity
+  have e : planarPotentialKernel z ζ = (2 * π)⁻¹ * (Real.log ‖z - ζ‖ - H) := by
+    rw [planarPotentialKernel, Real.log_pow, ← hH]
+    push_cast
+    field_simp
+    ring
+  rw [e, abs_mul, abs_of_pos (by positivity)]
+  refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (by positivity)
+  rw [add_comm _ |Real.log ‖z - ζ‖|]
+  exact add_le_add le_rfl hHB
+
+/-- Decay in `ζ` of the potential kernel, uniformly for `|z| ≤ r`. -/
+private theorem abs_planarPotentialKernel_le_decay {z ζ : ℂ} {r : ℝ} (hz : ‖z‖ ≤ r)
+    (hζ1 : 1 ≤ ‖ζ‖) (hζ : 2 * r ≤ ‖ζ‖) :
+    |planarPotentialKernel z ζ| ≤ (3 * π)⁻¹ * (2 * r) ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3 := by
+  have hr : 0 ≤ r := (norm_nonneg z).trans hz
+  have h2 : 2 * ‖z‖ ≤ ‖ζ‖ := (mul_le_mul_of_nonneg_left hz zero_le_two).trans hζ
+  refine (abs_planarPotentialKernel_le hζ1 h2).trans ?_
+  rw [mul_assoc, ← mul_pow (2 * r)]
+  refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ 3) (by positivity)
+  rw [← div_eq_mul_inv, div_le_div_iff₀ (one_pos.trans_le hζ1) (by positivity)]
+  calc ‖z‖ * (1 + ‖ζ‖) ≤ r * (2 * ‖ζ‖) := mul_le_mul hz (by linarith) (by positivity) hr
+    _ = 2 * r * ‖ζ‖ := by ring
+
+/-- Integrability and bound of the integral from a pointwise integrable majorant. -/
+private theorem integrableOn_and_setIntegral_abs_le {f g : ℂ → ℝ} {s : Set ℂ}
+    (hm : AEStronglyMeasurable f (volume.restrict s)) (hg : IntegrableOn g s)
+    (h : ∀ᵐ z ∂(volume.restrict s), |f z| ≤ g z) :
+    IntegrableOn f s ∧ ∫ z in s, |f z| ≤ ∫ z in s, g z := by
+  have hint : IntegrableOn f s := hg.mono' hm h
+  exact ⟨hint, integral_mono_ae hint.abs hg h⟩
+
 /-- **Local `L¹` bound**: for every `r` there is `C` with
 `∫_{|z| ≤ r} |K(z, ζ)| dz ≤ C (1 + |ζ|)⁻³` for every `ζ`. -/
 theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
@@ -173,7 +231,7 @@ theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
       IntegrableOn (fun z ↦ planarPotentialKernel z ζ) (closedBall 0 r) ∧
         ∫ z in closedBall (0 : ℂ) r, |planarPotentialKernel z ζ| ≤ C * (1 + ‖ζ‖)⁻¹ ^ 3 := by
   set r' := max r 0
-  have hr' : 0 ≤ r' := le_max_right _ _
+  have : 0 ≤ r' := le_max_right _ _
   set R := max 1 (2 * r')
   have hR1 : 1 ≤ R := le_max_left _ _
   obtain ⟨M, hM⟩ := exists_setIntegral_abs_log_norm_sub_le (μ := volume)
@@ -201,42 +259,10 @@ theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
     have hlog : IntegrableOn (fun z : ℂ ↦ |Real.log ‖z - ζ‖|) (closedBall 0 r) := (hM ζ hζc).1.abs
     have hmaj : IntegrableOn (fun z : ℂ ↦ (2 * π)⁻¹ * (B + |Real.log ‖z - ζ‖|))
         (closedBall 0 r) := ((hconst B).add hlog).const_mul _
-    have hpt : ∀ᵐ z ∂(volume.restrict (closedBall (0 : ℂ) r)),
-        |planarPotentialKernel z ζ| ≤ (2 * π)⁻¹ * (B + |Real.log ‖z - ζ‖|) := by
-      filter_upwards [ae_restrict_mem measurableSet_closedBall] with z hz
-      set H : ℝ := if 1 ≤ ‖ζ‖ then Real.log ‖ζ‖ - (z / ζ).re - (z ^ 2 / (2 * ζ ^ 2)).re else 0
-        with hH
-      have hHB : |H| ≤ B := by
-        by_cases h : 1 ≤ ‖ζ‖
-        · rw [hH, ite_eq_left h]
-          have h1 : |Real.log ‖ζ‖| ≤ Real.log R := by
-            rw [abs_of_nonneg (Real.log_nonneg h)]
-            exact Real.log_le_log (one_pos.trans_le h) hζ
-          have h2 : |(z / ζ).re| ≤ r' := by
-            refine (Complex.abs_re_le_norm _).trans ?_
-            rw [norm_div]
-            exact (div_le_self (norm_nonneg _) h).trans (hnorm z hz)
-          have h3 : |(z ^ 2 / (2 * ζ ^ 2)).re| ≤ r' ^ 2 / 2 := by
-            refine (Complex.abs_re_le_norm _).trans ?_
-            rw [norm_div, norm_mul, norm_pow, norm_pow, Complex.norm_two]
-            refine div_le_div₀ (sq_nonneg _) (pow_le_pow_left₀ (norm_nonneg _) (hnorm z hz) 2)
-              two_pos ?_
-            exact le_mul_of_one_le_right zero_le_two (one_le_pow₀ h)
-          exact (abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add h1 h2)) h3)
-        · rw [hH, ite_eq_right h, abs_zero]
-          exact hB
-      have e : planarPotentialKernel z ζ = (2 * π)⁻¹ * (Real.log ‖z - ζ‖ - H) := by
-        rw [planarPotentialKernel, Real.log_pow, ← hH]
-        push_cast
-        field_simp
-        ring
-      rw [e, abs_mul, abs_of_pos (by positivity)]
-      refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (by positivity)
-      rw [add_comm B]
-      exact add_le_add le_rfl hHB
-    have hint : IntegrableOn (fun z ↦ planarPotentialKernel z ζ) (closedBall 0 r) :=
-      hmaj.mono' hm hpt
-    refine ⟨hint, (integral_mono_ae hint.abs hmaj hpt).trans ?_⟩
+    obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_abs_le hm hmaj
+      ((ae_restrict_mem measurableSet_closedBall).mono fun z hz ↦
+        abs_planarPotentialKernel_le_add_log hR1 (hnorm z hz) hζ)
+    refine ⟨hint, hle.trans ?_⟩
     rw [integral_const_mul, integral_add (hconst B) hlog, setIntegral_const, smul_eq_mul]
     have h1 : 1 ≤ (1 + R) ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3 := by
       rw [← mul_pow, ← div_eq_mul_inv]
@@ -251,24 +277,12 @@ theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
           rw [← mul_assoc]
           exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity))
             (by positivity)
-  · have hζ1 : 1 ≤ ‖ζ‖ := hR1.trans hζ.le
-    have hbd : ∀ z ∈ closedBall (0 : ℂ) r,
-        |planarPotentialKernel z ζ| ≤ (3 * π)⁻¹ * (2 * r') ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3 := by
-      intro z hz
-      have h2 : 2 * ‖z‖ ≤ ‖ζ‖ :=
-        (mul_le_mul_of_nonneg_left (hnorm z hz) zero_le_two).trans ((le_max_right _ _).trans hζ.le)
-      refine (abs_planarPotentialKernel_le hζ1 h2).trans ?_
-      rw [mul_assoc, ← mul_pow (2 * r')]
-      refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ 3) (by positivity)
-      rw [← div_eq_mul_inv, div_le_div_iff₀ (one_pos.trans_le hζ1) (by positivity)]
-      calc ‖z‖ * (1 + ‖ζ‖) ≤ r' * (2 * ‖ζ‖) :=
-            mul_le_mul (hnorm z hz) (by linarith) (by positivity) hr'
-        _ = 2 * r' * ‖ζ‖ := by ring
-    have hpt := (ae_restrict_iff' (μ := volume) measurableSet_closedBall).2
-      (Filter.Eventually.of_forall hbd)
-    have hint : IntegrableOn (fun z ↦ planarPotentialKernel z ζ) (closedBall 0 r) :=
-      (hconst _).mono' hm hpt
-    refine ⟨hint, (integral_mono_ae hint.abs (hconst _) hpt).trans ?_⟩
+  · obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_abs_le hm
+      (hconst ((3 * π)⁻¹ * (2 * r') ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3))
+      ((ae_restrict_mem measurableSet_closedBall).mono fun z hz ↦
+        abs_planarPotentialKernel_le_decay (hnorm z hz) (hR1.trans hζ.le)
+          ((le_max_right _ _).trans hζ.le))
+    refine ⟨hint, hle.trans ?_⟩
     rw [setIntegral_const, smul_eq_mul]
     calc V * ((3 * π)⁻¹ * (2 * r') ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3)
         = (3 * π)⁻¹ * (2 * r') ^ 3 * V * (1 + ‖ζ‖)⁻¹ ^ 3 := by ring
