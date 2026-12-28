@@ -134,7 +134,7 @@ theorem exists_normSphereMeasure_ball_eq (hd : 1 ≤ d) (e : Sph d) {m : ℝ≥0
   refine ⟨R, le_antisymm hle hge, fun r ↦ ⟨fun hr ↦ lt_of_not_ge fun h ↦ ?_, hlow r⟩⟩
   exact (hge.trans (hmono h)).not_gt hr
 
-/-- The sphere `𝕊^0` has the two points `e`, `-e`, of measure `1/2`. -/
+/-- The sphere `𝕊^0` has the two points `e`, `-e`, each of measure `1/2`. -/
 theorem normSphereMeasure_zero_apply (e : Sph 0) (A : Set (Sph 0)) :
     normSphereMeasure 0 A = 1 / 2 * A.indicator 1 e + 1 / 2 * A.indicator 1 (-e) := by
   rw [normSphereMeasure_eq_uniformSphereMeasure,

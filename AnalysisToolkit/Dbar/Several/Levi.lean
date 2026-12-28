@@ -110,7 +110,7 @@ end SecondDerivatives
 
 /-- **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a
 `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is
-Tau Ceti's `leviForm`. -/
+Tau Ceti's `leviForm`. (If the space is not finite dimensional then `χ = 0`.) -/
 theorem integral_mul_leviForm_eq_integral_leviForm_mul
     [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure] {U : Set V}
     (hU : IsOpen U) {u χ : V → ℝ} (hu : ContDiffOn ℝ 2 u U) (hχ : ContDiff ℝ 2 χ)

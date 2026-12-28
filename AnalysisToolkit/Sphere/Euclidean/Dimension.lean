@@ -134,7 +134,7 @@ private theorem spherePolys_inf_sphericalHarmonics (hd : 1 ≤ d) (L : ℕ) :
     obtain ⟨r, hr, hrQ⟩ := Submodule.mem_map.1 hR
     have h := integral_restrictSphere_mul_eq_zero hd (show l ≠ L + 1 by omega) hp hr
     rw [map_mul] at h
-    change ∫ u, (restrictSphere d p * star Q) u ∂(sphereMeasure d) = 0
+    simp only [LinearMap.mem_ker, φ, LinearMap.coe_mk, AddHom.coe_mk]
     rw [show star Q = restrictSphere d r from hrQ.symm]
     exact h
   have h0 : ∫ u, (Q * star Q) u ∂(sphereMeasure d) = 0 := hle hQ1

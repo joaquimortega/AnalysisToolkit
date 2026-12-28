@@ -86,12 +86,12 @@ private noncomputable def mulDbarTest (ha : ContinuousOn a Ω) :
     rw [← MemLp.toLp_add]
     refine MemLp.toLp_congr _ _ (.of_forall fun z ↦ ?_)
     have h (γ : 𝓓(Ω, ℂ)) : DifferentiableAt ℝ γ z := γ.contDiff.differentiable (by simp) z
-    change a z * dbar (fun w ↦ γ₁ w + γ₂ w) z = a z * dbar γ₁ z + a z * dbar γ₂ z
-    rw [dbar_add (h γ₁) (h γ₂), mul_add]
+    simp only [FunLike.coe_add, Pi.add_apply]
+    rw [Pi.add_def, dbar_add (h γ₁) (h γ₂), mul_add]
   map_smul' c γ := by
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ (.of_forall fun z ↦ ?_)
-    change a z * dbar (fun w ↦ c * γ w) z = c * (a z * dbar γ z)
+    simp only [FunLike.coe_smul, Pi.smul_def, smul_eq_mul]
     rw [dbar_const_mul, mul_left_comm]
 
 private theorem coeFn_mulTest (ha : ContinuousOn a Ω) (γ : 𝓓(Ω, ℂ)) :

@@ -35,8 +35,7 @@ variable {ι κ : Type*}
 /-- A monomial is the coercion of a point of the circle. -/
 private theorem mono_eq_coe (α : ι →₀ ℤ) (z : ι → Circle) :
     mono α z = ((α.prod fun i n ↦ z i ^ n : Circle) : ℂ) := by
-  change _ = Circle.coeHom (α.prod fun i n ↦ z i ^ n)
-  rw [map_finsuppProd]
+  refine .trans ?_ (map_finsuppProd Circle.coeHom α fun i n ↦ z i ^ n).symm
   exact Finsupp.prod_congr fun i _ ↦ (Circle.coe_zpow _ _).symm
 
 /-- The monomial of frequency `0` is `1`. -/

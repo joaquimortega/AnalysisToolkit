@@ -81,8 +81,7 @@ theorem IsExpTypeLE.lintegral_enorm_rpow_strip_le (hf : IsExpTypeLE t f) (hd : D
       refine lintegral_congr fun x ↦ ?_
       have : Complex.measurableEquivRealProd.symm (x, v) = x + v * I := by
         apply Complex.ext <;> simp [Complex.measurableEquivRealProd]
-      change (im ⁻¹' I').indicator _ (Complex.measurableEquivRealProd.symm (x, v)) = _
-      rw [this, indicator_of_mem]
+      rw [Function.comp_apply, this, indicator_of_mem]
       simpa using hv
     · rw [indicator_of_notMem hv]
       refine lintegral_eq_zero_of_ae_eq_zero (.of_forall fun x ↦ indicator_of_notMem ?_ _)

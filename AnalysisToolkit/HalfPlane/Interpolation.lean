@@ -61,8 +61,9 @@ def IsHInftyInterpolating (Z : ι → ℂ) : Prop :=
 
 /-- The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j`
 with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is
-no such `C`. It is `0` for the empty family and at least `1` for the others. It means something only
-for points of the upper half-plane: at other points the value of `f` is arbitrary. -/
+no such `C`. It means something only for points of the upper half-plane: at other points the value
+of `f` is arbitrary. For points of the half-plane it is `0` for the empty family and at least `1`
+for the others. -/
 def hInftyInterpConst (Z : ι → ℂ) : ℝ≥0∞ :=
   sInf {C | ∀ w : ι → ℂ, (∀ j, ‖w j‖ ≤ 1) →
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
@@ -104,7 +105,8 @@ theorem IsHInftyInterpolating.comp {κ : Type*} (h : IsHInftyInterpolating Z) {e
     · simp [Function.extend_apply' _ _ _ hi]⟩
   exact ⟨f, hf, hfC, fun k ↦ (hfw (e k)).trans (he.extend_apply _ _ _)⟩
 
-/-- `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is smaller. -/
+/-- `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is at most that of the
+family. -/
 theorem hInftyInterpConst_comp_le {κ : Type*} {e : κ → ι} (he : Function.Injective e) :
     hInftyInterpConst (Z ∘ e) ≤ hInftyInterpConst Z := by
   refine le_sInf fun C hC ↦ hInftyInterpConst_le fun w hw ↦ ?_

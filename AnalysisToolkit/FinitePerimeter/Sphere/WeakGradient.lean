@@ -161,7 +161,8 @@ theorem IsSphereWeakGradient.sphereGradEnergy_eq {f : Sph d → ℝ} {G : Sph d 
   filter_upwards [h.ae_eq h'] with x hx
   rw [hx]
 
-/-- `-∫ ⟨G, φ⟩ ≤ ∫ |G|` if `|φ| ≤ 1` on the sphere. -/
+/-- `-∫ ⟨G, φ⟩ ≤ ∫ |G|` if `|φ| ≤ 1` on the sphere. If `⟨G, φ⟩` is not integrable, the left side is
+`0`. -/
 theorem ofReal_neg_integral_inner_le (G : Sph d → Amb d) {φ : Amb d → Amb d}
     (h1 : ∀ x : Sph d, ‖φ x‖ ≤ 1) :
     ENNReal.ofReal (-∫ x, ⟪G x, φ x⟫_ℝ ∂normSphereMeasure d) ≤

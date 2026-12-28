@@ -36,8 +36,8 @@ multiplicities; for an injective family it is `(Measure.count.restrict (range Z)
 
 **Provenance.** `OrtegaCerdaSeip/Products/{BlaschkeAux, BlaschkeCarleson}.lean` of MR2500512 (same
 author, Apache-2.0). Changes: for families, with multiplicities; the library's `IsCarlesonWith`; the
-constants `4` and `16` instead of `10` and `90`; the Blaschke condition is not a hypothesis and
-follows without separation; the exponents are logarithmic in `δ`, those of the source are `1/δ²`.
+exponents `4K(1 + 2 log⁺(1/δ))` and `4K(1 + 2 log⁺(2/δ))` instead of `10K/δ²` and `90K/δ²`; the
+Blaschke condition is not a hypothesis and follows without separation.
 -/
 
 public section

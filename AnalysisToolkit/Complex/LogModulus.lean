@@ -239,8 +239,7 @@ theorem IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp (hv : IsWeakLogModulus
     rw [norm_mul, Complex.norm_exp, h2, ← h1, Real.exp_sub,
       Real.exp_log (norm_pos_iff.2 hfz), mul_div_cancel₀ _ (norm_ne_zero_iff.2 hfz)]
   · have hexp : AnalyticAt ℂ (fun w ↦ Complex.exp (G w)) z := (hG z hz).cexp
-    change analyticOrderAt (f * fun w ↦ Complex.exp (G w)) z = n z
-    rw [analyticOrderAt_mul (hf z hz) hexp,
+    rw [← Pi.mul_def f, analyticOrderAt_mul (hf z hz) hexp,
       hexp.analyticOrderAt_eq_zero.2 (Complex.exp_ne_zero _), add_zero, hn z hz]
 
 /-- **An entire function with prescribed modulus and zeros**: the case `Ω = ℂ` of

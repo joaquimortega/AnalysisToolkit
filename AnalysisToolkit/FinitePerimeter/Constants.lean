@@ -41,9 +41,10 @@ open scoped ENNReal InnerProductSpace
 
 namespace AnalysisToolkit
 
-/-- The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations. It
-is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d` (`lintegral_eNorm_inner_rpow`); the name
-stands for Bourgain–Brezis–Mironescu. It is `0` for `d = 0`, where the sphere is empty. -/
+/-- The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations. For
+`p > -1` it is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d`
+(`lintegral_eNorm_inner_rpow`); the name stands for Bourgain–Brezis–Mironescu. It is
+`0` for `d = 0`, where the sphere is empty. -/
 @[expose] def bbmConst (d : ℕ) (p : ℝ) : ℝ :=
   Real.Gamma ((d : ℝ) / 2) * Real.Gamma ((p + 1) / 2) /
     (Real.Gamma (((d : ℝ) + p) / 2) * √Real.pi)
@@ -262,7 +263,7 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : -1 
 
 /-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the
 normalized surface measure, for `p > -1`. In dimension `0` the sphere is empty and both sides are
-`0`. -/
+`0`; in the other dimensions both sides are `∞` for `p < 0` and `v = 0`. -/
 theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : -1 < p) (v : E) :
     ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p := by

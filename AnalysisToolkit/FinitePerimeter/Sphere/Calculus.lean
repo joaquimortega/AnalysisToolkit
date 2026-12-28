@@ -418,12 +418,12 @@ theorem IsSphereC1.hasDerivAt_geodesic {f : Sph d → ℝ} (hf : IsSphereC1 f) (
 
 /-- **Integration by parts** on the sphere, for a function and a tangent field of class `C¹`. -/
 theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f) {φ : Amb d → Amb d}
-    (hφ1 : ContDiff ℝ 1 φ) (ht : IsSphereTangent φ) :
+    (hφ : ContDiff ℝ 1 φ) (ht : IsSphereTangent φ) :
     ∫ x, f x * sphereDiv φ x ∂normSphereMeasure d =
       -∫ x, ⟪sphereGrad f x, φ x⟫_ℝ ∂normSphereMeasure d := by
   set W : Amb d → Amb d := fun z ↦ sphereHomExt f z • φ (NormedSpace.normalize z) with hWdef
   have hW : ContDiffOn ℝ 1 W {0}ᶜ :=
-    hf.smul fun z hz ↦ (hφ1.contDiffAt.comp z (contDiffAt_normalize hz)).contDiffWithinAt
+    hf.smul fun z hz ↦ (hφ.contDiffAt.comp z (contDiffAt_normalize hz)).contDiffWithinAt
   have hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z := fun t ht' z ↦ by
     simp only [hWdef, sphereHomExt_smul f ht', NormedSpace.normalize_smul_of_pos ht']
   have hperp : ∀ z, ⟪z, W z⟫_ℝ = 0 := by
@@ -444,7 +444,7 @@ theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f
     have hF := (hf.differentiableAt (ne_zero_of_mem_unit_sphere x)).hasFDerivAt
     have hφ' : HasFDerivAt φ (fderiv ℝ φ x) (NormedSpace.normalize (x : Amb d)) := by
       rw [normalize_coe]
-      exact (hφ1.differentiable one_ne_zero _).hasFDerivAt
+      exact (hφ.differentiable one_ne_zero _).hasFDerivAt
     have hW' : HasFDerivAt W _ (x : Amb d) := hF.smul (hφ'.comp _ (hasFDerivAt_normalize x))
     have hc : (fderiv ℝ φ x).comp ((innerSL ℝ (x : Amb d)).smulRight (x : Amb d)) =
         (innerSL ℝ (x : Amb d)).smulRight (fderiv ℝ φ x x) := by
@@ -461,11 +461,11 @@ theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f
     (integral_divergence_sphere_eq_zero hW hhom hperp)
   simp only [hdivW] at h0
   have h1 : Integrable (fun x : Sph d ↦ f x * sphereDiv φ x) (normSphereMeasure d) :=
-    (hf.continuous.mul (continuous_sphereDiv hφ1)).integrable_of_hasCompactSupport
+    (hf.continuous.mul (continuous_sphereDiv hφ)).integrable_of_hasCompactSupport
       (.of_compactSpace _)
   have h2 : Integrable (fun x : Sph d ↦ ⟪sphereGrad f x, φ x⟫_ℝ) (normSphereMeasure d) :=
     (hf.continuous_sphereGrad.inner
-      (hφ1.continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
+      (hφ.continuous.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
       (.of_compactSpace _)
   rw [integral_add h1 h2] at h0
   linarith

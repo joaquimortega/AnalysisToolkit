@@ -94,7 +94,7 @@ private theorem isSuperlevelAdmissible (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d
 /-- **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at
 almost every level `t > τ`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and
 `h(V A) ≤ |∂A|²` on `M`. At the levels above the supremum of `u` both sides are `0`, by the
-convention `x / 0 = 0`. -/
+convention `x / 0 = 0`; for `c = 0` the right side is `0` at every level. -/
 theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V)
     (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
@@ -107,7 +107,7 @@ theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V)
 
 /-- **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and
 `μ(s)`, for levels `τ < s ≤ t` with `0 < μ(t)` and `μ(s) < V(M)`, where
-`μ(t) = V {x ∈ U | t ≤ u x}`. -/
+`μ(t) = V {x ∈ U | t ≤ u x}`. For `c = 0` the left side is `0`, by the convention `x / 0 = 0`. -/
 theorem sub_div_le_integral_superlevelVolume (hV : IsRiemannianVolume d V)
     (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)

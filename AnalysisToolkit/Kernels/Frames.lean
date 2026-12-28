@@ -236,8 +236,7 @@ theorem exists_dual_frame [Fintype ι] {x : ι → H} {A : ℝ} (hA : 0 < A)
       exact norm_inner_le_norm _ _
   refine ⟨y, fun i ↦ hF.norm_sq_dual_le hTf hy i, fun i ↦ hTf.exists_inner_dual_eq hy i,
     fun v ↦ hinj ?_⟩
-  change T (∑ i, inner 𝕜 (x i) v • y i) = T v
-  simp only [map_sum, map_smul, hy, hT v]
+  simp only [ContinuousLinearMap.coe_coe, map_sum, map_smul, hy, hT v]
 
 /-- For a finite family, Bessel's inequality with constant `B` is equivalent to the upper
 inequality `‖∑ aᵢ xᵢ‖² ≤ B ∑ ‖aᵢ‖²` of the synthesis. -/

@@ -338,10 +338,10 @@ theorem measure_le_abs_countIn_sub_le (hK : IsProjectionKernel μ K) (hn : HasTr
     refine Integrable.of_bound ((measurable_countIn hA).const_mul s).exp.aestronglyMeasurable
       (Real.exp (|s| * n)) (.of_forall fun x ↦ ?_)
     have h0 : 0 ≤ countIn A x := by
-      change 0 ≤ ∑ i, A.indicator (fun _ ↦ (1 : ℝ)) (x i)
+      rw [countIn, linStat]
       exact Finset.sum_nonneg fun i _ ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) _
     have h1 : countIn A x ≤ n := by
-      change ∑ i, A.indicator (fun _ ↦ (1 : ℝ)) (x i) ≤ n
+      rw [countIn, linStat]
       refine (Finset.sum_le_sum fun i _ ↦
         indicator_le_self' (s := A) (f := fun _ : X ↦ (1 : ℝ))
           (fun _ _ ↦ zero_le_one) (x i)).trans_eq ?_

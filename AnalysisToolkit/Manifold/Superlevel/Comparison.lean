@@ -288,7 +288,7 @@ private theorem subsingleton_of_isoperimetricInequality [Subsingleton E]
     ⟨ENNReal.toReal_pos hx0.ne' hxt, by rwa [ENNReal.ofReal_toReal hxt]⟩)
 
 /-- **The integral form of the comparison**: `∫ y / h(y) dy` between `μ(t)` and `μ(s)` is at least
-`(t - s) / c`. -/
+`(t - s) / c`. For `c = 0` this is `0`, by the convention `x / 0 = 0`. -/
 theorem IsSuperlevelAdmissible.sub_div_le_integral
     (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h)
@@ -507,7 +507,7 @@ private theorem mul_deriv_superlevelVolume_le
 
 /-- **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ`, for every
 admissible function, of class `C²`. At the levels above the supremum of `u` both sides are `0`, by
-the convention `x / 0 = 0`. -/
+the convention `x / 0 = 0`; for `c = 0` the right side is `0` at every level. -/
 theorem IsSuperlevelAdmissible.ae_deriv_le
     (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h)

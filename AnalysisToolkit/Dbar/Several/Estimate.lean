@@ -460,7 +460,6 @@ private theorem tendsto_integral_cutoff_curl {φ : EuclideanSpace ℂ ι → ℝ
   set T : ℕ → ℝ := fun k ↦ ∫ z,
     (∑ i, ∑ j, ‖conjWirtingerDeriv (χ k) z (EuclideanSpace.single i 1) * β j z -
       conjWirtingerDeriv (χ k) z (EuclideanSpace.single j 1) * β i z‖ ^ 2) * Real.exp (-φ z)
-  change Tendsto T atTop (𝓝 0)
   have hbound : ∀ k : ℕ, T k ≤ (C / (k + 1)) ^ 2 * (4 * Fintype.card ι * ∫ z, S z) := by
     intro k
     rw [← integral_const_mul, ← integral_const_mul]

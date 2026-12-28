@@ -334,7 +334,6 @@ theorem measure_le_liminf_of_isOpen [PseudoMetricSpace X] [OpensMeasurableSpace 
     refine ⟨_, LipschitzWith.of_dist_le_mul (K := (δ j).toNNReal⁻¹) fun x y ↦ ?_⟩
     have h1 := (lipschitzWith_thickenedIndicator (hδ j) Uᶜ).dist_le_mul x y
     refine le_trans (le_of_eq ?_) h1
-    change dist (1 - T j x) (1 - T j y) = dist (T j x) (T j y)
     rw [NNReal.dist_eq, NNReal.dist_eq, NNReal.coe_sub (hT1 j x), NNReal.coe_sub (hT1 j y),
       abs_sub_comm]
     congr 1; push_cast; ring
@@ -418,7 +417,6 @@ theorem limsup_measure_le_of_isClosed [PseudoMetricSpace X] [OpensMeasurableSpac
   have hbound : ∀ j, limsup (fun i ↦ σ i C) l ≤ ∫⁻ x, F j x ∂σ₀ := fun j ↦ by
     refine le_trans ?_ (h (F j) ⟨_, lipschitzWith_thickenedIndicator (hδ j) C⟩ (hF1 j))
     refine limsup_le_limsup (Eventually.of_forall fun k ↦ ?_)
-    change σ k C ≤ ∫⁻ x, F j x ∂σ k
     rw [← lintegral_indicator_one hC.measurableSet]
     refine lintegral_mono fun x ↦ ?_
     by_cases hx : x ∈ C

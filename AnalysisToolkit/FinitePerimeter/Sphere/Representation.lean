@@ -56,7 +56,8 @@ variable {d : ℕ}
 
 /-- The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`. For `d ≥ 1` it
 is the integral over the sphere of `ϱ` of the geodesic distance to a point
-(`lintegral_geoDist_eq_sphereRadialMass`). -/
+(`lintegral_geoDist_eq_sphereRadialMass`). For `d = 0`, where `d - 1 = 0` in `ℕ`, it is
+`∫₀^π ϱ(r) dr`, which has no meaning for the two points of `𝕊^0`. -/
 def sphereRadialMass (d : ℕ) (ϱ : ℝ → ℝ≥0∞) : ℝ≥0∞ :=
   ENNReal.ofReal (sphereArea (d - 1) / sphereArea d) *
     ∫⁻ r in Ioo 0 Real.pi, ϱ r * ENNReal.ofReal (Real.sin r ^ (d - 1))

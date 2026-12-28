@@ -429,7 +429,8 @@ section AnyType
 variable {X : Type*} {u : ℕ → X → ℂ}
 
 /-- Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ`
-and `aₙ`. -/
+and a.e. measurable `aₙ`. No convergence is assumed: where the partial sums have no limit, `gaf` is
+in Lean a fixed number, the same for all `ω` and `z`. -/
 theorem exists_measurable_gaf [MeasurableSpace X] (hu : ∀ n, Measurable (u n))
     (ha : ∀ n, AEMeasurable (a n) P) :
     ∃ F : Ω → X → ℂ, Measurable (Function.uncurry F) ∧ ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = F ω z := by
