@@ -80,6 +80,36 @@ private theorem sphereInteraction_congr {f g : Sph d → ℝ} (h : f =ᵐ[normSp
   filter_upwards [h] with y hy
   rw [hx, hy]
 
+/-- Jensen's inequality for the difference of two values of a regularization. -/
+private theorem eNorm_sphereRegularize_sub_rpow_le {g : Sph d → ℝ}
+    (hg : Integrable g (normSphereMeasure d)) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) (x y : Sph d) :
+    ‖sphereRegularize g n x - sphereRegularize g n y‖ₑ ^ p ≤
+      ∫⁻ ν : Rot d, ‖g (ν⁻¹ • x) - g (ν⁻¹ • y)‖ₑ ^ p ∂rotationLaw d n := by
+  have hi : ∀ x, Integrable (fun ν : Rot d ↦ g (ν⁻¹ • x)) (rotationLaw d n) := fun x ↦
+    integrable_rotationLaw (integrable_inv_smul hg x) n
+  have e : sphereRegularize g n x - sphereRegularize g n y =
+      ∫ ν, (g (ν⁻¹ • x) - g (ν⁻¹ • y)) ∂rotationLaw d n := by
+    rw [integral_sub (hi _) (hi _), sphereRegularize_eq, sphereRegularize_eq]
+  rw [e]
+  exact (TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul _ hp).trans_eq
+    (by rw [measure_univ, ENNReal.one_rpow, one_mul])
+
+/-- A double integral of differences with a weight invariant under rotations does not change when
+the function is rotated. -/
+private theorem lintegral_prod_eNorm_inv_smul_sub_rpow_mul {g : Sph d → ℝ} (hgm : Measurable g)
+    (p : ℝ) {w : Sph d → Sph d → ℝ≥0∞} (hwm : Measurable fun q : Sph d × Sph d ↦ w q.1 q.2)
+    (hwinv : ∀ (ν : Rot d) (x y : Sph d), w (ν • x) (ν • y) = w x y) (ν : Rot d) :
+    ∫⁻ q, ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p * w q.1 q.2
+        ∂(normSphereMeasure d).prod (normSphereMeasure d) =
+      ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
+        ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
+  have hbase : Measurable fun q : Sph d × Sph d ↦ ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2 :=
+    (((hgm.comp measurable_fst).sub (hgm.comp measurable_snd)).eNorm.pow_const p).mul hwm
+  have h := ((measurePreserving_normSphereMeasure_unitary_smul (d := d) ν⁻¹).prod
+    (measurePreserving_normSphereMeasure_unitary_smul (d := d) ν⁻¹)).lintegral_comp hbase
+  refine Eq.trans (lintegral_congr fun q ↦ ?_) h
+  simp only [Prod.map_fst, Prod.map_snd, hwinv]
+
 /-- The regularization does not increase the interaction. -/
 theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
     (hf : Integrable f (normSphereMeasure d)) {p : ℝ} (hp : 1 ≤ p) {ϱ : ℝ → ℝ≥0∞}
@@ -119,12 +149,8 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
     (((hgm.comp measurable_fst).sub (hgm.comp measurable_snd)).eNorm.pow_const p).mul hwm
   have hinv : ∀ ν : Rot d, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) =
       ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
-        ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
-    intro ν
-    have h := ((measurePreserving_normSphereMeasure_unitary_smul (d := d) ν⁻¹).prod
-      (measurePreserving_normSphereMeasure_unitary_smul (d := d) ν⁻¹)).lintegral_comp hbase
-    refine Eq.trans (lintegral_congr fun q ↦ ?_) h
-    simp only [hF, Prod.map_fst, Prod.map_snd, hwinv]
+        ∂(normSphereMeasure d).prod (normSphereMeasure d) :=
+    lintegral_prod_eNorm_inv_smul_sub_rpow_mul hgm p hwm hwinv
   rw [lintegral_lintegral (f := fun x y ↦ ‖sphereRegularize g n x - sphereRegularize g n y‖ₑ ^ p *
       w x y), lintegral_lintegral (f := fun x y ↦ ‖g x - g y‖ₑ ^ p * w x y)
     hbase.aemeasurable]
@@ -136,25 +162,56 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
         ∂(normSphereMeasure d).prod (normSphereMeasure d)
       ≤ ∫⁻ q, ∫⁻ ν, F ν q ∂rotationLaw d n ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
         refine lintegral_mono fun q ↦ ?_
-        have hi : ∀ x, Integrable (fun ν : Rot d ↦ g (ν⁻¹ • x)) (rotationLaw d n) := fun x ↦
-          integrable_rotationLaw (integrable_inv_smul hg x) n
-        have e : sphereRegularize g n q.1 - sphereRegularize g n q.2 =
-            ∫ ν, (g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)) ∂rotationLaw d n := by
-          rw [integral_sub (hi _) (hi _), sphereRegularize_eq, sphereRegularize_eq]
         have hm : Measurable fun ν : Rot d ↦ ‖g (ν⁻¹ • q.1) - g (ν⁻¹ • q.2)‖ₑ ^ p :=
           ((((measurable_inv_smul_comp hgm).comp (measurable_id.prodMk measurable_const)).sub
             ((measurable_inv_smul_comp hgm).comp
               (measurable_id.prodMk measurable_const))).eNorm.pow_const p)
         simp only [hF]
-        rw [lintegral_mul_const _ hm, e]
+        rw [lintegral_mul_const _ hm]
         gcongr
-        exact (TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul _ hp).trans_eq
-          (by rw [measure_univ, ENNReal.one_rpow, one_mul])
+        exact eNorm_sphereRegularize_sub_rpow_le hg hp n q.1 q.2
     _ = ∫⁻ ν, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) ∂rotationLaw d n :=
         lintegral_lintegral_swap (hFm.comp measurable_swap).aemeasurable
     _ = ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
           ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
         simp only [hinv, lintegral_const, measure_univ, mul_one]
+
+/-- Lower semicontinuity of the interaction under almost everywhere convergence. -/
+private theorem sphereInteraction_le_liminf_of_ae_tendsto {u : ℕ → Sph d → ℝ}
+    (hu : ∀ k, Measurable (u k)) {g : Sph d → ℝ}
+    (hae : ∀ᵐ x ∂normSphereMeasure d, Tendsto (fun k ↦ u k x) atTop (𝓝 (g x))) (p : ℝ)
+    {ϱ : ℝ → ℝ≥0∞} (hϱ : Measurable ϱ) :
+    sphereInteraction p ϱ g ≤ liminf (fun k ↦ sphereInteraction p ϱ (u k)) atTop := by
+  have hgeo : Measurable fun q : Sph d × Sph d ↦ geoDist q.1 q.2 :=
+    continuous_geoDist_prod.measurable
+  set I : ℕ → Sph d → Sph d → ℝ≥0∞ := fun k x y ↦
+    ‖u k x - u k y‖ₑ ^ p / ENNReal.ofReal (geoDist x y) ^ p * ϱ (geoDist x y) with hI
+  have hIm : ∀ k, Measurable (Function.uncurry (I k)) := fun k ↦
+    (((((hu k).comp measurable_fst).sub ((hu k).comp measurable_snd)).eNorm.pow_const p).div
+      (hgeo.ennreal_ofReal.pow_const p)).mul (hϱ.comp hgeo)
+  have hpt : sphereInteraction p ϱ g ≤
+      ∫⁻ x, ∫⁻ y, liminf (fun k ↦ I k x y) atTop ∂normSphereMeasure d ∂normSphereMeasure d := by
+    refine lintegral_mono_ae ?_
+    filter_upwards [hae] with x hx
+    refine lintegral_mono_ae ?_
+    filter_upwards [hae] with y hy
+    have hlim : Tendsto (fun k ↦ ‖u k x - u k y‖ₑ ^ p) atTop (𝓝 (‖g x - g y‖ₑ ^ p)) :=
+      (ENNReal.continuous_rpow_const.tendsto _).comp (hx.sub hy).eNorm
+    set c : ℝ≥0∞ := (ENNReal.ofReal (geoDist x y) ^ p)⁻¹ * ϱ (geoDist x y) with hc
+    have hrw : ∀ a : ℝ≥0∞,
+        a / ENNReal.ofReal (geoDist x y) ^ p * ϱ (geoDist x y) = a * c := fun a ↦ by
+      rw [hc, div_eq_mul_inv, mul_assoc]
+    simp only [hI, hrw]
+    by_cases hb : ‖g x - g y‖ₑ ^ p = 0
+    · rw [hb, zero_mul]
+      exact zero_le
+    exact (ENNReal.Tendsto.mul_const hlim (Or.inl hb)).liminf_eq.symm.le
+  refine hpt.trans ?_
+  have hin : ∀ x, ∫⁻ y, liminf (fun k ↦ I k x y) atTop ∂normSphereMeasure d ≤
+      liminf (fun k ↦ ∫⁻ y, I k x y ∂normSphereMeasure d) atTop := fun x ↦
+    lintegral_liminf_le fun k ↦ (hIm k).of_uncurry_left
+  refine (lintegral_mono hin).trans ?_
+  exact lintegral_liminf_le fun k ↦ (hIm k).lintegral_prod_right'
 
 /-- If all the regularizations satisfy a bound for the interaction, the function satisfies it. -/
 theorem sphereInteraction_le_of_sphereRegularize {f : Sph d → ℝ}
@@ -178,39 +235,8 @@ theorem sphereInteraction_le_of_sphereRegularize {f : Sph d → ℝ}
     rfl
   obtain ⟨ns, -, hae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero h1).exists_seq_tendsto_ae
-  have hgeo : Measurable fun q : Sph d × Sph d ↦ geoDist q.1 q.2 :=
-    continuous_geoDist_prod.measurable
-  set I : ℕ → Sph d → Sph d → ℝ≥0∞ := fun k x y ↦
-    ‖sphereRegularize g (ns k) x - sphereRegularize g (ns k) y‖ₑ ^ p /
-      ENNReal.ofReal (geoDist x y) ^ p * ϱ (geoDist x y) with hI
-  have hIm : ∀ k, Measurable (Function.uncurry (I k)) := fun k ↦ by
-    have hc := (hreg (ns k)).continuous
-    exact (((((hc.comp continuous_fst).sub (hc.comp continuous_snd)).measurable.eNorm.pow_const
-      p).div (hgeo.ennreal_ofReal.pow_const p)).mul (hϱ.comp hgeo))
-  have hpt : sphereInteraction p ϱ g ≤
-      ∫⁻ x, ∫⁻ y, liminf (fun k ↦ I k x y) atTop ∂normSphereMeasure d ∂normSphereMeasure d := by
-    refine lintegral_mono_ae ?_
-    filter_upwards [hae] with x hx
-    refine lintegral_mono_ae ?_
-    filter_upwards [hae] with y hy
-    have hlim : Tendsto (fun k ↦ ‖sphereRegularize g (ns k) x - sphereRegularize g (ns k) y‖ₑ ^ p)
-        atTop (𝓝 (‖g x - g y‖ₑ ^ p)) :=
-      (ENNReal.continuous_rpow_const.tendsto _).comp (hx.sub hy).eNorm
-    set c : ℝ≥0∞ := (ENNReal.ofReal (geoDist x y) ^ p)⁻¹ * ϱ (geoDist x y) with hc
-    have hrw : ∀ a : ℝ≥0∞,
-        a / ENNReal.ofReal (geoDist x y) ^ p * ϱ (geoDist x y) = a * c := fun a ↦ by
-      rw [hc, div_eq_mul_inv, mul_assoc]
-    simp only [hI, hrw]
-    by_cases hb : ‖g x - g y‖ₑ ^ p = 0
-    · rw [hb, zero_mul]
-      exact zero_le
-    exact (ENNReal.Tendsto.mul_const hlim (Or.inl hb)).liminf_eq.symm.le
-  refine hpt.trans ?_
-  have hin : ∀ x, ∫⁻ y, liminf (fun k ↦ I k x y) atTop ∂normSphereMeasure d ≤
-      liminf (fun k ↦ ∫⁻ y, I k x y ∂normSphereMeasure d) atTop := fun x ↦
-    lintegral_liminf_le fun k ↦ (hIm k).of_uncurry_left
-  refine (lintegral_mono hin).trans ?_
-  refine (lintegral_liminf_le fun k ↦ (hIm k).lintegral_prod_right').trans ?_
+  refine (sphereInteraction_le_liminf_of_ae_tendsto
+    (fun k ↦ (hreg (ns k)).continuous.measurable) hae p hϱ).trans ?_
   exact liminf_le_of_le (h := fun b hb ↦ by
     obtain ⟨k, hk⟩ := (hb.and (Eventually.of_forall fun k ↦ hBg (ns k))).exists
     exact hk.1.trans hk.2)
