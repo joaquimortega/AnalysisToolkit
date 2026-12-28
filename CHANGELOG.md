@@ -19,7 +19,7 @@ Only additions in the library; the names of v0.5.0 do not change.
   (one component less); statement files need both `FinitePerimeter.Defs` and `FinitePerimeter.Constants`.
 - **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
 - **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
-- **Small additions**: cut-off functions with bounds of the first two derivatives (`Analysis/Cutoff`), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
+- **Small additions**: cut-off functions with bounds of the first two derivatives and `‖∇χ‖² ≤ C χ / (R - r)²` (`Analysis/Cutoff`; `smoothCutoff` is now there, and `Weights/AveragingKernel` still gives it), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
   the integral of `1/((x - a)² + y²)`.
 - **Scripts for the papers**: `make_challenge.py` handles `open N hiding …` when the names are on several lines, when no name is left to hide (the namespace is still opened), before `in`, and when another namespace
   has a copied declaration with the same name. Four new test cases, which fail with the script of v0.5.0.
