@@ -7,6 +7,7 @@ module
 
 public import AnalysisToolkit.Manifold.Hausdorff
 public import TauCeti.MeasureTheory.Function.Coarea.Integral
+import TauCeti.MeasureTheory.Function.Coarea.Critical
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
@@ -16,11 +17,13 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 ## Main results
 
-* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: for `u` of class `C¹`
-  without critical points on an open set `U` and `f ≥ 0` measurable,
-  `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: for `u` of class `C¹` on an
+  open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. The
+  function `u` may have critical points.
+* `ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`: the
+  critical points are a null set of almost every level.
 * `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: the
-  same with critical points, the inner integral being over the points of `{u = t}` with `∇u ≠ 0`.
+  formula with the inner integral over the points of `{u = t}` with `∇u ≠ 0`.
 * `AnalysisToolkit.RiemannianManifold.aemeasurable_lintegral_level`: the inner integral is an
   a.e.-measurable function of the level `t`.
 
@@ -36,10 +39,9 @@ functions only: it is applied in almost isometric charts
 pieces the two sides are compared up to powers of the Lipschitz constant `r` of the charts, and `r`
 tends to `1`.
 
-The Euclidean result with critical points is in Tau Ceti:
-`TauCeti.MeasureTheory.Function.Coarea.Critical` shows that almost every level meets the set where
-the derivative vanishes in a null set. Here the critical points are excluded from the inner
-integral.
+The critical points are treated apart: `TauCeti.MeasureTheory.Function.Coarea.Critical` shows, from
+Eilenberg's inequality, that almost every level meets the set where the derivative vanishes in a
+null set, and Lipschitz charts carry this to the manifold.
 
 **Provenance.** MR4929479, `Monotonicity/Geometry/Coarea.lean`; the Euclidean step in a chart is now
 a lemma of its own.
@@ -357,8 +359,8 @@ private lemma le_of_forall_le_one_add_pow_mul {a b : ℝ≥0∞} (m : ℕ)
   rw [one_mul] at hlim
   exact ge_of_tendsto' hlim h
 
-/-- The inner integral in the coarea formula is measurable. -/
-theorem aemeasurable_lintegral_level {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+/-- The inner integral is measurable if there are no critical points. -/
+private lemma aemeasurable_lintegral_level_of_ne_zero {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     AEMeasurable (fun t : ℝ ↦ ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M) volume := by
@@ -376,9 +378,8 @@ theorem aemeasurable_lintegral_level {u : M → ℝ} {U : Set M} (hU : IsOpen U)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hup
     (fun k ↦ ENNReal.div_le_of_le_mul' (h1 k t)) fun k ↦ h2 k t
 
-/-- **The coarea formula** on a Riemannian manifold, on an open set without critical points:
-`∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. -/
-theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+/-- The coarea formula on an open set without critical points. -/
+private lemma lintegral_mul_enorm_mgradient_eq_of_ne_zero {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
@@ -396,9 +397,9 @@ theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpe
     rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
     exact mul_le_mul_right (h4 k) _
 
-/-- **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and
-`f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points
-of `U ∩ {u = t}` with `∇u ≠ 0`. -/
+/-- The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set
+`U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over
+the points of `U ∩ {u = t}` with `∇u ≠ 0`. -/
 theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ} {U : Set M}
     (hU : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
@@ -406,7 +407,8 @@ theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ}
         ∂hypersurfaceMeasure I M := by
   set V := {x ∈ U | mgradient I u x ≠ 0}
   have hV : IsOpen V := isOpen_setOf_mgradient_ne_zero hU hu
-  rw [← lintegral_mul_enorm_mgradient_eq hV (hu.mono fun x hx ↦ hx.1) (fun x hx ↦ hx.2) hf,
+  rw [← lintegral_mul_enorm_mgradient_eq_of_ne_zero hV (hu.mono (sep_subset _ _))
+      (fun x hx ↦ hx.2) hf,
     ← lintegral_indicator hU.measurableSet, ← lintegral_indicator hV.measurableSet]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : mgradient I u x = 0
@@ -415,5 +417,97 @@ theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ}
     by_cases hxU : x ∈ U
     · rw [indicator_of_mem hxU, indicator_of_mem (h.2 hxU)]
     · rw [indicator_of_notMem hxU, indicator_of_notMem (mt h.1 hxU)]
+
+omit [I.Boundaryless] [SecondCountableTopology M] in
+/-- The critical points in an almost isometric chart are a null set of almost every level. -/
+private lemma ae_critical_inter_source {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {r : NNReal}
+    (φ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (finrank ℝ E))))
+    (hsmooth : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I ∞ φ.symm φ.target)
+    (hl' : letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+      LipschitzOnWith r φ.symm φ.target)
+    (hgrad : ∀ x ∈ φ.source, MDifferentiableAt I 𝓘(ℝ) u x →
+      ‖fderiv ℝ (u ∘ φ.symm) (φ x)‖ₑ ≤ r * ‖mgradient I u x‖ₑ) :
+    ∀ᵐ t : ℝ, hypersurfaceMeasure I M
+      ({x ∈ U | mgradient I u x = 0} ∩ φ.source ∩ u ⁻¹' {t}) = 0 := by
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with h0 | hpos
+  · -- in dimension zero the chart has at most one point
+    have hsub : φ.source.Subsingleton := fun x hx y hy ↦ φ.injOn hx hy <| by
+      ext i
+      exact (h0 ▸ i).elim0
+    rcases φ.source.eq_empty_or_nonempty with he | ⟨p, hp⟩
+    · simp [he]
+    · filter_upwards [Measure.ae_ne volume (u p)] with t ht
+      have : {x ∈ U | mgradient I u x = 0} ∩ φ.source ∩ u ⁻¹' {t} = ∅ :=
+        eq_empty_of_forall_notMem fun x hx ↦ ht (hsub hp hx.1.2 ▸ hx.2).symm
+      rw [this, measure_empty]
+  · set S := φ.target ∩ φ.symm ⁻¹' {x ∈ U | mgradient I u x = 0}
+    have hd : ∀ y ∈ S, HasFDerivWithinAt (u ∘ φ.symm) (0 : _ →L[ℝ] ℝ) S y := fun y hy ↦ by
+      have h1 := (hsmooth.contMDiffAt (φ.open_target.mem_nhds hy.1)).mdifferentiableAt (by simp)
+      have h2 := (hu.contMDiffAt (hU.mem_nhds hy.2.1)).mdifferentiableAt one_ne_zero
+      have h3 := hgrad (φ.symm y) (φ.map_target hy.1) h2
+      rw [φ.right_inv hy.1, hy.2.2, eNorm_zero, mul_zero, nonpos_iff_eq_zero, ← ofReal_norm,
+        ENNReal.ofReal_eq_zero, norm_le_zero_iff] at h3
+      exact h3 ▸ (h2.comp y h1).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+    have hcrit :=
+      Measure.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_hasFDerivWithinAt_zero
+      (volume : Measure ℝ) hd (by rwa [finrank_self, finrank_euclideanSpace_fin])
+    filter_upwards [hcrit] with t ht
+    rw [finrank_euclideanSpace_fin, finrank_self] at ht
+    have hsub : {x ∈ U | mgradient I u x = 0} ∩ φ.source ∩ u ⁻¹' {t} ⊆
+        φ.symm '' (S ∩ (u ∘ φ.symm) ⁻¹' {t}) := fun x hx ↦
+      ⟨φ x, ⟨⟨φ.map_source hx.1.2, mem_preimage.2 ((φ.left_inv hx.1.2).symm ▸ hx.1.1)⟩,
+        mem_preimage.2 ((congrArg u (φ.left_inv hx.1.2)).trans hx.2)⟩, φ.left_inv hx.1.2⟩
+    refine measure_mono_null hsub (le_antisymm ?_ zero_le)
+    have hS' : S ∩ (u ∘ φ.symm) ⁻¹' {t} ⊆ φ.target := inter_subset_left.trans inter_subset_left
+    refine ((hl'.mono hS').euclideanHausdorffMeasure_image_le _).trans ?_
+    rw [ht, mul_zero]
+
+/-- **Almost every level is regular up to a null set**: for `u` of class `C¹` on the open set `U`,
+the critical points of `u` in `U` are a null set of the level `{u = t}` for the hypersurface
+measure, for almost every `t`. -/
+theorem ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero {u : M → ℝ}
+    {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
+    ∀ᵐ t : ℝ, hypersurfaceMeasure I M ({x ∈ U | mgradient I u x = 0} ∩ u ⁻¹' {t}) = 0 := by
+  choose φ hp _ hsmooth _ hl' hgrad using fun p : M ↦
+    exists_chart_lipschitzOnWith (I := I) p (r := 2) one_lt_two
+  obtain ⟨T, hT, hTU⟩ := TopologicalSpace.countable_cover_nhds
+    fun p ↦ (φ p).open_source.mem_nhds (hp p)
+  filter_upwards [(ae_ball_iff hT).2 fun p _ ↦ ae_critical_inter_source hU hu (φ p) (hsmooth p)
+    (hl' p) fun x hx h ↦ (hgrad p u x hx h).2] with t ht
+  refine measure_mono_null (fun x hx ↦ ?_) ((measure_biUnion_null_iff hT).2 ht)
+  obtain ⟨p, hpT, hxp⟩ := mem_iUnion₂.1 (hTU.symm ▸ mem_univ x)
+  exact mem_iUnion₂.2 ⟨p, hpT, ⟨hx.1, hxp⟩, hx.2⟩
+
+/-- On almost every level the critical points do not contribute to the integrals. -/
+theorem ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage {u : M → ℝ} {U : Set M}
+    (hU : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (f : M → ℝ≥0∞) :
+    ∀ᵐ t : ℝ, ∫⁻ x in {x ∈ U | mgradient I u x ≠ 0} ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M =
+      ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M := by
+  filter_upwards [ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero hU hu]
+    with t ht
+  refine setLIntegral_congr (ae_eq_set.2 ⟨?_, measure_mono_null (fun x hx ↦ ?_) ht⟩)
+  · rw [sdiff_eq_empty.2 (inter_subset_inter_left _ (sep_subset _ _)), measure_empty]
+  · exact ⟨⟨hx.1.1, by_contra fun h ↦ hx.2 ⟨⟨hx.1.1, h⟩, hx.1.2⟩⟩, hx.1.2⟩
+
+/-- **The coarea formula** on a Riemannian manifold: for `u` of class `C¹` on the open set `U` and
+`f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. The function `u` may have
+critical points: they are a null set of almost every level
+(`ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`). -/
+theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
+      ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M :=
+  (lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf).trans
+    (lintegral_congr_ae (ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage hU hu f))
+
+/-- The inner integral in the coarea formula is an a.e.-measurable function of the level. -/
+theorem aemeasurable_lintegral_level {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
+    AEMeasurable (fun t : ℝ ↦ ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M) volume :=
+  (aemeasurable_lintegral_level_of_ne_zero (isOpen_setOf_mgradient_ne_zero hU hu)
+    (hu.mono fun _ hx ↦ hx.1) (fun _ hx ↦ hx.2) hf).congr
+    (ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage hU hu f)
 
 end AnalysisToolkit.RiemannianManifold
