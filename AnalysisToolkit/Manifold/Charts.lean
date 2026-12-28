@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
@@ -23,12 +24,13 @@ Local facts on a Riemannian manifold without boundary, with Tau Ceti's `mgradien
 ## Main results
 
 * `sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`: the divergence form
-  
+
   `∑ ∂_k (√|g| g^{kj} ∂_j (f ∘ φ⁻¹)) = √|g| Δ f`.
 * `exists_laplaceBeltrami_chart`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F` with `F = f ∘ φ⁻¹` and
   `b` continuous.
-* `exists_dist_chart`, `exists_norm_mgradient_le_chart`: near `p` the Riemannian distance and
-  gradient are comparable with those of the chart.
+* `exists_dist_chart`: near `p` the Riemannian distance is comparable with that of the chart.
+* `exists_norm_mgradient_le_chart`: near `p` the gradient is bounded by the derivative in the
+  chart (only this upper bound is proved).
 * `abs_sub_le_of_norm_mgradient_le`: a bound for the gradient is a Lipschitz constant.
 * `laplaceBeltrami_sq`, `exists_bochner`: `Δ (f²)`, and the Bochner inequality on a compact
   manifold with a lower bound of the Ricci curvature.
@@ -55,7 +57,7 @@ open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 namespace AnalysisToolkit
 
 /-- Differentiation under the integral sign on a compact space, for an integrand whose derivative is
-jointly continuous near `t₀`. -/
+jointly continuous near `t₀`. Compare Mathlib's `hasFDerivAt_integral_of_continuousOn_fderiv`. -/
 theorem hasDerivAt_integral_of_compactSpace {𝕜 G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
     [NormedSpace ℝ G] [NormedSpace 𝕜 G] [TopologicalSpace X] [CompactSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
@@ -112,10 +114,10 @@ theorem mgradient_finsetSum {κ : Type*} (s : Finset κ) {f : κ → M → ℝ} 
 omit [I.Boundaryless] in
 /-- The gradient of a finite linear combination. -/
 theorem mgradient_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ} {x : M}
-    (hf : ∀ i, MDifferentiableAt I 𝓘(ℝ) (f i) x) :
+    (hf : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (f i) x) :
     mgradient I (fun y ↦ ∑ i ∈ s, c i * f i y) x = ∑ i ∈ s, c i • mgradient I (f i) x := by
   rw [mgradient_finsetSum (f := fun i y ↦ c i * f i y) s
-    fun i _ ↦ (hf i).const_smul (c i)]
+    fun i hi ↦ (hf i hi).const_smul (c i)]
   exact Finset.sum_congr rfl fun i _ ↦ congrFun (mgradient_smul (I := I) (f := f i) (c i)) x
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -123,12 +125,12 @@ variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 omit [I.Boundaryless] in
 /-- The Laplacian of a finite linear combination of `C²` functions. -/
 theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ}
-    (hf : ∀ i, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
     laplaceBeltrami I (fun y ↦ ∑ i ∈ s, c i * f i y) x =
       ∑ i ∈ s, c i * laplaceBeltrami I (f i) x := by
   classical
-  have hc : ∀ i, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i ↦
-    (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i)
+  have hc : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
+    (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i hi)
   induction s using Finset.induction_on generalizing x with
   | empty =>
     have h0 := laplaceBeltrami_smul I (0 : ℝ)
@@ -137,13 +139,18 @@ theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f
     simp only [Finset.sum_empty]
     exact h0
   | insert j s hj ih =>
+    have hf' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i) := fun i hi ↦
+      hf i (Finset.mem_insert_of_mem hi)
+    have hc' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
+      hc i (Finset.mem_insert_of_mem hi)
+    have hj' := Finset.mem_insert_self j s
     have hs : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, c i * f i y) :=
-      contMDiff_finsetSum fun i _ ↦ hc i
+      contMDiff_finsetSum fun i hi ↦ hc' i hi
     have e : (fun y ↦ ∑ i ∈ insert j s, c i * f i y) =
         c j • f j + fun y ↦ ∑ i ∈ s, c i * f i y :=
       funext fun y ↦ Finset.sum_insert hj
-    rw [e, laplaceBeltrami_add I (hc j) hs x, laplaceBeltrami_smul I (c j) (hf j) x, ih x,
-      Finset.sum_insert hj]
+    rw [e, laplaceBeltrami_add I (hc j hj') hs x, laplaceBeltrami_smul I (c j) (hf j hj') x,
+      ih hf' x hc', Finset.sum_insert hj]
 
 end Sum
 
@@ -183,24 +190,13 @@ theorem contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (p : M) (k j : Fin 
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A function of class `C²` at a point of the chart at `p` is of class `C²` when read in the
-chart. -/
-theorem contDiffAt_comp_extChartAt_symm (p : M) {x : E} (hx : x ∈ (extChartAt I p).target)
-    {f : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) :
-    ContDiffAt ℝ 2 (f ∘ (extChartAt I p).symm) x :=
-  (hf.comp x (((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt
-    ((isOpen_extChartAt_target p).mem_nhds hx)).of_le
-      (WithTop.coe_le_coe.2 le_top))).contDiffAt
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The first derivatives of a function of class `C²`, read in the chart at `p`, are
 differentiable. -/
 private theorem differentiableAt_fderiv_comp_extChartAt_symm (p : M) {x : E}
     (hx : x ∈ (extChartAt I p).target) {f : M → ℝ}
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) (v : E) :
     DifferentiableAt ℝ (fun z ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) z v) x :=
-  (((contDiffAt_comp_extChartAt_symm p hx hf).fderiv_right (m := 1)
+  (((ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target hf hx).fderiv_right (m := 1)
     (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero).clm_apply
       (differentiableAt_const _)
 
@@ -367,18 +363,17 @@ theorem exists_norm_mgradient_le_chart (p : M) :
 
 omit [I.Boundaryless] in
 /-- `Δ (f²) = 2 f Δf + 2 |∇f|²`. -/
-theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
+theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
     laplaceBeltrami I (fun y ↦ f y ^ 2) x =
       2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.of_le h2
   have e : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two (f y)
-  rw [e, laplaceBeltrami_mul I hf2 hf2 x, real_inner_self_eq_norm_sq]
+  rw [e, laplaceBeltrami_mul I hf hf x, real_inner_self_eq_norm_sq]
   ring
 
 omit [I.Boundaryless] in
 variable (I M) in
-/-- The Bochner inequality, with a lower bound `-K` of the Ricci curvature. -/
+/-- The Bochner inequality: there is `K ≥ 0` with `2 ⟨∇f, ∇Δf⟩ - 2 K |∇f|² ≤ Δ |∇f|²` for every
+smooth `f`; `-K` is a lower bound of the Ricci curvature. -/
 theorem exists_bochner [T2Space M] [CompactSpace M] : ∃ K : ℝ, 0 ≤ K ∧
     ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f → ∀ x,
     2 * ⟪mgradient I f x, mgradient I (laplaceBeltrami I f) x⟫_ℝ - 2 * K * ‖mgradient I f x‖ ^ 2 ≤
@@ -446,9 +441,10 @@ theorem exists_dist_chart [IsRiemannianManifold I M] (p : M) :
     exact this.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
 
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A bound for the gradient is a Lipschitz constant. -/
+/-- A bound for the gradient of a `C¹` function is a Lipschitz constant. This is Tau Ceti's
+`lipschitzWith_of_norm_mfderiv_le` for real functions, with the bound on the gradient. -/
 theorem abs_sub_le_of_norm_mgradient_le [IsRiemannianManifold I M] {f : M → ℝ}
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {B : ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) 1 f) {B : ℝ}
     (hB : ∀ x, ‖mgradient I f x‖ ≤ B) (x y : M) : |f x - f y| ≤ B * dist x y := by
   have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have : IsManifold I 1 M := .of_le (n := ∞) h1
@@ -459,7 +455,7 @@ theorem abs_sub_le_of_norm_mgradient_le [IsRiemannianManifold I M] {f : M → �
   have hC : (B + δ).toNNReal ≠ 0 := (Real.toNNReal_pos.2 (by positivity)).ne'
   have hlip : LipschitzWith (B + δ).toNNReal f := by
     refine IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le (I := I) (J := 𝓘(ℝ))
-      (hf.of_le h1) hC fun z v ↦ ?_
+      hf hC fun z v ↦ ?_
     rw [Real.coe_toNNReal _ (by positivity)]
     have hv : ‖mfderiv I 𝓘(ℝ) f z v‖ = ‖mvfderiv I f z v‖ := by
       rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← norm_tangentSpace_vectorSpace]

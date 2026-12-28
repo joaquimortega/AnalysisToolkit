@@ -71,7 +71,8 @@ private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompac
     fun z hz f hf r h1 h2 ↦ ?_⟩
   set F := f ∘ (extChartAt I p).symm
   have : 0 ≤ r := (norm_nonneg _).trans h1
-  have hF2 : ContDiffAt ℝ 2 F z := contDiffAt_comp_extChartAt_symm p (hKp hz) hf
+  have hF2 : ContDiffAt ℝ 2 F z :=
+    ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target hf (hKp hz)
   have hD : DifferentiableAt ℝ (fderiv ℝ F) z :=
     (hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero
   have hfst (j) : |fderiv ℝ F z (bs j)| ≤ r * ‖bs j‖ := by
