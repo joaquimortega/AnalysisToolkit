@@ -50,7 +50,9 @@ theorem SpectralSystem.IsLaplace.isLocalized {S : SpectralSystem M (riemannianVo
     (h : S.IsLaplace I)
     (hm : 1 ≤ finrank ℝ E) : S.IsLocalized (finrank ℝ E) := by
   obtain ⟨c, hc, hprop⟩ := h.exists_hasPropagation
-  refine ⟨exists_volume_ball I M, ?_, h.diag_pos,
+  refine ⟨⟨_, ENNReal.toReal_pos (Metric.measure_ball_pos volume
+      (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) one_pos).ne' measure_ball_lt_top.ne,
+    fun _ hη ↦ exists_abs_volume_real_ball_sub_le I M hη⟩, ?_, h.diag_pos,
     fun H hH N ↦ kernel_decay_of_propagation hc h.complete hprop h.hasSupBound hH N,
     fun H hH N ↦ kernel_lipschitz_of_propagation hc h.complete hprop h.hasSupBound
       h.hasLipschitzBound hH N⟩

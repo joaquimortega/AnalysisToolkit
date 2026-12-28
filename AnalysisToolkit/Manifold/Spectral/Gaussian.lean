@@ -33,7 +33,7 @@ Apache-2.0); the quadratic form of the source is replaced by `Matrix.toBilin`.
 open MeasureTheory Module Filter
 open scoped ContDiff ENNReal Topology Matrix
 
-namespace AnalysisToolkit.Spectral
+namespace AnalysisToolkit.Spectral.HeatParametrix
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ} (e : Basis (Fin n) ℝ E)
 
@@ -323,4 +323,4 @@ theorem fderiv_fderiv_gaussian [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fi
     _root_.neg_apply, smul_eq_mul, Pi.neg_apply, fderiv_gaussian hA, h3, h4]
   ring
 
-end AnalysisToolkit.Spectral
+end AnalysisToolkit.Spectral.HeatParametrix

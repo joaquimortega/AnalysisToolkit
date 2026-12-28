@@ -42,22 +42,6 @@ open scoped Topology
 
 namespace AnalysisToolkit.Spectral
 
-namespace SpectralSystem
-
-variable {M : Type*} [PseudoMetricSpace M] [CompactSpace M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ}
-  [μ.IsOpenPosMeasure]
-
-omit [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] in
-/-- The support of a difference of functions supported in balls with near centres. -/
-private theorem dist_lt_of_sub_ne_zero {X X' : M → ℝ} {z z' : M} {ρ d : ℝ}
-    (h : ∀ x, X x ≠ 0 → dist z x < ρ) (h' : ∀ x, X' x ≠ 0 → dist z' x < ρ) (hd : 0 ≤ d)
-    (hz : dist z z' ≤ d) (x : M) (hx : (X - X') x ≠ 0) : dist z x < ρ + d := by
-  by_cases h0 : X x = 0
-  · have h1 := h' x fun h1 ↦ hx (by rw [Pi.sub_apply, h0, h1, sub_zero])
-    linarith [dist_triangle z z' x]
-  · linarith [h x h0]
-
 /-- A continuous function with `|g t| ≤ C (1 + |t|)⁻²` is integrable. -/
 private theorem integrable_of_decay {g : ℝ → ℝ} (hgc : Continuous g)
     (h : ∃ C : ℝ, 0 < C ∧ ∀ t, |g t| ≤ C / (1 + |t|) ^ 2) : Integrable g := by
@@ -106,13 +90,13 @@ private theorem exists_tail {g : ℝ → ℝ} (hg : Integrable g) {N : ℕ} {C :
 /-- `H` is `Φ²` times the cosine transform of an integrable `g`, where `(η, Φ)` is a localizer and
 the integral of `|g|` over `T ≤ |t|` is at most `J (1 + max T 0)^{-N}`. The decay of order `N` of
 the kernels of `H` uses only this property of `H`. -/
-def _root_.AnalysisToolkit.Spectral.HasFourierTail (H : ℝ → ℝ) (N : ℕ) : Prop :=
+def HasFourierTail (H : ℝ → ℝ) (N : ℕ) : Prop :=
   ∃ η Φ g : ℝ → ℝ, ∃ J : ℝ, IsLocalizer η Φ ∧ Integrable g ∧
     (∀ x, H x = Φ x ^ 2 * ∫ t, g t * Real.cos (t * x)) ∧ 0 < J ∧
     ∀ T : ℝ, ∫ t in {t | T ≤ |t|}, |g t| ≤ J / (1 + max T 0) ^ N
 
 /-- A continuous `g` with `|g t| ≤ C (1 + |t|)^{-(N+2)}` has tails of order `T^{-N}`. -/
-theorem _root_.AnalysisToolkit.Spectral.hasFourierTail_of_decay {H η Φ g : ℝ → ℝ}
+theorem hasFourierTail_of_decay {H η Φ g : ℝ → ℝ}
     (hΦ : IsLocalizer η Φ)
     (hgc : Continuous g) {N : ℕ} {C : ℝ} (hC : 0 < C)
     (hg : ∀ t, |g t| ≤ C / (1 + |t|) ^ (N + 2))
@@ -124,13 +108,29 @@ theorem _root_.AnalysisToolkit.Spectral.hasFourierTail_of_decay {H η Φ g : ℝ
   exact ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩
 
 /-- Every multiplier has Fourier tails of every order. -/
-theorem _root_.AnalysisToolkit.Spectral.IsMultiplier.hasFourierTail {H : ℝ → ℝ}
+theorem IsMultiplier.hasFourierTail {H : ℝ → ℝ}
     (hH : IsMultiplier H) (N : ℕ) :
     HasFourierTail H N := by
   obtain ⟨η, Φ, hΦ⟩ := exists_isLocalizer
   obtain ⟨g, hgc, hgd, hHg⟩ := hH.exists_fourier hΦ
   obtain ⟨Cg, hCg, hg2⟩ := hgd (N + 2)
   exact hasFourierTail_of_decay hΦ hgc hCg hg2 hHg
+
+namespace SpectralSystem
+
+variable {M : Type*} [PseudoMetricSpace M] [CompactSpace M] [MeasurableSpace M]
+  [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ}
+  [μ.IsOpenPosMeasure]
+
+omit [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] in
+/-- The support of a difference of functions supported in balls with near centres. -/
+private theorem dist_lt_of_sub_ne_zero {X X' : M → ℝ} {z z' : M} {ρ d : ℝ}
+    (h : ∀ x, X x ≠ 0 → dist z x < ρ) (h' : ∀ x, X' x ≠ 0 → dist z' x < ρ) (hd : 0 ≤ d)
+    (hz : dist z z' ≤ d) (x : M) (hx : (X - X') x ≠ 0) : dist z x < ρ + d := by
+  by_cases h0 : X x = 0
+  · have h1 := h' x fun h1 ↦ hx (by rw [Pi.sub_apply, h0, h1, sub_zero])
+    linarith [dist_triangle z z' x]
+  · linarith [h x h0]
 
 /-- The threshold of times in the estimate of the kernels and the resulting decay. -/
 private theorem one_div_threshold_le {c L d : ℝ} (hc : 0 < c) (hL : 0 ≤ L) (hd : 0 ≤ d) (N : ℕ)
