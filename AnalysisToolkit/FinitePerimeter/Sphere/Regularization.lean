@@ -62,8 +62,7 @@ theorem isSphereC1_sphereRegularize {f : Sph d → ℝ} (hf : Integrable f (norm
     (contDiffAt_lineReflection hqs hq0)
   refine (contDiffAt_const (c := (∫ ν : Rot d, rotationBump d n (ν : Amb d →L[ℝ] Amb d)
     ∂haarRot d)⁻¹)).mul hH |>.congr_of_eventuallyEq ?_
-  filter_upwards [isOpen_compl_singleton.mem_nhds hz₀, hqs.continuousAt.eventually_ne hq0]
-    with z hz hqz
+  filter_upwards [isOpen_compl_singleton.mem_nhds hz₀] with z hz
   have hz' : z ≠ 0 := hz
   set x : Sph d := ⟨NormedSpace.normalize z, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize
       hz')⟩
@@ -78,7 +77,7 @@ theorem isSphereC1_sphereRegularize {f : Sph d → ℝ} (hf : Integrable f (norm
     refine Subtype.ext ?_
     change (Rz : Amb d →L[ℝ] Amb d) (NormedSpace.normalize z₀) = NormedSpace.normalize z
     rw [← hRc]
-    exact lineReflection_add ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere x₀).symm) hqz
+    exact lineReflection_add ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere x₀).symm)
   rw [← integral_mul_left_eq_self _ Rz, Function.comp_apply, hRc]
   refine integral_congr_ae (Eventually.of_forall fun μ ↦ ?_)
   have h1 : (Rz * μ)⁻¹ • x = μ⁻¹ • x₀ := by

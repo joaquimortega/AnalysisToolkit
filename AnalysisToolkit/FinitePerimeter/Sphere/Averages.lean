@@ -247,9 +247,11 @@ theorem lineReflection_eq (p : Amb d) :
   change (2 * (‖p‖ ^ 2)⁻¹) • (⟪p, v⟫_ℝ • p) - v = 2 • ((⟪p, v⟫_ℝ / ‖p‖ ^ 2) • p) - v
   module
 
-/-- The reflection in the line of `x + y` sends `y` to `x`, for vectors of the same norm. -/
-theorem lineReflection_add {x y : Amb d} (hxy : ‖x‖ = ‖y‖)
-    (h : x + y ≠ 0) : lineReflection (x + y) y = x := by
+/-- The reflection in the line of `x + y` sends `y` to `x`, for vectors of the same norm. If
+`x + y = 0`, it is the reflection in the origin. -/
+theorem lineReflection_add {x y : Amb d} (hxy : ‖x‖ = ‖y‖) : lineReflection (x + y) y = x := by
+  by_cases h : x + y = 0
+  · simp [lineReflection, eq_neg_of_add_eq_zero_left h]
   have h1 : ‖x + y‖ ^ 2 = 2 * ⟪x + y, y⟫_ℝ := by
     rw [norm_add_sq_real, inner_add_left, real_inner_self_eq_norm_sq, hxy]
     ring

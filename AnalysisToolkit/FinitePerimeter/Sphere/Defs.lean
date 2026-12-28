@@ -29,6 +29,9 @@ which is `normSphereMeasure d` if `E = ℝ^{d+1}`. All the energies take values 
 * `sphereInteraction p ϱ f`: `∬ |f x - f y|^p / θ(x, y)^p ϱ (θ(x, y))`, with the geodesic distance.
 * `IsSphereMollifier d l ϱ`: a family of radial mollifiers on `𝕊^d`.
 
+The total variation and the perimeter depend only on the almost everywhere class of the function and
+of the set (`sphereTotalVariation_congr_ae`, `spherePerimeter_congr`).
+
 **Provenance.** MR4805837, `LinearStatistics/Defs.lean` (same author, Apache-2.0). The total
 variation and the perimeter are defined on the unit sphere of any space `E`.
 -/
