@@ -134,16 +134,15 @@ theorem IsSymmRearrangement.of_indicator {e : Sph d} {A A' : Set (Sph d)}
 
 /-- The indicator of the spherical cap with centre `e` that has the measure of `A` is a symmetric
 decreasing rearrangement of the indicator of `A`. -/
-theorem isSymmRearrangement_indicator_sphericalCap {e : Sph d} {A C : Set (Sph d)} {r : ℝ}
-    (hC : C = sphericalCap e r) (hμ : normSphereMeasure d C = normSphereMeasure d A)
-    (_hA : MeasurableSet A) : IsSymmRearrangement e (A.indicator 1) (C.indicator 1) := by
-  have hCm : MeasurableSet C := hC ▸ (isOpen_sphericalCap e r).measurableSet
+theorem isSymmRearrangement_indicator_sphericalCap {e : Sph d} {A : Set (Sph d)} {r : ℝ}
+    (hμ : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) :
+    IsSymmRearrangement e (A.indicator 1) ((sphericalCap e r).indicator 1) := by
+  have hCm : MeasurableSet (sphericalCap e r) := (isOpen_sphericalCap e r).measurableSet
   refine ⟨measurable_one.indicator hCm, fun x y hxy ↦ ?_, fun t ↦ ?_⟩
-  · by_cases hy : y ∈ C
+  · by_cases hy : y ∈ sphericalCap e r
     swap
     · simp only [indicator_of_notMem hy, zero_le]
-    have hx : x ∈ C := by
-      rw [hC] at hy ⊢
+    have hx : x ∈ sphericalCap e r := by
       refine lt_of_le_of_lt ?_ (mem_sphericalCap.1 hy)
       rw [dist_comm x, dist_comm y, sphere_dist_eq_two_mul_sin,
         sphere_dist_eq_two_mul_sin] at hxy
