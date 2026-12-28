@@ -16,9 +16,11 @@ For a sequence of functions `uₙ : X → ℂ` and coefficients `aₙ(ω)`, the 
 complex Gaussians (`TauCeti.Probability.properComplexGaussianScalar`, density `π⁻¹ e^{-‖z‖²}`, so
 `E ‖aₙ‖² = 1`).
 
-The kernels and the sum are defined for functions on any type `X`.  Gaussian analytic functions are
-those of a system `IsGAFSystem` of entire functions on `ℂ`.  Functions on a domain are not covered:
-for the disc, `∑ ‖uₙ‖²` is in general not bounded on compact sets of the plane.
+The kernels and the sum are defined for functions on any type `X`, and the laws of the values of the
+sum are proved for them (`AnalysisToolkit.GaussianAnalytic.Law`).  Gaussian analytic functions are
+those of a system `IsGAFSystem` of entire functions on `ℂ`.  The holomorphy and the zeros of the sum
+are not treated for functions on a domain: for the disc, `∑ ‖uₙ‖²` is in general not bounded on
+compact sets of the plane.
 
 ## Main definitions
 
@@ -325,21 +327,32 @@ private theorem posSemidef_corrKernel_of_summable (hu : ∀ z, Summable fun n �
   rw [div_eq_mul_inv, mul_inv]
   ring
 
+/-- The correlation and the normalized function do not see the points where `∑ ‖uₙ‖²` diverges:
+they are those of functions `vₙ` for which the series converges everywhere. -/
+private theorem exists_summable_corrKernel_eq (u : ℕ → X → ℂ) {ι : Type*} (z : ι → X) :
+    ∃ v : ℕ → ι → ℂ, (∀ i, Summable fun n ↦ ‖v n i‖ ^ 2) ∧
+      (∀ i j, corrKernel u (z i) (z j) = corrKernel v i j) ∧
+      ∀ {Ω : Type*} (a : ℕ → Ω → ℂ) (ω : Ω) (i : ι), normGaf u a ω (z i) = normGaf v a ω i := by
+  classical
+  refine ⟨fun n i ↦ if Summable fun m ↦ ‖u m (z i)‖ ^ 2 then u n (z i) else 0, fun i ↦ ?_,
+    fun i j ↦ ?_, fun a ω i ↦ ?_⟩
+  · by_cases h : Summable fun m ↦ ‖u m (z i)‖ ^ 2 <;> simp [h]
+  · by_cases h : (Summable fun m ↦ ‖u m (z i)‖ ^ 2) ∧ Summable fun m ↦ ‖u m (z j)‖ ^ 2
+    · simp [corrKernel, covKernel, h.1, h.2]
+    · rw [corrKernel_of_not_summable h]
+      rcases not_and_or.1 h with h | h <;> simp [corrKernel, covKernel, h]
+  · by_cases h : Summable fun m ↦ ‖u m (z i)‖ ^ 2
+    · simp [normGaf, gaf, covKernel, h]
+    · rw [normGaf, covKernel_self_of_not_summable h]
+      simp [normGaf, covKernel, h]
+
 /-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite. Where `∑ ‖uₙ(zᵢ)‖²` diverges, the row and
 the column of `zᵢ` are `0`. -/
 theorem posSemidef_corrKernel (u : ℕ → X → ℂ) {ι : Type*} (z : ι → X) :
     (Matrix.of fun i j ↦ corrKernel u (z i) (z j)).PosSemidef := by
-  classical
-  set v : ℕ → ι → ℂ := fun n i ↦ if Summable fun m ↦ ‖u m (z i)‖ ^ 2 then u n (z i) else 0
-  have hv (i : ι) : Summable fun n ↦ ‖v n i‖ ^ 2 := by
-    by_cases h : Summable fun m ↦ ‖u m (z i)‖ ^ 2 <;> simp [v, h]
-  convert posSemidef_corrKernel_of_summable hv using 1
-  ext i j
-  rw [Matrix.of_apply, Matrix.of_apply]
-  by_cases h : (Summable fun m ↦ ‖u m (z i)‖ ^ 2) ∧ Summable fun m ↦ ‖u m (z j)‖ ^ 2
-  · simp [corrKernel, covKernel, v, h.1, h.2]
-  · rw [corrKernel_of_not_summable h]
-    rcases not_and_or.1 h with h | h <;> simp [corrKernel, covKernel, v, h]
+  obtain ⟨v, hv, he, -⟩ := exists_summable_corrKernel_eq.{_, _, 0} u z
+  simp_rw [he]
+  exact posSemidef_corrKernel_of_summable hv
 
 /-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
 theorem corrKernel_self {z : X} (hz : 0 < (covKernel u z z).re) : corrKernel u z z = 1 := by

@@ -75,19 +75,25 @@ private theorem integral_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P) {z 
     (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
 
 /-- **Covariance of the logarithms** of two values of the normalized function:
-`Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`; the
-`uₙ` are functions on any type. -/
-theorem covariance_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P)
-    {z w : X} (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
+`Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4`; the `uₙ` are functions on any type. If
+`K(z, z) = 0` or `K(w, w) = 0` both sides are `0` in Lean. -/
+theorem covariance_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P) (u : ℕ → X → ℂ) (z w : X) :
     covariance (fun ω ↦ Real.log ‖normGaf u a ω z‖) (fun ω ↦ Real.log ‖normGaf u a ω w‖) P =
       dilog (‖corrKernel u z w‖ ^ 2) / 4 := by
+  have := ha.isProbabilityMeasure
+  have h0 (x : X) : 0 ≤ (covKernel u x x).re := by
+    rw [covKernel_self, ofReal_re]
+    exact tsum_nonneg fun _ ↦ by positivity
+  rcases (h0 z).eq_or_lt with hz | hz
+  · simp [normGaf, corrKernel, ← hz, dilog]
+  rcases (h0 w).eq_or_lt with hw | hw
+  · simp [normGaf, corrKernel, ← hw, dilog]
   have hmat : (Matrix.of fun i j ↦ corrKernel u (![z, w] i) (![z, w] j)) =
       !![1, corrKernel u z w; conj (corrKernel u z w), 1] := by
     have h1 : corrKernel u w z = conj (corrKernel u z w) := (conj_corrKernel u z w).symm
     ext i j
     fin_cases i <;> fin_cases j <;> simp [corrKernel_self hz, corrKernel_self hw, h1]
-  have hlaw := hasLaw_normGaf ha (![z, w]) (Fin.forall_fin_two.2
-    ⟨summable_norm_sq_of_covKernel_self_pos hz, summable_norm_sq_of_covKernel_self_pos hw⟩)
+  have hlaw := hasLaw_normGaf ha u (![z, w])
   rw [hmat] at hlaw
   simpa using covariance_log_norm hlaw
 
@@ -97,7 +103,7 @@ private theorem integral_log_normGaf_mul (ha : IsStdComplexGaussianSeq a P)
     ∫ ω, Real.log ‖normGaf u a ω z‖ * Real.log ‖normGaf u a ω w‖ ∂P =
       dilog (‖corrKernel u z w‖ ^ 2) / 4 + (-Real.eulerMascheroniConstant / 2) ^ 2 := by
   have := ha.isProbabilityMeasure
-  have hcov := covariance_log_norm_normGaf ha hz hw
+  have hcov := covariance_log_norm_normGaf ha u z w
   rw [covariance_eq_sub (memLp_log_norm_normGaf ha hz) (memLp_log_norm_normGaf ha hw),
     integral_log_norm_normGaf ha hz, integral_log_norm_normGaf ha hw] at hcov
   simp only [Pi.mul_apply] at hcov

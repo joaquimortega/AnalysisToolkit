@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.GaussianAnalytic.Basic
+import all AnalysisToolkit.GaussianAnalytic.Basic
 import AnalysisToolkit.Complex.LocalEstimates
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Continuity
@@ -37,6 +38,8 @@ The partial sums are regarded as sums of independent variables with values in
 the tail of `∑ |uₙ|²` over a larger disc, and the Lévy–Ottaviani inequality of Tau Ceti gives that
 the partial sums are almost surely Cauchy.  The finite-dimensional distributions are limits of those
 of the partial sums, by the continuity of the proper complex Gaussian measures in their covariance.
+A private lemma on the points where `∑ ‖uₙ‖²` diverges is read from
+`AnalysisToolkit.GaussianAnalytic.Basic` with `import all`.
 
 **Provenance.** MR3254523, `RandomZeros/GAF/Law.lean` (same author, Apache-2.0); the source's own
 standard complex Gaussian is replaced by that of Tau Ceti.
@@ -524,9 +527,7 @@ theorem integral_gaf_mul_conj_gaf (ha : IsStdComplexGaussianSeq a P) {z w : X}
   rw [h2] at h1
   simpa [Function.comp_def] using h1
 
-/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
-the correlation `θ(zᵢ, zⱼ)`, if `∑ ‖uₙ‖²` converges at the points `zᵢ`. -/
-theorem hasLaw_normGaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
+private theorem hasLaw_normGaf_of_summable (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
     [Fintype ι] [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
     HasLaw (fun ω i ↦ normGaf u a ω (z i))
       (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
@@ -551,12 +552,24 @@ theorem hasLaw_normGaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
   simp only [normGaf, Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec_diagonal, hd]
   rw [div_eq_inv_mul]
 
+/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
+the correlation `θ(zᵢ, zⱼ)`. Where `K(zᵢ, zᵢ) = 0`, in particular where `∑ ‖uₙ(zᵢ)‖²` diverges, the
+value of `f̂` is `0` in Lean. -/
+theorem hasLaw_normGaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ℕ → X → ℂ) (z : ι → X) :
+    HasLaw (fun ω i ↦ normGaf u a ω (z i))
+      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
+  obtain ⟨v, hv, he, hn⟩ := exists_summable_corrKernel_eq u z
+  have hn' : (fun ω i ↦ normGaf u a ω (z i)) = fun ω i ↦ normGaf v a ω i :=
+    funext fun ω ↦ funext fun i ↦ hn a ω i
+  simp_rw [he, hn']
+  exact hasLaw_normGaf_of_summable ha (fun i ↦ i) hv
+
 /-- If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian. -/
 theorem hasLaw_normGaf_apply (ha : IsStdComplexGaussianSeq a P) {z : X}
     (hz : 0 < (covKernel u z z).re) :
     HasLaw (fun ω ↦ normGaf u a ω z) properComplexGaussianScalar P := by
-  have h := hasLaw_normGaf ha (fun _ : Unit ↦ z) fun _ ↦
-    summable_norm_sq_of_covKernel_self_pos hz
+  have h := hasLaw_normGaf ha u fun _ : Unit ↦ z
   have h1 : (Matrix.of fun _ _ : Unit ↦ corrKernel u z z) = 1 := by
     ext i j
     simp [corrKernel_self hz]
