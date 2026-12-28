@@ -155,7 +155,7 @@ private def closedForms (φ : EuclideanSpace ℂ ι → ℝ) :
   (Submodule.span ℂ {h | ∃ (i j : ι) (χ : EuclideanSpace ℂ ι → ℂ),
     ContDiff ℝ 2 χ ∧ HasCompactSupport χ ∧ h =ᵐ[wMeas φ] formFun (curlTest φ i j χ)})ᗮ
 
-/-- The closed forms are an orthogonal complement, hence admit an orthogonal projection. -/
+/-- The closed forms are an orthogonal complement, so they have an orthogonal projection. -/
 private instance (φ : EuclideanSpace ℂ ι → ℝ) : (closedForms φ).HasOrthogonalProjection := by
   unfold closedForms
   infer_instance
