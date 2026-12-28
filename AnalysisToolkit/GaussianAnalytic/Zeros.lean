@@ -7,18 +7,15 @@ module
 
 public import Mathlib
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
-public import AnalysisToolkit.GaussianAnalytic.Law
-import AnalysisToolkit.Complex.LogModulus
+import all AnalysisToolkit.Complex.LogModulus
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
-# The zeros of an entire function and of a Gaussian analytic function
+# The zeros of a holomorphic function as a measure
 
 `zeroMeasure f` is the counting measure of the zeros of `f`, with multiplicity.  For an entire `f`
 it is a point measure in the sense of Tau Ceti, and `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` (the
-Poincaré–Lelong formula in one variable).  With these, the smooth linear statistics of the zeros of
-a Gaussian analytic function, and the number of its zeros in a bounded open set, are random
-variables.
+Poincaré–Lelong formula in one variable), also for functions holomorphic on an open set.
 
 ## Main definitions
 
@@ -26,24 +23,25 @@ variables.
 
 ## Main results
 
-* `AnalysisToolkit.integral_zeroMeasure`: the Poincaré–Lelong formula.
-* `AnalysisToolkit.ae_integral_zeroMeasure_gaf`: the linear statistics in terms of the normalized
-  function.
-* `AnalysisToolkit.aemeasurable_integral_zeroMeasure`, `AnalysisToolkit.aemeasurable_zeroMeasure`.
+* `AnalysisToolkit.integral_zeroMeasure_of_isOpen`, `AnalysisToolkit.integral_zeroMeasure`: the
+  Poincaré–Lelong formula.
+* `Differentiable.locallyIntegrable_log_norm`, `Differentiable.countable_setOf_eq_zero`.
 
 ## Implementation notes
 
-The formula `Δ log ‖f‖ = 2π ∑ δ_a` is `AnalysisToolkit.isWeakLogModulus_log_norm`.  The zero
-function has order `⊤` everywhere, hence `zeroMeasure 0 = 0`; statements that also hold for it do
-not assume `f ≠ 0`.
+The formula `Δ log ‖f‖ = 2π ∑ δ_a` is `AnalysisToolkit.isWeakLogModulus_log_norm`, which asks for
+smooth test functions.  For test functions of class `C²` it is proved here from the same local
+decomposition of `log ‖f‖`, a private lemma of `AnalysisToolkit.Complex.LogModulus` (read with
+`import all`).  The zero function has order `⊤` everywhere, hence `zeroMeasure 0 = 0`; statements
+that also hold for it do not assume `f ≠ 0`.
 
 **Provenance.** MR3254523, `RandomZeros/GAF/Zeros.lean` and `RandomZeros/Defs.lean` (same author,
-Apache-2.0).  The point measure is new; the hypotheses `f ≠ 0` and `0 < K(z, z)` are removed where
-they are not needed.
+Apache-2.0).  The point measure is new; the hypothesis `f ≠ 0` is removed where it is not needed,
+and the formula is extended to open sets and to test functions of class `C²`.
 -/
 
-open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
-open scoped ENNReal NNReal ComplexConjugate Laplacian
+open MeasureTheory Metric Set Complex Filter Topology InnerProductSpace
+open scoped ENNReal Laplacian
 
 @[expose] public noncomputable section
 
@@ -73,6 +71,15 @@ theorem zeroMeasure_zero : zeroMeasure 0 = 0 := by
       analyticOrderAt_eq_top.2 (Eventually.of_forall fun _ ↦ rfl)
     rw [analyticOrderNatAt, this, ENat.toNat_top]
   simp [zeroMeasure, h]
+
+/-- The mass of a point for `zeroMeasure f` is the order of `f` there. -/
+@[simp]
+theorem zeroMeasure_singleton (f : ℂ → ℂ) (z : ℂ) :
+    zeroMeasure f {z} = analyticOrderNatAt f z := by
+  rw [zeroMeasure, Measure.sum_apply _ (measurableSet_singleton z), tsum_eq_single z]
+  · simp
+  · intro w hw
+    simp [hw]
 
 /-- The zeros of a nonzero entire function in a compact set are finitely many. -/
 private theorem finite_zeros_inter (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {K : Set ℂ}
@@ -110,27 +117,30 @@ private theorem zeroMeasure_eq_sum (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {
     rw [(analyticOrderNatAt_eq_zero_iff_ne hf hf0 z).2 hfz, Nat.cast_zero, zero_mul]
   · rw [indicator_of_notMem hzS, mul_zero]
 
-/-- The integral against the counting measure of a function supported in a compact set. -/
-private theorem integral_zeroMeasure_eq_sum (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {K : Set ℂ}
-    (hK : IsCompact K) {ψ : ℂ → ℝ} (hψ : ∀ z ∉ K, ψ z = 0) :
-    ∫ z, ψ z ∂zeroMeasure f = ∑ z ∈ (finite_zeros_inter hf hf0 hK).toFinset,
-      (analyticOrderNatAt f z : ℝ) * ψ z := by
-  set Z := (finite_zeros_inter hf hf0 hK).toFinset
+/-- The integral against the counting measure of a function supported in a set `K`, if the points
+of `K` with positive order are contained in a finite subset `Z` of `K`. -/
+private theorem integral_zeroMeasure_eq_sum {K : Set ℂ} (hK : MeasurableSet K) {Z : Finset ℂ}
+    (hZK : ∀ z ∈ Z, z ∈ K) (hZ : ∀ z ∈ K, z ∉ Z → analyticOrderNatAt f z = 0) {ψ : ℂ → ℝ}
+    (hψ : ∀ z ∉ K, ψ z = 0) :
+    ∫ z, ψ z ∂zeroMeasure f = ∑ z ∈ Z, (analyticOrderNatAt f z : ℝ) * ψ z := by
   have hrestr : (zeroMeasure f).restrict K =
       ∑ z ∈ Z, (analyticOrderNatAt f z : ℝ≥0∞) • Measure.dirac z := by
     refine Measure.ext fun S hS ↦ ?_
-    rw [Measure.restrict_apply hS, zeroMeasure_eq_sum hf hf0 hK (hS.inter hK.measurableSet)
-      inter_subset_right, sum_apply]
-    refine Finset.sum_congr rfl fun z hz ↦ ?_
-    have hzK : z ∈ K := ((Set.Finite.mem_toFinset _).1 hz).1
-    rw [smul_apply, Measure.dirac_apply' _ hS, smul_eq_mul]
-    congr 1
-    by_cases hzS : z ∈ S <;> simp [hzS, hzK]
+    rw [Measure.restrict_apply hS, zeroMeasure, Measure.sum_apply _ (hS.inter hK), sum_apply]
+    simp only [smul_apply, Measure.dirac_apply' _ hS,
+      Measure.dirac_apply' _ (hS.inter hK), smul_eq_mul]
+    rw [tsum_eq_sum (s := Z) fun z hz ↦ ?_]
+    · refine Finset.sum_congr rfl fun z hz ↦ ?_
+      by_cases hzS : z ∈ S <;> simp [hzS, hZK z hz]
+    · by_cases hzK : z ∈ S ∩ K
+      · rw [hZ z hzK.2 hz, Nat.cast_zero, zero_mul]
+      · rw [indicator_of_notMem hzK, mul_zero]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hψ, hrestr, integral_finsetSum_measure]
   · exact Finset.sum_congr rfl fun z _ ↦ by simp
   · exact fun z _ ↦ (integrable_dirac eNorm_lt_top).smul_measure (ENNReal.natCast_ne_top _)
 
-/-- A bounded set contains finitely many zeros of an entire function, counted with multiplicity. -/
+/-- A nonzero entire function has finitely many zeros in a bounded set, counted with multiplicity.
+For `f = 0` the measure `zeroMeasure f` is `0`. -/
 theorem zeroMeasure_lt_top (hf : Differentiable ℂ f) {S : Set ℂ}
     (hS : Bornology.IsBounded S) : zeroMeasure f S < ∞ := by
   rcases eq_or_ne f 0 with rfl | hf0
@@ -140,17 +150,25 @@ theorem zeroMeasure_lt_top (hf : Differentiable ℂ f) {S : Set ℂ}
   refine ENNReal.sum_lt_top.2 fun z _ ↦ ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) ?_
   exact (indicator_le_self _ _ z).trans_lt ENNReal.one_lt_top
 
-/-- For a measurable set `U`, a nonzero entire function has no zeros in `U` if and only if its
-counting measure vanishes on `U`. -/
-theorem zeroMeasure_eq_zero_iff (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {U : Set ℂ}
-    (hU : MeasurableSet U) : zeroMeasure f U = 0 ↔ ∀ z ∈ U, f z ≠ 0 := by
-  rw [zeroMeasure, Measure.sum_apply _ hU, tsum_eq_zero_iff]
-  refine forall_congr' fun z ↦ ?_
-  rw [smul_apply, Measure.dirac_apply' _ hU, smul_eq_mul, mul_eq_zero, Nat.cast_eq_zero,
-    analyticOrderNatAt_eq_zero_iff_ne hf hf0]
-  by_cases hz : z ∈ U <;> simp [hz]
+/-- A nonzero entire function has no zeros in a set `U` if and only if its counting measure
+vanishes on `U`. -/
+theorem zeroMeasure_eq_zero_iff (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {U : Set ℂ} :
+    zeroMeasure f U = 0 ↔ ∀ z ∈ U, f z ≠ 0 := by
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ ?_⟩
+  · have h0 := measure_mono_null (singleton_subset_iff.2 hz) h
+    rwa [zeroMeasure_singleton, Nat.cast_eq_zero, analyticOrderNatAt_eq_zero_iff_ne hf hf0] at h0
+  · refine measure_mono_null (t := {z | f z ≠ 0}) h ?_
+    have hm : MeasurableSet {z | f z ≠ 0} :=
+      hf.continuous.measurable (measurableSet_singleton 0).compl
+    rw [zeroMeasure, Measure.sum_apply _ hm, tsum_eq_zero_iff]
+    intro z
+    rw [smul_apply, Measure.dirac_apply' _ hm, smul_eq_mul]
+    by_cases hz : f z = 0
+    · rw [indicator_of_notMem (by simpa using hz), mul_zero]
+    · rw [(analyticOrderNatAt_eq_zero_iff_ne hf hf0 z).2 hz, Nat.cast_zero, zero_mul]
 
-/-- The counting measure of the zeros of an entire function is finite on compact sets. -/
+/-- The counting measure of the zeros of an entire function is finite on compact sets (it is `0`
+for `f = 0`). -/
 theorem isFiniteMeasureOnCompacts_zeroMeasure (hf : Differentiable ℂ f) :
     IsFiniteMeasureOnCompacts (zeroMeasure f) :=
   ⟨fun _ hK ↦ zeroMeasure_lt_top hf hK.isBounded⟩
@@ -161,7 +179,8 @@ theorem isIntegerValued_zeroMeasure (f : ℂ → ℂ) : (zeroMeasure f).IsIntege
     rw [Nat.cast_smul_eq_nsmul]
     exact (Measure.isIntegerValued_dirac z).nsmul _
 
-/-- The zeros of an entire function, with multiplicity, as a point measure. -/
+/-- The zeros of an entire function, with multiplicity, as a point measure (it is `0` for
+`f = 0`). -/
 noncomputable def zeroPointMeasure (hf : Differentiable ℂ f) : TauCeti.PointMeasure ℂ :=
   have := isFiniteMeasureOnCompacts_zeroMeasure hf
   TauCeti.PointMeasure.mk (zeroMeasure f) (isIntegerValued_zeroMeasure f)
@@ -173,163 +192,104 @@ theorem toMeasure_zeroPointMeasure (hf : Differentiable ℂ f) :
   have := isFiniteMeasureOnCompacts_zeroMeasure hf
   exact TauCeti.PointMeasure.toMeasure_mk _ _
 
-/-- `Δ log ‖f‖ = 2π ∑ δ_a`, from `isWeakLogModulus_log_norm`. -/
-private theorem isWeakLogModulus_log_norm_entire (hf : Differentiable ℂ f) (hf0 : f ≠ 0) :
-    IsWeakLogModulus univ (fun z ↦ Real.log ‖f z‖) (analyticOrderNatAt f) := by
-  exact isWeakLogModulus_log_norm isOpen_univ (fun z _ ↦ hf.analyticAt z) fun z _ ↦
-    (Nat.cast_analyticOrderNatAt (analyticOrderAt_ne_top_of_ne_zero hf hf0 z)).symm
+end AnalysisToolkit
 
-/-- `log ‖f‖` is locally integrable for an entire function `f`. -/
-theorem locallyIntegrable_log_norm (hf : Differentiable ℂ f) :
+/-- `log ‖f‖` is locally integrable for a nonzero entire function `f`; for `f = 0` it is the
+function `0` in Lean. -/
+theorem Differentiable.locallyIntegrable_log_norm {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
     LocallyIntegrable (fun z ↦ Real.log ‖f z‖) := by
   rcases eq_or_ne f 0 with rfl | hf0
   · have h : LocallyIntegrable (fun _ : ℂ ↦ (0 : ℝ)) := locallyIntegrable_const 0
     simpa using h
-  exact locallyIntegrableOn_univ.1 (isWeakLogModulus_log_norm_entire hf hf0).locallyIntegrableOn
-
-/-- **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions,
-where `n` is the counting measure of the zeros of the entire function `f`. -/
-theorem integral_zeroMeasure (hf : Differentiable ℂ f) {ψ : ℂ → ℝ}
-    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ) :
-    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simp
-  have h := (isWeakLogModulus_log_norm_entire hf hf0).integral_mul_laplacian ψ hψ hψc
-    (subset_univ _)
-  simp_rw [mul_comm (Δ ψ _)]
-  rw [h, inv_mul_cancel_left₀ (by positivity),
-    integral_zeroMeasure_eq_sum hf hf0 hψc fun z hz ↦ image_eq_zero_of_notMem_tsupport hz]
-  refine (finsum_eq_sum_of_support_subset _ fun z hz ↦ ?_).symm
-  have hz' : (analyticOrderNatAt f z : ℝ) ≠ 0 ∧ ψ z ≠ 0 := mul_ne_zero_iff.1 hz
-  refine (Set.Finite.coe_toFinset _).symm ▸ ⟨subset_tsupport _ hz'.2, ?_⟩
-  by_contra hfz
-  exact hz'.1 (Nat.cast_eq_zero.2 ((analyticOrderNatAt_eq_zero_iff_ne hf hf0 z).2 hfz))
+  refine locallyIntegrableOn_univ.1 (AnalysisToolkit.isWeakLogModulus_log_norm isOpen_univ
+    (n := analyticOrderNatAt f) (fun z _ ↦ hf.analyticAt z) fun z _ ↦
+    (Nat.cast_analyticOrderNatAt ?_).symm).locallyIntegrableOn
+  exact AnalysisToolkit.analyticOrderAt_ne_top_of_ne_zero hf hf0 z
 
 /-- The zeros of a nonzero entire function form a countable set. -/
-theorem countable_setOf_eq_zero (hf : Differentiable ℂ f) (hf0 : f ≠ 0) :
-    {z | f z = 0}.Countable := by
+theorem Differentiable.countable_setOf_eq_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hf0 : f ≠ 0) : {z | f z = 0}.Countable := by
   have h : {z | f z = 0} = ⋃ n : ℕ, closedBall (0 : ℂ) n ∩ {z | f z = 0} := by
     rw [← iUnion_inter, iUnion_closedBall_nat, univ_inter]
   rw [h]
-  exact countable_iUnion fun n ↦ (finite_zeros_inter hf hf0 (isCompact_closedBall _ _)).countable
+  exact countable_iUnion fun n ↦
+    (AnalysisToolkit.finite_zeros_inter hf hf0 (isCompact_closedBall _ _)).countable
 
-/-! ### Gaussian analytic functions -/
+namespace AnalysisToolkit
 
-section Random
+/-! ### The Poincaré–Lelong formula -/
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
-
-/-- If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`. -/
-theorem ae_gaf_ne_zero (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) {z : ℂ}
-    (hz : 0 < (covKernel u z z).re) : ∀ᵐ ω ∂P, gaf u a ω z ≠ 0 := by
-  have h := hasLaw_normGaf_apply hu ha hz
-  have h0 := ae_ne_zero_properComplexGaussianScalar
-  rw [← h.map_eq] at h0
-  filter_upwards [ae_of_ae_map h.aemeasurable h0] with ω hω hg
-  exact hω (by rw [normGaf, hg, zero_div])
-
-/-- Almost surely `∑ aₙ uₙ` is a nonzero entire function. -/
-private theorem ae_gaf_entire_ne_zero (hu : IsGAFSystem u) {z₀ : ℂ}
-    (hz₀ : 0 < (covKernel u z₀ z₀).re) (ha : IsGaussianSeq a P) :
-    ∀ᵐ ω ∂P, Differentiable ℂ (gaf u a ω) ∧ gaf u a ω ≠ 0 := by
-  filter_upwards [ae_differentiable_gaf hu ha, ae_gaf_ne_zero hu ha hz₀] with ω h1 h2
-  exact ⟨h1, fun h ↦ h2 (by rw [h, Pi.zero_apply])⟩
-
-/-- The linear statistics in terms of the normalized function `f̂`. -/
-theorem ae_integral_zeroMeasure_gaf (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z).re)
-    (ha : IsGaussianSeq a P) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
-    (hψc : HasCompactSupport ψ) :
-    ∀ᵐ ω ∂P, ∫ z, ψ z ∂zeroMeasure (gaf u a ω) =
-      (2 * Real.pi)⁻¹ * (∫ z, Δ ψ z * Real.log ‖normGaf u a ω z‖) +
-        (4 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log (covKernel u z z).re := by
-  filter_upwards [ae_gaf_entire_ne_zero hu (hK 0) ha] with ω ⟨hd, h0⟩
-  have hψ2 : ContDiff ℝ 2 ψ := hψ.of_le (WithTop.coe_le_coe.2 le_top)
-  have hΔ : Continuous (Δ ψ) := hψ2.continuous_laplacian
-  have hK1 : Continuous fun z ↦ Real.log (covKernel u z z).re :=
-    Continuous.log (continuous_re.comp
-      (hu.continuous_covKernel.comp (continuous_id.prodMk continuous_id))) fun z ↦ (hK z).ne'
-  have hi1 : Integrable fun z ↦ Δ ψ z * Real.log ‖gaf u a ω z‖ := by
-    have h := (locallyIntegrable_log_norm hd).integrable_smul_left_of_hasCompactSupport hΔ
-      hψc.laplacian
-    exact h
-  have hi2 : Integrable fun z ↦ Δ ψ z * Real.log (covKernel u z z).re :=
-    (hΔ.mul hK1).integrable_of_hasCompactSupport hψc.laplacian.mul_right
-  have hae : (fun z ↦ Δ ψ z * Real.log ‖normGaf u a ω z‖) =ᵐ[volume] fun z ↦
-      Δ ψ z * Real.log ‖gaf u a ω z‖ - 2⁻¹ * (Δ ψ z * Real.log (covKernel u z z).re) := by
-    filter_upwards [(countable_setOf_eq_zero hd h0).ae_notMem volume] with z hz
-    have hs : 0 < √(covKernel u z z).re := Real.sqrt_pos.2 (hK z)
-    rw [normGaf, norm_div, norm_real, Real.norm_of_nonneg hs.le,
-      Real.log_div (norm_ne_zero_iff.2 hz) hs.ne', Real.log_sqrt (hK z).le]
-    ring
-  rw [integral_zeroMeasure hd hψ hψc, integral_congr_ae hae,
-    integral_sub hi1 (hi2.const_mul _), integral_const_mul,
-    show (4 * Real.pi)⁻¹ = (2 * Real.pi)⁻¹ * 2⁻¹ by rw [← mul_inv]; ring_nf]
+/-- `Δ log ‖f‖ = 2π ∑ n(a) δ_a` on an open set, tested against `C²` functions. -/
+private theorem integral_log_norm_mul_laplacian {Ω : Set ℂ} {n : ℂ → ℕ} {f : ℂ → ℂ}
+    (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω) (hn : ∀ z ∈ Ω, analyticOrderAt f z = n z)
+    {χ : ℂ → ℝ} (hχ2 : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ω) :
+    ∫ z, Real.log ‖f z‖ * Δ χ z = 2 * Real.pi * ∑ᶠ a, (n a : ℝ) * χ a := by
+  obtain ⟨U, F, u, hUo, hKU, -, hu, hF, hae⟩ :=
+    exists_log_norm_ae_eq hΩ hf hn hc hs
+  have hsΔ : tsupport (Δ χ) ⊆ tsupport χ := TauCeti.tsupport_laplacian_subset χ
+  have hzero : ∀ z ∉ U, Δ χ z = 0 := fun z hz ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ hz (hKU (hsΔ h))
+  have hlog : ∀ a : ℂ, Integrable fun z ↦ (n a : ℝ) * (Real.log ‖z - a‖ * Δ χ z) := fun a ↦ by
+    refine (integrable_mul_laplacian (Ω := univ) ?_ hχ2 hc (subset_univ _)).const_mul _
+    simp_rw [norm_sub_rev _ a]
+    exact (TauCeti.locallyIntegrable_log_norm_sub a).locallyIntegrableOn _
+  have huΔ : Integrable fun z ↦ u z * Δ χ z :=
+    integrable_mul_laplacian (Ω := U)
+      (ContinuousOn.locallyIntegrableOn
+        (fun z hz ↦ (hu z hz).1.continuousAt.continuousWithinAt) hUo.measurableSet) hχ2 hc hKU
+  have hu0 : ∫ z, u z * Δ χ z = 0 := by
+    simpa only [smul_eq_mul, mul_comm] using
+      integral_laplacian_smul_eq_zero_of_harmonicOnNhd (μ := volume) hUo hu hχ2 hc hKU
+  have hsplit : (fun z ↦ Real.log ‖f z‖ * Δ χ z) =ᵐ[volume] fun z ↦
+      (∑ a ∈ F, (n a : ℝ) * (Real.log ‖z - a‖ * Δ χ z)) + u z * Δ χ z := by
+    filter_upwards [(ae_restrict_iff' hUo.measurableSet).1 hae] with z hz
+    by_cases hzU : z ∈ U
+    · simp only [hz hzU, add_mul, Finset.sum_mul, mul_assoc]
+    · simp [hzero z hzU]
+  have hsupp : Function.support (fun a ↦ (n a : ℝ) * χ a) ⊆ (F : Set ℂ) := fun a ha ↦ by
+    have ha' : (n a : ℝ) ≠ 0 ∧ χ a ≠ 0 := mul_ne_zero_iff.1 ha
+    exact hF a (hKU (subset_tsupport _ ha'.2)) (by exact_mod_cast ha'.1)
+  rw [integral_congr_ae hsplit, integral_add (integrable_finsetSum _ fun a _ ↦ hlog a) huΔ,
+    integral_finsetSum _ fun a _ ↦ hlog a, hu0, add_zero,
+    finsum_eq_sum_of_support_subset _ hsupp, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [integral_const_mul, integral_log_norm_sub_mul_laplacian hχ2 hc]
   ring
 
-/-- The smooth linear statistics of the zeros are random variables. -/
-theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsGaussianSeq a P)
-    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ) :
-    AEMeasurable (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) P := by
-  obtain ⟨F, hF, hFae⟩ := exists_measurable_gaf hu ha
-  have hΔ : Continuous (Δ ψ) := (hψ.of_le (WithTop.coe_le_coe.2 le_top)).continuous_laplacian
-  have hm : StronglyMeasurable
-      (Function.uncurry fun ω z ↦ Δ ψ z * Real.log ‖F ω z‖) :=
-    ((hΔ.measurable.comp measurable_snd).mul hF.norm.log).stronglyMeasurable
-  refine ⟨fun ω ↦ (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖F ω z‖,
-    (hm.integral_prod_right (ν := volume)).measurable.const_mul _, ?_⟩
-  filter_upwards [ae_differentiable_gaf hu ha, hFae] with ω hd hω
-  rw [integral_zeroMeasure hd hψ hψc]
-  simp_rw [hω]
+variable {f : ℂ → ℂ}
 
-/-- The number of zeros in a bounded open set is a random variable. -/
-theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsGaussianSeq a P)
-    {U : Set ℂ} (hU : IsOpen U) (hUb : Bornology.IsBounded U) :
-    AEMeasurable (fun ω ↦ zeroMeasure (gaf u a ω) U) P := by
-  obtain ⟨φ, hsupp, hφ, hrange⟩ := hU.exists_contDiff_support_eq (n := (⊤ : ℕ∞))
-  set ψ : ℕ → ℂ → ℝ := fun k z ↦ Real.smoothTransition (k * φ z) with hψ
-  have hψd : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (ψ k) := fun k ↦
-    Real.smoothTransition.contDiff.comp (contDiff_const.mul hφ)
-  have hψ0 : ∀ k, ∀ z ∉ U, ψ k z = 0 := fun k z hz ↦ by
-    have : φ z = 0 := by rwa [← hsupp, Function.notMem_support] at hz
-    simp [hψ, this]
-  have hψc : ∀ k, HasCompactSupport (ψ k) := fun k ↦
-    HasCompactSupport.intro hUb.isCompact_closure fun z hz ↦
-      hψ0 k z fun h ↦ hz (subset_closure h)
-  have hlim : ∀ z, Tendsto (fun k ↦ ψ k z) atTop (𝓝 (U.indicator 1 z)) := by
-    intro z
-    by_cases hz : z ∈ U
-    · have hpos : 0 < φ z := (hrange (mem_range_self z)).1.lt_of_ne'
-        (by rwa [← hsupp] at hz)
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const hpos).eventually_ge_atTop 1]
-        with k hk
-      rw [indicator_of_mem hz, Pi.one_apply]
-      exact (Real.smoothTransition.one_of_one_le hk).symm
-    · simp [hψ0 _ z hz, hz]
-  refine aemeasurable_of_tendsto_metrizable_ae'
-    (f := fun k ω ↦ ENNReal.ofReal (∫ z, ψ k z ∂zeroMeasure (gaf u a ω)))
-    (fun k ↦ (aemeasurable_integral_zeroMeasure hu ha (hψd k) (hψc k)).ennreal_ofReal) ?_
-  filter_upwards [ae_differentiable_gaf hu ha] with ω hd
-  rcases eq_or_ne (gaf u a ω) 0 with h0 | h0
-  · simp [h0]
-  rw [zeroMeasure_eq_sum hd h0 hUb.isCompact_closure hU.measurableSet subset_closure]
-  have h : ∀ k, ENNReal.ofReal (∫ z, ψ k z ∂zeroMeasure (gaf u a ω)) =
-      ∑ z ∈ (finite_zeros_inter hd h0 hUb.isCompact_closure).toFinset,
-        (analyticOrderNatAt (gaf u a ω) z : ℝ≥0∞) * ENNReal.ofReal (ψ k z) := fun k ↦ by
-    rw [integral_zeroMeasure_eq_sum hd h0 hUb.isCompact_closure
-      fun z hz ↦ hψ0 k z fun h ↦ hz (subset_closure h),
-      ENNReal.ofReal_sum_of_nonneg fun z _ ↦
-        mul_nonneg (Nat.cast_nonneg _) (Real.smoothTransition.nonneg _)]
-    exact Finset.sum_congr rfl fun z _ ↦ by
-      rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-  simp_rw [h]
-  refine tendsto_finsetSum _ fun z _ ↦ ENNReal.Tendsto.const_mul ?_
-    (Or.inr (ENNReal.natCast_ne_top _))
-  have he : U.indicator (1 : ℂ → ℝ≥0∞) z = ENNReal.ofReal (U.indicator 1 z) := by
-    by_cases hz : z ∈ U <;> simp [hz]
-  rw [he]
-  exact ENNReal.tendsto_ofReal (hlim z)
+/-- **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense
+of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting
+measure of the zeros of `f`, which is holomorphic on `Ω` and not identically zero near any point
+of `Ω`. -/
+theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω)
+    (hf0 : ∀ z ∈ Ω, analyticOrderAt f z ≠ ⊤) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ Ω) :
+    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
+  have hn : ∀ z ∈ Ω, analyticOrderAt f z = analyticOrderNatAt f z := fun z hz ↦
+    (Nat.cast_analyticOrderNatAt (hf0 z hz)).symm
+  have hfin := (isWeakLogModulus_log_norm hΩ hf hn).finite_inter_support _ hs hc
+  simp_rw [mul_comm (Δ ψ _)]
+  rw [integral_log_norm_mul_laplacian hΩ hf hn hψ hc hs, inv_mul_cancel_left₀ (by positivity),
+    integral_zeroMeasure_eq_sum (isClosed_tsupport ψ).measurableSet (Z := hfin.toFinset)
+      (fun z hz ↦ ((Set.Finite.mem_toFinset _).1 hz).1)
+      (fun z hzK hz ↦ by
+        by_contra h
+        exact hz ((Set.Finite.mem_toFinset _).2 ⟨hzK, h⟩))
+      fun z hz ↦ image_eq_zero_of_notMem_tsupport hz]
+  refine (finsum_eq_sum_of_support_subset _ fun z hz ↦ ?_).symm
+  have hz' : (analyticOrderNatAt f z : ℝ) ≠ 0 ∧ ψ z ≠ 0 := mul_ne_zero_iff.1 hz
+  exact (Set.Finite.coe_toFinset hfin).symm ▸ ⟨subset_tsupport _ hz'.2, by exact_mod_cast hz'.1⟩
 
-end Random
+/-- **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions,
+tested against `C²` functions with compact support, where `n` is the counting measure of the zeros
+of the entire function `f`.  For `f = 0` both sides are `0` in Lean. -/
+theorem integral_zeroMeasure (hf : Differentiable ℂ f) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hψc : HasCompactSupport ψ) :
+    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  exact integral_zeroMeasure_of_isOpen isOpen_univ (fun w _ ↦ hf.analyticAt w)
+    (fun z _ ↦ analyticOrderAt_ne_top_of_ne_zero hf hf0 z) hψ hψc (subset_univ _)
 
 end AnalysisToolkit

@@ -11,28 +11,34 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 /-!
 # Gaussian analytic functions: definitions and the covariance kernel
 
-For a sequence of functions `uₙ : ℂ → ℂ` and coefficients `aₙ(ω)`, the random function is
+For a sequence of functions `uₙ : X → ℂ` and coefficients `aₙ(ω)`, the random function is
 `∑ₙ aₙ uₙ`.  The coefficients of a Gaussian analytic function are independent standard proper
 complex Gaussians (`TauCeti.Probability.properComplexGaussianScalar`, density `π⁻¹ e^{-‖z‖²}`, so
 `E ‖aₙ‖² = 1`).
 
+The kernels and the sum are defined for functions on any type `X`.  Gaussian analytic functions are
+those of a system `IsGAFSystem` of entire functions on `ℂ`.  Functions on a domain are not covered:
+for the disc, `∑ ‖uₙ‖²` is in general not bounded on compact sets of the plane.
+
 ## Main definitions
 
 * `AnalysisToolkit.covKernel u`: the covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))`.
-* `AnalysisToolkit.corr u`: the correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`.
+* `AnalysisToolkit.corrKernel u`: the correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`.
 * `AnalysisToolkit.IsGAFSystem u`: the `uₙ` are entire and `∑ ‖uₙ‖²` is bounded on compact sets.
-* `AnalysisToolkit.IsGaussianSeq a P`: the `aₙ` are independent standard complex Gaussians.
+* `AnalysisToolkit.IsStdComplexGaussianSeq a P`: the `aₙ` are independent standard complex
+  Gaussians.
 * `AnalysisToolkit.gaf u a ω`: the sum `∑ₙ aₙ(ω) uₙ`, as the limit of the partial sums.
 * `AnalysisToolkit.normGaf u a ω`: the normalized function `gaf(z) / K(z, z)^{1/2}`.
 
 ## Main results
 
 The matrices `(K(zᵢ, zⱼ))` and `(θ(zᵢ, zⱼ))` are positive semidefinite, `‖θ‖ ≤ 1`, and for a
-system `K` is continuous and holomorphic in the first variable.
+system `K` is continuous and holomorphic in the first variable.  There is a sequence of independent
+standard complex Gaussians (`AnalysisToolkit.exists_isStdComplexGaussianSeq`).
 
 **Provenance.** MR3254523, `RandomZeros/Defs.lean`, `System.lean`, `System/Vector.lean`,
 `Correlation.lean` (same author, Apache-2.0).  The Gaussian law of the coefficients is that of Tau
-Ceti; the map to `ℓ²` is now private.
+Ceti; the map to `ℓ²` is now private, and the kernels and the sum are for functions on any type.
 -/
 
 open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
@@ -43,17 +49,18 @@ open scoped ComplexConjugate ComplexOrder
 namespace AnalysisToolkit
 
 /-- The covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))` of the random function `∑ₙ aₙ uₙ`.
-It is `0` where the series does not converge. -/
-def covKernel (u : ℕ → ℂ → ℂ) (z w : ℂ) : ℂ :=
+It is `0` where the series does not converge absolutely. -/
+def covKernel {X : Type*} (u : ℕ → X → ℂ) (z w : X) : ℂ :=
   ∑' n, u n z * conj (u n w)
 
 /-- The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the
 normalized function.  It is `0` if `K` vanishes at `(z, z)` or at `(w, w)`. -/
-def corr (u : ℕ → ℂ → ℂ) (z w : ℂ) : ℂ :=
+def corrKernel {X : Type*} (u : ℕ → X → ℂ) (z w : X) : ℂ :=
   covKernel u z w / (√((covKernel u z z).re * (covKernel u w w).re) : ℂ)
 
 /-- The hypotheses under which `∑ aₙ uₙ` is a Gaussian analytic function: the `uₙ` are entire and
-`∑ ‖uₙ‖²` is bounded on compact sets. -/
+`∑ ‖uₙ‖²` is bounded on compact sets.  For finitely many functions take `uₙ = 0` for the other
+`n`. -/
 structure IsGAFSystem (u : ℕ → ℂ → ℂ) : Prop where
   /-- Every `uₙ` is entire. -/
   differentiable : ∀ n, Differentiable ℂ (u n)
@@ -63,7 +70,7 @@ structure IsGAFSystem (u : ℕ → ℂ → ℂ) : Prop where
 
 /-- `(aₙ)` is a sequence of independent random variables, each with the standard proper complex
 Gaussian law (density `π⁻¹ e^{-‖z‖²}`). -/
-structure IsGaussianSeq {Ω : Type*} [MeasurableSpace Ω] (a : ℕ → Ω → ℂ) (P : Measure Ω) :
+structure IsStdComplexGaussianSeq {Ω : Type*} [MeasurableSpace Ω] (a : ℕ → Ω → ℂ) (P : Measure Ω) :
     Prop where
   /-- Every `aₙ` is a standard complex Gaussian. -/
   hasLaw : ∀ n, HasLaw (a n) properComplexGaussianScalar P
@@ -72,11 +79,11 @@ structure IsGaussianSeq {Ω : Type*} [MeasurableSpace Ω] (a : ℕ → Ω → �
 
 /-- The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the
 series need not converge absolutely).  Where there is no limit the value is a junk value. -/
-def gaf {Ω : Type*} (u : ℕ → ℂ → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : ℂ) : ℂ :=
+def gaf {X Ω : Type*} (u : ℕ → X → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : X) : ℂ :=
   limUnder atTop fun N : ℕ ↦ ∑ n ∈ Finset.range N, a n ω * u n z
 
 /-- The normalized function `f̂(z) = f(z) / K(z, z)^{1/2}`, where `f = gaf u a ω`. -/
-def normGaf {Ω : Type*} (u : ℕ → ℂ → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : ℂ) : ℂ :=
+def normGaf {X Ω : Type*} (u : ℕ → X → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : X) : ℂ :=
   gaf u a ω z / (√(covKernel u z z).re : ℂ)
 
 end AnalysisToolkit
@@ -87,6 +94,16 @@ public section
 
 namespace AnalysisToolkit
 
+/-- There is a sequence of independent standard complex Gaussians, on the countable product of the
+law of one of them. -/
+theorem exists_isStdComplexGaussianSeq : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω)
+    (a : ℕ → Ω → ℂ), IsStdComplexGaussianSeq a P := by
+  refine ⟨ℕ → ℂ, inferInstance, Measure.infinitePi fun _ ↦ properComplexGaussianScalar,
+    fun n ω ↦ ω n, fun n ↦ ⟨(measurable_pi_apply n).aemeasurable, ?_⟩, ?_⟩
+  · exact (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ properComplexGaussianScalar) n).map_eq
+  · exact iIndepFun_infinitePi (P := fun _ : ℕ ↦ properComplexGaussianScalar) (X := fun _ x ↦ x)
+      fun _ ↦ measurable_id
+
 variable {u : ℕ → ℂ → ℂ}
 
 /-- For a system of this kind `∑ |uₙ(z)|²` converges at every point. -/
@@ -94,15 +111,19 @@ theorem IsGAFSystem.summable (hu : IsGAFSystem u) (z : ℂ) : Summable fun n ↦
   obtain ⟨M, hM⟩ := hu.exists_bound ‖z‖
   exact summable_of_sum_le (fun _ ↦ by positivity) (hM z (by simp))
 
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
 /-- The series `∑ uₙ(z) conj uₙ(w)` converges. -/
-theorem summable_mul_conj (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
+private theorem summable_mul_conj (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
     Summable fun n ↦ u n z * conj (u n w) := by
   refine Summable.of_norm_bounded (((hu z).add (hu w)).div_const 2) fun n ↦ ?_
   rw [norm_mul, RCLike.norm_conj]
   linarith [two_mul_le_add_sq ‖u n z‖ ‖u n w‖]
 
 /-- `K(z, z) = ∑ ‖uₙ(z)‖²`.  Both sides are `0` if the series diverges. -/
-theorem covKernel_self (z : ℂ) : covKernel u z z = ((∑' n, ‖u n z‖ ^ 2 : ℝ) : ℂ) := by
+theorem covKernel_self (z : X) : covKernel u z z = ((∑' n, ‖u n z‖ ^ 2 : ℝ) : ℂ) := by
   rw [covKernel, Complex.ofReal_tsum]
   exact tsum_congr fun n ↦ by
     rw [Complex.mul_conj']
@@ -110,14 +131,22 @@ theorem covKernel_self (z : ℂ) : covKernel u z z = ((∑' n, ‖u n z‖ ^ 2 :
     rfl
 
 /-- The covariance kernel is Hermitian. -/
-theorem conj_covKernel (z w : ℂ) : conj (covKernel u z w) = covKernel u w z := by
+theorem conj_covKernel (z w : X) : conj (covKernel u z w) = covKernel u w z := by
   rw [covKernel, covKernel, Complex.conj_tsum]
   exact tsum_congr fun n ↦ by simp [mul_comm]
+
+/-- If `∑ ‖uₙ‖²` converges at every point, the series of the covariance kernel converges to it. -/
+theorem hasSum_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
+    HasSum (fun n ↦ u n z * conj (u n w)) (covKernel u z w) :=
+  (summable_mul_conj hu z w).hasSum
+
+end AnyType
 
 /-! ### The map `z ↦ (uₙ(z))ₙ` with values in `ℓ²` -/
 
 /-- The vector `(uₙ(z))ₙ ∈ ℓ²`. -/
-private noncomputable def kernelVec (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z : ℂ) :
+private noncomputable def kernelVec {X : Type*} {u : ℕ → X → ℂ}
+    (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z : X) :
     lp (fun _ : ℕ ↦ ℂ) 2 :=
   ⟨fun n ↦ u n z, memℓp_gen (by simpa using hu z)⟩
 
@@ -231,18 +260,74 @@ private theorem differentiable_kernelVec (hd : ∀ n, Differentiable ℂ (u n))
     isOpen_univ
 
 /-- `K(z, w) = ⟪U w, U z⟫` with `U z = (uₙ(z))ₙ`. -/
-private theorem covKernel_eq_inner (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
+private theorem covKernel_eq_inner {X : Type*} {u : ℕ → X → ℂ}
+    (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
     covKernel u z w = inner ℂ (kernelVec hu w) (kernelVec hu z) := by
   rw [lp.inner_eq_tsum, covKernel]
   simp [kernelVec, RCLike.inner_apply]
 
 /-- `K(z, z) = ‖U z‖²`. -/
-private theorem re_covKernel_self (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z : ℂ) :
+private theorem re_covKernel_self {X : Type*} {u : ℕ → X → ℂ}
+    (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z : X) :
     (covKernel u z z).re = ‖kernelVec hu z‖ ^ 2 := by
   rw [covKernel_eq_inner hu, inner_self_eq_norm_sq_to_K]
   norm_cast
 
 /-! ### Properties of the kernel and of the correlation -/
+
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
+/-- The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point. -/
+theorem posSemidef_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
+    (z : ι → X) : (Matrix.of fun i j ↦ covKernel u (z i) (z j)).PosSemidef := by
+  convert (Matrix.posSemidef_gram ℂ fun i ↦ kernelVec hu (z i)).transpose using 1
+  ext i j
+  rw [Matrix.transpose_apply, Matrix.gram_apply, ← covKernel_eq_inner hu, Matrix.of_apply]
+
+/-- `|θ(z, w)| ≤ 1` if `∑ ‖uₙ‖²` converges at every point. -/
+theorem norm_corrKernel_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
+    ‖corrKernel u z w‖ ≤ 1 := by
+  rw [corrKernel, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+    re_covKernel_self hu, re_covKernel_self hu, covKernel_eq_inner hu, ← mul_pow,
+    Real.sqrt_sq (by positivity)]
+  refine div_le_one_of_le₀ ?_ (by positivity)
+  rw [mul_comm]
+  exact norm_inner_le_norm _ _
+
+/-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
+theorem corrKernel_self {z : X} (hz : 0 < (covKernel u z z).re) : corrKernel u z z = 1 := by
+  rw [corrKernel, Real.sqrt_mul_self hz.le]
+  rw [covKernel_self, Complex.ofReal_re] at hz ⊢
+  exact div_self (Complex.ofReal_ne_zero.2 hz.ne')
+
+/-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point. -/
+theorem posSemidef_corrKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
+    (z : ι → X) : (Matrix.of fun i j ↦ corrKernel u (z i) (z j)).PosSemidef := by
+  have h := (Matrix.posSemidef_gram ℂ fun i ↦
+    ((‖kernelVec hu (z i)‖⁻¹ : ℝ) : ℂ) • kernelVec hu (z i)).transpose
+  convert h using 1
+  ext i j
+  rw [Matrix.transpose_apply, Matrix.gram_apply, inner_smul_left, inner_smul_right, conj_ofReal,
+    ← covKernel_eq_inner hu, Matrix.of_apply, corrKernel, re_covKernel_self hu,
+    re_covKernel_self hu,
+    ← mul_pow, Real.sqrt_sq (by positivity)]
+  push_cast
+  rw [div_eq_mul_inv, mul_inv]
+  ring
+
+/-- The normalized correlation is Hermitian. -/
+theorem conj_corrKernel (u : ℕ → X → ℂ) (z w : X) : conj (corrKernel u z w) = corrKernel u w z := by
+  rw [corrKernel, corrKernel, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
+
+/-- The modulus of the normalized correlation is symmetric. -/
+theorem norm_corrKernel_comm (u : ℕ → X → ℂ) (z w : X) :
+    ‖corrKernel u w z‖ = ‖corrKernel u z w‖ := by
+  rw [← conj_corrKernel u z w, RCLike.norm_conj]
+
+end AnyType
+
 
 /-- The covariance kernel is continuous. -/
 theorem IsGAFSystem.continuous_covKernel (hu : IsGAFSystem u) :
@@ -258,54 +343,10 @@ theorem IsGAFSystem.differentiable_covKernel (hu : IsGAFSystem u) (w : ℂ) :
   exact (innerSL ℂ (kernelVec hu.summable w)).differentiable.comp
     (differentiable_kernelVec hu.differentiable hu.exists_bound hu.summable)
 
-/-- The matrix `(K(zᵢ, zⱼ))` is positive semidefinite. -/
-theorem posSemidef_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
-    (z : ι → ℂ) : (Matrix.of fun i j ↦ covKernel u (z i) (z j)).PosSemidef := by
-  convert (Matrix.posSemidef_gram ℂ fun i ↦ kernelVec hu (z i)).transpose using 1
-  ext i j
-  rw [Matrix.transpose_apply, Matrix.gram_apply, ← covKernel_eq_inner hu, Matrix.of_apply]
-
-/-- `|θ(z, w)| ≤ 1`. -/
-theorem norm_corr_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : ℂ) :
-    ‖corr u z w‖ ≤ 1 := by
-  rw [corr, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    re_covKernel_self hu, re_covKernel_self hu, covKernel_eq_inner hu, ← mul_pow,
-    Real.sqrt_sq (by positivity)]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  rw [mul_comm]
-  exact norm_inner_le_norm _ _
-
-/-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
-theorem corr_self {z : ℂ} (hz : 0 < (covKernel u z z).re) : corr u z z = 1 := by
-  rw [corr, Real.sqrt_mul_self hz.le]
-  rw [covKernel_self, Complex.ofReal_re] at hz ⊢
-  exact div_self (Complex.ofReal_ne_zero.2 hz.ne')
-
-/-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite. -/
-theorem posSemidef_corr (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
-    (z : ι → ℂ) : (Matrix.of fun i j ↦ corr u (z i) (z j)).PosSemidef := by
-  have h := (Matrix.posSemidef_gram ℂ fun i ↦
-    ((‖kernelVec hu (z i)‖⁻¹ : ℝ) : ℂ) • kernelVec hu (z i)).transpose
-  convert h using 1
-  ext i j
-  rw [Matrix.transpose_apply, Matrix.gram_apply, inner_smul_left, inner_smul_right, conj_ofReal,
-    ← covKernel_eq_inner hu, Matrix.of_apply, corr, re_covKernel_self hu, re_covKernel_self hu,
-    ← mul_pow, Real.sqrt_sq (by positivity)]
-  push_cast
-  rw [div_eq_mul_inv, mul_inv]
-  ring
-
-/-- The normalized correlation is Hermitian. -/
-theorem conj_corr (u : ℕ → ℂ → ℂ) (z w : ℂ) : conj (corr u z w) = corr u w z := by
-  rw [corr, corr, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
-
-/-- The modulus of the normalized correlation is symmetric. -/
-theorem norm_corr_comm (u : ℕ → ℂ → ℂ) (z w : ℂ) : ‖corr u w z‖ = ‖corr u z w‖ := by
-  rw [← conj_corr u z w, RCLike.norm_conj]
-
 /-- The correlation is continuous if the kernel is positive on the diagonal. -/
-theorem IsGAFSystem.continuous_corr (hu : IsGAFSystem u) (hK : ∀ z, 0 < (covKernel u z z).re) :
-    Continuous fun p : ℂ × ℂ ↦ corr u p.1 p.2 := by
+theorem IsGAFSystem.continuous_corrKernel (hu : IsGAFSystem u)
+    (hK : ∀ z, 0 < (covKernel u z z).re) :
+    Continuous fun p : ℂ × ℂ ↦ corrKernel u p.1 p.2 := by
   have h2 : Continuous fun w ↦ covKernel u w w :=
     hu.continuous_covKernel.comp (continuous_id.prodMk continuous_id)
   refine hu.continuous_covKernel.div (Complex.continuous_ofReal.comp

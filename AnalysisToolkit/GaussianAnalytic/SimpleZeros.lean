@@ -7,13 +7,14 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.GaussianAnalytic.Law
-import AnalysisToolkit.GaussianAnalytic.Zeros
+public import AnalysisToolkit.GaussianAnalytic.Zeros
 
 /-!
 # The zeros of a Gaussian analytic function are simple
 
 Almost surely the derivative of `∑ aₙ uₙ` does not vanish at any zero `z` with `K(z, z) > 0`
-(`AnalysisToolkit.ae_deriv_ne_zero`).
+(`AnalysisToolkit.ae_deriv_gaf_ne_zero`), so these zeros have mass one in the counting measure of
+the zeros (`AnalysisToolkit.ae_zeroMeasure_gaf_singleton_le_one`).
 
 ## Implementation notes
 
@@ -76,7 +77,7 @@ private theorem countable_setOf_double_zero {g v : ℂ → ℂ} (hg : Differenti
       have hgz : g z = c * v z := sub_eq_zero.1 (hall (mem_univ z))
       rw [mem_singleton_iff, (hsol y z hz h1 h2).1, hgz, neg_div, mul_div_cancel_right₀ _ hz]
     · refine countable_empty.mono fun y ⟨z, hz, _⟩ ↦ hv0 ⟨z, hz⟩
-  · refine ((countable_setOf_eq_zero hWd hW0).image fun z ↦ -g z / v z).mono
+  · refine ((hWd.countable_setOf_eq_zero hW0).image fun z ↦ -g z / v z).mono
       fun y ⟨z, hz, h1, h2⟩ ↦ ?_
     obtain ⟨hy, hWz⟩ := hsol y z hz h1 h2
     exact ⟨z, hWz, hy.symm⟩
@@ -112,7 +113,8 @@ private theorem measurable_seriesSum (u : ℕ → ℂ → ℂ) (z : ℂ) :
 
 /-- Almost surely the series without its `n`-th term is an entire function, which can be
 differentiated term by term, and `f = (series without the `n`-th term) + aₙ uₙ`. -/
-private theorem ae_gaf_eq_seriesSum_update (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) (n : ℕ) :
+private theorem ae_gaf_eq_seriesSum_update (hu : IsGAFSystem u)
+    (ha : IsStdComplexGaussianSeq a P) (n : ℕ) :
     ∀ᵐ ω ∂P, ∀ x, x = Function.update (fun m ↦ a m ω) n 0 →
       Differentiable ℂ (seriesSum u x) ∧
       (∀ z, seriesSum (fun m ↦ deriv (u m)) x z = deriv (seriesSum u x) z) ∧
@@ -221,7 +223,7 @@ private theorem exists_measurableSet_double_zero {α : Type*} [MeasurableSpace �
 
 /-- **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does
 not vanish at any zero `z` with `K(z, z) > 0`. -/
-theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) :
+theorem ae_deriv_gaf_ne_zero (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
     ∀ᵐ ω ∂P, ∀ z, 0 < (covKernel u z z).re → gaf u a ω z = 0 → deriv (gaf u a ω) z ≠ 0 := by
   have := ha.isProbabilityMeasure
   obtain ⟨a', hm, ha', hae⟩ := ha.exists_measurable
@@ -276,5 +278,25 @@ theorem ae_deriv_ne_zero (hu : IsGAFSystem u) (ha : IsGaussianSeq a P) :
   rw [hE _ hGd hG'e]
   refine ⟨z, hz, by rw [← h0, hdec], ?_⟩
   rw [← h1, hdec, deriv_fun_add (hGd z) ((hvd z).const_mul _), deriv_const_mul _ (hvd z)]
+
+/-- **The zeros of a Gaussian analytic function are simple**, in terms of the counting measure:
+almost surely every `z` with `K(z, z) > 0` has mass at most one.  If `K(z, z) > 0` everywhere,
+this says that the point measure is simple (`TauCeti.PointMeasure.IsSimple`). -/
+theorem ae_zeroMeasure_gaf_singleton_le_one (hu : IsGAFSystem u)
+    (ha : IsStdComplexGaussianSeq a P) :
+    ∀ᵐ ω ∂P, ∀ z, 0 < (covKernel u z z).re → zeroMeasure (gaf u a ω) {z} ≤ 1 := by
+  filter_upwards [ae_deriv_gaf_ne_zero hu ha, ae_differentiable_gaf hu ha] with ω h hd z hK
+  have : analyticOrderNatAt (gaf u a ω) z ≤ 1 := by
+    by_cases h0 : gaf u a ω z = 0
+    · have h1 := h z hK h0
+      have h2 := (hd.analyticAt z).analyticOrderAt_deriv_add_one
+      rw [((hd.analyticAt z).deriv.analyticOrderAt_eq_zero).2 h1] at h2
+      simp only [h0, sub_zero, zero_add] at h2
+      rw [analyticOrderNatAt, ← h2]
+      rfl
+    · rw [analyticOrderNatAt, (hd.analyticAt z).analyticOrderAt_eq_zero.2 h0]
+      simp
+  rw [zeroMeasure_singleton]
+  exact_mod_cast this
 
 end AnalysisToolkit
