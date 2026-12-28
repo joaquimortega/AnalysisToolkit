@@ -358,8 +358,8 @@ private lemma eq_zero_of_tsupport_eq_empty {p : ℝ} (hp : 0 < p) {f : E → ℝ
 /-- **Asymptotically radial mollifiers**, `1 < p < ∞`: if `f ∈ L^p` has compact support contained
 in `Ω` and `ϱ i` are asymptotically radial `p`-mollifiers in `Ω`, the double integrals tend to
 `K_{d,p} ∫ ‖Df‖^p`. -/
-theorem tendsto_interaction_of_isAsympRadialMollifier [l.IsCountablyGenerated]
-    {p : ℝ} (hp : 1 < p) {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
+theorem tendsto_interaction_of_isAsympRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
     {Ω : Set E} (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞}
     (hϱ : IsAsympRadialMollifier l p Ω ϱ) :
     Tendsto (fun i ↦ interaction p (ϱ i) f) l
@@ -375,8 +375,8 @@ theorem tendsto_interaction_of_isAsympRadialMollifier [l.IsCountablyGenerated]
 /-- **Asymptotically radial mollifiers**, `p = 1`: if `f` is integrable with compact support
 contained in `Ω` and `ϱ i` are asymptotically radial `1`-mollifiers in `Ω`, the double integrals
 tend to `K_{d,1}` times the total variation of `f`. -/
-theorem tendsto_interaction_one_of_isAsympRadialMollifier [l.IsCountablyGenerated]
-    {f : E → ℝ} (hf : Integrable f) (hc : HasCompactSupport f) {Ω : Set E}
+theorem tendsto_interaction_one_of_isAsympRadialMollifier {f : E → ℝ} (hf : Integrable f)
+    (hc : HasCompactSupport f) {Ω : Set E}
     (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l 1 Ω ϱ) :
     Tendsto (fun i ↦ interaction 1 (ϱ i) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) := by

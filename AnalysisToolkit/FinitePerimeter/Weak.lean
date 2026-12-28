@@ -200,10 +200,8 @@ private lemma tendsto_interaction_of_weak_of_forall {p : ℝ} (hp : 1 ≤ p) {f 
 
 /-- The theorem of Bourgain, Brezis and Mironescu for `f ∈ L^p`, `1 < p < ∞`, and weak radial
 mollifiers, which need not be integrable at infinity. -/
-theorem tendsto_interaction_of_isWeakRadialMollifier [l.IsCountablyGenerated]
-    {p : ℝ} (hp : 1 < p)
-    {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞}
-    (hϱ : IsWeakRadialMollifier E l p ϱ) :
+theorem tendsto_interaction_of_isWeakRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ) :
     Tendsto (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * gradEnergy p f)) :=
   tendsto_interaction_of_weak_of_forall hp.le hf hϱ fun _ hψ ↦
@@ -212,9 +210,8 @@ theorem tendsto_interaction_of_isWeakRadialMollifier [l.IsCountablyGenerated]
 
 /-- The theorem of Dávila for `f ∈ L¹` and weak radial mollifiers, which need not be integrable at
 infinity. -/
-theorem tendsto_interaction_one_of_isWeakRadialMollifier
-    [l.IsCountablyGenerated] {f : E → ℝ}
-    (hf : Integrable f) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l 1 ϱ) :
+theorem tendsto_interaction_one_of_isWeakRadialMollifier {f : E → ℝ} (hf : Integrable f)
+    {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l 1 ϱ) :
     Tendsto (fun i ↦ interaction 1 (fun x y ↦ ϱ i (dist x y)) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) :=
   tendsto_interaction_of_weak_of_forall le_rfl

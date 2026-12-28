@@ -11,6 +11,7 @@ public import TauCeti.Analysis.BoundedVariation.Slicing.Criterion
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.Isometry
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Measurability of the essential boundary, and the theorem of De Giorgi and Federer
@@ -22,7 +23,7 @@ The essential interior, exterior and boundary are those of Tau Ceti
 
 * `measurableSet_essentialInterior`, `measurableSet_essentialExterior`,
   `measurableSet_essentialBoundary`: the three sets are measurable, for every set `s`, measurable
-  or not, and every locally finite measure on a second countable pseudometric space.
+  or not, and every measure on a pseudometric space where the open sets are measurable.
 * `essentialBoundary_preimage_linearIsometryEquiv`: the essential boundary commutes with linear
   isometries.
 * `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet`,
@@ -34,9 +35,9 @@ The essential interior, exterior and boundary are those of Tau Ceti
   the line (`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter`) and the inequality `≤`
   (`TauCeti.perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter`).
 
-For the measurability, the proportion of `s` in the closed ball of radius `r` around `x` is a
-measurable function of `x`, and it is continuous from the right in `r`; so the density can be
-computed along rational radii.
+For the measurability, the measure of the part of `s` in the open ball of radius `r` around `x` is a
+lower semicontinuous function of `x`, and the density can be computed with open balls of rational
+radii.
 
 **Provenance.** MR4805837, `LinearStatistics/EssentialBoundary.lean` (same author, Apache-2.0);
 the measurability statements are new.
@@ -51,115 +52,157 @@ namespace AnalysisToolkit
 
 section Measurability
 
-variable {α : Type*} [PseudoMetricSpace α] [SecondCountableTopology α] [MeasurableSpace α]
-  [OpensMeasurableSpace α] {μ : Measure α} [IsLocallyFiniteMeasure μ]
+variable {α : Type*} [PseudoMetricSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
+  {μ : Measure α}
 
-/-- The measure of the part of `s` in the closed ball of radius `r` is a measurable function of
-the centre. -/
-private lemma measurable_measure_inter_closedBall (s : Set α) (r : ℝ) :
-    Measurable fun x ↦ μ (s ∩ Metric.closedBall x r) := by
-  have h (x : α) : μ (s ∩ Metric.closedBall x r) =
-      μ.restrict (toMeasurable μ s) (Metric.closedBall x r) := by
-    rw [Measure.restrict_toMeasurable_of_sfinite, Measure.restrict_apply measurableSet_closedBall,
-      inter_comm]
+/-- The measure of the part of `s` in the open ball of radius `r` is a measurable function of the
+centre. -/
+private lemma measurable_measure_inter_ball (s : Set α) (r : ℝ) :
+    Measurable fun x ↦ μ (s ∩ Metric.ball x r) := by
+  have h (x : α) : μ (s ∩ Metric.ball x r) = μ.restrict s (Metric.eball x (ENNReal.ofReal r)) := by
+    rw [Metric.eball_ofReal, Measure.restrict_apply measurableSet_ball, inter_comm]
   simp_rw [h]
-  have hm : MeasurableSet {q : α × α | dist q.2 q.1 ≤ r} :=
-    (isClosed_le (continuous_snd.dist continuous_fst) continuous_const).measurableSet
-  exact measurable_measure_prodMk_left (ν := μ.restrict (toMeasurable μ s)) hm
+  exact (Measure.lowerSemicontinuous_measure_eball _ _).measurable
 
-/-- The measure of the part of `s` in a small closed ball is continuous from the right in the
-radius. -/
-private lemma tendsto_measure_inter_closedBall (s : Set α) (x : α) {r R : ℝ} (hr : r < R)
+/-- The measures of the parts of `s` in the open balls of radius `t` tend to the one in the closed
+ball of radius `r` as `t` decreases to `r`. -/
+private lemma tendsto_measure_inter_ball (s : Set α) (x : α) {r R : ℝ} (hr : r < R)
     (hR : μ (Metric.closedBall x R) ≠ ∞) :
-    Tendsto (fun t ↦ μ (s ∩ Metric.closedBall x t)) (𝓝[>] r)
-      (𝓝 (μ (s ∩ Metric.closedBall x r))) := by
-  have h (t : ℝ) : μ (s ∩ Metric.closedBall x t) =
-      μ.restrict (toMeasurable μ s) (Metric.closedBall x t) := by
-    rw [Measure.restrict_toMeasurable_of_sfinite, Measure.restrict_apply measurableSet_closedBall,
-      inter_comm]
-  simp_rw [h]
-  have hI : ⋂ t > r, Metric.closedBall x t = Metric.closedBall x r := by
+    Tendsto (fun t ↦ μ (s ∩ Metric.ball x t)) (𝓝[>] r) (𝓝 (μ (s ∩ Metric.closedBall x r))) := by
+  have hb (t : ℝ) : μ (s ∩ Metric.ball x t) = μ.restrict s (Metric.ball x t) := by
+    rw [Measure.restrict_apply measurableSet_ball, inter_comm]
+  have hI : ⋂ t > r, Metric.ball x t = Metric.closedBall x r := by
     ext y
-    simp only [mem_iInter, Metric.mem_closedBall]
-    exact ⟨le_of_forall_gt_imp_ge_of_dense, fun h t ht ↦ h.trans ht.le⟩
-  rw [← hI]
-  exact tendsto_measure_biInter_gt (fun t _ ↦ measurableSet_closedBall.nullMeasurableSet)
-    (fun i j _ hij ↦ Metric.closedBall_subset_closedBall hij)
-    ⟨R, hr, ne_top_of_le_ne_top hR (Measure.restrict_apply_le _ _)⟩
+    simp only [mem_iInter, Metric.mem_closedBall, Metric.mem_ball]
+    exact ⟨fun h ↦ le_of_forall_gt fun t ht ↦ h t ht, fun h t ht ↦ h.trans_lt ht⟩
+  rw [← inter_comm, ← Measure.restrict_apply measurableSet_closedBall, ← hI]
+  simp_rw [hb]
+  exact tendsto_measure_biInter_gt (fun t _ ↦ measurableSet_ball.nullMeasurableSet)
+    (fun i j _ hij ↦ Metric.ball_subset_ball hij)
+    ⟨R, hr, ne_top_of_le_ne_top hR ((Measure.restrict_apply_le _ _).trans
+      (measure_mono Metric.ball_subset_closedBall))⟩
 
-/-- A density may be computed along rational radii. -/
+/-- The measures of the parts of `s` in the closed balls of radius `t` tend to the one in the open
+ball of radius `r` as `t` increases to `r`. -/
+private lemma tendsto_measure_inter_closedBall (s : Set α) (x : α) (r : ℝ) :
+    Tendsto (fun t ↦ μ (s ∩ Metric.closedBall x t)) (𝓝[<] r) (𝓝 (μ (s ∩ Metric.ball x r))) := by
+  simpa [Measure.restrict_apply, measurableSet_ball, measurableSet_closedBall, inter_comm] using
+    tendsto_setLIntegral_closedBall_nhdsLT (μ.restrict s) (fun _ ↦ 1) x r
+
+/-- The proportion of `s` in the open balls is, at small radii, the left limit of the proportion in
+the closed balls, which is the right limit of the first one. If all the balls about `x` have measure
+`∞`, or one is null, both proportions vanish near `0`. -/
+private lemma eventually_tendsto_proportion (μ : Measure α) (s : Set α) (x : α) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      Tendsto (fun t ↦ μ (s ∩ Metric.closedBall x t) / μ (Metric.closedBall x t)) (𝓝[<] r)
+        (𝓝 (μ (s ∩ Metric.ball x r) / μ (Metric.ball x r))) ∧
+      Tendsto (fun t ↦ μ (s ∩ Metric.ball x t) / μ (Metric.ball x t)) (𝓝[>] r)
+        (𝓝 (μ (s ∩ Metric.closedBall x r) / μ (Metric.closedBall x r))) := by
+  have hhalf (r : ℝ) (hr : 0 < r) : μ (Metric.closedBall x (r / 2)) ≤ μ (Metric.ball x r) :=
+    measure_mono (Metric.closedBall_subset_ball (half_lt_self hr))
+  -- the case of proportions that vanish near `0`
+  have key {R : ℝ} (hR : 0 < R)
+      (h : ∀ t ∈ Ioo 0 R, μ (s ∩ Metric.closedBall x t) / μ (Metric.closedBall x t) = 0 ∧
+        μ (s ∩ Metric.ball x t) / μ (Metric.ball x t) = 0) : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      Tendsto (fun t ↦ μ (s ∩ Metric.closedBall x t) / μ (Metric.closedBall x t)) (𝓝[<] r)
+        (𝓝 (μ (s ∩ Metric.ball x r) / μ (Metric.ball x r))) ∧
+      Tendsto (fun t ↦ μ (s ∩ Metric.ball x t) / μ (Metric.ball x t)) (𝓝[>] r)
+        (𝓝 (μ (s ∩ Metric.closedBall x r) / μ (Metric.closedBall x r))) := by
+    filter_upwards [Ioo_mem_nhdsGT hR] with r hr
+    have h1 : ∀ᶠ t in 𝓝 r, t ∈ Ioo 0 R := Ioo_mem_nhds hr.1 hr.2
+    rw [(h r hr).1, (h r hr).2]
+    exact ⟨tendsto_const_nhds.congr' ((h1.filter_mono nhdsWithin_le_nhds).mono fun t ht ↦
+        (h t ht).1.symm),
+      tendsto_const_nhds.congr' ((h1.filter_mono nhdsWithin_le_nhds).mono fun t ht ↦
+        (h t ht).2.symm)⟩
+  by_cases hfin : ∃ R > (0 : ℝ), μ (Metric.closedBall x R) ≠ ∞
+  swap
+  · push Not at hfin
+    refine key one_pos fun t ht ↦ ⟨by rw [hfin t ht.1, ENNReal.div_top], ?_⟩
+    rw [top_le_iff.1 ((hfin _ (half_pos ht.1)).ge.trans (hhalf t ht.1)), ENNReal.div_top]
+  by_cases hpos : ∀ r > 0, μ (Metric.closedBall x r) ≠ 0
+  swap
+  · push Not at hpos
+    obtain ⟨R, hR, h0⟩ := hpos
+    refine key hR fun t ht ↦ ?_
+    have h1 : μ (s ∩ Metric.closedBall x t) = 0 := measure_mono_null
+      (inter_subset_right.trans (Metric.closedBall_subset_closedBall ht.2.le)) h0
+    have h2 : μ (s ∩ Metric.ball x t) = 0 :=
+      measure_mono_null (inter_subset_inter_right _ Metric.ball_subset_closedBall) h1
+    simp [h1, h2]
+  obtain ⟨R, hR, hRfin⟩ := hfin
+  filter_upwards [Ioo_mem_nhdsGT hR] with r hr
+  have hb : μ (Metric.ball x r) ≠ 0 := fun h ↦
+    hpos _ (half_pos hr.1) (nonpos_iff_eq_zero.1 ((hhalf r hr.1).trans h.le))
+  have hcfin : μ (Metric.closedBall x r) ≠ ∞ :=
+    ne_top_of_le_ne_top hRfin (measure_mono (Metric.closedBall_subset_closedBall hr.2.le))
+  have hbfin : μ (Metric.ball x r) ≠ ∞ :=
+    ne_top_of_le_ne_top hcfin (measure_mono Metric.ball_subset_closedBall)
+  have h1 := tendsto_measure_inter_closedBall (μ := μ) univ x r
+  have h2 := tendsto_measure_inter_ball (μ := μ) univ x hr.2 hRfin
+  simp only [univ_inter] at h1 h2
+  exact ⟨ENNReal.Tendsto.div (tendsto_measure_inter_closedBall s x r) (.inr hb) h1 (.inl hbfin),
+    ENNReal.Tendsto.div (tendsto_measure_inter_ball s x hr.2 hRfin) (.inr (hpos r hr.1)) h2
+      (.inl hcfin)⟩
+
+/-- If `u → d` at `0⁺` along the set `A`, and the values of `v` at small points are cluster points
+of `u` along `A`, then `v → d` at `0⁺`. -/
+private lemma tendsto_of_eventually_mapClusterPt {u v : ℝ → ℝ≥0∞} {A : Set ℝ} {d : ℝ≥0∞}
+    (hu : Tendsto u (𝓝[>] 0 ⊓ 𝓟 A) (𝓝 d))
+    (h : ∀ᶠ r in 𝓝[>] (0 : ℝ), MapClusterPt (v r) (𝓝 r ⊓ 𝓟 A) u) : Tendsto v (𝓝[>] 0) (𝓝 d) := by
+  intro C hC
+  obtain ⟨D, hD, hDc, hDC⟩ := exists_mem_nhds_isClosed_subset hC
+  obtain ⟨δ, hδ, hδD⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (mem_inf_principal.1 (hu hD))
+  rw [mem_map]
+  filter_upwards [h, Ioo_mem_nhdsGT hδ] with r hr hrδ
+  refine hDC (by_contra fun hrD ↦ ?_)
+  refine (mapClusterPt_iff_frequently.1 hr _ (hDc.isOpen_compl.mem_nhds hrD)) ?_
+  filter_upwards [mem_inf_of_left (Ioo_mem_nhds hrδ.1 hrδ.2),
+    mem_inf_of_right (mem_principal_self A)] with t ht htA
+  exact not_not_intro (hδD ht htA)
+
+/-- A density may be computed with open balls, along rational radii. -/
 private lemma hasDensityAt_iff_tendsto_rat (s : Set α) (x : α) (d : ℝ≥0∞) :
     HasDensityAt μ s x d ↔
-      Tendsto (fun q : ℚ ↦ μ (s ∩ Metric.closedBall x q) / μ (Metric.closedBall x q))
+      Tendsto (fun q : ℚ ↦ μ (s ∩ Metric.ball x q) / μ (Metric.ball x q))
         (comap ((↑) : ℚ → ℝ) (𝓝[>] 0)) (𝓝 d) := by
   rw [hasDensityAt_iff]
-  set f : ℝ → ℝ≥0∞ := fun r ↦ μ (s ∩ Metric.closedBall x r) / μ (Metric.closedBall x r) with hf
-  change Tendsto f (𝓝[>] 0) (𝓝 d) ↔ Tendsto (f ∘ ((↑) : ℚ → ℝ)) _ (𝓝 d)
-  refine ⟨fun h ↦ h.comp tendsto_comap, fun h C hC ↦ ?_⟩
-  obtain ⟨D, hD, hDc, hDC⟩ := exists_mem_nhds_isClosed_subset hC
-  obtain ⟨δ, hδ, hsub⟩ : ∃ δ > (0 : ℝ), ∀ q : ℚ, (q : ℝ) ∈ Ioo 0 δ → f q ∈ D := by
-    obtain ⟨t, ht, hts⟩ := mem_comap.1 (h hD)
-    obtain ⟨δ, hδ, hδt⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 ht
-    exact ⟨δ, hδ, fun q hq ↦ hts (hδt hq)⟩
-  obtain ⟨R, hR, hfin⟩ : ∃ R > (0 : ℝ), μ (Metric.closedBall x R) ≠ ∞ := by
-    obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
-    obtain ⟨R, hR, hRU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hU
-    exact ⟨R, hR, ((measure_mono hRU).trans_lt hμU).ne⟩
-  -- every rational radius to the right of `r` lies in the range where `f ∈ D`
-  have hrat (r : ℝ) : ∃ᶠ t in 𝓝[>] r, t ∈ range ((↑) : ℚ → ℝ) := by
-    refine (nhdsGT_basis r).frequently_iff.2 fun b hb ↦ ?_
+  have h := eventually_tendsto_proportion μ s x
+  refine ⟨fun hd ↦ Tendsto.comp (g := fun r : ℝ ↦ μ (s ∩ Metric.ball x r) / μ (Metric.ball x r))
+    (tendsto_of_eventually_mapClusterPt (A := univ) (by simpa using hd) (h.mono fun r hr ↦ ?_))
+    tendsto_comap, fun hd ↦ ?_⟩
+  · exact hr.1.mapClusterPt.mono (by simp [nhdsWithin_le_nhds])
+  refine tendsto_of_eventually_mapClusterPt (A := range ((↑) : ℚ → ℝ))
+    (u := fun r : ℝ ↦ μ (s ∩ Metric.ball x r) / μ (Metric.ball x r)) ?_ (h.mono fun r hr ↦ ?_)
+  · rw [← map_comap]
+    exact hd
+  have : (𝓝[>] r ⊓ 𝓟 (range ((↑) : ℚ → ℝ))).NeBot := by
+    refine frequently_mem_iff_neBot.1 ((nhdsGT_basis r).frequently_iff.2 fun b hb ↦ ?_)
     obtain ⟨q, hq⟩ := exists_rat_btwn hb
     exact ⟨q, hq, q, rfl⟩
-  by_cases hpos : ∀ r > 0, μ (Metric.closedBall x r) ≠ 0
-  · refine mem_map.2 (mem_of_superset (Ioo_mem_nhdsGT (lt_min hδ hR)) fun r hr ↦ hDC ?_)
-    have hrR : r < R := hr.2.trans_le (min_le_right _ _)
-    have hball := tendsto_measure_inter_closedBall (μ := μ) univ x hrR hfin
-    simp only [univ_inter] at hball
-    have hlim : Tendsto f (𝓝[>] r) (𝓝 (f r)) :=
-      ENNReal.Tendsto.div (tendsto_measure_inter_closedBall s x hrR hfin)
-        (.inr (hpos r hr.1)) hball
-        (.inl (ne_top_of_le_ne_top hfin (measure_mono (Metric.closedBall_subset_closedBall
-          hrR.le))))
-    refine hDc.mem_of_frequently_of_tendsto ?_ hlim
-    refine ((hrat r).and_eventually (Ioo_mem_nhdsGT (hr.2.trans_le (min_le_left _ _)))).mono ?_
-    rintro _ ⟨⟨q, rfl⟩, hq⟩
-    exact hsub q ⟨hr.1.trans hq.1, hq.2⟩
-  · -- some ball is null, so `f` vanishes near `0`
-    push Not at hpos
-    obtain ⟨r₀, hr₀, h0⟩ := hpos
-    have hf0 (r : ℝ) (hr : r ≤ r₀) : f r = 0 := by
-      have : μ (s ∩ Metric.closedBall x r) = 0 :=
-        measure_mono_null (inter_subset_right.trans (Metric.closedBall_subset_closedBall hr)) h0
-      simp [hf, this]
-    obtain ⟨q, hq⟩ := exists_rat_btwn (lt_min hδ hr₀)
-    have h0D : (0 : ℝ≥0∞) ∈ D := by
-      simpa [hf0 q (hq.2.le.trans (min_le_right _ _))] using
-        hsub q ⟨hq.1, hq.2.trans_le (min_le_left _ _)⟩
-    refine mem_map.2 (mem_of_superset (Ioo_mem_nhdsGT hr₀) fun r hr ↦ hDC ?_)
-    rwa [hf0 r hr.2.le]
+  exact (hr.2.mono_left inf_le_left).mapClusterPt.mono (inf_le_inf_right _ nhdsWithin_le_nhds)
 
 private lemma measurableSet_setOf_hasDensityAt (s : Set α) (d : ℝ≥0∞) :
     MeasurableSet {x | HasDensityAt μ s x d} := by
   simp only [hasDensityAt_iff_tendsto_rat]
-  refine measurableSet_tendsto (𝓝 d) fun q ↦
-    (measurable_measure_inter_closedBall s q).div ?_
-  simpa only [univ_inter] using measurable_measure_inter_closedBall (μ := μ) univ q
+  refine measurableSet_tendsto (𝓝 d) fun q ↦ (measurable_measure_inter_ball s q).div ?_
+  simpa only [univ_inter] using measurable_measure_inter_ball (μ := μ) univ q
 
-/-- The essential interior of any set is measurable. -/
+/-- The essential interior of any set is measurable, for any measure. -/
 theorem measurableSet_essentialInterior (s : Set α) :
     MeasurableSet (essentialInterior μ s) := by
   rw [show essentialInterior μ s = {x | HasDensityAt μ s x 1} from
     Set.ext fun _ ↦ mem_essentialInterior]
   exact measurableSet_setOf_hasDensityAt s 1
 
-/-- The essential exterior of any set is measurable. -/
+/-- The essential exterior of any set is measurable, for any measure. -/
 theorem measurableSet_essentialExterior (s : Set α) :
     MeasurableSet (essentialExterior μ s) := by
   rw [show essentialExterior μ s = {x | HasDensityAt μ s x 0} from
     Set.ext fun _ ↦ mem_essentialExterior]
   exact measurableSet_setOf_hasDensityAt s 0
 
-/-- The essential boundary of any set is measurable. -/
+/-- The essential boundary of any set is measurable, for any measure. -/
 theorem measurableSet_essentialBoundary (s : Set α) :
     MeasurableSet (essentialBoundary μ s) := by
   rw [essentialBoundary_def]

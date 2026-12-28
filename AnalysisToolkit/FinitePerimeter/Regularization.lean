@@ -8,6 +8,7 @@ module
 public import AnalysisToolkit.FinitePerimeter.Defs
 public import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.BoundedVariation.TotalVariation
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
@@ -209,7 +210,7 @@ theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : 
       eLpNorm u P volume = (∫⁻ x, ‖u x‖ₑ ^ p) ^ (1 / p) := by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hP0 ENNReal.ofReal_ne_top hum, hPr]
   have hnorm (n : ℕ) (x : E) : ‖gradient (F n) x‖ₑ = ‖fderiv ℝ (F n) x‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, gradient, LinearIsometryEquiv.norm_map]
+    rw [← ofReal_norm, norm_gradient_eq_norm_fderiv, ofReal_norm]
   have hgc (n : ℕ) : Continuous (gradient (F n)) :=
     (InnerProductSpace.toDual ℝ E).symm.continuous.comp ((hF n).continuous_fderiv one_ne_zero)
   set C : ℝ≥0 := (c ^ (1 / p)).toNNReal
@@ -410,17 +411,50 @@ private lemma interaction_le_liminf_of_ae_tendsto {u : ℕ → E → ℝ} (hr : 
     _ ≤ liminf (fun n ↦ ∫⁻ x, ∫⁻ y, F n x y) atTop :=
         lintegral_liminf_le fun n ↦ Measurable.lintegral_prod_right' (hFm n)
 
-/-- The double integral is lower semicontinuous along mollifications with bumps of shrinking radius
-and bounded eccentricity. -/
+/-- If `u n → f` in `L¹` on the compact sets and `P n` holds for infinitely many `n`, then some
+subsequence with `P` converges almost everywhere. -/
+private lemma exists_strictMono_ae_tendsto {u : ℕ → E → ℝ} (hu : ∀ n, AEStronglyMeasurable (u n))
+    {f : E → ℝ} (hf : AEStronglyMeasurable f)
+    (h : ∀ K : Set E, IsCompact K → Tendsto (fun n ↦ ∫⁻ x in K, ‖u n x - f x‖ₑ) atTop (𝓝 0))
+    {P : ℕ → Prop} (hP : ∃ᶠ n in atTop, P n) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ (∀ k, P (ns k)) ∧
+      ∀ᵐ x, Tendsto (fun k ↦ u (ns k) x) atTop (𝓝 (f x)) := by
+  obtain ⟨ns, hns, hk⟩ := extraction_forall_of_frequently fun k : ℕ ↦ hP.and_eventually
+    ((h _ (isCompact_closedBall (0 : E) k)).eventually_le_const
+      (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top : (0 : ℝ≥0∞) < 2⁻¹) k))
+  refine ⟨ns, hns, fun k ↦ (hk k).1, ?_⟩
+  set F : ℕ → E → ℝ≥0∞ := fun k ↦
+    (Metric.closedBall (0 : E) k).indicator fun x ↦ ‖u (ns k) x - f x‖ₑ
+  have hF (k : ℕ) : AEMeasurable (F k) :=
+    ((hu _).sub hf).eNorm.indicator measurableSet_closedBall
+  have hsum : ∫⁻ x, ∑' k, F k x ≠ ⊤ := by
+    rw [lintegral_tsum hF]
+    refine ne_top_of_le_ne_top (?_ : ∑' k : ℕ, (2⁻¹ : ℝ≥0∞) ^ k ≠ ⊤) (tsum_le_tsum fun k ↦ ?_)
+    · simp [ENNReal.tsum_geometric]
+    · rw [lintegral_indicator measurableSet_closedBall]
+      exact (hk k).2
+  filter_upwards [ae_lt_top' (.tsum hF) hsum] with x hx
+  rw [tendsto_iff_edist_tendsto_0]
+  refine (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hx.ne).congr' ?_
+  filter_upwards [eventually_ge_atTop ⌈‖x‖⌉₊] with k hkx
+  rw [eDist_eq_eNorm_sub]
+  exact indicator_of_mem (by simpa using Nat.ceil_le.1 hkx) _
+
+/-- The double integral is lower semicontinuous along mollifications with bumps of shrinking
+radius. -/
 theorem interaction_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
-    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {κ : ℝ}
-    (hκ : ∀ᶠ n in atTop, (φ n).rOut ≤ κ * (φ n).rIn) {f : E → ℝ} (hf : LocallyIntegrable f)
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
     (p : ℝ) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     interaction p (fun x y ↦ g (dist x y)) f ≤
       liminf (fun n ↦ interaction p (fun x y ↦ g (dist x y))
-        ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f)) atTop :=
-  interaction_le_liminf_of_ae_tendsto
-    (fun n ↦ (contDiff_mollification (φ n) hf).continuous.measurable)
-    (ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (μ := volume) hφ hκ hf) p hg
+        ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f)) atTop := by
+  have hc (n : ℕ) := (contDiff_mollification (φ n) hf).continuous
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc' ↦ ?_
+  obtain ⟨ns, -, hle, hae⟩ := exists_strictMono_ae_tendsto (fun n ↦ (hc n).aestronglyMeasurable)
+    hf.aestronglyMeasurable
+    (fun K hK ↦ TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub hφ hf hK)
+    (frequently_lt_of_liminf_lt (by isBoundedDefault) hc')
+  exact (interaction_le_liminf_of_ae_tendsto (fun k ↦ (hc (ns k)).measurable) hae p hg).trans
+    (liminf_le_of_frequently_le' (.of_forall fun k ↦ (hle k).le))
 
 end AnalysisToolkit
