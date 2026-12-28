@@ -221,7 +221,6 @@ theorem IsSubmean.exists_antitone {P : Cn n → ℝ} (hP : IsSubmean P) (hc : Un
     have h2 := (hvP i z).1
     have h3 := h4 i
     rw [pow_succ (1 / 4 : ℝ) (i + 1)] at h1
-    change u (i + 1) z ≤ v i z + 2 * (1 / 4) ^ (i + 1)
     linarith
   · have h0 : Tendsto (fun i : ℕ ↦ 3 * (1 / 4 : ℝ) ^ (i + 1)) atTop (𝓝 0) := by
       have := ((tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 4 : ℝ)) (by norm_num)

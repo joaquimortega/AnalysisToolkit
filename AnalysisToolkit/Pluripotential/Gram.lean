@@ -232,7 +232,6 @@ private lemma exists_expansion (hI : SqIntegrable ν φ k)
   · have h1 : polyInner ν φ k p p = star a ⬝ᵥ a := by
       conv_lhs => rw [← comb_coeff hp]
       rw [polyInner_comb hI]
-      change star x ⬝ᵥ (G *ᵥ x) = _
       have h2 : star a = star x ᵥ* (G * C) := by
         rw [ha, Matrix.star_mulVec, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
           isHermitian_gram.eq]
@@ -418,6 +417,7 @@ theorem IsPolyONB.bergmanFun_le (he : IsPolyONB ν φ k e) {z : Cn n}
   have h4 := hb p hdeg
   rw [hpz, hnorm, Complex.norm_real, Real.norm_eq_abs, sq_abs] at h4
   have h5 : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  -- `bergmanFun φ k e z` is by definition `S` times the weight
   change S * Real.exp (-(k * φ z)) ≤ M
   rcases h5.eq_or_lt with h6 | h6
   · rw [← h6, zero_mul]

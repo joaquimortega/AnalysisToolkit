@@ -445,7 +445,6 @@ private theorem integral_mul_trace_adjugate_eq_left {w f g : Cn n → ℝ} (hw :
         mul_assoc, A, G]
     rw [this, integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ i1 i j]
     exact Finset.sum_congr rfl fun j _ ↦ integral_finsetSum _ fun i _ ↦ i1 i j
-  change ∫ z, F z * _ = _
   rw [L]
   simp only [e1, Finset.sum_sub_distrib, z1, Finset.sum_neg_distrib,
     sub_zero, A]
@@ -493,7 +492,6 @@ private theorem integral_mul_trace_adjugate_eq_right {w f g : Cn n → ℝ} (hw 
         mul_assoc, A, F]
     rw [this, integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ i2 i j]
     exact Finset.sum_congr rfl fun j _ ↦ integral_finsetSum _ fun i _ ↦ i2 i j
-  change ∫ z, G z * _ = _
   rw [R]
   simp only [e2, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
   rw [Finset.sum_comm (f := fun j i ↦ ∫ z, wirt i F z * wirtBar j (A j i) z * G z)]
@@ -585,8 +583,6 @@ theorem integral_mul_det_sub {u v f : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (h
   rw [← intervalIntegral_integral_swap hint]
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
   have := integral_mul_trace_adjugate (hwsc s) hdc hf hc
-  change _ = ∫ z, ((d z : ℝ) : ℂ) *
-    ((complexHessian (ws s) z).adjugate * complexHessian f z).trace
   simp only [hΦ, ← hHws]
   exact this.symm
 
