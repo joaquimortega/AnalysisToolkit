@@ -244,16 +244,6 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
           (χ z * β j z)) :=
           by
   have h := weak_dbarAdj_unweighted hφ hβ hb hδ (v := fun z ↦ χ z * v z) (hχ.mul hv) hχc.mul_right
-  have hmul (z : EuclideanSpace ℂ ι) (j : ι) :
-      wirtingerDeriv (fun z ↦ χ z * v z) z (EuclideanSpace.single j 1) =
-        χ z * wirtingerDeriv v z (EuclideanSpace.single j 1) +
-          v z * wirtingerDeriv χ z (EuclideanSpace.single j 1) := by
-    have h1 := (hχ.differentiable (by simp) z).hasFDerivAt.mul
-      (hv.differentiable (by simp) z).hasFDerivAt
-    rw [wirtingerDeriv_apply, wirtingerDeriv_apply, wirtingerDeriv_apply,
-      HasFDerivAt.fderiv (f := fun z ↦ χ z * v z) h1]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    ring
   have hint (j : ι) :
       Integrable fun z ↦ v z * (wirtingerDeriv χ z (EuclideanSpace.single j 1) * β j z) := by
     simpa only [smul_eq_mul, mul_assoc, Pi.mul_apply] using
@@ -272,8 +262,11 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
       ∑ j, wirtingerDeriv (fun z ↦ χ z * v z) z (EuclideanSpace.single j 1) * β j z =
         (∑ j, wirtingerDeriv v z (EuclideanSpace.single j 1) * (χ z * β j z)) +
           ∑ j, v z * (wirtingerDeriv χ z (EuclideanSpace.single j 1) * β j z) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hmul]; ring
+    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans Finset.sum_add_distrib
+    have h1 := wirtingerDeriv_smul_apply (hχ.differentiable (by simp) z)
+      (hv.differentiable (by simp) z) (EuclideanSpace.single j 1)
+    simp only [smul_eq_mul] at h1
+    rw [h1]; ring
   simp only [hsplit] at h
   rw [integral_add (integrable_finsetSum _ fun j _ ↦ hint' j)
     (integrable_finsetSum _ fun j _ ↦ hint j)] at h
@@ -294,10 +287,9 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
     ring
   simp only [hrhs]
   have hA : Integrable fun z ↦ χ z * v z * (b z - ∑ j,
-      wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z) := by
-    have h1 := locallyIntegrable_sub_sum_wirtingerDeriv_mul hφ hβ hb
-    exact h1.integrable_smul_left_of_hasCompactSupport (hχ.continuous.mul hv.continuous)
-      hχc.mul_right
+      wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z) :=
+    (locallyIntegrable_sub_sum_wirtingerDeriv_mul hφ hβ hb)
+      |>.integrable_smul_left_of_hasCompactSupport (hχ.continuous.mul hv.continuous) hχc.mul_right
   rw [integral_sub hA (integrable_finsetSum _ fun j _ ↦ hint j)]
 
 /-- The curl of `χβ`, for a weakly closed `β`. -/
