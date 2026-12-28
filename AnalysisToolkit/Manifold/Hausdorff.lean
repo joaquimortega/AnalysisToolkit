@@ -110,8 +110,9 @@ private lemma exists_nhds_enorm_mgradient_chart (p : M) {V : Type*} [NormedAddCo
     rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul r.coe_nonneg]
     exact ENNReal.ofReal_le_ofReal h
   simp only [← ofReal_norm]
+  -- unfold the coordinates `A = ι ∘ B`
   change _ ≤ _ * ENNReal.ofReal ‖fderiv ℝ _ (ι (B (extChartAt I p x)))‖ ∧
-    ENNReal.ofReal ‖fderiv ℝ _ (ι (B (extChartAt I p x)))‖ ≤ _ -- unfold the coordinates
+    ENNReal.ofReal ‖fderiv ℝ _ (ι (B (extChartAt I p x)))‖ ≤ _
   rw [hf]
   exact ⟨key _ _ (ContinuousLinearMap.opNorm_nonneg _) ((hW x hxW).1 u hd),
     key _ _ (norm_nonneg _) ((hW x hxW).2 u)⟩

@@ -104,6 +104,30 @@ private theorem fderiv_comp_symm_ne_zero {F : Type*} [NormedAddCommGroup F] [Nor
   filter_upwards [φ.open_source.mem_nhds hp] with x hx
   simp [φ.left_inv hx]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
+  [SecondCountableTopology M] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- A defining function `ρ` read in a smooth chart around `p` has at the image of `p` a strict
+derivative that does not vanish. -/
+private theorem hasStrictFDerivAt_comp_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (φ : OpenPartialHomeomorph M F) (hφ : ContMDiffOn I 𝓘(ℝ, F) ∞ φ φ.source)
+    (hφs : ContMDiffOn 𝓘(ℝ, F) I ∞ φ.symm φ.target) {p : M} (hp : p ∈ φ.source) {W : Set M}
+    (hW : IsOpen W) (hpW : p ∈ W) {ρ : M → ℝ} (hρ : ContMDiffOn I 𝓘(ℝ) ∞ ρ W)
+    (hdρ : mfderiv I 𝓘(ℝ) ρ p ≠ 0) :
+    HasStrictFDerivAt (ρ ∘ φ.symm) (fderiv ℝ (ρ ∘ φ.symm) (φ p)) (φ p) ∧
+      fderiv ℝ (ρ ∘ φ.symm) (φ p) ≠ 0 := by
+  set V : Set F := φ.target ∩ φ.symm ⁻¹' W
+  have hVo : IsOpen V := φ.isOpen_inter_preimage_symm hW
+  have hpV : φ p ∈ V := ⟨φ.map_source hp, by rwa [mem_preimage, φ.left_inv hp]⟩
+  have hf : ContDiffOn ℝ ∞ (ρ ∘ φ.symm) V := by
+    rw [← contMDiffOn_iff_contDiffOn]
+    exact hρ.comp (hφs.mono inter_subset_left) fun x hx ↦ hx.2
+  have hfd : HasStrictFDerivAt (ρ ∘ φ.symm) (fderiv ℝ (ρ ∘ φ.symm) (φ p)) (φ p) :=
+    (hf.contDiffAt (hVo.mem_nhds hpV)).hasStrictFDerivAt
+      ((hf.contDiffAt (hVo.mem_nhds hpV)).differentiableAt (by simp)).hasFDerivAt (by simp)
+  exact ⟨hfd, fderiv_comp_symm_ne_zero φ hp
+    ((hφ.contMDiffAt (φ.open_source.mem_nhds hp)).mdifferentiableAt (by simp)) hdρ hfd.hasFDerivAt⟩
+
 omit [SecondCountableTopology M] in
 /-- **Local graphs.** Every boundary point has a graph chart, for every `η > 0`. -/
 theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I A)
@@ -119,15 +143,8 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
   have hVo : IsOpen V := φ.isOpen_inter_preimage_symm hW
   have hpV : φ p ∈ V := ⟨φ.map_source hpφ, by rwa [mem_preimage, φ.left_inv hpφ]⟩
   set f : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ := ρ ∘ φ.symm with hfdef
-  have hf : ContDiffOn ℝ ∞ f V := by
-    rw [← contMDiffOn_iff_contDiffOn]
-    exact hρ.comp (hφs.mono inter_subset_left) fun x hx ↦ hx.2
-  have hfd : HasStrictFDerivAt f (fderiv ℝ f (φ p)) (φ p) :=
-    (hf.contDiffAt (hVo.mem_nhds hpV)).hasStrictFDerivAt
-      ((hf.contDiffAt (hVo.mem_nhds hpV)).differentiableAt (by simp)).hasFDerivAt (by simp)
-  set L := fderiv ℝ f (φ p)
-  have hL0 : L ≠ 0 := fderiv_comp_symm_ne_zero φ hpφ
-    ((hφ.contMDiffAt (φ.open_source.mem_nhds hpφ)).mdifferentiableAt (by simp)) hdρ hfd.hasFDerivAt
+  obtain ⟨hfd, hL0⟩ : HasStrictFDerivAt f (fderiv ℝ f (φ p)) (φ p) ∧ fderiv ℝ f (φ p) ≠ 0 :=
+    hasStrictFDerivAt_comp_symm φ hφ hφs hpφ hW hpW hρ hdρ
   have h00 : f (φ p) = 0 := by simp [hfdef, φ.left_inv hpφ, hρp]
   obtain ⟨T, g, hg, hg0, a, ha, hgr⟩ :=
     exists_isometry_lipschitz_graph hfd hL0 h00 hη (hVo.mem_nhds hpV)
@@ -144,7 +161,7 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
     exact ⟨by simpa [φ.left_inv hx'] using h3.1.2, h3.2⟩
   refine ⟨⟨ψ, g, (T (φ p)).fst, a, ha, hg, ?_, ?_, ?_, ?_, ?_⟩, hpφ, rfl, hg0.symm⟩
   · intro x hx y hy
-    change edist (T (φ x)) (T (φ y)) ≤ _
+    change edist (T (φ x)) (T (φ y)) ≤ _ -- `ψ = T ∘ φ`
     rw [T.edist_map]
     exact hφL hx hy
   · intro w hw w' hw'

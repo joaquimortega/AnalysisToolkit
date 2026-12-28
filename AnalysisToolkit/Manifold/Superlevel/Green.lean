@@ -211,6 +211,49 @@ private lemma inner_mgradient_indicator_comp (hUo : IsOpen U)
     · rw [indicator_of_mem hxU, hψ0 _ (not_le.1 fun h ↦ hx ⟨hxU, h⟩), zero_mul]
     · rw [indicator_of_notMem hxU]
 
+omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The pointwise bound in Green's identity tested with `F = φ(u)`: `-F Δg ≤ c ∫ ψ` on
+`{u ≥ r₀}`, and `F` vanishes outside. -/
+private lemma neg_indicator_comp_mul_laplaceBeltrami_le
+    (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 ≤ c) {r₀ r₁ C : ℝ} (hr₀ : τ < r₀)
+    (hr₁ : r₀ < r₁) (hC : 0 ≤ C) {φ : ℝ → ℝ} {g : M → ℝ}
+    (hφle : ∀ r, r₀ ≤ r → 0 ≤ φ r ∧ φ r ≤ C)
+    (hsupp : tsupport (U.indicator (φ ∘ u)) ⊆ {x ∈ U | r₁ ≤ u x})
+    (hg : ContMDiff I 𝓘(ℝ) 2 g) (hgu : ∀ x ∈ {x ∈ U | r₁ ≤ u x}, g =ᶠ[𝓝 x] u) (x : M) :
+    -(U.indicator (φ ∘ u) x * laplaceBeltrami I g x) ≤
+      {x ∈ U | r₀ ≤ u x}.indicator (fun _ ↦ c * C) x := by
+  by_cases hx : x ∈ {x ∈ U | r₁ ≤ u x}
+  · have hx₀ : x ∈ {x ∈ U | r₀ ≤ u x} := ⟨hx.1, hr₁.le.trans hx.2⟩
+    have hΔ : laplaceBeltrami I g x = laplaceBeltrami I u x :=
+      laplaceBeltrami_congr_of_eventuallyEq I (hg x) (hgu x hx)
+    have hlow := hu.le_laplacian x hx.1
+      (hr₀.trans_le (EReal.coe_le_coe_iff.2 hx₀.2))
+    have hFx : U.indicator (φ ∘ u) x = φ (u x) := indicator_of_mem hx.1 _
+    obtain ⟨h0, h1⟩ := hφle (u x) hx₀.2
+    rw [indicator_of_mem hx₀, hΔ, hFx]
+    nlinarith [mul_le_mul_of_nonneg_left hlow h0, mul_le_mul_of_nonneg_left h1 hc]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), zero_mul, neg_zero]
+    exact indicator_nonneg (fun _ _ ↦ mul_nonneg hc hC) x
+
+omit [I.Boundaryless] [T3Space M] in
+/-- `∫_U ψ(u) |∇u|²` as a Bochner integral, for `ψ ≥ 0`. -/
+private lemma setLIntegral_comp_mul_sq_eq_ofReal_integral (hUo : IsOpen U) {ψ : ℝ → ℝ}
+    (hψ0 : ∀ r, 0 ≤ ψ r)
+    (hQi : Integrable (U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2)
+      (riemannianVolume I M)) :
+    ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
+      ENNReal.ofReal (∫ x, U.indicator (fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2) x
+        ∂riemannianVolume I M) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hQi (Eventually.of_forall fun x ↦
+      indicator_nonneg (fun y _ ↦ mul_nonneg (hψ0 _) (sq_nonneg _)) x),
+    ← lintegral_indicator hUo.measurableSet]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : x ∈ U
+  · rw [indicator_of_mem hx, indicator_of_mem hx, ENNReal.ofReal_mul (hψ0 _),
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  · rw [indicator_of_notMem hx, indicator_of_notMem hx, ENNReal.ofReal_zero]
+
 /-- Green's identity tested with `φ(u)`, where `φ' = ψ` is supported above the level `r₀`. -/
 private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 ≤ c)
     {r₀ : ℝ} (hr₀ : τ < r₀) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
@@ -225,27 +268,16 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
   have hFc : HasCompactSupport F := hK.of_isClosed_subset (isClosed_tsupport _) hFsupp
   obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK.isClosed
     (fun x hx ↦ hx.1)
-  set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2 with hQ
+  set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2
   have hinner : ∀ x, inner ℝ (mgradient I F x) (mgradient I g x) = Q x :=
     inner_mgradient_indicator_comp hu.isOpen hu.contMDiffOn hφd hψ0' hFsupp hgu
   set K₀ := {x ∈ U | r₀ ≤ u x}
   have hK₀ : IsCompact K₀ := hu.isCompact r₀ hr₀
   have hint : 0 ≤ c * ∫ r, ψ r := mul_nonneg hc (integral_nonneg hψ0)
   have hbound : ∀ x, -(F x * laplaceBeltrami I g x) ≤
-      K₀.indicator (fun _ ↦ c * ∫ r, ψ r) x := by
-    intro x
-    by_cases hx : x ∈ K
-    · have hx₀ : x ∈ K₀ := ⟨hx.1, hr₁.le.trans hx.2⟩
-      have hΔ : laplaceBeltrami I g x = laplaceBeltrami I u x :=
-        laplaceBeltrami_congr_of_eventuallyEq I (hg x) (hgu x hx)
-      have hlow := hu.le_laplacian x hx.1
-        (hr₀.trans_le (EReal.coe_le_coe_iff.2 hx₀.2))
-      have hFx : F x = φ (u x) := indicator_of_mem hx.1 _
-      obtain ⟨h0, h1⟩ := hφle (u x) hx₀.2
-      rw [indicator_of_mem hx₀, hΔ, hFx]
-      nlinarith [mul_le_mul_of_nonneg_left hlow h0, mul_le_mul_of_nonneg_left h1 hc]
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hFsupp h), zero_mul, neg_zero]
-      exact indicator_nonneg (fun _ _ ↦ hint) x
+      K₀.indicator (fun _ ↦ c * ∫ r, ψ r) x :=
+    neg_indicator_comp_mul_laplaceBeltrami_le hu hc hr₀ hr₁ (integral_nonneg hψ0) hφle hFsupp
+      hg hgu
   have hQi : Integrable Q (riemannianVolume I M) := by
     have hQc : Continuous Q := by
       rw [← funext hinner]
@@ -265,17 +297,9 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
       |>.integrable_of_hasCompactSupport hFc.mul_right).neg
       ((integrable_indicator_iff hK₀.measurableSet).2 (integrableOn_const hK₀.measure_lt_top.ne))
       hbound
-  have hQ0 : ∀ x, 0 ≤ Q x := fun x ↦
-    indicator_nonneg (fun y _ ↦ mul_nonneg (hψ0 _) (sq_nonneg _)) x
   have hlhs : ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
-      ENNReal.ofReal (∫ x, Q x ∂riemannianVolume I M) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hQi (Eventually.of_forall hQ0),
-      ← lintegral_indicator hu.isOpen.measurableSet]
-    refine lintegral_congr fun x ↦ ?_
-    by_cases hx : x ∈ U
-    · rw [hQ, indicator_of_mem hx, indicator_of_mem hx, ENNReal.ofReal_mul (hψ0 _),
-        ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    · rw [hQ, indicator_of_notMem hx, indicator_of_notMem hx, ENNReal.ofReal_zero]
+      ENNReal.ofReal (∫ x, Q x ∂riemannianVolume I M) :=
+    setLIntegral_comp_mul_sq_eq_ofReal_integral hu.isOpen hψ0 hQi
   rw [hlhs, ← ofReal_measureReal hK₀.measure_lt_top.ne, ← ENNReal.ofReal_mul hint]
   refine ENNReal.ofReal_le_ofReal (hmono.trans_eq ?_)
   rw [integral_indicator_const _ hK₀.measurableSet, smul_eq_mul, mul_comm]
@@ -334,6 +358,47 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
   filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hp)] with δ hδ
   exact key δ hδ.1 hδ.2
 
+/-- **Differentiation of an integral bound**: if `∫_{[r, y]} g ≤ K (y - r)` for all
+`a < r < y < b`, then `g ≤ K` almost everywhere on `(a, b)`. -/
+private lemma ae_le_of_setLIntegral_Icc_le {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g volume)
+    {a b K : ℝ} (hK : 0 ≤ K) (hab : a < b) (hfin : ∫⁻ r in Icc a b, g r ≠ ⊤)
+    (h : ∀ r y, a < r → r < y → y < b → ∫⁻ t in Icc r y, g t ≤ ENNReal.ofReal (K * (y - r))) :
+    ∀ᵐ r : ℝ, r ∈ Ioo a b → g r ≤ ENNReal.ofReal K := by
+  have hm := hg.restrict (s := Icc a b)
+  have htop := (ae_restrict_iff' measurableSet_Icc).1 (ae_lt_top' hm hfin)
+  have hi : IntervalIntegrable (fun r ↦ (g r).toReal) volume a b :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab.le).2
+      (integrable_toReal_of_lintegral_ne_top hm hfin)
+  filter_upwards [hi.ae_hasDerivAt_integral, htop] with r hr hr' hmem
+  have hmem' : r ∈ uIcc a b := by rw [uIcc_of_le hab.le]; exact Ioo_subset_Icc_self hmem
+  have hd := hr hmem' a left_mem_uIcc
+  have hslope : ∀ y ∈ Ioo r b,
+      slope (fun x ↦ ∫ t in a..x, (g t).toReal) r y ≤ K := by
+    intro y hy
+    have hay : a < y := hmem.1.trans hy.1
+    have hsub : ∫⁻ t in Icc r y, g t ≠ ⊤ :=
+      ne_top_of_le_ne_top hfin (lintegral_mono_set (Icc_subset_Icc hmem.1.le hy.2.le))
+    have h1 : ∫ t in r..y, (g t).toReal ≤ K * (y - r) := by
+      have hm' := hg.restrict (s := Icc r y)
+      rw [intervalIntegral.integral_of_le hy.1.le, ← integral_Icc_eq_integral_Ioc,
+        integral_toReal hm' (ae_lt_top' hm' hsub)]
+      refine (ENNReal.toReal_mono ENNReal.ofReal_ne_top (h r y hmem.1 hy.1 hy.2)).trans_eq ?_
+      rw [ENNReal.toReal_ofReal (mul_nonneg hK (sub_nonneg.2 hy.1.le))]
+    have hsub1 : uIcc a y ⊆ uIcc a b := by
+      rw [uIcc_of_le hay.le, uIcc_of_le hab.le]; exact Icc_subset_Icc_right hy.2.le
+    have hsub2 : uIcc a r ⊆ uIcc a b := by
+      rw [uIcc_of_le hmem.1.le, uIcc_of_le hab.le]; exact Icc_subset_Icc_right hmem.2.le
+    rw [slope_def_field, intervalIntegral.integral_interval_sub_left (hi.mono_set hsub1)
+      (hi.mono_set hsub2), div_le_iff₀ (sub_pos.2 hy.1)]
+    exact h1
+  have hle : (g r).toReal ≤ K := by
+    refine le_of_tendsto (hasDerivAt_iff_tendsto_slope.1 hd |>.mono_left
+      (nhdsWithin_mono r fun y hy ↦ ne_of_gt hy : 𝓝[>] r ≤ 𝓝[≠] r)) ?_
+    filter_upwards [Ioo_mem_nhdsGT hmem.2] with y hy
+    exact hslope y hy
+  rw [← ENNReal.ofReal_toReal (hr' (Ioo_subset_Icc_self hmem)).ne]
+  exact ENNReal.ofReal_le_ofReal hle
+
 /-- `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`. -/
 lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c)
     {r₀ : ℝ} (hr₀ : τ < r₀) :
@@ -358,47 +423,16 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c)
     have hfin : ∫⁻ r in Icc a b, levelGrad I u U r ≠ ⊤ :=
       ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWt)
         (setLIntegral_levelGrad_le hu hc hr₀ hp hpq)
-    have hm := (aemeasurable_levelGrad (I := I) hu.isOpen
-      (hu.contMDiffOn.of_le one_le_two)).restrict
-      (s := Icc a b)
-    have htop := (ae_restrict_iff' measurableSet_Icc).1 (ae_lt_top' hm hfin)
-    have hi : IntervalIntegrable (fun r ↦ (levelGrad I u U r).toReal) volume a b :=
-      (intervalIntegrable_iff_integrableOn_Icc_of_le hpq.le).2
-        (integrable_toReal_of_lintegral_ne_top hm hfin)
-    filter_upwards [hi.ae_hasDerivAt_integral, htop] with r hr hr' _ hmem
-    have hmem' : r ∈ uIcc a b := by rw [uIcc_of_le hpq.le]; exact Ioo_subset_Icc_self hmem
-    have hd := hr hmem' a left_mem_uIcc
-    have hslope : ∀ y ∈ Ioo r b,
-        slope (fun x ↦ ∫ t in a..x, (levelGrad I u U t).toReal) r y ≤ c * W.toReal := by
-      intro y hy
-      have hay : a < y := hmem.1.trans hy.1
-      have hsub : ∫⁻ t in Icc r y, levelGrad I u U t ≠ ⊤ :=
-        ne_top_of_le_ne_top hfin (lintegral_mono_set (Icc_subset_Icc hmem.1.le hy.2.le))
-      have h1 : ∫ t in r..y, (levelGrad I u U t).toReal ≤ c * W.toReal * (y - r) := by
-        have hm' := (aemeasurable_levelGrad (I := I) hu.isOpen
-      (hu.contMDiffOn.of_le one_le_two)).restrict
-          (s := Icc r y)
-        rw [intervalIntegral.integral_of_le hy.1.le, ← integral_Icc_eq_integral_Ioc,
-          integral_toReal hm' (ae_lt_top' hm' hsub)]
-        refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWt)
-          (setLIntegral_levelGrad_le hu hc hr₀ (hp.trans hmem.1) hy.1)).trans_eq ?_
-        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg hc (sub_nonneg.2 hy.1.le))]
-        ring
-      have hsub1 : uIcc a y ⊆ uIcc a b := by
-        rw [uIcc_of_le hay.le, uIcc_of_le hpq.le]; exact Icc_subset_Icc_right hy.2.le
-      have hsub2 : uIcc a r ⊆ uIcc a b := by
-        rw [uIcc_of_le hmem.1.le, uIcc_of_le hpq.le]; exact Icc_subset_Icc_right hmem.2.le
-      rw [slope_def_field, intervalIntegral.integral_interval_sub_left (hi.mono_set hsub1)
-        (hi.mono_set hsub2), div_le_iff₀ (sub_pos.2 hy.1)]
-      exact h1
-    have hle : (levelGrad I u U r).toReal ≤ c * W.toReal := by
-      refine le_of_tendsto (hasDerivAt_iff_tendsto_slope.1 hd |>.mono_left
-        (nhdsWithin_mono r fun y hy ↦ ne_of_gt hy : 𝓝[>] r ≤ 𝓝[≠] r)) ?_
-      filter_upwards [Ioo_mem_nhdsGT hmem.2] with y hy
-      exact hslope y hy
-    rw [← ENNReal.ofReal_toReal (hr' (Ioo_subset_Icc_self hmem)).ne,
-      ← ENNReal.ofReal_toReal hWt, ← ENNReal.ofReal_mul hc]
-    exact ENNReal.ofReal_le_ofReal hle
+    have h := ae_le_of_setLIntegral_Icc_le (aemeasurable_levelGrad (I := I) hu.isOpen
+      (hu.contMDiffOn.of_le one_le_two)) (mul_nonneg hc ENNReal.toReal_nonneg) hpq hfin
+      (K := c * W.toReal) fun r y har hry _ ↦ by
+        refine (setLIntegral_levelGrad_le hu hc hr₀ (hp.trans har) hry).trans_eq ?_
+        change _ * W = _ -- the volume `W` of the superlevel set
+        rw [mul_right_comm, ENNReal.ofReal_mul (mul_nonneg hc (sub_nonneg.2 hry.le)),
+          ENNReal.ofReal_toReal hWt]
+    filter_upwards [h] with r hr _ hmem
+    rw [← ENNReal.ofReal_toReal hWt, ← ENNReal.ofReal_mul hc]
+    exact hr hmem
   filter_upwards [ae_all_iff.2 key] with r hr h
   obtain ⟨a, ha, har⟩ := exists_rat_btwn h
   obtain ⟨b, hrb⟩ := exists_rat_gt r
