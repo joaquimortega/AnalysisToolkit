@@ -342,8 +342,9 @@ theorem finrank_sphericalHarmonics_eq_choose_sub (d l : ℕ) :
     MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub (Fintype.card_fin _)]
 
 /-- **The dimension of the spherical harmonics** of degree `l` on `𝕊^d`:
-`(2l+d-1)/(l+d-1) binom(l+d-1, l)`. The hypothesis `2 ≤ d + l` excludes `l = 0` with `d ≤ 1`,
-where the formula has no meaning; `finrank_sphericalHarmonics_eq_choose_sub` has no hypothesis. -/
+`(2l+d-1)/(l+d-1) binom(l+d-1, l)`. The hypothesis `2 ≤ d + l` excludes `d = 1`,
+`l = 0` and `d = 0`, `l = 1`, where the denominator is `0`, and `d = l = 0`;
+`finrank_sphericalHarmonics_eq_choose_sub` has no hypothesis. -/
 theorem finrank_sphericalHarmonics_eq_choose (d l : ℕ) (h : 2 ≤ d + l) :
     (finrank ℂ (sphericalHarmonics d l) : ℝ) =
       (2 * l + d - 1) / (l + d - 1) * ((l + d - 1).choose l : ℝ) := by

@@ -55,7 +55,7 @@ papers wait for, such as the Plancherel–Pólya inequality for all exponents, w
 [[require]]
 name = "AnalysisToolkit"
 git = "https://github.com/joaquimortega/AnalysisToolkit"
-rev = "v0.5.0"
+rev = "v0.6.0"
 ```
 
 The project must have the same toolchain. Releases are tags and are never moved. After `v0.1.0` public names are only added; a name that changes keeps a

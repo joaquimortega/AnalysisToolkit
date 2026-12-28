@@ -203,7 +203,7 @@ private lemma sonin_le_of_sign (α β : ℝ) (n : ℕ) {x y : ℝ}
 
 /-- **Sonin's bound towards `-1`**: for `-1/2 ≤ β` and `x ∈ [-1, 1]` with
 `(α + β + 1) x ≤ β - α`, `n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at
-`-1`, which is `n (n + α + β + 1) P_n(-1)²`. In particular it bounds the derivative:
+`-1`, which is `n (n + α + β + 1) P_n(-1)²`. For `-1 < α` it bounds the derivative:
 `(1 - x²) P_n'(x)² ≤ n (n + α + β + 1) P_n(-1)²`. -/
 theorem sonin_jacobi_le_eval_neg_one_of_mul_le {α β : ℝ} (hβ : -1 / 2 ≤ β) (n : ℕ) {x : ℝ}
     (hx : x ∈ Icc (-1 : ℝ) 1) (h : (α + β + 1) * x ≤ β - α) :

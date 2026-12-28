@@ -372,7 +372,8 @@ theorem exists_peak_mul_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
 
 /-- **Weighted sub-mean value property** on `𝕊^d`: for every `p > 0`, `D` and `m` there is
 `A` such that `|Q u|^p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every doubling
-measure `μ` with constant `D`, every `L`, every `Q` of degree at most `L` and every `u`. -/
+measure `μ` with constant `D`, every `L`, every `Q` of degree at most `L` and every `u`.
+For `L = 0` the left side is `0`, by the convention `1 / 0 = 0`. -/
 theorem exists_rpow_eNorm_mul_measure_ball_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
     ∃ A : ℝ≥0, ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ (L : ℕ), ∀ Q ∈ spherePolys d L,
       ∀ u : Sph d, ‖Q u‖ₑ ^ p * μ (ball u (1 / L)) ≤
