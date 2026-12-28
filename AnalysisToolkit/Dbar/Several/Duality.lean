@@ -239,7 +239,7 @@ private theorem norm_sq_starProjection_le {φ : EuclideanSpace ℂ ι → ℝ} (
     have h0 := Submodule.inner_left_of_mem_orthogonal hDm
       (Submodule.sub_starProjection_mem_orthogonal (K := closedForms φ) (ha.toLp _))
     rw [inner_sub_left, sub_eq_zero, ← hP, ← hPβ, inner_formFun hφ', inner_formFun hφ'] at h0
-    rw [← h0, integral_mul_conj_dbarAdj hφ (fun j ↦ (hα j).of_le one_le_two) hαc
+    rw [← h0, integral_mul_conj_dbarAdj (hφ.of_le one_le_two) (fun j ↦ (hα j).of_le one_le_two) hαc
       (hw.of_le one_le_two)]
   have h := weak_estimate_wMeas hφ hφc hβ hb
     (fun i j ↦ (mem_closedForms_iff hφ' hβF).1 hmem i j) hδ

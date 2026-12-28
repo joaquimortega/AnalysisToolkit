@@ -131,7 +131,7 @@ private theorem integral_sub_mul_conjWirtingerDeriv {φ : EuclideanSpace ℂ ι 
       Integrable fun z ↦ w z * conjWirtingerDeriv χ z (EuclideanSpace.single j 1) := fun w hw ↦
     integrable_mul_conjWirtingerDeriv hw hχ hχc _
   have h1 := hsol α hα hαc
-  have h2 := integral_mul_conj_dbarAdj hφ (fun j ↦ (hα j).of_le one_le_two) hαc
+  have h2 := integral_mul_conj_dbarAdj (hφ.of_le one_le_two) (fun j ↦ (hα j).of_le one_le_two) hαc
     (hu₀.of_le one_le_two)
   simp only [hdu] at h2
   rw [← h2] at h1

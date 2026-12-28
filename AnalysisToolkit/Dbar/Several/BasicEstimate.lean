@@ -82,13 +82,13 @@ private theorem integral_mul_conjWirtingerDeriv_of_or {u χ : EuclideanSpace ℂ
       (subset_univ _) v
 
 /-- `-δ_v` is the formal adjoint of `∂̄_v` in `L²(e^{-φ})`. -/
-private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 1 φ)
     {f g : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g)
     (hc : HasCompactSupport f ∨ HasCompactSupport g) (v : EuclideanSpace ℂ ι) :
     ∫ z, delta φ v f z * conj (g z) * Real.exp (-φ z) =
       -∫ z, f z * conj (conjWirtingerDeriv g z v) * Real.exp (-φ z) := by
   set E : EuclideanSpace ℂ ι → ℂ := fun z ↦ (Real.exp (-φ z) : ℂ)
-  have hEs : ContDiff ℝ 1 E := ofRealCLM.contDiff.comp (hφ.of_le one_le_two).neg.exp
+  have hEs : ContDiff ℝ 1 E := ofRealCLM.contDiff.comp hφ.neg.exp
   set F : EuclideanSpace ℂ ι → ℂ := fun z ↦ f z * E z
   have hFs : ContDiff ℝ 1 F := hf.mul hEs
   have hconj : ContDiff ℝ 1 fun z ↦ conj (F z) := conjCLE.contDiff.comp hFs
@@ -165,7 +165,8 @@ private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → �
   have hga := contDiff_conjWirtingerDeriv_apply hg a
   have hfb := contDiff_conjWirtingerDeriv_apply hf b
   have hfbc := hasCompactSupport_conjWirtingerDeriv_apply hfc b
-  rw [integral_delta_mul_conj hφ (hf.of_le one_le_two) hδ (.inl hfc) a]
+  have hφ1 := hφ.of_le one_le_two
+  rw [integral_delta_mul_conj hφ1 (hf.of_le one_le_two) hδ (.inl hfc) a]
   have hi₁ : Integrable fun z ↦
       f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z) :=
     ((hf.continuous.mul (continuous_conj.comp
@@ -192,7 +193,7 @@ private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → �
     ring
   have h₂ : ∫ z, f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z)
       = -∫ z, conjWirtingerDeriv f z b * conj (conjWirtingerDeriv g z a) * Real.exp (-φ z) := by
-    have key := congrArg conj (integral_delta_mul_conj hφ hga (hf.of_le one_le_two) (.inr hfc) b)
+    have key := congrArg conj (integral_delta_mul_conj hφ1 hga (hf.of_le one_le_two) (.inr hfc) b)
     rw [map_neg, ← integral_conj, ← integral_conj] at key
     simp only [map_mul, conj_conj, conj_ofReal] at key
     have h₃ : (fun z ↦ f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z)
@@ -224,10 +225,10 @@ private theorem dbarAdj_eq (φ : EuclideanSpace ℂ ι → ℝ) (α : ι → Euc
     dbarAdj φ α z = -∑ j, delta φ (EuclideanSpace.single j 1) (α j) z :=
   rfl
 
-/-- **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C²`, then for a
+/-- **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C¹`, then for a
 `(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`,
 `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`. -/
-theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 1 φ)
     {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 1 (α j))
     (hαc : ∀ j, HasCompactSupport (α j)) {u : EuclideanSpace ℂ ι → ℂ} (hu : ContDiff ℝ 1 u) :
     ∫ z, u z * conj (dbarAdj φ α z) * Real.exp (-φ z) =
@@ -241,7 +242,7 @@ theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
     ((hu.continuous.mul (continuous_conj.comp
       (show Continuous (delta φ (e j) (α j)) from
         ((hα j).continuous_wirtingerDeriv_apply (e j)).sub
-          ((contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ) (e j)).continuous.mul
+          (((ofRealCLM.contDiff.comp hφ).continuous_wirtingerDeriv_apply (e j)).mul
             (hα j).continuous)))).mul
       hE).integrable_of_hasCompactSupport
       ((((hasCompactSupport_delta φ (hαc j) (e j)).comp_left (map_zero _)).mul_left).mul_right)
