@@ -17,12 +17,12 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 ## Main results
 
-* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: for `u` of class `C¹` on an
+* `AnalysisToolkit.RiemannianManifold.lintegral_mul_eNorm_mgradient_eq`: for `u` of class `C¹` on an
   open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. The
   function `u` may have critical points.
 * `ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`: the
   critical points are a null set of almost every level.
-* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: the
+* `AnalysisToolkit.RiemannianManifold.lintegral_mul_eNorm_mgradient_eq_lintegral_setOf_ne_zero`: the
   formula with the inner integral over the points of `{u = t}` with `∇u ≠ 0`.
 * `AnalysisToolkit.RiemannianManifold.aemeasurable_lintegral_level`: the inner integral is an
   a.e.-measurable function of the level `t`.
@@ -410,7 +410,7 @@ private lemma aemeasurable_lintegral_level_of_ne_zero {u : M → ℝ} {U : Set M
     (fun k ↦ ENNReal.div_le_of_le_mul' (h1 k t)) fun k ↦ h2 k t
 
 /-- The coarea formula on an open set without critical points. -/
-private lemma lintegral_mul_enorm_mgradient_eq_of_ne_zero {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+private lemma lintegral_mul_eNorm_mgradient_eq_of_ne_zero {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
@@ -431,14 +431,14 @@ private lemma lintegral_mul_enorm_mgradient_eq_of_ne_zero {u : M → ℝ} {U : S
 /-- The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set
 `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over
 the points of `U ∩ {u = t}` with `∇u ≠ 0`. -/
-theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ} {U : Set M}
+theorem lintegral_mul_eNorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ} {U : Set M}
     (hU : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ t : ℝ, ∫⁻ x in {x ∈ U | mgradient I u x ≠ 0} ∩ u ⁻¹' {t}, f x
         ∂hypersurfaceMeasure I M := by
   set V := {x ∈ U | mgradient I u x ≠ 0}
   have hV : IsOpen V := isOpen_setOf_mgradient_ne_zero hU hu
-  rw [← lintegral_mul_enorm_mgradient_eq_of_ne_zero hV (hu.mono (sep_subset _ _))
+  rw [← lintegral_mul_eNorm_mgradient_eq_of_ne_zero hV (hu.mono (sep_subset _ _))
       (fun x hx ↦ hx.2) hf,
     ← lintegral_indicator hU.measurableSet, ← lintegral_indicator hV.measurableSet]
   refine lintegral_congr fun x ↦ ?_
@@ -526,11 +526,11 @@ theorem ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage {u : M → ℝ} {
 `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. The function `u` may have
 critical points: they are a null set of almost every level
 (`ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`). -/
-theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+theorem lintegral_mul_eNorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M :=
-  (lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf).trans
+  (lintegral_mul_eNorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf).trans
     (lintegral_congr_ae (ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage hU hu f))
 
 /-- The inner integral in the coarea formula is an a.e.-measurable function of the level. -/

@@ -53,7 +53,7 @@ private theorem im_inv_discCoordinate_I {w : ℂ} (hw : w ≠ 1) :
 
 /-- The density of the hyperbolic area in the disc: the Jacobian of the inverse Cayley transform
 times the density `1 / (Im z)²`. -/
-private theorem enorm_deriv_sq_mul_density {w : ℂ} (hw : ‖w‖ < 1) :
+private theorem eNorm_deriv_sq_mul_density {w : ℂ} (hw : ‖w‖ < 1) :
     ‖((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2‖ₑ ^ 2 *
         (((1 / ‖(((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) /
           (1 - w)).im‖₊) ^ 2 : NNReal) : ℝ≥0∞) =
@@ -116,7 +116,7 @@ private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet
       (fun w hw ↦ (hderiv w hw).differentiableAt) (hs.inter measurableSet_ball) hinj]
   refine setLIntegral_congr_fun (hs.inter measurableSet_ball) fun w hw ↦ ?_
   rw [(hderiv w hw).deriv]
-  exact enorm_deriv_sq_mul_density (mem_ball_zero_iff.1 hw.2)
+  exact eNorm_deriv_sq_mul_density (mem_ball_zero_iff.1 hw.2)
 
 /-- The area of the upper half-plane, read in the disc by the Cayley transform, is `4` times the
 hyperbolic area `dA(z) / (1 - |z|²)²`. -/

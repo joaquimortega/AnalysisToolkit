@@ -90,7 +90,7 @@ private lemma sq_measure_level_le (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ)
       levelGrad I u U r * levelInvGrad I u U r := by
   set V := regularSet I u U
   set N := V.indicator fun x ↦ ‖mgradient I u x‖ₑ with hN
-  have hNm : Measurable N := measurable_indicator_enorm_mgradient hUo hu
+  have hNm : Measurable N := measurable_indicator_eNorm_mgradient hUo hu
   have hset : {x ∈ U | u x = r} = V ∩ u ⁻¹' {r} := by
     ext x
     exact ⟨fun h ↦ ⟨⟨h.1, hr x h.1 h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩

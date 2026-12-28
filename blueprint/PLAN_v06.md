@@ -119,12 +119,12 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Definitions**, with Mathlib only, so that a challenge file can copy them: `hypersurfaceMeasure I M`, `HasSmoothBoundary I A`, `IsReflection`, `polarization`, `IsProfileSolution`; and with **the measure as a parameter**
   `IsoperimetricInequality I V h` (only `h(|A|) ≤ |∂A|²` for the open, relatively compact, smooth `A`), `IsRegularProfile v h` (continuous and positive on `(0, v)`, zero at a finite `v`), `superlevelVolume V u U`. In the source the regularity of `h` is part of
   the inequality; here they are two hypotheses. `IsSuperlevelAdmissible` uses `laplaceBeltrami`.
-- **Main statements**: the Riemannian volume is the Hausdorff measure of the distance; coarea for `C¹` functions, over the points of a level with nonzero gradient; Minkowski content of a smooth boundary (upper bound); balls have the smallest neighbourhoods if any two points are exchanged by a
+- **Main statements**: the Riemannian volume is the Hausdorff measure of the distance; coarea for `C¹` functions, critical points allowed; Minkowski content of a smooth boundary (upper bound); balls have the smallest neighbourhoods if any two points are exchanged by a
   reflection; isoperimetric inequality of the sphere `𝕊²` (`4πA - A²`), the hyperbolic plane (`4πA + A²`) and `ℝⁿ`, `n ≥ 1` (`n² ω^(2/n) A^(2-2/n)`, which is `4πA` in the plane); the distribution function `μ` of `u` with `Δu ≥ -c`: absolutely continuous for Morse `u`, `μ' ≤ -h(μ)/(cμ)` a.e. for `C²` `u`,
   comparison with the solution of the differential equation.
 - **New corollary**: the neighbourhood form in `ℝⁿ` from the Brunn–Minkowski inequality of Tau Ceti (it replaces polarization in the plane). The sphere `𝕊^d` for every `d` is group 11, which uses `Isoperimetry/Polarization`: that file and its names are stable.
 - **Comparator**: corollaries for `𝓡 d` with `IsRiemannianVolume d V` and `laplacian d`, as in group 7.
-- **Out**: single crossing, rearrangements, coherent states and the main theorem of the source; that the critical points of almost every level are a null set; boundary form of the inequalities on spheres and hyperbolic spaces of higher dimension.
+- **Out**: single crossing, rearrangements, coherent states and the main theorem of the source; boundary form of the inequalities on spheres and hyperbolic spaces of higher dimension.
 
 ## 11. The isoperimetric inequality on the sphere and on `ℂℙ¹`
 

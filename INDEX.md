@@ -3218,10 +3218,10 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 - `RiemannianManifold.continuousOn_norm_mgradient`: The length `|∇u|` of the gradient of a `C¹` function on an open set is continuous there.
 - `RiemannianManifold.isOpen_setOf_mgradient_ne_zero`: The points of an open set where the gradient of a `C¹` function does not vanish form an open set.
-- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.lintegral_mul_eNorm_mgradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
 - `RiemannianManifold.ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`: **Almost every level is regular up to a null set**: for `u` of class `C¹` on the open set `U`, the critical points of `u` in `U` are a null set of the level `{u = t}` for the hypersurface measure, for almost every `t`.
 - `RiemannianManifold.ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage`: On almost every level the critical points do not contribute to the integrals.
-- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: **The coarea formula** on a Riemannian manifold: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+- `RiemannianManifold.lintegral_mul_eNorm_mgradient_eq`: **The coarea formula** on a Riemannian manifold: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
 - `RiemannianManifold.aemeasurable_lintegral_level`: The inner integral in the coarea formula is an a.e.-measurable function of the level.
 
 ### `AnalysisToolkit.Manifold.LaplacianContinuity`
@@ -3288,7 +3288,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - **`RiemannianManifold.levelInvGrad`**: `∫ |∇u|⁻¹ dℋⁿ⁻¹` on the set of regular points of `u` in `U` with `u = r`.
 - `RiemannianManifold.regularSet_subset`: The regular points of `u` in `U` are points of `U`.
 - `RiemannianManifold.isOpen_regularSet`: The set of points of `U` with `∇u ≠ 0` is open.
-- `RiemannianManifold.measurable_indicator_enorm_mgradient`: `|∇u|`, extended by `0` outside the regular set, is measurable.
+- `RiemannianManifold.measurable_indicator_eNorm_mgradient`: `|∇u|`, extended by `0` outside the regular set, is measurable.
 - `RiemannianManifold.measurable_indicator_self`: `u`, extended by `0` outside the regular set, is measurable.
 - `RiemannianManifold.measurableSet_regularSet_inter_preimage`: The regular points where `u` takes values in a measurable set form a measurable set.
 - `RiemannianManifold.hasSmoothBoundary_superlevel`: A superlevel set `{x ∈ U | r < u x}` of a smooth function, at a level `r` without critical points and with `{x ∈ U | r ≤ u x}` compact, is open and relatively compact, has smooth boundary, and its frontier lies on the level `r`.
@@ -3299,7 +3299,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 ### `AnalysisToolkit.Manifold.Superlevel.Green`
 
 - **`RiemannianManifold.levelGrad`**: `∫ |∇u| dℋⁿ⁻¹` on the set of regular points of `u` in `U` with `u = r`.
-- `RiemannianManifold.lintegral_comp_mul_sq_enorm_mgradient`: The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`.
+- `RiemannianManifold.lintegral_comp_mul_sq_eNorm_mgradient`: The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`.
 - `RiemannianManifold.exists_contMDiff_eventuallyEq`: A function of class `Cⁿ` on an open set `U` is, near a closed set `K ⊆ U`, equal to a function of class `Cⁿ` on the whole manifold.
 - `RiemannianManifold.ae_levelGrad_le_of_lt`: `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`.
 
@@ -3324,8 +3324,8 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Manifold.Superlevel.Laplacian`
 
-- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
-- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure.
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_eNorm_gradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_eNorm_gradient_eq`: **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure.
 - `RiemannianManifold.IsRiemannianVolume.ae_deriv_superlevelVolume_le`: **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and `h(V A) ≤ |∂A|²` on `M`.
 - `RiemannianManifold.IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`, for levels `τ < s ≤ t` with `0 < μ(t)` and `μ(s) < V(M)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
 - `RiemannianManifold.IsRiemannianVolume.exists_isProfileSolution_le_superlevelVolume`: **The comparison theorem**: for levels `τ < t₁ ≤ t₂ < sup u` the equation `g' = -h(g) / (c g)` has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where `μ(t) = V {x ∈ U | t ≤ u x}`.

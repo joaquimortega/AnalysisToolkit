@@ -66,7 +66,7 @@ private lemma norm_fderiv_comp_trans_isometry_symm {X V W : Type*} [NormedAddCom
 omit [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- Near `p`, in the chart at `p` followed by the orthonormal coordinates `ι` of the tangent space
 at `p`, the gradients of the functions change at most by the factor `r > 1`. -/
-private lemma exists_nhds_enorm_mgradient_chart (p : M) {V : Type*} [NormedAddCommGroup V]
+private lemma exists_nhds_eNorm_mgradient_chart (p : M) {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] (ι : TangentSpace I p ≃ₗᵢ[ℝ] V) {r : NNReal} (hr : 1 < r)
     (hp : p ∈ (trivializationAt E (fun x : M ↦ TangentSpace I x) p).baseSet) :
     letI A : E ≃L[ℝ] V := (((trivializationAt E (fun x : M ↦ TangentSpace I x) p
@@ -147,7 +147,7 @@ theorem exists_chart_lipschitzOnWith (p : M) {r : NNReal} (hr : 1 < r) :
   let φ₀ := ((chartAt H p).transHomeomorph I.toHomeomorph).transHomeomorph A.toHomeomorph
   obtain ⟨U, hU, hpU, -, hLip, g, hg, hgLip⟩ :=
     exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn (I := I) p hr
-  obtain ⟨W, hWo, hpW, hW⟩ := exists_nhds_enorm_mgradient_chart (I := I) p ι hr hp
+  obtain ⟨W, hWo, hpW, hW⟩ := exists_nhds_eNorm_mgradient_chart (I := I) p ι hr hp
   let φ := φ₀.restrOpen (U ∩ W) (hU.inter hWo)
   have hsrc : φ.source ⊆ (chartAt H p).source ∩ (U ∩ W) := fun x hx ↦ hx
   have hφ : ∀ x, φ x = ι (e.symmL ℝ p (extChartAt I p x)) := fun x ↦ hA _

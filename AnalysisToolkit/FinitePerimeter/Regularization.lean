@@ -68,13 +68,13 @@ private lemma rpow_lintegral_mul_le {α : Type*} [MeasurableSpace α] {μ : Meas
     lintegral_withDensity_eq_lintegral_mul₀ hw.aemeasurable hg,
     lintegral_withDensity_eq_lintegral_mul₀ hw.aemeasurable (hg.pow_const p)] at h
 
-private lemma lintegral_enorm_normed (φ : ContDiffBump (0 : E)) :
+private lemma lintegral_eNorm_normed (φ : ContDiffBump (0 : E)) :
     ∫⁻ z : E, ‖φ.normed volume z‖ₑ = 1 := by
   simp_rw [Real.eNorm_of_nonneg (φ.nonneg_normed _)]
   rw [← ofReal_integral_eq_lintegral_ofReal φ.integrable_normed
     (.of_forall φ.nonneg_normed), φ.integral_normed, ENNReal.ofReal_one]
 
-private lemma measurable_enorm_normed (φ : ContDiffBump (0 : E)) :
+private lemma measurable_eNorm_normed (φ : ContDiffBump (0 : E)) :
     Measurable fun z : E ↦ ‖φ.normed volume z‖ₑ :=
   φ.continuous_normed.eNorm.measurable
 
@@ -138,14 +138,14 @@ theorem lintegral_eNorm_fderiv_normed_convolution_rpow_le (φ : ContDiffBump (0 
     lintegral_congr_ae (hae.mono fun x hx ↦ by simp only [hx])
   rw [hUG]
   set w : E → ℝ≥0∞ := fun z ↦ ‖φ.normed volume z‖ₑ
-  have hw : Measurable w := measurable_enorm_normed φ
+  have hw : Measurable w := measurable_eNorm_normed φ
   have hGm : Measurable fun q : E × E ↦ ‖G (q.1 - q.2)‖ₑ :=
     (hG.comp_measurable (measurable_fst.sub measurable_snd)).eNorm
   have hpt (x : E) : ‖fderiv ℝ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) x‖ₑ ^ p ≤
       ∫⁻ z, w z * ‖G (x - z)‖ₑ ^ p := by
     refine le_trans (ENNReal.rpow_le_rpow ?_ (zero_le_one.trans hp))
       (rpow_lintegral_mul_le hw (show AEMeasurable (fun z ↦ ‖G (x - z)‖ₑ) volume from
-        (hGm.comp measurable_prodMk_left).aemeasurable) (lintegral_enorm_normed φ) hp)
+        (hGm.comp measurable_prodMk_left).aemeasurable) (lintegral_eNorm_normed φ) hp)
     rw [fderiv_normed_convolution hU φ x]
     refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr_ae ?_)
     filter_upwards [(Measure.measurePreserving_sub_left
@@ -161,7 +161,7 @@ theorem lintegral_eNorm_fderiv_normed_convolution_rpow_le (φ : ContDiffBump (0 
         (hGm.comp measurable_prodMk_right).pow_const p),
       lintegral_sub_right_eq_self (fun x ↦ ‖G x‖ₑ ^ p)]
   simp_rw [this]
-  rw [lintegral_mul_const _ hw, lintegral_enorm_normed, one_mul]
+  rw [lintegral_mul_const _ hw, lintegral_eNorm_normed, one_mul]
 
 /-- The integral of the derivative of a mollification is at most the total variation of the
 function. -/
@@ -370,8 +370,8 @@ private lemma eNorm_normed_convolution_sub_rpow_le (φ : ContDiffBump (0 : E)) {
     refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun z ↦ ?_)
     rw [← mul_sub, eNorm_mul]
   exact (ENNReal.rpow_le_rpow hle (zero_le_one.trans hp)).trans
-    (rpow_lintegral_mul_le (measurable_enorm_normed φ) hdm.aemeasurable
-      (lintegral_enorm_normed φ) hp)
+    (rpow_lintegral_mul_le (measurable_eNorm_normed φ) hdm.aemeasurable
+      (lintegral_eNorm_normed φ) hp)
 
 /-- A mean of translates along the diagonal does not change a double integral. -/
 private lemma lintegral_lintegral_lintegral_mul_sub_sub {w : E → ℝ≥0∞}
@@ -418,7 +418,7 @@ theorem interaction_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E →
   have hfm : Measurable f' := hm.stronglyMeasurable_mk.measurable
   rw [mollification_congr φ hae, interaction_congr_ae p _ hae]
   set w : E → ℝ≥0∞ := fun z ↦ ‖φ.normed volume z‖ₑ
-  have hw : Measurable w := measurable_enorm_normed φ
+  have hw : Measurable w := measurable_eNorm_normed φ
   set c : E → E → ℝ≥0∞ := radialWeight p g with hc
   have hcm : Measurable (Function.uncurry c) := measurable_radialWeight p hg
   set F : E → E → ℝ≥0∞ := fun x y ↦ ‖f' x - f' y‖ₑ ^ p * c x y with hF
@@ -438,7 +438,7 @@ theorem interaction_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E →
       (hw.mul (hdm.pow_const p)).aemeasurable]
     simp_rw [htrans, w, mul_assoc]
   refine (lintegral_mono fun x ↦ lintegral_mono fun y ↦ hpt x y).trans_eq ?_
-  exact lintegral_lintegral_lintegral_mul_sub_sub hw (lintegral_enorm_normed φ) hFm
+  exact lintegral_lintegral_lintegral_mul_sub_sub hw (lintegral_eNorm_normed φ) hFm
 
 /-- The double integral is lower semicontinuous under almost everywhere convergence. -/
 private lemma interaction_le_liminf_of_ae_tendsto {u : ℕ → E → ℝ} (hr : ∀ n, Measurable (u n))

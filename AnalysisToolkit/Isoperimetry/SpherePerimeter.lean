@@ -164,7 +164,7 @@ private lemma pairMass_ne_top (ε : ℝ) (A : Set (Sph d)) : pairMass ε A ≠ �
     _ = 1 := by simp
 
 /-- `|1_A(x) - 1_A(y)| + 2·1_A(x) 1_A(y) = 1_A(x) + 1_A(y)`, integrated against a kernel. -/
-private lemma lintegral_enorm_indicator_sub_add {X : Type*} [MeasurableSpace X] {μ : Measure X}
+private lemma lintegral_eNorm_indicator_sub_add {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [SFinite μ] {k : X → X → ℝ≥0∞} (hk : Measurable (Function.uncurry k)) {A : Set X}
     (hA : MeasurableSet A) :
     ∫⁻ x, ∫⁻ y, ‖A.indicator (1 : X → ℝ) x - A.indicator 1 y‖ₑ * k x y ∂μ ∂μ +
@@ -242,7 +242,7 @@ private lemma sphereInteraction_indicator_add (hd : 1 ≤ d) (e : Sph d) (ε : �
   have hm : Measurable ((Iic ε).indicator (1 : ℝ → ℝ≥0∞)) :=
     measurable_one.indicator measurableSet_Iic
   rw [sphereInteraction_indicator e ε hA, ← mul_add, pairMass,
-    lintegral_enorm_indicator_sub_add hk hA,
+    lintegral_eNorm_indicator_sub_add hk hA,
     lintegral_indicator_add_mul hk (fun x y ↦ by rw [geoDist_comm]) (fun x ↦ ?_) hA]
   rw [lintegral_geoDist hd x hm, lintegral_geoDist hd e hm]
 

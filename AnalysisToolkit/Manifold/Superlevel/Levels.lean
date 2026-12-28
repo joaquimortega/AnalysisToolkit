@@ -98,7 +98,7 @@ lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in
 /-- `|∇u|`, extended by `0` outside the regular set, is measurable. -/
-lemma measurable_indicator_enorm_mgradient (hUo : IsOpen U)
+lemma measurable_indicator_eNorm_mgradient (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     Measurable ((regularSet I u U).indicator fun x ↦ ‖mgradient I u x‖ₑ) := by
   classical
@@ -166,7 +166,7 @@ private lemma aemeasurable_levelInvGrad (hUo : IsOpen U) (hu : ContMDiffOn I �
   have hV := isOpen_regularSet hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
     (hu.mono regularSet_subset)
-    (measurable_indicator_enorm_mgradient hUo hu).inv
+    (measurable_indicator_eNorm_mgradient hUo hu).inv
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
   · simp [indicator_of_mem hx.1]
@@ -192,9 +192,9 @@ theorem riemannianVolume_inter_preimage_Ico [Nontrivial E] (hUo : IsOpen U)
   set V := regularSet I u U
   set N := V.indicator fun x ↦ ‖mgradient I u x‖ₑ with hN
   set f := (V ∩ u ⁻¹' Ico s t).indicator fun x ↦ (N x)⁻¹ with hf
-  have hfm : Measurable f := (measurable_indicator_enorm_mgradient hUo hu).inv.indicator
+  have hfm : Measurable f := (measurable_indicator_eNorm_mgradient hUo hu).inv.indicator
     (measurableSet_regularSet_inter_preimage hUo hu measurableSet_Ico)
-  have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
+  have hco := lintegral_mul_eNorm_mgradient_eq (I := I) (u := u) hV
     (hu.mono regularSet_subset) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       riemannianVolume I M (V ∩ u ⁻¹' Ico s t) := by

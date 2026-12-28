@@ -146,13 +146,13 @@ private theorem exists_solution_of_norm_le (ha : ContinuousOn a Ω) (hb : Contin
   ring
 
 /-- The squared norm of `x / √v`. -/
-private theorem enorm_inv_sqrt_mul_sq {v : ℝ} (hv : 0 < v) (x : ℂ) :
+private theorem eNorm_inv_sqrt_mul_sq {v : ℝ} (hv : 0 < v) (x : ℂ) :
     ‖(((√v)⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
     mul_pow, sq_abs, inv_pow, Real.sq_sqrt hv.le, div_eq_inv_mul]
 
 /-- A measurable function with finite integral of its squared norm is in `L²`. -/
-private theorem memLp_two_of_lintegral_enorm_sq_lt_top {f : ℂ → ℂ} {ν : Measure ℂ}
+private theorem memLp_two_of_lintegral_eNorm_sq_lt_top {f : ℂ → ℂ} {ν : Measure ℂ}
     (hf : AEStronglyMeasurable f ν) (h : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂ν < ∞) : MemLp f 2 ν := by
   rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two]
   rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf] at h
@@ -207,14 +207,14 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
     rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     simp only [f, b, ofReal_inv, inv_inv, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
       Real.sq_sqrt (hK0 z hz).le, mul_comm (K z)]
-  have hf : MemLp f 2 (volume.restrict Ω) := memLp_two_of_lintegral_enorm_sq_lt_top hfm (hf2 ▸ hgK)
+  have hf : MemLp f 2 (volume.restrict Ω) := memLp_two_of_lintegral_eNorm_sq_lt_top hfm (hf2 ▸ hgK)
   obtain ⟨u, hu, huf, hsol⟩ := exists_solution_of_norm_le ha hb (fun γ ↦ by
     have h₁ := memLp_two_mul_dbar_test ha γ
     have h₂ := memLp_two_mul_test hb γ
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, TauCeti.eLpNorm_two_sq_eq_lintegral
       h₂.aestronglyMeasurable, TauCeti.eLpNorm_two_sq_eq_lintegral h₁.aestronglyMeasurable,
-      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hK0 z hz) (γ z),
-      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hw0 z hz) (dbar γ z)]
+      setLIntegral_congr_fun hm fun z hz ↦ eNorm_inv_sqrt_mul_sq (hK0 z hz) (γ z),
+      setLIntegral_congr_fun hm fun z hz ↦ eNorm_inv_sqrt_mul_sq (hw0 z hz) (dbar γ z)]
     exact hAP γ γ.contDiff γ.hasCompactSupport γ.tsupport_subset) hf
   have hloc {c v : ℂ → ℂ} (hc : ContinuousOn c Ω) (hv : MemLp v 2 (volume.restrict Ω)) :
       LocallyIntegrableOn (fun z ↦ c z * v z) Ω :=

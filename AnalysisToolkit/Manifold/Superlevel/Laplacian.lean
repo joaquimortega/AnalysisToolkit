@@ -25,9 +25,9 @@ for `u = -|x|²` in the plane, with `h x = 4πx` and `c = 4`.
 
 ## Main results
 
-* `IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: the coarea formula; critical points are
+* `IsRiemannianVolume.lintegral_mul_eNorm_gradient_eq`: the coarea formula; critical points are
   allowed.
-* `IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: the same with the
+* `IsRiemannianVolume.lintegral_mul_eNorm_gradient_eq_lintegral_setOf_ne_zero`: the same with the
   regular points of the levels only.
 * `IsRiemannianVolume.ae_deriv_superlevelVolume_le`: `μ' ≤ -h(μ) / (c μ)` at almost every level.
 * `IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: the integral form,
@@ -57,7 +57,7 @@ variable {d : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpac
 /-- The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set
 `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the
 points of `U ∩ {u = t}` with `∇u ≠ 0`. -/
-theorem lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero (hV : IsRiemannianVolume d V)
+theorem lintegral_mul_eNorm_gradient_eq_lintegral_setOf_ne_zero (hV : IsRiemannianVolume d V)
     {u : M → ℝ} {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
@@ -69,17 +69,17 @@ theorem lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero (hV : IsRiemanni
     simp [h0]
   have : NeZero d := ⟨hd.ne'⟩
   rw [hV.eq_riemannianVolume, gradient_eq_mgradient]
-  exact RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf
+  exact RiemannianManifold.lintegral_mul_eNorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf
 
 /-- **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` on
 the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure. The function `u` may
 have critical points: they are a null set of almost every level. -/
-theorem lintegral_mul_enorm_gradient_eq (hV : IsRiemannianVolume d V) {u : M → ℝ}
+theorem lintegral_mul_eNorm_gradient_eq (hV : IsRiemannianVolume d V) {u : M → ℝ}
     {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
       ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure (𝓡 d) M := by
-  rw [lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero hV hU hu hf, gradient_eq_mgradient]
+  rw [lintegral_mul_eNorm_gradient_eq_lintegral_setOf_ne_zero hV hU hu hf, gradient_eq_mgradient]
   exact lintegral_congr_ae (ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage hU hu f)
 
 variable {h : ℝ → ℝ} {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ}

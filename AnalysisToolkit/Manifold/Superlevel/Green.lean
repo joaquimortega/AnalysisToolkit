@@ -56,13 +56,13 @@ private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(�
   have hV := isOpen_regularSet (I := I) hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
     (hu.mono regularSet_subset)
-    (measurable_indicator_enorm_mgradient hUo hu)
+    (measurable_indicator_eNorm_mgradient hUo hu)
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
   · simp [indicator_of_mem hx.1]
 
 /-- The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`. -/
-lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
+lemma lintegral_comp_mul_sq_eNorm_mgradient (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
     ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
       ∫⁻ r, ENNReal.ofReal (ψ r) * levelGrad I u U r := by
@@ -73,8 +73,8 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
   set f := fun x ↦ ENNReal.ofReal (ψ (G x)) * N x with hf
   have hfm : Measurable f :=
     (hψ.comp (measurable_indicator_self hUo hu)).ennreal_ofReal.mul
-      (measurable_indicator_enorm_mgradient hUo hu)
-  have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
+      (measurable_indicator_eNorm_mgradient hUo hu)
+  have hco := lintegral_mul_eNorm_mgradient_eq (I := I) (u := u) hV
     (hu.mono regularSet_subset) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M := by
@@ -323,7 +323,7 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
       exact mem_Ioi.2 (by linarith)
     have h1 := setLIntegral_comp_mul_sq_le hu hc hr₀ b.contDiff b.hasCompactSupport
       (fun _ ↦ b.nonneg) hbs
-    rw [lintegral_comp_mul_sq_enorm_mgradient hu.isOpen (hu.contMDiffOn.of_le one_le_two)
+    rw [lintegral_comp_mul_sq_eNorm_mgradient hu.isOpen (hu.contMDiffOn.of_le one_le_two)
       b.continuous.measurable] at h1
     have h2 : ∫ r, b r ≤ q - p + 2 * δ := by
       have h3 : ∫ r, b r ≤ volume.real (Metric.closedBall ((p + q) / 2) b.rOut) := by
