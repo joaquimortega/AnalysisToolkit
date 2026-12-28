@@ -227,10 +227,10 @@ public import AnalysisToolkit.Sphere.Euclidean.ReproducingKernel
 public import AnalysisToolkit.Sphere.Euclidean.Surface
 public import AnalysisToolkit.Sphere.Euclidean.Zonal
 public import AnalysisToolkit.Sphere.Euclidean.ZonalPolynomials
-public import AnalysisToolkit.Sphere.Jacobi.Asymptotic
+public import AnalysisToolkit.Sphere.Jacobi.Decay
+public import AnalysisToolkit.Sphere.Jacobi.Energy
 public import AnalysisToolkit.Sphere.Jacobi.Gegenbauer
 public import AnalysisToolkit.Sphere.Jacobi.Maximum
-public import AnalysisToolkit.Sphere.Jacobi.Sonin
 public import AnalysisToolkit.Sphere.PolynomialKernel
 public import AnalysisToolkit.Sphere.Rotations
 public import AnalysisToolkit.Sphere.SphericalCoordinates
