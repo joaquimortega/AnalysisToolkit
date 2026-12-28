@@ -139,11 +139,6 @@ theorem continuous_sphereDiv {φ : Amb d → Amb d} (hφ : ContDiff ℝ 1 φ) :
       continuous_subtypeVal
   exact h1.sub (h2.inner continuous_subtypeVal)
 
-/-- Continuous functions on the sphere are integrable. -/
-theorem integrable_sph {E : Type*} [NormedAddCommGroup E] {u : Sph d → E}
-    (hu : Continuous u) : Integrable u (normSphereMeasure d) :=
-  hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace u)
-
 /-- The radial projection fixes the sphere. -/
 private theorem normalize_coe (x : Sph d) : NormedSpace.normalize (x : Amb d) = x :=
   NormedSpace.normalize_eq_self_of_norm_eq_one (by simp)
