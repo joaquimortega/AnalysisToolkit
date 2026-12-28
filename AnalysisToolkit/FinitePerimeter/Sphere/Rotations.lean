@@ -303,7 +303,7 @@ theorem lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d
     have hnorm : ‖(⟨w, hwW⟩ : W)‖ₑ = ‖V (g • e)‖ₑ := by
       rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, ← hgw,
         ContinuousLinearMap.norm_map_of_mem_unitary g.property]
-    have h := lintegral_eNorm_inner_rpow hp (⟨w, hwW⟩ : W)
+    have h := lintegral_eNorm_inner_rpow hp.le (⟨w, hwW⟩ : W)
     rw [hrank, hnorm] at h
     rw [← h]
     refine lintegral_congr fun u ↦ ?_
