@@ -8,9 +8,9 @@ module
 public import Mathlib
 public import AnalysisToolkit.Sphere.Euclidean.Defs
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
+public import TauCeti.Geometry.Euclidean.Volume.Sphere
 import AnalysisToolkit.Sphere.Euclidean.Caps
 import AnalysisToolkit.Sphere.Euclidean.Geodesic
-import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 
 /-!
@@ -27,24 +27,24 @@ integral: for `d ≥ 1` the image of the measure under `u ↦ ⟨u, v⟩` has de
 
 ## Main results
 
+* `sphereArea_eq_roundSphereVolume`: it is Tau Ceti's `TauCeti.roundSphereVolume d`.
 * `sphereMeasure_univ`, `sphereArea_pos`, `sphereArea_div`: the area of `𝕊^d` is `sphereArea d`,
   it is positive, and `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))`.
 * `map_inner_normSphereMeasure`: the law of `⟨u, v⟩`.
-* `lintegral_comp_inner`, `integral_comp_inner`, `integrable_comp_inner_iff`: zonal functions of
-  `⟨u, v⟩`.
-* `lintegral_geoDist`, `integral_geoDist`: zonal functions of the geodesic distance, with the weight
+* `lintegral_normSphereMeasure_comp_inner`, `integral_normSphereMeasure_comp_inner`,
+  `integrable_normSphereMeasure_comp_inner_iff`: zonal functions of `⟨u, v⟩`.
+* `lintegral_geoDist`, `integral_geoDist`, `integrable_geoDist_iff`: zonal functions of the geodesic
+  distance, with the weight
   `sin^{d-1} θ`.
-* `lintegral_prod_comp_inner`, `integral_prod_comp_inner`, `integrable_prod_comp_inner_iff`: kernels
-  `g(⟨x, y⟩)` on `𝕊^d × 𝕊^d`.
+* `lintegral_prod_normSphereMeasure_comp_inner`, `integral_prod_normSphereMeasure_comp_inner`,
+  `integrable_prod_normSphereMeasure_comp_inner_iff`: kernels `g(⟨x, y⟩)` on `𝕊^d × 𝕊^d`.
 
 The law of `⟨u, v⟩` is Tau Ceti's `TauCeti.Probability.map_inner_uniformSphereMeasure`, a symmetric
 Beta law, after the change of variables `t = 2x - 1` and the duplication formula. The area is Tau
 Ceti's `toSphere_volume_apply_univ`.
 
-**Provenance.** `HarmonicEnsemble/Zonal.lean` of MR3550366 (same author, Apache-2.0). Renamed:
-`sphInner u v` is written `inner ℝ`, `surface_real_univ` is `sphereMeasure_real_univ` and
-`*_sphInner` is `*_comp_inner`. The integrals of real functions now take values in any normed space,
-with weaker measurability hypotheses.
+**Provenance.** `HarmonicEnsemble/Zonal.lean` of MR3550366 (same author, Apache-2.0). The integrals
+of real functions now take values in any normed space, with weaker measurability hypotheses.
 -/
 
 @[expose] public noncomputable section
@@ -59,9 +59,15 @@ variable {d : ℕ}
 /-! ### The area of the sphere -/
 
 /-- The area `ω_d = 2 π^{(d+1)/2} / Γ((d+1)/2)` of the unit sphere `𝕊^d` of `ℝ^{d+1}`; it is the
-total mass of `sphereMeasure d`. In particular `ω_0 = 2`, `ω_1 = 2π` and `ω_2 = 4π`. -/
+total mass of `sphereMeasure d`. In particular `ω_0 = 2`, `ω_1 = 2π` and `ω_2 = 4π`. It is Tau
+Ceti's `TauCeti.roundSphereVolume d` (`sphereArea_eq_roundSphereVolume`), which is defined there as
+a Hausdorff measure. -/
 def sphereArea (d : ℕ) : ℝ :=
   2 * Real.pi ^ (((d : ℝ) + 1) / 2) / Real.Gamma (((d : ℝ) + 1) / 2)
+
+/-- `sphereArea d` is the area `TauCeti.roundSphereVolume d` of Tau Ceti. -/
+theorem sphereArea_eq_roundSphereVolume (d : ℕ) : sphereArea d = TauCeti.roundSphereVolume d :=
+  (TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma d).symm
 
 /-- The area of the sphere is positive. -/
 theorem sphereArea_pos (d : ℕ) : 0 < sphereArea d := by
@@ -79,7 +85,7 @@ theorem sphereMeasure_univ (d : ℕ) : sphereMeasure d univ = ENNReal.ofReal (sp
 theorem sphereMeasure_real_univ (d : ℕ) : (sphereMeasure d).real univ = sphereArea d := by
   rw [measureReal_def, sphereMeasure_univ, ENNReal.toReal_ofReal (sphereArea_pos d).le]
 
-/-- `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))`. -/
+/-- `ω_{d-1} / ω_d = Γ((d+1)/2) / (√π Γ(d/2))` for `d ≥ 1`. -/
 theorem sphereArea_div (hd : 1 ≤ d) : sphereArea (d - 1) / sphereArea d =
     Real.Gamma (((d : ℝ) + 1) / 2) / (√Real.pi * Real.Gamma ((d : ℝ) / 2)) := by
   have h1 : ((d - 1 : ℕ) : ℝ) + 1 = d := by
@@ -215,7 +221,8 @@ private theorem measurable_inner_sphere (v : Sph d) :
 
 /-- The integral of a zonal function with values in `[0, ∞]`:
 `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 g(t) (1 - t²)^{d/2-1} dt`. -/
-theorem lintegral_comp_inner (hd : 1 ≤ d) (v : Sph d) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+theorem lintegral_normSphereMeasure_comp_inner (hd : 1 ≤ d) (v : Sph d) {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g) :
     ∫⁻ u : Sph d, g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v) ∂normSphereMeasure d =
       ENNReal.ofReal (sphereArea (d - 1) / sphereArea d) *
         ∫⁻ t in Ioo (-1 : ℝ) 1, g t * ENNReal.ofReal ((1 - t ^ 2) ^ ((d : ℝ) / 2 - 1)) := by
@@ -234,7 +241,7 @@ variable {F : Type*} [NormedAddCommGroup F]
 
 /-- The integral of a zonal function:
 `∫ g(⟨u, v⟩) = (ω_{d-1} / ω_d) ∫_{-1}^1 (1 - t²)^{d/2-1} g(t) dt`. -/
-theorem integral_comp_inner [NormedSpace ℝ F] (hd : 1 ≤ d) (v : Sph d) {g : ℝ → F}
+theorem integral_normSphereMeasure_comp_inner [NormedSpace ℝ F] (hd : 1 ≤ d) (v : Sph d) {g : ℝ → F}
     (hg : AEStronglyMeasurable g (volume.restrict (Ioo (-1) 1))) :
     ∫ u : Sph d, g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v) ∂normSphereMeasure d =
       (sphereArea (d - 1) / sphereArea d) •
@@ -256,7 +263,8 @@ theorem integral_comp_inner [NormedSpace ℝ F] (hd : 1 ≤ d) (v : Sph d) {g : 
 
 /-- A zonal function `g(⟨u, v⟩)` is integrable if and only if `(1 - t²)^{d/2-1} g(t)` is integrable
 on `(-1, 1)`. -/
-theorem integrable_comp_inner_iff [NormedSpace ℝ F] (hd : 1 ≤ d) (v : Sph d) {g : ℝ → F}
+theorem integrable_normSphereMeasure_comp_inner_iff [NormedSpace ℝ F] (hd : 1 ≤ d) (v : Sph d)
+    {g : ℝ → F}
     (hg : AEStronglyMeasurable g (volume.restrict (Ioo (-1) 1))) :
     Integrable (fun u : Sph d ↦ g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v))
         (normSphereMeasure d) ↔
@@ -307,7 +315,7 @@ theorem lintegral_geoDist (hd : 1 ≤ d) (z : Sph d) {f : ℝ → ℝ≥0∞} (h
   have h : ∀ x : Sph d, geoDist z x =
       Real.arccos (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1))) z) := fun x ↦ geoDist_comm z x
   simp only [h]
-  rw [lintegral_comp_inner hd z (g := fun t ↦ f (Real.arccos t))
+  rw [lintegral_normSphereMeasure_comp_inner hd z (g := fun t ↦ f (Real.arccos t))
     (hf.comp Real.continuous_arccos.measurable), ← image_cos_Ioo,
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
       (fun θ _ ↦ (Real.hasDerivAt_cos θ).hasDerivWithinAt)
@@ -317,22 +325,53 @@ theorem lintegral_geoDist (hd : 1 ≤ d) (z : Sph d) {f : ℝ → ℝ≥0∞} (h
   rw [Real.arccos_cos hθ.1.le hθ.2.le, mul_left_comm, ← ENNReal.ofReal_mul (abs_nonneg _),
     sin_mul_weight_cos hd hθ]
 
+/-- A function that is strongly measurable for the angles in `(0, π)`, composed with `arccos`. -/
+private theorem aestronglyMeasurable_comp_arccos {F : Type*} [NormedAddCommGroup F] {f : ℝ → F}
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 Real.pi))) :
+    AEStronglyMeasurable (fun t ↦ f (Real.arccos t)) (volume.restrict (Ioo (-1) 1)) := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  refine ⟨fun t ↦ g (Real.arccos t), hg.comp_measurable Real.continuous_arccos.measurable, ?_⟩
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo, ae_iff] at hfg ⊢
+  have h0 := addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+    (f := Real.cos) Real.differentiable_cos.differentiableOn hfg
+  refine measure_mono_null (fun t ht ↦ ?_) h0
+  simp only [mem_ofPred_eq, Classical.not_imp] at ht ⊢
+  exact ⟨Real.arccos t, ⟨⟨Real.arccos_pos.2 ht.1.2, Real.arccos_lt_pi.2 ht.1.1⟩, ht.2⟩,
+    Real.cos_arccos ht.1.1.le ht.1.2.le⟩
+
 /-- The integral of a function of the geodesic distance to `z`:
 `∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π sin^{d-1} θ f(θ) dθ`. -/
 theorem integral_geoDist {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hd : 1 ≤ d)
-    (z : Sph d) {f : ℝ → F} (hf : StronglyMeasurable f) :
+    (z : Sph d) {f : ℝ → F} (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 Real.pi))) :
     ∫ x, f (geoDist z x) ∂normSphereMeasure d = (sphereArea (d - 1) / sphereArea d) •
       ∫ θ in Ioo 0 Real.pi, Real.sin θ ^ (d - 1) • f θ := by
   have h : ∀ x : Sph d, geoDist z x =
       Real.arccos (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1))) z) := fun x ↦ geoDist_comm z x
   simp only [h]
-  rw [integral_comp_inner hd z (g := fun t ↦ f (Real.arccos t))
-    (hf.comp_measurable Real.continuous_arccos.measurable).aestronglyMeasurable, ← image_cos_Ioo,
+  rw [integral_normSphereMeasure_comp_inner hd z (g := fun t ↦ f (Real.arccos t))
+    (aestronglyMeasurable_comp_arccos hf), ← image_cos_Ioo,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
       (fun θ _ ↦ (Real.hasDerivAt_cos θ).hasDerivWithinAt)
       (Real.injOn_cos.mono Ioo_subset_Icc_self)]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ ↦ ?_
+  simp only [Real.arccos_cos hθ.1.le hθ.2.le, smul_smul, sin_mul_weight_cos hd hθ]
+
+/-- A function of the geodesic distance to `z` is integrable if and only if `sin^{d-1} θ f(θ)` is
+integrable on `(0, π)`. -/
+theorem integrable_geoDist_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hd : 1 ≤ d)
+    (z : Sph d) {f : ℝ → F} (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 Real.pi))) :
+    Integrable (fun x ↦ f (geoDist z x)) (normSphereMeasure d) ↔
+      IntegrableOn (fun θ ↦ Real.sin θ ^ (d - 1) • f θ) (Ioo 0 Real.pi) := by
+  have h : ∀ x : Sph d, geoDist z x =
+      Real.arccos (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1))) z) := fun x ↦ geoDist_comm z x
+  simp only [h]
+  rw [integrable_normSphereMeasure_comp_inner_iff hd z (g := fun t ↦ f (Real.arccos t))
+    (aestronglyMeasurable_comp_arccos hf), ← image_cos_Ioo,
+    integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
+      (fun θ _ ↦ (Real.hasDerivAt_cos θ).hasDerivWithinAt)
+      (Real.injOn_cos.mono Ioo_subset_Icc_self)]
+  refine integrableOn_congr_fun (fun θ hθ ↦ ?_) measurableSet_Ioo
   simp only [Real.arccos_cos hθ.1.le hθ.2.le, smul_smul, sin_mul_weight_cos hd hθ]
 
 /-! ### Kernels that depend on `⟨x, y⟩` -/
@@ -343,7 +382,8 @@ private theorem measurable_inner_sphere_prod : Measurable fun p : Sph d × Sph d
   fun_prop
 
 /-- `∫ g(⟨x, y⟩) dμ(x)` does not depend on `y`. -/
-private theorem lintegral_comp_inner_eq (y v : Sph d) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+private theorem lintegral_normSphereMeasure_comp_inner_eq (y v : Sph d) {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g) :
     ∫⁻ x : Sph d, g (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1))) y) ∂normSphereMeasure d =
       ∫⁻ u : Sph d, g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v) ∂normSphereMeasure d := by
   obtain ⟨e, rfl⟩ := exists_smul_sphere_eq y v
@@ -354,18 +394,20 @@ private theorem lintegral_comp_inner_eq (y v : Sph d) {g : ℝ → ℝ≥0∞} (
   simp only [LinearIsometryEquiv.coe_smul_unitSphere, LinearIsometryEquiv.inner_map_map]
 
 /-- `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance. -/
-theorem lintegral_prod_comp_inner (v : Sph d) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+theorem lintegral_prod_normSphereMeasure_comp_inner (v : Sph d) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ p : Sph d × Sph d, g (inner ℝ (p.1 : EuclideanSpace ℝ (Fin (d + 1))) p.2)
         ∂(normSphereMeasure d).prod (normSphereMeasure d) =
       ∫⁻ u : Sph d, g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v) ∂normSphereMeasure d := by
   rw [lintegral_prod_symm (fun p : Sph d × Sph d ↦
     g (inner ℝ (p.1 : EuclideanSpace ℝ (Fin (d + 1))) p.2))
     (hg.comp measurable_inner_sphere_prod).aemeasurable]
-  simp only [lintegral_comp_inner_eq _ v hg, lintegral_const, measure_univ, mul_one]
+  simp only [lintegral_normSphereMeasure_comp_inner_eq _ v hg, lintegral_const, measure_univ,
+    mul_one]
 
 /-- `g(⟨x, y⟩)` is integrable on `𝕊^d × 𝕊^d` if and only if `g(⟨u, v⟩)` is integrable on `𝕊^d`,
 for any `v`. -/
-theorem integrable_prod_comp_inner_iff {F : Type*} [NormedAddCommGroup F] (v : Sph d) {g : ℝ → F}
+theorem integrable_prod_normSphereMeasure_comp_inner_iff {F : Type*} [NormedAddCommGroup F]
+    (v : Sph d) {g : ℝ → F}
     (hg : StronglyMeasurable g) :
     Integrable (fun p : Sph d × Sph d ↦
         g (inner ℝ (p.1 : EuclideanSpace ℝ (Fin (d + 1))) p.2))
@@ -376,12 +418,13 @@ theorem integrable_prod_comp_inner_iff {F : Type*} [NormedAddCommGroup F] (v : S
     (μ := (normSphereMeasure d).prod (normSphereMeasure d))
   have hm := (hg.comp_measurable (measurable_inner_sphere v)).aestronglyMeasurable
     (μ := normSphereMeasure d)
-  have h := lintegral_prod_comp_inner v (g := fun t ↦ ‖g t‖ₑ) hg.eNorm
+  have h := lintegral_prod_normSphereMeasure_comp_inner v (g := fun t ↦ ‖g t‖ₑ) hg.eNorm
   simp only [Function.comp_def] at hp hm
   simp only [Integrable, hp, hm, true_and, hasFiniteIntegral_iff_eNorm, h]
 
 /-- `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance. -/
-theorem integral_prod_comp_inner {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (v : Sph d)
+theorem integral_prod_normSphereMeasure_comp_inner {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (v : Sph d)
     {g : ℝ → F} (hg : StronglyMeasurable g) :
     ∫ p : Sph d × Sph d, g (inner ℝ (p.1 : EuclideanSpace ℝ (Fin (d + 1))) p.2)
         ∂(normSphereMeasure d).prod (normSphereMeasure d) =
@@ -389,7 +432,7 @@ theorem integral_prod_comp_inner {F : Type*} [NormedAddCommGroup F] [NormedSpace
   by_cases hF : CompleteSpace F
   swap
   · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF]
-  have hiff := integrable_prod_comp_inner_iff v hg
+  have hiff := integrable_prod_normSphereMeasure_comp_inner_iff v hg
   by_cases hi : Integrable (fun u : Sph d ↦ g (inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v))
       (normSphereMeasure d)
   swap

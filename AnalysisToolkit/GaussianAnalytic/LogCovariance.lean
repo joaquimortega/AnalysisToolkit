@@ -26,6 +26,7 @@ If `(ξ, η)` is a centred proper complex Gaussian vector with `E ‖ξ‖² = E
 ## Main results
 
 * `AnalysisToolkit.covariance_log_norm`.
+* `AnalysisToolkit.posSemidef_fin_two_of_norm_le_one`: the covariance matrix of the pair.
 
 ## Implementation notes
 
@@ -385,8 +386,10 @@ private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
   · have h := integral_exp_neg_pair_properComplexGaussianScalar hθ le_rfl hv.le
     simpa only [zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero, sub_zero] using h
 
-/-- The covariance matrix of a normalized Gaussian pair is positive semidefinite. -/
-private theorem posSemidef_two {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
+/-- The matrix with rows `(1, θ)` and `(conj θ, 1)` is positive semidefinite if `‖θ‖ ≤ 1`. It is the
+covariance matrix of a pair of complex variables with unit variances. For matrices of size two in
+general see `Matrix.IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` of Tau Ceti. -/
+theorem posSemidef_fin_two_of_norm_le_one {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
     (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := by
   have h0 : 0 ≤ 1 - ‖θ‖ ^ 2 := by
     nlinarith [norm_nonneg θ]
@@ -421,7 +424,7 @@ theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
       ring
     ext i j
     fin_cases i <;> fin_cases j <;> simp [hL, Matrix.mul_apply, Fin.sum_univ_two, h1]
-  have hpsd := posSemidef_two hθ
+  have hpsd := posSemidef_fin_two_of_norm_le_one hθ
   set Q := properComplexGaussianScalar.prod properComplexGaussianScalar with hQ
   set T : ℂ × ℂ → Fin 2 → ℂ := fun p ↦ ![p.1, conj θ * p.1 + (s : ℂ) * p.2] with hT
   have hTm : Measurable T := by

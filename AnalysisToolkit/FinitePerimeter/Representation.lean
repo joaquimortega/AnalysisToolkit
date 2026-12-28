@@ -20,9 +20,11 @@ the double integrals `∫∫ |f x - f y|^p / |x - y|^p ϱ i |x - y|` tend to `K_
 
 ## Main results
 
-* `interaction_le_gradEnergy`, `interaction_le_totalVariationOn`: the upper bounds.
+* `interaction_le_of_contDiff`, `interaction_le_gradEnergy`, `interaction_le_totalVariationOn`: the
+  upper bounds.
 * `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: the lower bound for a differentiable
   function.
+* `tendsto_lintegral_ofReal_abs_inner_sub_rpow`: truncated means on the sphere.
 * `tendsto_interaction_of_isRadialMollifier`, `tendsto_interaction_one_of_isRadialMollifier`.
 
 The upper bound is proved for smooth functions (Jensen's inequality, Fubini, polar coordinates) and
@@ -76,16 +78,17 @@ private lemma lintegral_radial_mul_inner [Nontrivial E] {p : ℝ} (hp : 0 < p) {
   rw [lintegral_comp_norm_mul_comp_direction hg (F := fun w : E ↦ ‖⟪v, w⟫_ℝ‖ₑ ^ p) (by fun_prop),
     lintegral_eNorm_inner_rpow hp.le v]
 
-/-- The upper bound for a smooth function:
+/-- The upper bound for a `C¹` function, with its derivative in the place of the weak one:
 `∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`. -/
-private lemma interaction_le_of_contDiff [Nontrivial E] {F : E → ℝ} (hF : ContDiff ℝ 1 F) {p : ℝ}
-    (hp : 1 ≤ p)
+theorem interaction_le_of_contDiff {F : E → ℝ} (hF : ContDiff ℝ 1 F) {p : ℝ} (hp : 1 ≤ p)
     {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     interaction p (fun x y ↦ g (dist x y)) F ≤
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * (∫⁻ x : E, g ‖x‖) *
         ∫⁻ x, ‖fderiv ℝ F x‖ₑ ^ p := by
-  simp only [← eNorm_gradient_eq]
   have hp0 : 0 < p := zero_lt_one.trans_le hp
+  rcases subsingleton_or_nontrivial E with _ | _
+  · simp [interaction, Subsingleton.elim _ (0 : E), ENNReal.zero_rpow_of_pos hp0]
+  simp only [← eNorm_gradient_eq]
   have hgr : Continuous (gradient F) := continuous_gradient_of_contDiff hF
   have hFm : Measurable F := hF.continuous.measurable
   have hm1 : Measurable (Function.uncurry fun x h : E ↦
@@ -194,24 +197,27 @@ private lemma tendsto_setLIntegral_ball {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : 
     (measurableSet_ball (x := (0 : E)) (ε := δ)),
     ENNReal.add_sub_cancel_right (hi.trans ENNReal.one_lt_top).ne]
 
-/-- The truncated means `∫ (|⟨v, ξ⟩| - η)₊^p dσ(ξ)` tend to `K_{d,p} |v|^p` as `η → 0`. -/
-private lemma tendsto_lintegral_ofReal_abs_inner_sub_rpow [Nontrivial E] {p : ℝ} (hp : 0 < p)
-    (v : E) :
+/-- The truncated means `∫ (|⟨v, ξ⟩| - η)₊^p dσ(ξ)` tend to `K_{d,p} |v|^p` as `η → 0`, `p ≥ 0`. -/
+theorem tendsto_lintegral_ofReal_abs_inner_sub_rpow {p : ℝ} (hp : 0 ≤ p) (v : E) :
     Tendsto (fun η : ℝ ↦ ∫⁻ ξ : Metric.sphere (0 : E) 1,
         ENNReal.ofReal (|⟪v, (ξ : E)⟫_ℝ| - η) ^ p ∂uniformSphereMeasure E) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p)) := by
-  rw [← lintegral_eNorm_inner_rpow hp.le v]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · have : IsEmpty (Metric.sphere (0 : E) 1) :=
+      ⟨fun x ↦ by have := x.property; simp [Subsingleton.elim (x : E) 0] at this⟩
+    simp [Module.finrank_zero_of_subsingleton]
+  rw [← lintegral_eNorm_inner_rpow hp v]
   refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ ‖v‖ₑ ^ p)
     (.of_forall fun η ↦ by fun_prop) ?_ ?_ (ae_of_all _ fun ξ ↦ ?_)
   · filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-    refine ae_of_all _ fun ξ ↦ ENNReal.rpow_le_rpow ?_ hp.le
+    refine ae_of_all _ fun ξ ↦ ENNReal.rpow_le_rpow ?_ hp
     rw [← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
     have := abs_real_inner_le_norm v (ξ : E)
     rw [norm_eq_of_mem_sphere ξ, mul_one] at this
     linarith
   · rw [lintegral_const, measure_univ, mul_one]
-    exact ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top
+    exact ENNReal.rpow_ne_top_of_nonneg hp eNorm_ne_top
   · refine (ENNReal.continuous_rpow_const.tendsto _).comp ?_
     rw [Real.eNorm_eq_ofReal_abs]
     refine ENNReal.tendsto_ofReal (tendsto_nhdsWithin_of_tendsto_nhds ?_)
@@ -296,7 +302,7 @@ theorem lintegral_eNorm_fderiv_rpow_le_liminf_interaction [l.IsCountablyGenerate
       (measurable_snd.eNorm.pow_const p)).mul ((hϱ.measurable i).comp measurable_snd.norm)
   have key (x : E) : ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖gradient F x‖ₑ ^ p ≤
       liminf (fun i ↦ I i x) l := by
-    refine le_of_tendsto (tendsto_lintegral_ofReal_abs_inner_sub_rpow hp (gradient F x)) ?_
+    refine le_of_tendsto (tendsto_lintegral_ofReal_abs_inner_sub_rpow hp.le (gradient F x)) ?_
     filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
     exact ofReal_le_liminf_lintegral (hF x).hasGradientAt hp hϱ hη
   simp only [interaction_radial_eq]

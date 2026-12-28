@@ -20,8 +20,8 @@ For the uniform probability measure `σ` of the unit sphere of a complex space o
 * `map_sum_norm_sq_uniformSphereMeasure`: the law of `∑ i ∈ s, ‖ζ i‖²`, the squared norm of a
   block of complex coordinates, is `betaMeasure s.card sᶜ.card`.
 * `map_norm_inner_sq_uniformSphereMeasure`: the law of `‖⟪η, ζ⟫‖²` is `betaMeasure 1 (n - 1)`.
-* `measureReal_setOf_lt_norm_inner_sq`: the measure of the cap `{r < ‖⟪η, ζ⟫‖²}` is
-  `(1 - r)^(n - 1)`.
+* `uniformSphereMeasure_real_setOf_lt_norm_inner_sq`: for `0 ≤ r < 1` the measure of the cap
+  `{r < ‖⟪η, ζ⟫‖²}` is `(1 - r)^(n - 1)`, in every dimension `n`.
 
 The law comes from the Dirichlet law of the real coordinates of Tau Ceti
 (`TauCeti.Probability.map_sum_sq_uniformSphereMeasure`).
@@ -72,7 +72,7 @@ theorem map_sum_norm_sq_uniformSphereMeasure {ι : Type*} [Fintype ι] [Decidabl
   simp only [Subtype.map_coe, h0, h1]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [FiniteDimensional ℂ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **The law of `|⟨η, ζ⟩|²`** for a unit vector `η` and a uniform point `ζ` of the unit sphere of
 a complex space of dimension `n ≥ 2` is the Beta distribution of parameters `1` and `n - 1`. -/
@@ -81,6 +81,7 @@ theorem map_norm_inner_sq_uniformSphereMeasure (η : sphere (0 : E) 1)
     (uniformSphereMeasure E).map (fun ζ : sphere (0 : E) 1 ↦ ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2) =
       betaMeasure 1 (Module.finrank ℂ E - 1 : ℕ) := by
   classical
+  have : FiniteDimensional ℂ E := FiniteDimensional.right ℝ ℂ E
   set n := Module.finrank ℂ E with hn
   let i₀ : Fin n := ⟨0, by omega⟩
   have hη : Orthonormal ℂ (({i₀} : Set (Fin n)).domRestrict fun _ ↦ (η : E)) := by
@@ -133,16 +134,35 @@ private theorem betaMeasure_one_Ioi {m : ℕ} (hm : 1 ≤ m) {r : ℝ} (hr : r �
   congr 1
   field_simp
 
-/-- **The measure of a cap**: in complex dimension `n ≥ 2`, for a unit vector `η` and
-`0 ≤ r ≤ 1`, `σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`. -/
-theorem measureReal_setOf_lt_norm_inner_sq (η : sphere (0 : E) 1)
-    (hE : 2 ≤ Module.finrank ℂ E) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
+/-- **The measure of a cap**: in complex dimension `n`, for a unit vector `η` and `0 ≤ r < 1`,
+`σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`. -/
+theorem uniformSphereMeasure_real_setOf_lt_norm_inner_sq (η : sphere (0 : E) 1) {r : ℝ}
+    (hr₀ : 0 ≤ r) (hr₁ : r < 1) :
     (uniformSphereMeasure E).real {ζ | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} =
       (1 - r) ^ (Module.finrank ℂ E - 1) := by
-  have hm : Measurable fun ζ : sphere (0 : E) 1 ↦ ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2 := by fun_prop
-  have h := Measure.map_apply (μ := uniformSphereMeasure E) hm (measurableSet_Ioi (a := r))
-  rw [map_norm_inner_sq_uniformSphereMeasure η hE, betaMeasure_one_Ioi (by omega) hr] at h
-  change _ = uniformSphereMeasure E {ζ | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} at h
-  rw [measureReal_def, ← h, ENNReal.toReal_ofReal (pow_nonneg (sub_nonneg.2 hr.2) _)]
+  have : FiniteDimensional ℂ E := FiniteDimensional.right ℝ ℂ E
+  have hη0 : (η : E) ≠ 0 := ne_zero_of_mem_unit_sphere η
+  have : Nontrivial E := ⟨⟨η, 0, hη0⟩⟩
+  rcases le_or_gt 2 (Module.finrank ℂ E) with hE | hE
+  · have hm : Measurable fun ζ : sphere (0 : E) 1 ↦ ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2 := by fun_prop
+    have h := Measure.map_apply (μ := uniformSphereMeasure E) hm (measurableSet_Ioi (a := r))
+    rw [map_norm_inner_sq_uniformSphereMeasure η hE,
+      betaMeasure_one_Ioi (by omega) ⟨hr₀, hr₁.le⟩] at h
+    change _ = uniformSphereMeasure E {ζ | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} at h
+    rw [measureReal_def, ← h, ENNReal.toReal_ofReal (pow_nonneg (sub_nonneg.2 hr₁.le) _)]
+  -- on a line every point of the sphere is a multiple of `η`
+  have hpos : 0 < Module.finrank ℂ E := Module.finrank_pos
+  have h1 : Module.finrank ℂ E = 1 := by omega
+  have hu : {ζ : sphere (0 : E) 1 | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} = univ := by
+    refine eq_univ_of_forall fun ζ ↦ ?_
+    obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (η : E) hη0).1 h1 ζ
+    have hηn : ‖(η : E)‖ = 1 := norm_eq_of_mem_sphere η
+    have hζ : ‖(ζ : E)‖ = 1 := norm_eq_of_mem_sphere ζ
+    have hcn : ‖c‖ = 1 := by rwa [← hc, norm_smul, hηn, mul_one] at hζ
+    simp only [mem_ofPred_eq, ← hc, inner_smul_right, norm_mul, hcn, inner_self_eq_norm_sq_to_K,
+      hηn]
+    simpa using hr₁
+  rw [hu, h1]
+  simp
 
 end AnalysisToolkit

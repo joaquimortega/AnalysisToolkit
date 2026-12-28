@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import AnalysisToolkit.Complex.Wirtinger.Laplacian
+import TauCeti.Analysis.Complex.Conformal.Laplacian
 
 /-!
 # Harmonic functions composed with holomorphic ones
@@ -20,7 +20,8 @@ If `u` is harmonic on `ℂ`, with values in a real normed space, and `g` is holo
 * `InnerProductSpace.HarmonicOnNhd.comp_analyticOnNhd`: on a set.
 
 **Provenance.** The real-valued statement is in the formalizations of MR2439653 and MR3251742;
-here it follows from `AnalysisToolkit.ddbar_comp_of_analyticAt`, and vector values are new.
+here it follows from Tau Ceti's `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`
+(`Δ (u ∘ g) = ‖g'‖² Δu ∘ g`, for values in a real normed space).
 -/
 
 public section
@@ -38,17 +39,8 @@ theorem HarmonicAt.comp_analyticAt {z : ℂ} (hu : HarmonicAt u (g z)) (hg : Ana
   refine ⟨hu.1.comp z (hg.contDiffAt.restrict_scalars ℝ), ?_⟩
   filter_upwards [hg.continuousAt.eventually hu.eventually, hg.eventually_analyticAt]
     with w huw hgw
-  have hc : ContDiffAt ℝ 2 (u ∘ g) w := huw.1.comp w (hgw.contDiffAt.restrict_scalars ℝ)
-  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun l ↦ ?_
-  have hlu : ContDiffAt ℝ 2 (l ∘ u) (g w) := huw.1.continuousLinearMap_comp l
-  have h0 : Laplacian.laplacian (l ∘ u) (g w) = 0 := by
-    rw [huw.1.laplacian_CLM_comp_left, Function.comp_apply, huw.2.self_of_nhds, Pi.zero_apply,
-      map_zero]
-  rw [AnalysisToolkit.laplacian_eq_four_mul_ddbar] at h0
-  rw [← Function.comp_apply (f := l), ← hc.laplacian_CLM_comp_left,
-    AnalysisToolkit.laplacian_eq_four_mul_ddbar,
-    show l ∘ u ∘ g = fun x ↦ (l ∘ u) (g x) from rfl,
-    AnalysisToolkit.ddbar_comp_of_analyticAt hlu hgw, ← mul_assoc, h0, zero_mul]
+  rw [TauCeti.laplacian_comp_eq_norm_deriv_sq_smul huw.1 hgw.contDiffAt, huw.2.self_of_nhds]
+  simp
 
 /-- If `u` is harmonic on a neighbourhood of `t` and `g` is holomorphic on a neighbourhood of `s`
 and maps `s` to `t`, then `u ∘ g` is harmonic on a neighbourhood of `s`. -/
