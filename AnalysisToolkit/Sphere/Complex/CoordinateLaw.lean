@@ -26,7 +26,7 @@ For the uniform probability measure `σ` of the unit sphere of a complex space o
 The law comes from the Dirichlet law of the real coordinates of Tau Ceti
 (`TauCeti.Probability.map_sum_sq_uniformSphereMeasure`).
 
-**Provenance.** The statement on the caps is from arXiv 2603.14568, `WehrlStab/Sphere.lean`; the
+**Provenance.** The statement on the caps is from arXiv 2603.14568, `Sphere.lean`; the
 proof is new (there it is by a decomposition in complex lines). The laws of blocks of coordinates
 are new.
 -/
@@ -113,7 +113,8 @@ private theorem betaMeasure_one_Ioi {m : ℕ} (hm : 1 ≤ m) {r : ℝ} (hr : r �
     intro x (hx : r < x)
     by_cases h1 : x < 1
     · rw [indicator_of_mem (show x ∈ Ioo r 1 from ⟨hx, h1⟩),
-        betaPDF_of_pos_lt_one (hr.1.trans_lt hx) h1, hbeta, sub_self, Real.rpow_zero, Nat.cast_add_one, add_sub_cancel_right, Real.rpow_natCast]
+        betaPDF_of_pos_lt_one (hr.1.trans_lt hx) h1, hbeta, sub_self, Real.rpow_zero,
+        Nat.cast_add_one, add_sub_cancel_right, Real.rpow_natCast]
       congr 1
       field_simp
     · rw [indicator_of_notMem (s := Ioo r 1) fun h ↦ h1 h.2,

@@ -28,7 +28,7 @@ unit sphere of `EuclideanSpace ℂ ι`, where `ι` is a finite type with `n` ele
 The first integrals are computed with Gaussian integrals, using that the direction and the norm of
 a vector are independent for a radial weight (`lintegral_comp_norm_mul_comp_direction`).
 
-**Provenance.** arXiv 2603.14568, `WehrlStab/Poly/Gaussian.lean` and `Sphere/Polar.lean` (moments;
+**Provenance.** arXiv 2603.14568, `Poly/Gaussian.lean` and `Sphere/Polar.lean` (moments;
 there for `Fin (d + 1)`). The orthogonality is new.
 -/
 

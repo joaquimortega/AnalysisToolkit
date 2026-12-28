@@ -28,7 +28,7 @@ real inner product.
   sphere that is invariant under the unitary maps is its total mass times the uniform measure. Tau
   Ceti has this for the invariance under the real orthogonal group.
 
-**Provenance.** arXiv 2603.14568, `WehrlStab/Sphere.lean`; MR3403969, `Projective/Volume.lean`
+**Provenance.** arXiv 2603.14568, `Sphere.lean`; MR3403969, `Projective/Volume.lean`
 (invariance, and the argument of uniqueness, there on the projective space).
 -/
 
