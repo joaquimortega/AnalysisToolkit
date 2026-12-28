@@ -592,7 +592,4 @@ theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a 
   rw [Real.dist_eq, e, abs_div, abs_of_pos hXγ, div_lt_iff₀ hXγ]
   exact (H X hX ()).trans_lt (mul_lt_mul_of_pos_right (half_lt_self hε) hXγ)
 
-/-- Another name of `karamata_tauberian_uniform`. -/
-alias Spectral.karamata_uniform := karamata_tauberian_uniform
-
 end AnalysisToolkit

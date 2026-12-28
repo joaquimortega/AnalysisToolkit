@@ -43,6 +43,39 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
+/-- Green's formula for `∫ (Δv + K v) g - v g'`, with `g'` compared to `Δg`. -/
+theorem integral_laplaceBeltrami_add_mul_sub (K : ℝ) {v g g' : M → ℝ}
+    (hv : ContMDiff I 𝓘(ℝ) 2 v) (hg : ContMDiff I 𝓘(ℝ) 2 g) (hg' : Continuous g') :
+    ∫ x, ((laplaceBeltrami I v x + K * v x) * g x - v x * g' x) ∂riemannianVolume I M =
+      K * (∫ x, v x * g x ∂riemannianVolume I M) -
+        ∫ x, v x * (g' x - laplaceBeltrami I g x) ∂riemannianVolume I M := by
+  have hi : ∀ u : M → ℝ, Continuous u → Integrable u (riemannianVolume I M) := fun u hu ↦
+    hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hvc : Continuous v := hv.continuous
+  have hgc : Continuous g := hg.continuous
+  have hΔg : Continuous (laplaceBeltrami I g) := continuous_laplaceBeltrami hg
+  have hΔv : Continuous (laplaceBeltrami I v) := continuous_laplaceBeltrami hv
+  have green : ∫ x, v x * laplaceBeltrami I g x ∂riemannianVolume I M =
+      ∫ x, laplaceBeltrami I v x * g x ∂riemannianVolume I M :=
+    integral_mul_laplaceBeltrami_right_eq_left hv (HasCompactSupport.of_compactSpace _) hg
+  have j1 : Integrable (fun x ↦ laplaceBeltrami I v x * g x) (riemannianVolume I M) :=
+    hi _ (hΔv.mul hgc)
+  have j2 : Integrable (fun x ↦ v x * laplaceBeltrami I g x) (riemannianVolume I M) :=
+    hi _ (hvc.mul hΔg)
+  have j3 : Integrable (fun x ↦ v x * g x) (riemannianVolume I M) := hi _ (hvc.mul hgc)
+  have j4 : Integrable (fun x ↦ v x * (g' x - laplaceBeltrami I g x)) (riemannianVolume I M) :=
+    hi _ (hvc.mul (hg'.sub hΔg))
+  have : ∀ x, (laplaceBeltrami I v x + K * v x) * g x - v x * g' x =
+      (laplaceBeltrami I v x * g x - v x * laplaceBeltrami I g x) +
+        (K * (v x * g x) - v x * (g' x - laplaceBeltrami I g x)) := fun x ↦ by ring
+  simp only [this]
+  have k1 : Integrable (fun x ↦ laplaceBeltrami I v x * g x - v x * laplaceBeltrami I g x)
+      (riemannianVolume I M) := j1.sub j2
+  have k2 : Integrable (fun x ↦ K * (v x * g x) - v x * (g' x - laplaceBeltrami I g x))
+      (riemannianVolume I M) := (j3.const_mul K).sub j4
+  rw [integral_add k1 k2, integral_sub j1 j2, integral_sub (j3.const_mul K) j4, integral_const_mul,
+    green, sub_self, zero_add]
+
 namespace IsHeatTest
 
 variable {C s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
@@ -140,39 +173,6 @@ theorem tendsto_integral_mul (hg : IsHeatTest I C s₀ g g') (y : M) {w : ℝ �
   have h3 := h2.add h1
   rw [zero_add] at h3
   exact h3.congr fun t ↦ sub_add_cancel _ _
-
-/-- Green's formula for `∫ (Δv + K v) g - v g'`, with `g'` compared to `Δg`. -/
-private theorem integral_laplaceBeltrami_add_mul_sub (K : ℝ) {v g g' : M → ℝ}
-    (hv : ContMDiff I 𝓘(ℝ) 2 v) (hg : ContMDiff I 𝓘(ℝ) 2 g) (hg' : Continuous g') :
-    ∫ x, ((laplaceBeltrami I v x + K * v x) * g x - v x * g' x) ∂riemannianVolume I M =
-      K * (∫ x, v x * g x ∂riemannianVolume I M) -
-        ∫ x, v x * (g' x - laplaceBeltrami I g x) ∂riemannianVolume I M := by
-  have hi : ∀ u : M → ℝ, Continuous u → Integrable u (riemannianVolume I M) := fun u hu ↦
-    hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hvc : Continuous v := hv.continuous
-  have hgc : Continuous g := hg.continuous
-  have hΔg : Continuous (laplaceBeltrami I g) := continuous_laplaceBeltrami hg
-  have hΔv : Continuous (laplaceBeltrami I v) := continuous_laplaceBeltrami hv
-  have green : ∫ x, v x * laplaceBeltrami I g x ∂riemannianVolume I M =
-      ∫ x, laplaceBeltrami I v x * g x ∂riemannianVolume I M :=
-    integral_mul_laplaceBeltrami_right_eq_left hv (HasCompactSupport.of_compactSpace _) hg
-  have j1 : Integrable (fun x ↦ laplaceBeltrami I v x * g x) (riemannianVolume I M) :=
-    hi _ (hΔv.mul hgc)
-  have j2 : Integrable (fun x ↦ v x * laplaceBeltrami I g x) (riemannianVolume I M) :=
-    hi _ (hvc.mul hΔg)
-  have j3 : Integrable (fun x ↦ v x * g x) (riemannianVolume I M) := hi _ (hvc.mul hgc)
-  have j4 : Integrable (fun x ↦ v x * (g' x - laplaceBeltrami I g x)) (riemannianVolume I M) :=
-    hi _ (hvc.mul (hg'.sub hΔg))
-  have : ∀ x, (laplaceBeltrami I v x + K * v x) * g x - v x * g' x =
-      (laplaceBeltrami I v x * g x - v x * laplaceBeltrami I g x) +
-        (K * (v x * g x) - v x * (g' x - laplaceBeltrami I g x)) := fun x ↦ by ring
-  simp only [this]
-  have k1 : Integrable (fun x ↦ laplaceBeltrami I v x * g x - v x * laplaceBeltrami I g x)
-      (riemannianVolume I M) := j1.sub j2
-  have k2 : Integrable (fun x ↦ K * (v x * g x) - v x * (g' x - laplaceBeltrami I g x))
-      (riemannianVolume I M) := (j3.const_mul K).sub j4
-  rw [integral_add k1 k2, integral_sub j1 j2, integral_sub (j3.const_mul K) j4, integral_const_mul,
-    green, sub_self, zero_add]
 
 /-- For a nonnegative subsolution `v ≤ B`, the derivative of `t ↦ ∫ v g(y, T - t)` at `s = T - t` is
 at most `C s^{-1/2}`. -/
