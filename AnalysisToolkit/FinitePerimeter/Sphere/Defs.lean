@@ -22,8 +22,8 @@ which is `normSphereMeasure d` if `E = ℝ^{d+1}`. All the energies take values 
 * `IsSphereTangent φ`: the vector field `φ` of `E` is tangent to the unit sphere at its points.
 * `sphereDiv φ x`: the divergence on the sphere, `tr Dφ(x) - ⟨Dφ(x) x, x⟩`.
 * `sphereTotalVariation f`: the supremum of `∫ f div φ` over the smooth tangent fields with
-  `|φ| ≤ 1`; `spherePerimeter A`: the total variation of the indicator function of `A`. If the
-  boundary of `A` is smooth, it is the area of the boundary divided by the area of the sphere.
+  `|φ| ≤ 1`; `spherePerimeter A`: the total variation of the indicator function of `A`. If `A` is a
+  domain with smooth boundary, it is the area of the boundary divided by the area of the sphere.
 * `IsSphereWeakGradient f G`, `sphereGradEnergy p f`: the weak gradient and `∫ |∇f|^p`.
 * `sphereInteraction p ϱ f`: `∬ |f x - f y|^p / θ(x, y)^p ϱ (θ(x, y))`, with the geodesic distance.
 * `IsSphereMollifier d l ϱ`: a family of radial mollifiers on `𝕊^d`.
@@ -55,14 +55,15 @@ def sphereDiv (φ : E → E) (x : sphere (0 : E) 1) : ℝ :=
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The **total variation** of a function on the unit sphere, with respect to the normalized
-surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`. -/
+surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`. It is
+meaningful for integrable `f`. -/
 def sphereTotalVariation (f : sphere (0 : E) 1 → ℝ) : ℝ≥0∞ :=
   ⨆ (φ : E → E) (_ : ContDiff ℝ ∞ φ) (_ : IsSphereTangent φ)
     (_ : ∀ x : sphere (0 : E) 1, ‖φ x‖ ≤ 1),
     ENNReal.ofReal (∫ x, f x * sphereDiv φ x ∂uniformSphereMeasure E)
 
 /-- **De Giorgi's perimeter** of a subset of the unit sphere, with respect to the normalized surface
-measure. -/
+measure. It is meaningful for measurable `A`. -/
 def spherePerimeter (A : Set (sphere (0 : E) 1)) : ℝ≥0∞ :=
   sphereTotalVariation (A.indicator 1)
 

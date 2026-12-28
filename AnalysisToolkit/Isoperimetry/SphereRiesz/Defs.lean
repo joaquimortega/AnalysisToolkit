@@ -117,8 +117,9 @@ theorem IsSymmRearrangement.superlevel_indicator {e : Sph d} {f f' : Sph d → �
   split_ifs
   exacts [h.measure_eq c, rfl]
 
-/-- A rearrangement of an indicator is the indicator of a set of the same area, which contains
-every point that is nearer to the pole than one of its points. -/
+/-- If the indicator of `A'` is a symmetric decreasing rearrangement of the indicator of `A`, then
+`A'` is measurable, has the measure of `A`, and contains every point that is nearer to the pole than
+one of its points. -/
 theorem IsSymmRearrangement.of_indicator {e : Sph d} {A A' : Set (Sph d)}
     (h : IsSymmRearrangement e (A.indicator 1) (A'.indicator 1)) :
     MeasurableSet A' ∧ normSphereMeasure d A' = normSphereMeasure d A ∧
