@@ -30,7 +30,7 @@ which is `normSphereMeasure d` if `E = ℝ^{d+1}`. All the energies take values 
 * `IsSphereMollifier d l ϱ`: a family of radial mollifiers on `𝕊^d`.
 
 The total variation and the perimeter depend only on the almost everywhere class of the function and
-of the set (`sphereTotalVariation_congr_ae`, `spherePerimeter_congr`).
+of the set (`sphereTotalVariation_congr_ae`, `spherePerimeter_congr_ae`).
 
 **Provenance.** MR4805837, `LinearStatistics/Defs.lean` (same author, Apache-2.0). The total
 variation and the perimeter are defined on the unit sphere of any space `E`.
@@ -82,7 +82,7 @@ theorem sphereTotalVariation_congr_ae {f g : sphere (0 : E) 1 → ℝ}
 
 /-- The perimeter does not change if the set is modified on a set of measure zero. On `𝕊^d` the
 measure is `normSphereMeasure d` (`normSphereMeasure_eq_uniformSphereMeasure`). -/
-theorem spherePerimeter_congr {A B : Set (sphere (0 : E) 1)}
+theorem spherePerimeter_congr_ae {A B : Set (sphere (0 : E) 1)}
     (h : A =ᵐ[uniformSphereMeasure E] B) : spherePerimeter A = spherePerimeter B :=
   sphereTotalVariation_congr_ae (indicator_ae_eq_of_ae_eq_set h)
 

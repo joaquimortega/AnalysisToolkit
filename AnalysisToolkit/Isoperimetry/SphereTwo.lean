@@ -18,10 +18,10 @@ import AnalysisToolkit.Sphere.Euclidean.Zonal
 
 ## Main results
 
-* `normSphereMeasure_real_sphericalCap`: the normalized measure of a ball of radius `r` of `𝕊²` is
-  `(1 - cos r) / 2`.
-* `sqrt_le_spherePerimeter`: a measurable subset of `𝕊²` of normalized measure `a` has perimeter at
-  least `√(a (1 - a))`.
+* `normSphereMeasure_two_real_sphericalCap`: the normalized measure of a ball of radius `r` of
+  `𝕊²` is `(1 - cos r) / 2`.
+* `sqrt_le_spherePerimeter_two`: a measurable subset of `𝕊²` of normalized measure `a` has
+  perimeter at least `√(a (1 - a))`.
 
 **Provenance.** New in this library.
 -/
@@ -44,7 +44,7 @@ private lemma sphereArea_one_div_two : sphereArea (2 - 1) / sphereArea 2 = 1 / 2
   field_simp
 
 /-- The measure of a ball of `𝕊²` is `(1 - cos r)/2`. -/
-theorem normSphereMeasure_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Icc 0 Real.pi) :
+theorem normSphereMeasure_two_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Icc 0 Real.pi) :
     (normSphereMeasure 2).real (sphericalCap e r) = (1 - Real.cos r) / 2 := by
   have h1 : (normSphereMeasure 2).real (sphericalCap e r) =
       ∫ x, (Iio r).indicator (1 : ℝ → ℝ) (geoDist e x) ∂normSphereMeasure 2 := by
@@ -65,7 +65,7 @@ theorem normSphereMeasure_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Ic
 /-- **The isoperimetric inequality of `𝕊²`**: the perimeter of a measurable set of normalized
 measure `a` is at least `√(a (1 - a))`. For the areas `|A| = 4πa` and `|∂A| = 4π P(A)` this is
 `|∂A|² ≥ 4π|A| - |A|²`. -/
-theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
+theorem sqrt_le_spherePerimeter_two {A : Set (Sph 2)}
     (hA : NullMeasurableSet A (normSphereMeasure 2)) :
     ENNReal.ofReal √((normSphereMeasure 2).real A * (1 - (normSphereMeasure 2).real A)) ≤
       spherePerimeter A := by
@@ -80,7 +80,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
     simp [← hr', this]
   rcases le_or_gt Real.pi r with h1 | h1
   · have h2 : 1 ≤ (normSphereMeasure 2).real (sphericalCap e r) := by
-      have h3 := normSphereMeasure_real_sphericalCap e ⟨Real.pi_pos.le, le_rfl⟩
+      have h3 := normSphereMeasure_two_real_sphericalCap e ⟨Real.pi_pos.le, le_rfl⟩
       rw [Real.cos_pi] at h3
       have h4 : (normSphereMeasure 2).real (sphericalCap e Real.pi) ≤
           (normSphereMeasure 2).real (sphericalCap e r) :=
@@ -90,7 +90,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
     simp
   refine le_trans (le_of_eq ?_) (spherePerimeter_sphericalCap_le hA e hr)
   rw [spherePerimeter_sphericalCap one_le_two e ⟨h0, h1⟩, sphereArea_one_div_two, ← hr',
-    normSphereMeasure_real_sphericalCap e ⟨h0.le, h1.le⟩]
+    normSphereMeasure_two_real_sphericalCap e ⟨h0.le, h1.le⟩]
   congr 1
   have hs := Real.sin_pos_of_pos_of_lt_pi h0 h1
   rw [show (1 - Real.cos r) / 2 * (1 - (1 - Real.cos r) / 2) = (1 / 2 * Real.sin r) ^ 2 by

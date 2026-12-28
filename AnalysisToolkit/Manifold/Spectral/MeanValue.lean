@@ -289,7 +289,7 @@ private theorem integral_mul_half_le (hg : IsApproxHeatKernel I C s₀ g g') (y 
 end IsApproxHeatKernel
 
 /-- If `F' t ≤ A (T - t)^{-1/2}` on `[a, T)` and `F → L` at `T`, then `L ≤ F a + 2 A √(T - a)`. -/
-theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {a T A L : ℝ} (haT : a < T) (hA : 0 ≤ A)
+theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {a T A L : ℝ} (haT : a < T)
     (hderiv : ∀ t, a ≤ t → t < T → HasDerivAt F (F' t) t)
     (hbound : ∀ t, a ≤ t → t < T → F' t ≤ A * (√(T - t))⁻¹) (hF : Tendsto F (𝓝[<] T) (𝓝 L)) :
     L ≤ F a + 2 * A * √(T - a) := by
@@ -308,11 +308,12 @@ theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {a T A L : ℝ} (haT : a < 
       (fun t ht ↦ (hd' t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
     have ht' := interior_subset ht
     exact sub_nonpos.2 (hbound t ht'.1 ht'.2)
-  refine le_of_tendsto hF ?_
+  have hsqrt : Tendsto (fun t ↦ 2 * A * √(T - t)) (𝓝[<] T) (𝓝 0) := by
+    have h : Continuous fun t ↦ 2 * A * √(T - t) := by fun_prop
+    simpa using (h.tendsto T).mono_left nhdsWithin_le_nhds
+  refine le_of_tendsto (by simpa using hF.add hsqrt) ?_
   filter_upwards [Ioo_mem_nhdsLT haT] with t ht
-  have h1 := hanti ⟨le_rfl, haT⟩ ⟨ht.1.le, ht.2⟩ ht.1.le
-  have h2 : 0 ≤ 2 * A * √(T - t) := by positivity
-  exact (le_add_of_nonneg_right h2).trans h1
+  exact hanti ⟨le_rfl, haT⟩ ⟨ht.1.le, ht.2⟩ ht.1.le
 
 variable (I M) in
 /-- The mean value inequality for nonnegative subsolutions of the heat equation: there are `C` and
@@ -354,7 +355,7 @@ theorem exists_le_of_heat_subsolution (K : ℝ) :
       (hw'.comp (f := fun x ↦ (t, x)) (by fun_prop)) (hw0 t ⟨h1, h2.le⟩) (hB t ⟨h1, h2.le⟩)
       (hsub t ⟨h1, h2.le⟩) (by linarith) (by linarith) (by linarith)
   have hlim : w T y ≤ F (T / 2) + 2 * (C₁ * B) * √(T / 2) := by
-    have h := le_add_sqrt_of_deriv_le (show T / 2 < T by linarith) (by positivity) hderiv hbound
+    have h := le_add_sqrt_of_deriv_le (show T / 2 < T by linarith) hderiv hbound
       (hg.tendsto_integral_mul y hw T)
     rwa [show T - T / 2 = T / 2 by ring] at h
   have hF0 : F (T / 2) ≤ C₀ * (2 : ℝ) ^ (m / 2) * T ^ (-m / 2) *

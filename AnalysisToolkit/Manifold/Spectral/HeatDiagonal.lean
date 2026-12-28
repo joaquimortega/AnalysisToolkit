@@ -225,9 +225,9 @@ private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hC
   -- integrate the bound of the derivative from `0` to `T`, on both sides
   have hlim : |u T y - J 0| ≤ R := by
     have hF := hg.tendsto_integral_mul y hcu T
-    have h1 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm) (by positivity) hderiv
+    have h1 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm) hderiv
       (fun t h1 h2 ↦ (le_abs_self _).trans (hbound t h1 h2)) hF
-    have h2 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm) (by positivity)
+    have h2 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm)
       (fun t h1 h2 ↦ (hderiv t h1 h2).neg) (fun t h1 h2 ↦ (neg_le_abs _).trans (hbound t h1 h2))
       hF.neg
     rw [sub_zero, show 2 * (C₁ * Tm) * √T = R by rw [hR]; ring] at h1 h2

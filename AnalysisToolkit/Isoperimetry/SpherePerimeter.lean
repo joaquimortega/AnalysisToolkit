@@ -307,6 +307,6 @@ theorem spherePerimeter_sphericalCap_le {A : Set (Sph d)}
   have hBA' := hBA
   rw [normSphereMeasure_eq_uniformSphereMeasure] at hBA'
   exact (spherePerimeter_sphericalCap_le_of_measurableSet hB e
-    (h.trans (measure_congr hBA).symm)).trans_eq (spherePerimeter_congr hBA')
+    (h.trans (measure_congr hBA).symm)).trans_eq (spherePerimeter_congr_ae hBA')
 
 end AnalysisToolkit
