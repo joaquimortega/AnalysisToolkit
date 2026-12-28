@@ -11,8 +11,15 @@ public import AnalysisToolkit.Manifold.Minkowski.Graph
 /-!
 # Graph charts of a smooth boundary
 
-Near each boundary point of an open set with smooth boundary there is an almost isometric chart in
-which the set lies below the graph of a Lipschitz function with a small constant.
+## Main definitions and results
+
+* `AnalysisToolkit.RiemannianManifold.GraphChart I A η`: a chart with values in `ℝⁿ⁻¹ × ℝ`,
+  `(1 + η)`-Lipschitz in both directions, in which `A` lies below the graph of an `η`-Lipschitz
+  function inside a cylinder.
+* `AnalysisToolkit.RiemannianManifold.exists_graphChart`: if `A` is open with smooth boundary, every
+  boundary point is the centre of a graph chart, for every `0 < η < 1`.
+
+**Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski/GraphChart.lean`; long proof divided.
 -/
 
 @[expose] public section
@@ -76,6 +83,25 @@ private theorem eq_zero_of_mem_frontier {X : Type*} [TopologicalSpace X] {A W : 
   rw [heq] at hy
   exact hy.2.le
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
+  [SecondCountableTopology M] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- If `dρ(p) ≠ 0`, then the derivative of `ρ` read in a chart around `p` does not vanish. -/
+private theorem fderiv_comp_symm_ne_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (φ : OpenPartialHomeomorph M F) {p : M} (hp : p ∈ φ.source)
+    (hφ : MDifferentiableAt I 𝓘(ℝ, F) φ p) {ρ : M → ℝ} (hρ : mfderiv I 𝓘(ℝ) ρ p ≠ 0)
+    {L : F →L[ℝ] ℝ} (hL : HasFDerivAt (ρ ∘ φ.symm) L (φ p)) : L ≠ 0 := by
+  intro h0
+  apply hρ
+  have hfm : HasMFDerivAt 𝓘(ℝ, F) 𝓘(ℝ) (ρ ∘ φ.symm) (φ p) 0 := by
+    rw [hasMFDerivAt_iff_hasFDerivAt]
+    exact h0 ▸ hL
+  have h1 := hfm.comp p hφ.hasMFDerivAt
+  rw [ContinuousLinearMap.zero_comp] at h1
+  refine (h1.congr_of_eventuallyEq ?_).mfderiv
+  filter_upwards [φ.open_source.mem_nhds hp] with x hx
+  simp [φ.left_inv hx]
+
 omit [SecondCountableTopology M] in
 /-- **Local graphs.** Every boundary point has a graph chart, for every `0 < η < 1`. -/
 theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I A)
@@ -98,19 +124,8 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
     (hf.contDiffAt (hVo.mem_nhds hpV)).hasStrictFDerivAt
       ((hf.contDiffAt (hVo.mem_nhds hpV)).differentiableAt (by simp)).hasFDerivAt (by simp)
   set L := fderiv ℝ f (φ p)
-  have hL0 : L ≠ 0 := by
-    intro h0
-    apply hdρ
-    have hfm : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) 𝓘(ℝ) f (φ p) 0 := by
-      rw [hasMFDerivAt_iff_hasFDerivAt]
-      exact h0 ▸ hfd.hasFDerivAt
-    have hφd : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) φ p :=
-      (hφ.contMDiffAt (φ.open_source.mem_nhds hpφ)).mdifferentiableAt (by simp)
-    have h1 := hfm.comp p hφd.hasMFDerivAt
-    rw [ContinuousLinearMap.zero_comp] at h1
-    refine (h1.congr_of_eventuallyEq ?_).mfderiv
-    filter_upwards [φ.open_source.mem_nhds hpφ] with x hx
-    simp [hfdef, φ.left_inv hx]
+  have hL0 : L ≠ 0 := fderiv_comp_symm_ne_zero φ hpφ
+    ((hφ.contMDiffAt (φ.open_source.mem_nhds hpφ)).mdifferentiableAt (by simp)) hdρ hfd.hasFDerivAt
   have h00 : f (φ p) = 0 := by simp [hfdef, φ.left_inv hpφ, hρp]
   obtain ⟨T, g, hg, hg0, a, ha, hgr⟩ :=
     exists_isometry_lipschitz_graph hfd hL0 h00 hη hη1 (hVo.mem_nhds hpV)

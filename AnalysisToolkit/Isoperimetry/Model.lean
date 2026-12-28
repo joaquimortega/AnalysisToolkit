@@ -62,7 +62,7 @@ theorem _root_.AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.of_thi
     have hq' : hypersurfaceMeasure I M (frontier A) < (q : ℝ≥0∞) := by
       rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_coe_nnreal]
       exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hq, ENNReal.toReal_nonneg.trans_lt hq⟩
-    have hev := HasSmoothBoundary.eventually_thickening_le hA hAc hsm hq'
+    have hev := HasSmoothBoundary.eventually_riemannianVolume_thickening_le hA hAc hsm hq'
     have hcl : riemannianVolume I M (closure A) = riemannianVolume I M A := by
       refine le_antisymm ?_ (measure_mono subset_closure)
       have hlim : Tendsto (fun ε : ℝ ↦ riemannianVolume I M A + ENNReal.ofReal ε * q)

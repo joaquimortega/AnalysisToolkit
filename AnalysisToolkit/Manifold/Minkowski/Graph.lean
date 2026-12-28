@@ -8,10 +8,21 @@ module
 public import Mathlib
 
 /-!
-# Euclidean lemmas for the Minkowski content
+# The zero set of a function with nonzero derivative as a Lipschitz graph
 
-Coordinates adapted to a unit vector, the zero set of a function with a nonzero strict derivative as
-a Lipschitz graph, and the volume of a slab above a graph.
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.exists_lipschitz_graph`: if `h` on `F × ℝ` has the strict
+  derivative `c dz`, `c > 0`, at a zero, then nearby `{h < 0}` lies below the graph of an
+  `η`-Lipschitz function and `{h = 0}` is the graph, for any given `0 < η < 1`.
+* `AnalysisToolkit.RiemannianManifold.exists_isometry_lipschitz_graph`: the same in `ℝⁿ`, in
+  suitable orthonormal coordinates, at a zero where the strict derivative does not vanish.
+
+Unlike the implicit function theorem, this gives a graph with a small Lipschitz constant and no
+differentiability. The product `F × ℝ` carries the `L²` norm.
+
+**Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski/Euclidean.lean`. The volume of a slab is
+now private in `AnalysisToolkit.Manifold.Minkowski.Pieces`.
 -/
 
 @[expose] public section
@@ -23,7 +34,7 @@ namespace AnalysisToolkit.RiemannianManifold
 
 /-- Orthonormal coordinates `(y, z)` of `ℝⁿ` such that `z` is the component along the unit
 vector `e`. -/
-theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (Fin n)) (he : ‖e‖ = 1) :
+private theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (Fin n)) (he : ‖e‖ = 1) :
     ∃ T : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
       ∀ x, (T x).snd = ⟪e, x⟫_ℝ := by
   set K : Submodule ℝ (EuclideanSpace ℝ (Fin n)) := ℝ ∙ e
@@ -50,14 +61,12 @@ theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (Fin n)) 
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-omit [InnerProductSpace ℝ F] in
-/-- The norm of `(y, z)` is at most `‖y‖ + |z|`. -/
-theorem WithLp.norm_le_norm_fst_add_norm_snd (w : WithLp 2 (F × ℝ)) :
-    ‖w‖ ≤ ‖w.fst‖ + |w.snd| := by
+/-- The `L²` norm of a pair is at most the sum of the norms of its components. -/
+theorem WithLp.norm_le_norm_fst_add_norm_snd {X Y : Type*} [SeminormedAddCommGroup X]
+    [SeminormedAddCommGroup Y] (w : WithLp 2 (X × Y)) : ‖w‖ ≤ ‖w.fst‖ + ‖w.snd‖ := by
   have h := WithLp.prod_norm_sq_eq_of_L2 w
-  rw [Real.norm_eq_abs] at h
-  nlinarith [norm_nonneg w, norm_nonneg w.fst, abs_nonneg w.snd,
-    mul_nonneg (norm_nonneg w.fst) (abs_nonneg w.snd)]
+  nlinarith [norm_nonneg w, norm_nonneg w.fst, norm_nonneg w.snd,
+    mul_nonneg (norm_nonneg w.fst) (norm_nonneg w.snd)]
 
 omit [InnerProductSpace ℝ F] in
 /-- A function close to `c z`, `c > 0`, on a cylinder of radius and half height `a`, and zero at the
@@ -124,6 +133,33 @@ private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
     exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
   exact ⟨hmono, hzero⟩
 
+omit [InnerProductSpace ℝ F] in
+/-- The fibrewise zeros `g y` of a function close to `c z`, `c > 0`, depend in a Lipschitz way on
+`y`, with constant `δ / (1 - δ)`. -/
+private theorem lipschitzOnWith_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
+    {w₀ : WithLp 2 (F × ℝ)} {c δ a : ℝ} {η : ℝ≥0} (hc : 0 < c) (hδ1 : δ < 1)
+    (hδη : δ = η * (1 - δ)) {g : F → ℝ}
+    (hg : ∀ y, dist y w₀.fst < a → dist (g y) w₀.snd < a ∧ h (WithLp.toLp 2 (y, g y)) = 0)
+    (hest : ∀ w w' : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a →
+      dist w'.fst w₀.fst ≤ a → dist w'.snd w₀.snd ≤ a →
+      |h w - h w' - c * (w.snd - w'.snd)| ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|)) :
+    LipschitzOnWith η g (Metric.ball w₀.fst a) := by
+  refine LipschitzOnWith.of_dist_le_mul fun y hy y' hy' ↦ ?_
+  rw [Metric.mem_ball] at hy hy'
+  have h1 := hest (WithLp.toLp 2 (y, g y)) (WithLp.toLp 2 (y', g y')) hy.le (hg y hy).1.le
+    hy'.le (hg y' hy').1.le
+  rw [(hg y hy).2, (hg y' hy').2, sub_self, zero_sub, abs_neg] at h1
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd] at h1
+  rw [abs_mul, abs_of_pos hc, ← dist_eq_norm, ← Real.dist_eq] at h1
+  have h2 : dist (g y) (g y') ≤ δ * (dist y y' + dist (g y) (g y')) := by
+    refine le_of_mul_le_mul_left ?_ hc
+    linarith
+  refine le_of_mul_le_mul_right ?_ (show (0 : ℝ) < 1 - δ by linarith)
+  calc dist (g y) (g y') * (1 - δ) ≤ δ * dist y y' := by linarith
+    _ = η * dist y y' * (1 - δ) := by
+      conv_lhs => rw [hδη]
+      ring
+
 /-- **Local graph.** If `h` has the strict derivative `c dz` at a zero `w₀`, `c > 0`, then near
 `w₀` the set `{h < 0}` lies below the graph of an `η`-Lipschitz function and `{h = 0}` is the graph.
 -/
@@ -156,7 +192,7 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     refine hball ?_
     rw [Metric.mem_ball, dist_eq_norm]
     refine (WithLp.norm_le_norm_fst_add_norm_snd _).trans_lt ?_
-    rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← Real.dist_eq]
+    rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
     linarith
   have hest : ∀ w ∈ s, ∀ w' ∈ s, |h w - h w' - c * (w.snd - w'.snd)|
       ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|) := by
@@ -166,28 +202,14 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     refine h1.trans (mul_le_mul_of_nonneg_left ?_ (mul_pos hδ hc).le)
     have := WithLp.norm_le_norm_fst_add_norm_snd (w - w')
     rwa [WithLp.sub_fst, WithLp.sub_snd] at this
-  let P : F → ℝ → WithLp 2 (F × ℝ) := fun y z ↦ WithLp.toLp 2 (y, z)
-  have hP : ∀ y z, dist y w₀.fst ≤ a → dist z w₀.snd ≤ a → P y z ∈ s ∩ U :=
-    fun y z h1 h2 ↦ hmk (P y z) h1 h2
   obtain ⟨hmono, hzero⟩ := exists_zero_of_almost_vertical hc hδ hδ2 h0 ha
     (happ.continuousOn.mono fun w hw ↦ (hmk w hw.1 hw.2).1)
     fun w w' h1 h2 h3 h4 ↦ hest w (hmk w h1 h2).1 w' (hmk w' h3 h4).1
   choose! g hg hg0 using hzero
-  have hlip : LipschitzOnWith η g (Metric.ball w₀.fst a) := by
-    refine LipschitzOnWith.of_dist_le_mul fun y hy y' hy' ↦ ?_
-    rw [Metric.mem_ball] at hy hy'
-    have h1 := hest _ (hP y _ hy.le (hg y hy).le).1 _ (hP y' _ hy'.le (hg y' hy').le).1
-    rw [hg0 y hy, hg0 y' hy', sub_self, zero_sub, abs_neg] at h1
-    simp only [P, WithLp.toLp_fst, WithLp.toLp_snd] at h1
-    rw [abs_mul, abs_of_pos hc, ← dist_eq_norm, ← Real.dist_eq] at h1
-    have h2 : dist (g y) (g y') ≤ δ * (dist y y' + dist (g y) (g y')) := by
-      refine le_of_mul_le_mul_left ?_ hc
-      linarith
-    refine le_of_mul_le_mul_right ?_ (show (0 : ℝ) < 1 - δ by linarith)
-    calc dist (g y) (g y') * (1 - δ) ≤ δ * dist y y' := by linarith
-      _ = η * dist y y' * (1 - δ) := by
-        conv_lhs => rw [hδη]
-        ring
+  have hlip : LipschitzOnWith η g (Metric.ball w₀.fst a) :=
+    lipschitzOnWith_of_almost_vertical hc (hδ2.trans (by norm_num)) hδη
+      (fun y hy ↦ ⟨hg y hy, hg0 y hy⟩)
+      fun w w' h1 h2 h3 h4 ↦ hest w (hmk w h1 h2).1 w' (hmk w' h3 h4).1
   obtain ⟨g', hg', heq⟩ := hlip.extend_real
   have hw₀fst : w₀.fst ∈ Metric.ball w₀.fst a := Metric.mem_ball_self ha
   have hself : dist w₀.fst w₀.fst < a := by rwa [dist_self]
@@ -222,7 +244,7 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     exact ⟨iff_of_false this.not_gt hlt.not_gt, iff_of_false this.ne' hlt.ne'⟩
 
 /-- The local graph lemma for `f ∘ S`, where `S` is a linear change of coordinates. -/
-theorem exists_lipschitz_graph_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+private theorem exists_lipschitz_graph_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {f : X → ℝ} {q : X} {L : X →L[ℝ] ℝ} (S : WithLp 2 (F × ℝ) →L[ℝ] X) {w₀ : WithLp 2 (F × ℝ)}
     (hS : S w₀ = q) {c : ℝ} (hc : 0 < c) (hLS : ∀ w, L (S w) = c * w.snd)
     (hd : HasStrictFDerivAt f L q) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1)
@@ -272,32 +294,5 @@ theorem exists_isometry_lipschitz_graph {n : ℕ} {f : EuclideanSpace ℝ (Fin n
   refine ⟨T, g, hg, hg0, a, ha, fun w h1 h2 ↦ ?_⟩
   have h := hgr w h1 h2
   rwa [hS] at h
-
-variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-
-/-- The volume of the slab of height `t` above the graph of `g`, over the set `S`. -/
-theorem volume_slab_above_graph {g : F → ℝ} (hg : Measurable g) {S : Set F} (hS : MeasurableSet S)
-    (t : ℝ) :
-    volume {w : WithLp 2 (F × ℝ) | w.fst ∈ S ∧ w.snd - g w.fst ∈ Icc 0 t}
-      = ENNReal.ofReal t * volume S := by
-  set A : Set (F × ℝ) := {p | p.1 ∈ S ∧ p.2 - g p.1 ∈ Icc 0 t} with hAdef
-  have hA : MeasurableSet A :=
-    (measurable_fst hS).inter ((measurable_snd.sub (hg.comp measurable_fst)) measurableSet_Icc)
-  have h1 : volume (WithLp.ofLp (p := 2) ⁻¹' A) = volume A :=
-    (WithLp.volume_preserving_ofLp F ℝ).measure_preimage hA.nullMeasurableSet
-  refine h1.trans ?_
-  have h2 : ∀ y, volume (Prod.mk y ⁻¹' A) = S.indicator (fun _ ↦ ENNReal.ofReal t) y := by
-    intro y
-    by_cases hy : y ∈ S
-    · have : Prod.mk y ⁻¹' A = Icc (g y) (g y + t) := by
-        ext z
-        simp [hAdef, hy, mem_Icc, add_comm]
-      rw [this, Real.volume_Icc, indicator_of_mem hy, add_sub_cancel_left]
-    · have : Prod.mk y ⁻¹' A = ∅ := by
-        ext z
-        simp [hAdef, hy]
-      rw [this, measure_empty, indicator_of_notMem hy]
-  rw [Measure.volume_eq_prod, Measure.prod_apply hA, lintegral_congr h2,
-    lintegral_indicator_const hS]
 
 end AnalysisToolkit.RiemannianManifold

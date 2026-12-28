@@ -9,10 +9,20 @@ public import AnalysisToolkit.Manifold.Minkowski.GraphChart
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
-# One piece of a smooth boundary
+# Cutting a smooth boundary into pieces
 
-The boxes of a graph chart, the choice of a box whose boundary meets `∂A` in a null set, and the
-volume of the points outside `A` near a compact piece of `∂A` contained in a box.
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.exists_pieces`: a compact smooth boundary of finite measure is
+  covered by finitely many compact pieces, each in a box of a graph chart, whose measures add up to
+  at most the measure of the boundary.
+* `AnalysisToolkit.RiemannianManifold.GraphChart.eventually_volume_le`: the volume of the points
+  outside `A` within distance `ε` of one piece is at most a constant close to `1`, times `ε`, times
+  the volume of a small neighbourhood of the projection of the piece.
+* `AnalysisToolkit.RiemannianManifold.exists_mem_frontier_edist_lt`: a point outside an open set
+  which is `ε`-close to its closure is `ε`-close to its boundary.
+
+**Provenance.** MR4929479, `Monotonicity/Geometry/Minkowski/Pieces.lean`; long proofs divided.
 -/
 
 @[expose] public section
@@ -31,6 +41,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {A : Set M} {η : ℝ≥0}
+
+/-- The volume of the slab of height `t` above the graph of `g`, over the set `S`. -/
+private theorem volume_slab_above_graph {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {g : F → ℝ} (hg : Measurable g)
+    {S : Set F} (hS : MeasurableSet S)
+    (t : ℝ) :
+    volume {w : WithLp 2 (F × ℝ) | w.fst ∈ S ∧ w.snd - g w.fst ∈ Icc 0 t}
+      = ENNReal.ofReal t * volume S := by
+  set A : Set (F × ℝ) := {p | p.1 ∈ S ∧ p.2 - g p.1 ∈ Icc 0 t} with hAdef
+  have hA : MeasurableSet A :=
+    (measurable_fst hS).inter ((measurable_snd.sub (hg.comp measurable_fst)) measurableSet_Icc)
+  have h1 : volume (WithLp.ofLp (p := 2) ⁻¹' A) = volume A :=
+    (WithLp.volume_preserving_ofLp F ℝ).measure_preimage hA.nullMeasurableSet
+  refine h1.trans ?_
+  have h2 : ∀ y, volume (Prod.mk y ⁻¹' A) = S.indicator (fun _ ↦ ENNReal.ofReal t) y := by
+    intro y
+    by_cases hy : y ∈ S
+    · have : Prod.mk y ⁻¹' A = Icc (g y) (g y + t) := by
+        ext z
+        simp [hAdef, hy, mem_Icc, add_comm]
+      rw [this, Real.volume_Icc, indicator_of_mem hy, add_sub_cancel_left]
+    · have : Prod.mk y ⁻¹' A = ∅ := by
+        ext z
+        simp [hAdef, hy]
+      rw [this, measure_empty, indicator_of_notMem hy]
+  rw [Measure.volume_eq_prod, Measure.prod_apply hA, lintegral_congr h2,
+    lintegral_indicator_const hS]
 
 /-- The distances to a point, separately in the base and in the height, are continuous. -/
 private theorem continuous_dists {F : Type*} [NormedAddCommGroup F] (y : F) (z : ℝ) :
@@ -52,19 +89,19 @@ def box (s : ℝ) : Set M :=
   Φ.chart.symm '' {w | dist w.fst Φ.base ≤ s ∧ dist w.snd (Φ.graph Φ.base) ≤ Φ.height}
 
 /-- The open box of base radius `s`. -/
-def openBox (s : ℝ) : Set M :=
+private def openBox (s : ℝ) : Set M :=
   Φ.chart.source ∩ Φ.chart ⁻¹' {w | dist w.fst Φ.base < s ∧ dist w.snd (Φ.graph Φ.base) < Φ.height}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The boxes have positive height. -/
-theorem height_pos : 0 < Φ.height := by
+private theorem height_pos : 0 < Φ.height := by
   have := Φ.radius_pos
   unfold height
   positivity
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The boxes are lower than the cylinder. -/
-theorem height_lt_radius (hη : η < 1) : Φ.height < Φ.radius := by
+private theorem height_lt_radius (hη : η < 1) : Φ.height < Φ.radius := by
   have : (η : ℝ) < 1 := hη
   have := Φ.radius_pos
   unfold height
@@ -72,14 +109,14 @@ theorem height_lt_radius (hη : η < 1) : Φ.height < Φ.radius := by
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The open box is open. -/
-theorem isOpen_openBox (s : ℝ) : IsOpen (Φ.openBox s) := by
+private theorem isOpen_openBox (s : ℝ) : IsOpen (Φ.openBox s) := by
   have h := continuous_dists Φ.base (Φ.graph Φ.base)
   exact Φ.chart.isOpen_inter_preimage
     ((isOpen_lt h.1 continuous_const).and (isOpen_lt h.2 continuous_const))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- A point of the compact box lies in the source, with coordinates in the closed box. -/
-theorem mem_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x : M} (hx : x ∈ Φ.box s) :
+private theorem mem_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x : M} (hx : x ∈ Φ.box s) :
     x ∈ Φ.chart.source ∧ dist (Φ.chart x).fst Φ.base ≤ s ∧
       dist (Φ.chart x).snd (Φ.graph Φ.base) ≤ Φ.height := by
   obtain ⟨w, hw, rfl⟩ := hx
@@ -90,12 +127,12 @@ theorem mem_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x : M} (hx : x �
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The open box lies in the compact box. -/
-theorem openBox_subset_box (s : ℝ) : Φ.openBox s ⊆ Φ.box s :=
+private theorem openBox_subset_box (s : ℝ) : Φ.openBox s ⊆ Φ.box s :=
   fun x hx ↦ ⟨Φ.chart x, ⟨hx.2.1.le, hx.2.2.le⟩, Φ.chart.left_inv hx.1⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The closed box is compact. -/
-theorem isCompact_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) : IsCompact (Φ.box s) := by
+private theorem isCompact_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) : IsCompact (Φ.box s) := by
   set C : Set (WithLp 2 (EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) × ℝ)) :=
     {w | dist w.fst Φ.base ≤ s ∧ dist w.snd (Φ.graph Φ.base) ≤ Φ.height}
   have hCc : IsCompact C := by
@@ -106,14 +143,14 @@ theorem isCompact_box (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) : IsCompact 
         (r := s + Φ.height)).subset fun w hw ↦ ?_
       rw [Metric.mem_closedBall, dist_eq_norm]
       refine (WithLp.norm_le_norm_fst_add_norm_snd _).trans ?_
-      rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← Real.dist_eq]
+      rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
       exact add_le_add hw.1 hw.2
   refine hCc.image_of_continuousOn (Φ.chart.continuousOn_symm.mono fun w hw ↦ ?_)
   exact Φ.cylinder_subset w (hw.1.trans_lt hs) (hw.2.trans_lt (Φ.height_lt_radius hη))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- On the part of `∂A` in the box but not in the open box, the distance to the axis is `s`. -/
-theorem dist_fst_eq_of_mem_diff (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x : M}
+private theorem dist_fst_eq_of_mem_diff (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x : M}
     (hx : x ∈ (frontier A ∩ Φ.box s) \ Φ.openBox s) : dist (Φ.chart x).fst Φ.base = s := by
   obtain ⟨⟨hxf, hxb⟩, hxo⟩ := hx
   obtain ⟨hxs, h1, h2⟩ := Φ.mem_box hη hs hxb
@@ -130,7 +167,7 @@ theorem dist_fst_eq_of_mem_diff (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {x
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- There are boxes whose boundary meets `∂A` in a null set. -/
-theorem exists_null_radius (hη : η < 1) [MeasurableSpace M] [BorelSpace M] (m : Measure M)
+private theorem exists_null_radius (hη : η < 1) [MeasurableSpace M] [BorelSpace M] (m : Measure M)
     (hm : m (frontier A) ≠ ⊤) :
     ∃ s ∈ Ioo 0 Φ.radius, m ((frontier A ∩ Φ.box s) \ Φ.openBox s) = 0 := by
   set S : Ioo 0 Φ.radius → Set M := fun s ↦ (frontier A ∩ Φ.box s) \ Φ.openBox s
@@ -158,16 +195,16 @@ theorem exists_null_radius (hη : η < 1) [MeasurableSpace M] [BorelSpace M] (m 
   rw [not_lt, nonpos_iff_eq_zero, Measure.restrict_apply (hmeas s)] at hs
   rwa [inter_eq_left.2 fun x (hx : x ∈ S s) ↦ hx.1.1] at hs
 
-/-- **One piece.** The points outside `A` within distance `ε` of a compact piece `K` of `∂A` in a
-box have volume at most `(1 + η)ⁿ⁺² ε |P_{(1+η)ε}|`, where `P` is the projection of `K` to the base.
--/
-theorem eventually_volume_le [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hη : η < 1)
-    {s : ℝ} (hs : s < Φ.radius) {K : Set M} (hK : K ⊆ frontier A ∩ Φ.box s) :
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
+/-- The points outside `A` close to a piece `K` of `∂A` in a box are, in the chart, in a thin slab
+above the graph, over a neighbourhood of the projection of `K`. -/
+private theorem subset_image_symm_slab (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {K : Set M}
+    (hK : K ⊆ frontier A ∩ Φ.box s) :
     letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
-    ∀ᶠ ε : ℝ in 𝓝[>] 0,
-      riemannianVolume I M {x | x ∉ A ∧ ∃ q ∈ K, edist x q < ENNReal.ofReal ε}
-        ≤ ENNReal.ofReal ε * (((1 + η : ℝ≥0) : ℝ≥0∞) ^ (finrank ℝ E + 2) *
-          volume (Metric.thickening ((1 + η) * ε) ((fun x ↦ (Φ.chart x).fst) '' K))) := by
+    ∀ᶠ ε : ℝ in 𝓝[>] 0, {x | x ∉ A ∧ ∃ q ∈ K, edist x q < ENNReal.ofReal ε} ⊆
+      Φ.chart.symm '' ({w | w.fst ∈ Metric.thickening ((1 + η) * ε)
+          ((fun x ↦ (Φ.chart x).fst) '' K) ∧
+        w.snd - Φ.graph w.fst ∈ Icc 0 ((1 + η) * ((1 + η) * ε))} ∩ Φ.chart.target) := by
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
   set P := (fun x ↦ (Φ.chart x).fst) '' K
   set O := Φ.chart.source ∩ Φ.chart ⁻¹'
@@ -182,47 +219,61 @@ theorem eventually_volume_le [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (
   obtain ⟨δ, hδ, hsub⟩ := (Φ.isCompact_box hη hs).exists_thickening_subset_open hOo hbO
   filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
   set ε' : ℝ := (1 + η) * ε with hε'
-  have : 0 < ε' := mul_pos (by positivity) hε.1
+  rintro x ⟨hxA, q, hqK, hxq⟩
+  have hqb := (hK hqK).2
+  have hxO : x ∈ O := by
+    refine hsub ((Metric.mem_thickening_iff_exists_edist_lt _ _).2 ⟨q, hqb, ?_⟩)
+    exact hxq.trans_le (ENNReal.ofReal_le_ofReal hε.2.le)
+  obtain ⟨hxs, hx1, hx2⟩ := hxO
+  obtain ⟨hqs, hq1, hq2⟩ := hbO hqb
+  have hd : dist (Φ.chart x) (Φ.chart q) < ε' := by
+    rw [← edist_lt_ofReal]
+    refine (Φ.lipschitz hxs hqs).trans_lt ?_
+    rw [hε', ENNReal.ofReal_mul (by positivity), ← NNReal.coe_one, ← NNReal.coe_add,
+      ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.mul_lt_mul_right (by simp) ENNReal.coe_ne_top hxq
+  have hfst : dist (Φ.chart x).fst (Φ.chart q).fst < ε' := by
+    refine lt_of_le_of_lt ?_ hd
+    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_fst]
+    exact WithLp.norm_fst_le _ _
+  have hsnd : dist (Φ.chart x).snd (Φ.chart q).snd < ε' := by
+    refine lt_of_le_of_lt ?_ hd
+    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_snd]
+    exact WithLp.norm_snd_le _ _
+  have hzq := Φ.eq_graph q hqs hq1 hq2 (hK hqK).1
+  have hge : Φ.graph (Φ.chart x).fst ≤ (Φ.chart x).snd :=
+    not_lt.1 fun h ↦ hxA ((Φ.mem_iff x hxs hx1 hx2).2 h)
+  have hle : (Φ.chart x).snd - Φ.graph (Φ.chart x).fst ≤ (1 + η) * ε' := by
+    have h1 := Φ.lipschitz_graph.dist_le_mul (Φ.chart q).fst (Φ.chart x).fst
+    rw [dist_comm (Φ.chart q).fst, Real.dist_eq] at h1
+    have h2 : (η : ℝ) * dist (Φ.chart x).fst (Φ.chart q).fst ≤ η * ε' :=
+      mul_le_mul_of_nonneg_left hfst.le η.coe_nonneg
+    rw [Real.dist_eq, hzq] at hsnd
+    have h3 := (abs_lt.1 hsnd).2
+    have h4 := (le_abs_self _).trans (h1.trans h2)
+    linarith
+  refine ⟨Φ.chart x, ⟨⟨?_, sub_nonneg.2 hge, hle⟩, Φ.chart.map_source hxs⟩,
+    Φ.chart.left_inv hxs⟩
+  exact Metric.mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hqK, hfst⟩
+
+/-- **One piece.** The points outside `A` within distance `ε` of a compact piece `K` of `∂A` in a
+box have volume at most `(1 + η)ⁿ⁺² ε |P_{(1+η)ε}|`, where `P` is the projection of `K` to the base.
+-/
+theorem eventually_volume_le [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hη : η < 1)
+    {s : ℝ} (hs : s < Φ.radius) {K : Set M} (hK : K ⊆ frontier A ∩ Φ.box s) :
+    letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+    ∀ᶠ ε : ℝ in 𝓝[>] 0,
+      riemannianVolume I M {x | x ∉ A ∧ ∃ q ∈ K, edist x q < ENNReal.ofReal ε}
+        ≤ ENNReal.ofReal ε * (((1 + η : ℝ≥0) : ℝ≥0∞) ^ (finrank ℝ E + 2) *
+          volume (Metric.thickening ((1 + η) * ε) ((fun x ↦ (Φ.chart x).fst) '' K))) := by
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  set P := (fun x ↦ (Φ.chart x).fst) '' K
+  filter_upwards [Φ.subset_image_symm_slab hη hs hK, self_mem_nhdsWithin] with ε hcover
+    (hε : 0 < ε)
+  set ε' : ℝ := (1 + η) * ε with hε'
+  have : 0 < ε' := mul_pos (by positivity) hε
   set G : Set (WithLp 2 (EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) × ℝ)) :=
     {w | w.fst ∈ Metric.thickening ε' P ∧ w.snd - Φ.graph w.fst ∈ Icc 0 ((1 + η) * ε')}
-  have hcover : {x | x ∉ A ∧ ∃ q ∈ K, edist x q < ENNReal.ofReal ε}
-      ⊆ Φ.chart.symm '' (G ∩ Φ.chart.target) := by
-    rintro x ⟨hxA, q, hqK, hxq⟩
-    have hqb := (hK hqK).2
-    have hxO : x ∈ O := by
-      refine hsub ((Metric.mem_thickening_iff_exists_edist_lt _ _).2 ⟨q, hqb, ?_⟩)
-      exact hxq.trans_le (ENNReal.ofReal_le_ofReal hε.2.le)
-    obtain ⟨hxs, hx1, hx2⟩ := hxO
-    obtain ⟨hqs, hq1, hq2⟩ := hbO hqb
-    have hd : dist (Φ.chart x) (Φ.chart q) < ε' := by
-      rw [← edist_lt_ofReal]
-      refine (Φ.lipschitz hxs hqs).trans_lt ?_
-      rw [hε', ENNReal.ofReal_mul (by positivity), ← NNReal.coe_one, ← NNReal.coe_add,
-        ENNReal.ofReal_coe_nnreal]
-      exact ENNReal.mul_lt_mul_right (by simp) ENNReal.coe_ne_top hxq
-    have hfst : dist (Φ.chart x).fst (Φ.chart q).fst < ε' := by
-      refine lt_of_le_of_lt ?_ hd
-      rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_fst]
-      exact WithLp.norm_fst_le _ _
-    have hsnd : dist (Φ.chart x).snd (Φ.chart q).snd < ε' := by
-      refine lt_of_le_of_lt ?_ hd
-      rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_snd]
-      exact WithLp.norm_snd_le _ _
-    have hzq := Φ.eq_graph q hqs hq1 hq2 (hK hqK).1
-    have hge : Φ.graph (Φ.chart x).fst ≤ (Φ.chart x).snd :=
-      not_lt.1 fun h ↦ hxA ((Φ.mem_iff x hxs hx1 hx2).2 h)
-    have hle : (Φ.chart x).snd - Φ.graph (Φ.chart x).fst ≤ (1 + η) * ε' := by
-      have h1 := Φ.lipschitz_graph.dist_le_mul (Φ.chart q).fst (Φ.chart x).fst
-      rw [dist_comm (Φ.chart q).fst, Real.dist_eq] at h1
-      have h2 : (η : ℝ) * dist (Φ.chart x).fst (Φ.chart q).fst ≤ η * ε' :=
-        mul_le_mul_of_nonneg_left hfst.le η.coe_nonneg
-      rw [Real.dist_eq, hzq] at hsnd
-      have h3 := (abs_lt.1 hsnd).2
-      have h4 := (le_abs_self _).trans (h1.trans h2)
-      linarith
-    refine ⟨Φ.chart x, ⟨⟨?_, sub_nonneg.2 hge, hle⟩, Φ.chart.map_source hxs⟩,
-      Φ.chart.left_inv hxs⟩
-    exact Metric.mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hqK, hfst⟩
   have hn : 1 ≤ finrank ℝ E := finrank_pos
   have hdim : finrank ℝ (WithLp 2 (EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) × ℝ))
       = finrank ℝ E := by
@@ -240,7 +291,7 @@ theorem eventually_volume_le [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (
   have hconst : ENNReal.ofReal ((1 + η) * ε')
       = ENNReal.ofReal ε * ((1 + η : ℝ≥0) : ℝ≥0∞) ^ 2 := by
     rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (NNReal.coe_nonneg _),
-      ← ENNReal.ofReal_mul hε.1.le, hε', NNReal.coe_add, NNReal.coe_one]
+      ← ENNReal.ofReal_mul hε.le, hε', NNReal.coe_add, NNReal.coe_one]
     congr 1
     ring
   rw [riemannianVolume_eq_euclideanHausdorffMeasure I M]
@@ -282,7 +333,7 @@ end GraphChart
 
 omit [SecondCountableTopology M] in
 /-- Every boundary point lies in an open box whose boundary meets `∂A` in a null set. -/
-theorem exists_box [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
+private theorem exists_box [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
     (hsm : HasSmoothBoundary I A) (hη0 : 0 < η) (hη1 : η < 1) (m : Measure M)
     (htop : m (frontier A) ≠ ⊤) {p : M} (hp : p ∈ frontier A) :
     ∃ (Φ : GraphChart I A η) (s : ℝ), s ∈ Ioo 0 Φ.radius ∧ p ∈ Φ.openBox s ∧
