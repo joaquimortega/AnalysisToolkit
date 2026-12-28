@@ -129,14 +129,14 @@ variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 omit [I.Boundaryless] in
 /-- The Laplacian of a finite linear combination of `C²` functions. -/
-theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ}
-    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ} {x : M}
+    (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
     laplaceBeltrami I (fun y ↦ ∑ i ∈ s, c i * f i y) x =
       ∑ i ∈ s, c i * laplaceBeltrami I (f i) x := by
   classical
-  have hc : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
-    (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i hi)
-  induction s using Finset.induction_on generalizing x with
+  have hc : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (c i • f i) x := fun i hi ↦
+    (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i hi)
+  induction s using Finset.induction_on with
   | empty =>
     have h0 := laplaceBeltrami_smul I (0 : ℝ)
       (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (M := M) (n := 2) (c := (0 : ℝ))) x
@@ -144,18 +144,17 @@ theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f
     simp only [Finset.sum_empty]
     exact h0
   | insert j s hj ih =>
-    have hf' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i) := fun i hi ↦
-      hf i (Finset.mem_insert_of_mem hi)
-    have hc' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
+    have hc' : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (c i • f i) x := fun i hi ↦
       hc i (Finset.mem_insert_of_mem hi)
     have hj' := Finset.mem_insert_self j s
-    have hs : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, c i * f i y) :=
-      contMDiff_finsetSum fun i hi ↦ hc' i hi
+    have hs : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, c i * f i y) x :=
+      contMDiffAt_finsetSum fun i hi ↦ hc' i hi
     have e : (fun y ↦ ∑ i ∈ insert j s, c i * f i y) =
         c j • f j + fun y ↦ ∑ i ∈ s, c i * f i y :=
       funext fun y ↦ Finset.sum_insert hj
-    rw [e, laplaceBeltrami_add I (hc j hj') hs x, laplaceBeltrami_smul I (c j) (hf j hj') x,
-      ih hf' x hc', Finset.sum_insert hj]
+    rw [e, laplaceBeltrami_add_of_contMDiffAt I (hc j hj') hs,
+      laplaceBeltrami_smul_of_contMDiffAt I (c j) (hf j hj'),
+      ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)) hc', Finset.sum_insert hj]
 
 end Sum
 
@@ -360,11 +359,11 @@ theorem exists_norm_mgradient_le_chart (p : M) :
 
 omit [I.Boundaryless] in
 /-- `Δ (f²) = 2 f Δf + 2 |∇f|²`. -/
-theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
+theorem laplaceBeltrami_sq {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
     laplaceBeltrami I (fun y ↦ f y ^ 2) x =
       2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
   have e : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two (f y)
-  rw [e, laplaceBeltrami_mul I hf hf x, real_inner_self_eq_norm_sq]
+  rw [e, laplaceBeltrami_mul_of_contMDiffAt I hf hf, real_inner_self_eq_norm_sq]
   ring
 
 omit [I.Boundaryless] in

@@ -354,7 +354,7 @@ theorem SpectralSystem.IsLaplace.hasSupBound (h : S.IsLaplace I) : S.HasSupBound
       refine (add_le_add h2 le_rfl).trans_eq ?_
       rw [hC₁]
       ring
-    · rw [laplaceBeltrami_sq ((hsm t).of_le (WithTop.coe_le_coe.2 le_top)), hΔ, zero_mul]
+    · rw [laplaceBeltrami_sq ((hsm t z).of_le (WithTop.coe_le_coe.2 le_top)), hΔ, zero_mul]
       have := sq_nonneg ‖mgradient I (u t) z‖
       linarith
     · refine (hB (⟨u t, S.sum_mem_bandlimited _⟩, z)).trans ?_

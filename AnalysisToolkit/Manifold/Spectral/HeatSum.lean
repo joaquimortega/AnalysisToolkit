@@ -147,31 +147,8 @@ omit [T2Space M] [I.Boundaryless] in
 /-- The square of the `L²` norm of `heatSum`. -/
 theorem integral_sq_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
     ∫ x, heatSum S F c t x ^ 2 ∂riemannianVolume I M =
-      ∑ i ∈ F, (c i * Real.exp (-t * S.freq i ^ 2)) ^ 2 := by
-  set a : S.ι → ℝ := fun i ↦ c i * Real.exp (-t * S.freq i ^ 2)
-  set u : M → ℝ := fun x ↦ ∑ i ∈ F, a i * S.φ i x with hu
-  change ∫ x, u x ^ 2 ∂riemannianVolume I M = ∑ i ∈ F, a i ^ 2
-  have huc : Continuous u :=
-    continuous_finsetSum _ fun i _ ↦ continuous_const.mul (S.continuous_φ i)
-  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have e : ∀ x, u x ^ 2 = ∑ i ∈ F, a i * (u x * S.φ i x) := by
-    intro x
-    rw [pow_two]
-    conv_lhs => arg 2; rw [hu]
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  simp only [e]
-  rw [integral_finsetSum (f := fun i x ↦ a i * (u x * S.φ i x)) F
-    fun i _ ↦ (hi _ (huc.mul (S.continuous_φ i))).const_mul _]
-  refine Finset.sum_congr rfl fun i hiF ↦ ?_
-  rw [integral_const_mul, pow_two]
-  congr 1
-  simp only [hu]
-  simp only [Finset.sum_mul, mul_assoc]
-  rw [integral_finsetSum (f := fun j x ↦ a j * (S.φ j x * S.φ i x)) F
-    fun j _ ↦ (hi _ ((S.continuous_φ j).mul (S.continuous_φ i))).const_mul _]
-  simp [integral_const_mul, S.integral_mul, hiF]
+      ∑ i ∈ F, (c i * Real.exp (-t * S.freq i ^ 2)) ^ 2 :=
+  S.integral_sq_sum F _
 
 omit [T2Space M] [I.Boundaryless] in
 /-- The pointwise bound of the heat flow of a unit vector of coefficients. -/
