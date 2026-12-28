@@ -102,23 +102,33 @@ theorem injective_of_carlesonDelta_pos (h : 0 < carlesonDelta Z) : Function.Inje
   refine (h.trans_le (iInf_le _ j)).ne' ?_
   rw [tprod_of_exists_eq_zero ⟨⟨k, Ne.symm hne⟩, by simp [hjk]⟩, ENNReal.ofReal_zero]
 
+/-- If `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| ≠ 0` for one `j`, the family satisfies the Blaschke
+condition `∑ Im z_k / (1 + |z_k|²) < ∞`. -/
+theorem summable_im_div_of_tprod_compl_ne_zero (hZ : ∀ j, 0 < (Z j).im) (j : ι)
+    (h : ∏' k : {k // k ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z k) ≠ 0) :
+    Summable fun k ↦ (Z k).im / (1 + ‖Z k‖ ^ 2) :=
+  (Set.finite_singleton j).summable_compl_iff.1
+    (summable_im_div_of_tprod_ne_zero (Z := fun k : {k // k ≠ j} ↦ Z k) (fun k ↦ hZ k) (hZ j) h)
+
+/-- A family of points of the upper half-plane with the Blaschke condition is countable. -/
+theorem countable_of_summable_im_div (hZ : ∀ j, 0 < (Z j).im)
+    (hs : Summable fun j ↦ (Z j).im / (1 + ‖Z j‖ ^ 2)) : Countable ι := by
+  rw [← Set.countable_univ_iff]
+  refine hs.countable_support.mono fun j _ ↦ ?_
+  have := hZ j
+  exact (by positivity : 0 < (Z j).im / (1 + ‖Z j‖ ^ 2)).ne'
+
 /-- A uniformly separated family satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`. -/
 theorem summable_im_div_of_carlesonDelta_pos (hZ : ∀ j, 0 < (Z j).im) (h : 0 < carlesonDelta Z) :
     Summable fun j ↦ (Z j).im / (1 + ‖Z j‖ ^ 2) := by
-  classical
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨j⟩⟩
   · exact summable_empty
-  have h1 := summable_im_div_of_tprod_ne_zero (Z := fun k : {k // k ≠ j} ↦ Z k) (fun k ↦ hZ k)
-    (hZ j) (ENNReal.ofReal_pos.1 (h.trans_le (iInf_le _ j))).ne'
-  exact (Set.finite_singleton j).summable_compl_iff.1 h1
+  · exact summable_im_div_of_tprod_compl_ne_zero hZ j
+      (ENNReal.ofReal_pos.1 (h.trans_le (iInf_le _ j))).ne'
 
 /-- A uniformly separated family is countable. -/
 theorem countable_of_carlesonDelta_pos (hZ : ∀ j, 0 < (Z j).im) (h : 0 < carlesonDelta Z) :
-    Countable ι := by
-  have h1 := (summable_im_div_of_carlesonDelta_pos hZ h).countable_support
-  rw [← Set.countable_univ_iff]
-  refine h1.mono fun j _ ↦ ?_
-  have := hZ j
-  exact (by positivity : 0 < (Z j).im / (1 + ‖Z j‖ ^ 2)).ne'
+    Countable ι :=
+  countable_of_summable_im_div hZ (summable_im_div_of_carlesonDelta_pos hZ h)
 
 end AnalysisToolkit
