@@ -5,34 +5,55 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Boundary
+public import Mathlib
 
 /-!
-# The isoperimetric inequality by polarization
+# Polarization and neighbourhoods of balls
 
-Two-point symmetrization in a metric space with enough reflections: among the compact sets of given
-measure, the balls have the smallest `ε`-neighbourhoods. The sphere, the plane and the hyperbolic
-plane have these reflections. This replaces the references of the paper for the isoperimetric
-inequalities of the three model surfaces.
+Two-point symmetrization in a metric space `X` with a measure `m`. A reflection `σ` with a side
+function `s` replaces a set `A` by `polarization σ s A`: each pair `{x, σ x}` that meets `A` in one
+point only is represented by the point on the side `s ≥ 0`. This keeps the measure and does not
+increase the measure of the `ε`-neighbourhoods. If any two points of `X` are exchanged by a
+reflection, then among the compact sets of given measure the balls have the smallest neighbourhoods:
+this is the isoperimetric inequality without a boundary measure. It applies to spheres, Euclidean
+spaces and hyperbolic spaces.
 
-The proof is a compactness argument: among the compact sets in a large ball with measure at least
-`m A` and with an `ε`-neighbourhood no larger than that of `A`, one maximizes the integral of a
-weight that decreases with the distance to the centre; a maximizer contains the ball, since
-otherwise a polarization increases that integral.
+## Main definitions
 
-The file also has the facts on reflections and geodesics that the three model surfaces share.
+* `IsReflection m σ s`: an isometric involution `σ` that preserves `m`, with a continuous function
+  `s` that changes its sign under `σ`; points on the same side are nearer than their mirror images.
+* `polarization σ s A`: the polarization of the set `A` towards the side `s ≥ 0`.
+
+## Main results
+
+* `IsReflection.measure_polarization`: polarization keeps the measure.
+* `IsReflection.thickening_polarization_subset`: the neighbourhood of the polarization lies in the
+  polarization of the neighbourhood.
+* `measure_thickening_ball_le`: balls have the smallest neighbourhoods.
+* `inner_reflection_orthogonal_singleton`, `inner_reflection_orthogonal_singleton_le`: reflections
+  in hyperplanes of an inner product space, to build `IsReflection`.
+* `ball_add_subset_thickening_of_segments`, `isUnifLocDoublingMeasure_of_ball_three_mul`: to check
+  the hypotheses in a given space.
+
+## Proof of the main result
+
+Among the compact sets in a large ball with measure at least `m A` and with an `ε`-neighbourhood not
+larger than that of `A`, one maximizes the integral of a weight that decreases with the distance to
+the centre. A maximizer contains the ball up to a null set: otherwise, by the density theorem, some
+polarization would increase that integral.
+
+**Provenance.** `Isoperimetric/Polarization.lean` of MR4929479 (same author, Apache-2.0). Changes:
+the file uses Mathlib only, `IsReflection.isCompact_polarization` is public, docstrings.
 -/
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle
-open scoped ContDiff ENNReal Topology Manifold
+open MeasureTheory Set Filter
+open scoped ENNReal Topology
 
 namespace AnalysisToolkit.Isoperimetry
 
-open RiemannianManifold
-
-/-! ### Tools for the model surfaces -/
+/-! ### Tools for the examples -/
 
 /-- The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`. -/
 theorem inner_reflection_orthogonal_singleton {F : Type*} [NormedAddCommGroup F]
@@ -120,7 +141,9 @@ structure IsReflection (m : Measure X) (σ : X → X) (s : X → ℝ) : Prop whe
   /-- Two points on the same side are nearer to each other than to their mirror images. -/
   dist_le : ∀ x y, 0 ≤ s x → 0 ≤ s y → dist x y ≤ dist x (σ y)
 
-/-- The polarization (two-point symmetrization) of a set. -/
+/-- The polarization (two-point symmetrization) of the set `A` for the reflection `σ` with side
+function `s`: the points `x` with `x` and `σ x` in `A`, and those with `0 ≤ s x` and `x` or `σ x` in
+`A`. -/
 def polarization (σ : X → X) (s : X → ℝ) (A : Set X) : Set X :=
   (A ∩ σ ⁻¹' A) ∪ ({x | 0 ≤ s x} ∩ (A ∪ σ ⁻¹' A))
 
@@ -219,7 +242,7 @@ theorem IsReflection.thickening_polarization_subset {σ : X → X} {s : X → �
 
 omit [BorelSpace X] in
 /-- The polarization of a compact set is compact. -/
-private theorem IsReflection.isCompact_polarization {σ : X → X} {s : X → ℝ}
+theorem IsReflection.isCompact_polarization {σ : X → X} {s : X → ℝ}
     (h : IsReflection m σ s) {C : Set X} (hC : IsCompact C) : IsCompact (polarization σ s C) := by
   have hσ : σ ⁻¹' C = σ '' C := (congrFun h.involutive.image_eq_preimage_symm C).symm
   have h1 : IsCompact (σ ⁻¹' C) := hσ ▸ hC.image h.isometry.continuous

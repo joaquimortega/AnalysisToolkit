@@ -120,6 +120,6 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Main statements**: the Riemannian volume is the Hausdorff measure of the distance; coarea for `C¹` functions without critical points; Minkowski content of a smooth boundary (upper bound); balls have the smallest neighbourhoods if any two points are exchanged by a
   reflection; isoperimetric inequality of the sphere `𝕊²` (`4πA - A²`), the hyperbolic plane (`4πA + A²`) and the plane (`4πA`); the distribution function `μ` of `u` with `Δu ≥ -c`: absolutely continuous for Morse `u`, `μ' ≤ -h(μ)/(cμ)` a.e. for `C²` `u`,
   comparison with the solution of the differential equation.
-- **New corollaries, only if short**: the neighbourhood form of Lévy's inequality on `𝕊^d`, every `d`; the neighbourhood form in `ℝⁿ` from the Brunn–Minkowski inequality of Tau Ceti (it replaces polarization in the plane).
+- **New corollary**: the neighbourhood form in `ℝⁿ` from the Brunn–Minkowski inequality of Tau Ceti (it replaces polarization in the plane). The sphere `𝕊^d` for every `d` is group 11, which uses `Isoperimetry/Polarization`: that file and its names are stable.
 - **Comparator**: corollaries for `𝓡 d` with `IsRiemannianVolume d V` and `laplacian d`, as in group 7.
 - **Out**: single crossing, rearrangements, coherent states and the main theorem of the source; coarea with critical points on a manifold; boundary form of the inequalities in higher dimension.
