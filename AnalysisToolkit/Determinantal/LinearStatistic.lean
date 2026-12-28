@@ -214,6 +214,7 @@ theorem integrable_re_apply_self_mul_norm_sq [SFinite μ] (hK : IsProjectionKern
   refine (integrable_finsetSum Finset.univ fun i _ ↦ hφi i).congr (.of_forall fun x ↦ ?_)
   have h : (K x x).re = ∑ i, ‖φ i x‖ ^ 2 := by
     rw [hKφ, ← RCLike.re_to_complex, re_finiteRankKernel_self]
+  -- Evaluate at `x` the two functions compared by `Integrable.congr`.
   change ∑ i, ‖f x‖ ^ 2 * ‖φ i x‖ ^ 2 = (K x x).re * ‖f x‖ ^ 2
   rw [h, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _

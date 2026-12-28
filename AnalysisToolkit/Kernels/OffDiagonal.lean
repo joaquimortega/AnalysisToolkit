@@ -171,6 +171,7 @@ theorem integral_sub_sq_mul_sq (hV : IsL2Subspace V ν) (hK : IsReproducingKerne
     intro i j
     rw [integral_add, integral_sub, integral_mul_const, integral_mul_const, integral_mul_const,
       integral_const_mul, he.integral_mul_conj, ← haa]
+    -- `a` and `b` are the local names of the matrices of `f` and `f ^ 2`.
     · change b i j * _ - 2 * a i j * a j i + _ * b j i = _
       by_cases h : j = i
       · subst h
@@ -188,6 +189,7 @@ theorem integral_sub_sq_mul_sq (hV : IsL2Subspace V ν) (hK : IsReproducingKerne
       ((2 * (∑ i, ∫ x, f x ^ 2 * ‖e i x‖ ^ 2 ∂ν - ∑ i, ∑ j, ‖a i j‖ ^ 2) : ℝ) : 𝕜) := by
     rw [← integral_ofReal]
     simp only [fun x ↦ (inner_integral hV hK he hf hB x).2]
+    -- Write the integrand with the local names `a` and `b` of the matrices.
     change ∫ x, ∑ i, ∑ j, (((f x ^ 2 : ℝ) : 𝕜) * (e i x * conj (e j x)) * (if j = i then 1 else 0)
         - 2 * ((f x : 𝕜) * (e i x * conj (e j x))) * a j i + e i x * conj (e j x) * b j i) ∂ν = _
     rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hterm i j,

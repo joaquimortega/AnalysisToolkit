@@ -350,6 +350,7 @@ theorem exists_dual_basis [Fintype ι] [DecidableEq ι] {x : ι → H} {A : ℝ}
     rw [← hG, hc, Pi.single_apply]
     simp only [eq_comm]
   refine ⟨fun i ↦ L (c i), fun i ↦ ?_, fun i j ↦ ?_, fun a ↦ ?_⟩
+  -- Unfold the family `fun i ↦ L (c i)` at `i`.
   · change L (c i) ∈ _
     rw [hL]
     exact Submodule.sum_mem _ fun j _ ↦

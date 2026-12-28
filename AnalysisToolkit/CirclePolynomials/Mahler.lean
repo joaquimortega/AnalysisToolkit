@@ -186,6 +186,7 @@ private lemma norm_eval_derivative_le_refl (a : ℂ) (s : Multiset ℂ) {z : ℂ
   have hne : ∀ α ∈ s, z - α ≠ 0 := fun α hα h ↦ hs (sub_eq_zero.1 h ▸ hα)
   have hnorm : ‖R.eval z‖ = ‖P.eval z‖ := by
     rw [hR, hP, eval_multiset_prod, eval_multiset_prod, Multiset.map_map, Multiset.map_map]
+    -- The norm, seen as a monoid homomorphism, commutes with the product.
     change (normHom : ℂ →*₀ ℝ) ((s.map _).prod) = (normHom : ℂ →*₀ ℝ) ((s.map _).prod)
     rw [map_multiset_prod, map_multiset_prod, Multiset.map_map, Multiset.map_map]
     refine congrArg _ (Multiset.map_congr rfl fun α _ ↦ ?_)
@@ -286,6 +287,7 @@ theorem mahlerMeasure_derivative_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤
     rw [hR, leadingCoeff_mul, leadingCoeff_C, leadingCoeff_multiset_prod, norm_mul,
       mahlerMeasure_eq_leadingCoeff_mul_prod_roots, Multiset.map_map]
     congr 1
+    -- The norm, seen as a monoid homomorphism, commutes with the product.
     change (normHom : ℂ →*₀ ℝ) ((q.roots.map _).prod) = _
     rw [map_multiset_prod, Multiset.map_map]
     exact congrArg _ (Multiset.map_congr rfl fun α _ ↦ (norm_leadingCoeff_reflFactor α).1)

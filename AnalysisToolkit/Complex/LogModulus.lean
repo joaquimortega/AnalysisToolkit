@@ -142,6 +142,7 @@ theorem isWeakLogModulus_log_norm (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω
     refine ((MeromorphicOn.divisor f K).finiteSupport hK).subset fun a ha ↦ ?_
     rw [Function.mem_support, MeromorphicOn.divisor_apply hfK.meromorphicOn ha.1,
       (hfK a ha.1).meromorphicOrderAt_eq, hn a (hKΩ ha.1)]
+    -- The multiplicity `n a`, cast to the integers of the divisor.
     change ((n a : ℕ) : ℤ) ≠ 0
     exact_mod_cast ha.2
   · have hfz : f z ≠ 0 := by
