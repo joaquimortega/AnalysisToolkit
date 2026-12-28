@@ -15,7 +15,7 @@ public import TauCeti.Analysis.Convex.SimplyConnected
 public import TauCeti.Analysis.PDE.Harnack.Basic
 
 /-!
-# P. Jones's interpolation formula in the upper half-plane
+# Jones's interpolation formula in the upper half-plane
 
 An explicit solution of the interpolation problem `f(z_j) = w_j` by a bounded holomorphic function.
 Let `g` be holomorphic in the upper half-plane, `g(i) = 1`, and let `u` be a harmonic majorant of
@@ -40,6 +40,8 @@ exponential weight and is a different statement; neither is deduced here from th
 * `jones_interpolation_formula`: if `jonesConst Z u < ∞`, the series converges absolutely to a
   holomorphic solution of the problem, with `|f| ≤ sup |w_j| exp (a jonesConst Z u) / a`.
 * `hInftyInterpConst_le_exp_mul_jonesConst`: `M(Z) ≤ e jonesConst Z u`.
+* `jonesConst_mono`: the constant increases with the majorant.
+* `pseudoHyperbolicHalfPlane_halfPlaneToI`: the pseudohyperbolic distance is invariant.
 * `exists_re_hasSum_of_harmonicOnNhd`: a series of nonnegative harmonic functions on a simply
   connected open set that converges at one point is the real part of a holomorphic function.
 
@@ -93,6 +95,15 @@ theorem harmonicOnNhd_comp_halfPlaneToI (hu : HarmonicOnNhd u upperHalfPlaneSet)
   hu.comp_analyticOnNhd (fun _ _ ↦ (differentiable_halfPlaneToI a).analyticAt _)
     fun _ hz ↦ im_halfPlaneToI_pos ha hz
 
+/-- The pseudohyperbolic distance is invariant under `z ↦ (z - Re a) / Im a`, for `Im a ≠ 0`. -/
+theorem pseudoHyperbolicHalfPlane_halfPlaneToI (ha : a.im ≠ 0) (z w : ℂ) :
+    pseudoHyperbolicHalfPlane (halfPlaneToI a z) (halfPlaneToI a w) =
+      pseudoHyperbolicHalfPlane z w := by
+  have h : (a.im : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
+  simp only [pseudoHyperbolicHalfPlane, halfPlaneToI, map_div₀, map_sub, conj_ofReal]
+  rw [div_sub_div_same, div_sub_div_same, sub_sub_sub_cancel_right, sub_sub_sub_cancel_right,
+    div_div_div_cancel_right₀ h]
+
 /-! ## Tools -/
 
 /-- The lower Riemann sum of `∫₀^∞ e^{-t} dt`: `∑_j t_j exp (-∑_{y_k ≤ y_j} t_k) ≤ 1`. It is the
@@ -120,18 +131,24 @@ theorem sum_mul_exp_neg_sum_le_one {κ : Type*} (S : Finset κ) (y t : κ → �
     ← ENNReal.ofReal_sum_of_nonneg fun j hj ↦ mul_nonneg (ht j hj) (Real.exp_nonneg _)] at h1
   exact ENNReal.ofReal_le_one.1 h1
 
-/-- A series of nonnegative harmonic functions on a simply connected open set that converges at one
-point converges at every point, and its sum is the real part of a holomorphic function. -/
-theorem exists_re_hasSum_of_harmonicOnNhd {κ : Type*} [Countable κ] {Ω : Set ℂ} (hΩ : IsOpen Ω)
+/-- Harnack's inequality at two points, uniformly in a family: `v_j(z) ≤ C v_j(z₀)`. -/
+private theorem exists_le_mul_of_harmonicOnNhd {κ : Type*} {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    (hΩc : IsSimplyConnected Ω) {v : κ → ℂ → ℝ} (hv : ∀ j, HarmonicOnNhd (v j) Ω)
+    (h0 : ∀ j, ∀ z ∈ Ω, 0 ≤ v j z) {z₀ z : ℂ} (hz₀ : z₀ ∈ Ω) (hz : z ∈ Ω) :
+    ∃ C : ℝ, ∀ j, v j z ≤ C * v j z₀ := by
+  obtain ⟨C, -, hC⟩ := ((isCompact_singleton (x := z)).insert z₀).harnack_inequality hΩ
+    hΩc.isPathConnected.isConnected.isPreconnected (by rintro ζ (rfl | rfl) <;> assumption)
+  exact ⟨C, fun j ↦ hC _ (hv j) (h0 j) z (by simp) z₀ (by simp)⟩
+
+/-- The case of a countable family of `exists_re_hasSum_of_harmonicOnNhd`. -/
+private theorem exists_re_hasSum_of_countable {κ : Type*} [Countable κ] {Ω : Set ℂ} (hΩ : IsOpen Ω)
     (hΩc : IsSimplyConnected Ω) {v : κ → ℂ → ℝ} (hv : ∀ j, HarmonicOnNhd (v j) Ω)
     (h0 : ∀ j, ∀ z ∈ Ω, 0 ≤ v j z) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) (hs : Summable fun j ↦ v j z₀) :
     ∃ G : ℂ → ℂ, DifferentiableOn ℂ G Ω ∧ ∀ z ∈ Ω, HasSum (fun j ↦ v j z) (G z).re := by
   have hsum : ∀ z ∈ Ω, Summable fun j ↦ v j z := by
     intro z hz
-    obtain ⟨C, -, hC⟩ := ((isCompact_singleton (x := z)).insert z₀).harnack_inequality hΩ
-      hΩc.isPathConnected.isConnected.isPreconnected (by rintro ζ (rfl | rfl) <;> assumption)
-    exact Summable.of_nonneg_of_le (fun j ↦ h0 j z hz)
-      (fun j ↦ hC _ (hv j) (h0 j) z (by simp) z₀ (by simp)) (hs.mul_left C)
+    obtain ⟨C, hC⟩ := exists_le_mul_of_harmonicOnNhd hΩ hΩc hv h0 hz₀ hz
+    exact Summable.of_nonneg_of_le (fun j ↦ h0 j z hz) hC (hs.mul_left C)
   choose H hH hHv using fun j ↦ (hv j).exists_analyticOnNhd_re_eq_of_isSimplyConnected hΩ hΩc
   obtain ⟨S, hS⟩ := exists_seq_tendsto (atTop : Filter (Finset κ))
   set E : ℕ → ℂ → ℂ := fun m z ↦ cexp (-∑ j ∈ S m, H j z) with hE
@@ -165,6 +182,26 @@ theorem exists_re_hasSum_of_harmonicOnNhd {κ : Type*} [Countable κ] {Ω : Set 
   rw [e]
   exact (hsum z hz).hasSum
 
+/-- A series of nonnegative harmonic functions on a simply connected open set that converges at one
+point converges at every point, and its sum is the real part of a holomorphic function. -/
+theorem exists_re_hasSum_of_harmonicOnNhd {κ : Type*} {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    (hΩc : IsSimplyConnected Ω) {v : κ → ℂ → ℝ} (hv : ∀ j, HarmonicOnNhd (v j) Ω)
+    (h0 : ∀ j, ∀ z ∈ Ω, 0 ≤ v j z) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) (hs : Summable fun j ↦ v j z₀) :
+    ∃ G : ℂ → ℂ, DifferentiableOn ℂ G Ω ∧ ∀ z ∈ Ω, HasSum (fun j ↦ v j z) (G z).re := by
+  set A := Function.support fun j ↦ v j z₀
+  have : Countable A := hs.countable_support.to_subtype
+  obtain ⟨G, hG, hGs⟩ := exists_re_hasSum_of_countable hΩ hΩc (v := fun j : A ↦ v j)
+    (fun j ↦ hv j) (fun j ↦ h0 j) hz₀
+    (hs.comp_injective (i := ((↑) : A → κ)) Subtype.val_injective)
+  refine ⟨G, hG, fun z hz ↦ (hasSum_subtype_iff_of_support_subset (f := fun j ↦ v j z)
+    fun j hj ↦ ?_).1 (hGs z hz)⟩
+  -- by Harnack's inequality the terms that vanish at `z₀` vanish everywhere
+  by_contra hjA
+  obtain ⟨C, hC⟩ := exists_le_mul_of_harmonicOnNhd hΩ hΩc hv h0 hz₀ hz
+  have h1 := hC j
+  rw [Function.notMem_support.1 hjA, mul_zero] at h1
+  exact hj (le_antisymm h1 (h0 j z hz))
+
 /-- A series of holomorphic functions on an open set whose finite sums of moduli are at most `C` has
 a holomorphic sum. -/
 private theorem differentiableOn_tsum_of_sum_norm_le {κ : Type*} [Countable κ] {Ω : Set ℂ}
@@ -183,10 +220,17 @@ private theorem differentiableOn_tsum_of_sum_norm_le {κ : Type*} [Countable κ]
 
 /-- The constant `sup_n ∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` of Jones's formula, where
 `z_j = x_j + i y_j` and `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`. Here `u` is a
-harmonic majorant of the modulus of a holomorphic function `g` with `g(i) = 1`. -/
+harmonic majorant of the modulus of a holomorphic function `g` with `g(i) = 1`. This is the constant
+for the majorant `u`, not its infimum over `g` and `u`. It is `0` for the empty family. -/
 def jonesConst (Z : ι → ℂ) (u : ℂ → ℝ) : ℝ≥0∞ :=
   ⨆ n, ∑' j : {j // (Z j).im ≤ (Z n).im}, ENNReal.ofReal (u (halfPlaneToI (Z j) (Z n))) /
     ENNReal.ofReal (∏' k : {k // k ≠ (j : ι)}, pseudoHyperbolicHalfPlane (Z j) (Z k))
+
+/-- `jonesConst Z u ≤ jonesConst Z v` if `u ≤ v` in the upper half-plane. -/
+theorem jonesConst_mono {v : ℂ → ℝ} (hZ : ∀ j, 0 < (Z j).im)
+    (h : ∀ z ∈ upperHalfPlaneSet, u z ≤ v z) : jonesConst Z u ≤ jonesConst Z v :=
+  iSup_mono fun n ↦ tsum_le_tsum fun _ ↦ ENNReal.div_le_div_right
+    (ENNReal.ofReal_le_ofReal (h _ (im_halfPlaneToI_pos (hZ _) (hZ n)))) _
 
 /-- If `jonesConst Z u < ∞` and `u(i) > 0`, all the products
 `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` are positive. -/
@@ -290,7 +334,7 @@ private lemma sum_norm_jonesTerm_le {P : ι → ℝ} (hP : ∀ j, 0 < P j) (hZ :
 
 /-- The holomorphic functions `G_n` of the formula, with
 `Re G_n(z) = ∑_{y_j ≤ y_n} u((z - x_j) / y_j) / |B_j(z_j)|`. -/
-private theorem exists_re_hasSum_div [Countable ι] (hZ : ∀ j, 0 < (Z j).im)
+private theorem exists_re_hasSum_div (hZ : ∀ j, 0 < (Z j).im)
     (hu : HarmonicOnNhd u upperHalfPlaneSet) (hu0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z)
     (huI : 0 < u I) (hc : jonesConst Z u ≠ ∞) (n : ι) :
     ∃ G : ℂ → ℂ, DifferentiableOn ℂ G upperHalfPlaneSet ∧ ∀ z ∈ upperHalfPlaneSet,
@@ -307,7 +351,7 @@ private theorem exists_re_hasSum_div [Countable ι] (hZ : ∀ j, 0 < (Z j).im)
     (c := (∏' k : {k // k ≠ (j : ι)}, pseudoHyperbolicHalfPlane (Z j) (Z k))⁻¹)
   exact (harmonicAt_congr_nhds (.of_forall fun x ↦ by simp [div_eq_inv_mul])).1 h
 
-/-- **P. Jones's interpolation formula.** Let `g` be holomorphic in the upper half-plane with
+/-- **Jones's interpolation formula.** Let `g` be holomorphic in the upper half-plane with
 `g(i) = 1`, and let `u` be a harmonic majorant of `|g|` with `jonesConst Z u < ∞`. Then there are
 holomorphic functions `G_n` with `Re G_n(z) = ∑_{y_j ≤ y_n} u((z - x_j) / y_j) / |B_j(z_j)|`, where
 `z_j = x_j + i y_j` and `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`, such that for
@@ -386,8 +430,7 @@ theorem hInftyInterpConst_le_exp_mul_jonesConst (hZ : ∀ j, 0 < (Z j).im)
   · rw [hc, ENNReal.mul_top he]
     exact le_top
   rcases isEmpty_or_nonempty ι with h | _
-  · refine le_trans (hInftyInterpConst_le (C := 0) fun w _ ↦ ?_) zero_le
-    exact ⟨0, differentiableOn_const 0, by simp, fun j ↦ isEmptyElim j⟩
+  · simp
   set c := (jonesConst Z u).toReal with hcdef
   have hc1 : 1 ≤ c := by
     simpa using ENNReal.toReal_mono hc

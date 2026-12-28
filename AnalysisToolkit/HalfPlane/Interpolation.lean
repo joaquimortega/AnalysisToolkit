@@ -8,6 +8,8 @@ module
 public import AnalysisToolkit.HalfPlane.PseudoHyperbolic
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Interpolation by bounded holomorphic functions in the upper half-plane
@@ -27,6 +29,9 @@ half-plane with `f(z_j) = w_j` for all `j`.
 * `exists_interpolation_of_hInftyInterpConst_ne_top`: the constant is attained.
 * `hInftyInterpConst_lt_top_iff`: `M(Z) < ∞` if and only if `Z` is interpolating.
 * `IsHInftyInterpolating.injective`: the points of an interpolating family are distinct.
+* `IsHInftyInterpolating.comp`, `hInftyInterpConst_comp_le`: subfamilies.
+* `memUpperHalfPlaneHardy_top_iff`, `isHInftyInterpolating_iff_memUpperHalfPlaneHardy`: the relation
+  with Tau Ceti's Hardy space `H^∞` of the half-plane.
 
 The characterization by the points of `Z` is in `AnalysisToolkit.HalfPlane.InterpolationTheorem`.
 
@@ -47,7 +52,8 @@ variable {ι : Type*} {Z : ι → ℂ}
 
 /-- `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane:
 for each bounded family `w` of complex numbers the problem `f(z_j) = w_j` has a bounded holomorphic
-solution `f`. -/
+solution `f`. It means something only for points of the upper half-plane: at other points the value
+of `f` is arbitrary. -/
 def IsHInftyInterpolating (Z : ι → ℂ) : Prop :=
   ∀ w : ι → ℂ, (∃ K : ℝ, ∀ j, ‖w j‖ ≤ K) →
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
@@ -55,7 +61,8 @@ def IsHInftyInterpolating (Z : ι → ℂ) : Prop :=
 
 /-- The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j`
 with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is
-no such `C`. -/
+no such `C`. It is `0` for the empty family and at least `1` for the others. It means something only
+for points of the upper half-plane: at other points the value of `f` is arbitrary. -/
 def hInftyInterpConst (Z : ι → ℂ) : ℝ≥0∞ :=
   sInf {C | ∀ w : ι → ℂ, (∀ j, ‖w j‖ ≤ 1) →
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
@@ -78,6 +85,66 @@ theorem hInftyInterpConst_le {C : ℝ≥0∞} (h : ∀ w : ι → ℂ, (∀ j, �
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
       (∀ z ∈ upperHalfPlaneSet, ‖f z‖ₑ ≤ C) ∧ ∀ j, f (Z j) = w j) : hInftyInterpConst Z ≤ C :=
   sInf_le h
+
+/-- `M(Z) = 0` for the empty family. -/
+@[simp]
+theorem hInftyInterpConst_of_isEmpty [IsEmpty ι] (Z : ι → ℂ) : hInftyInterpConst Z = 0 :=
+  nonpos_iff_eq_zero.1 <| hInftyInterpConst_le fun _ _ ↦
+    ⟨0, differentiableOn_const 0, by simp, fun j ↦ isEmptyElim j⟩
+
+/-- A subfamily of an interpolating family is interpolating. -/
+theorem IsHInftyInterpolating.comp {κ : Type*} (h : IsHInftyInterpolating Z) {e : κ → ι}
+    (he : Function.Injective e) : IsHInftyInterpolating (Z ∘ e) := by
+  rintro w ⟨K, hK⟩
+  obtain ⟨f, hf, hfC, hfw⟩ := h (Function.extend e w 0) ⟨max K 0, fun i ↦ by
+    by_cases hi : ∃ k, e k = i
+    · obtain ⟨k, rfl⟩ := hi
+      rw [he.extend_apply]
+      exact (hK k).trans (le_max_left _ _)
+    · simp [Function.extend_apply' _ _ _ hi]⟩
+  exact ⟨f, hf, hfC, fun k ↦ (hfw (e k)).trans (he.extend_apply _ _ _)⟩
+
+/-- `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is smaller. -/
+theorem hInftyInterpConst_comp_le {κ : Type*} {e : κ → ι} (he : Function.Injective e) :
+    hInftyInterpConst (Z ∘ e) ≤ hInftyInterpConst Z := by
+  refine le_sInf fun C hC ↦ hInftyInterpConst_le fun w hw ↦ ?_
+  obtain ⟨f, hf, hfC, hfw⟩ := hC (Function.extend e w 0) fun i ↦ by
+    by_cases hi : ∃ k, e k = i
+    · obtain ⟨k, rfl⟩ := hi
+      rw [he.extend_apply]
+      exact hw k
+    · simp [Function.extend_apply' _ _ _ hi]
+  exact ⟨f, hf, hfC, fun k ↦ (hfw (e k)).trans (he.extend_apply _ _ _)⟩
+
+/-- A function belongs to Tau Ceti's Hardy space `H^∞` of the upper half-plane if and only if it is
+holomorphic and bounded there. -/
+theorem memUpperHalfPlaneHardy_top_iff {F : ℂ → ℂ} : TauCeti.MemUpperHalfPlaneHardy ∞ F ↔
+    DifferentiableOn ℂ F upperHalfPlaneSet ∧ ∃ C : ℝ, ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ C := by
+  refine ⟨fun h ↦ ?_, fun ⟨hF, C, hC⟩ ↦ ?_⟩
+  · refine ⟨h.differentiableOn, (TauCeti.upperHalfPlaneHardyNorm ∞ F).toReal, fun z hz ↦ ?_⟩
+    have hz' : 0 < z.im := hz
+    have h1 := TauCeti.eLpNorm_le_upperHalfPlaneHardyNorm (F := F) ∞ hz'
+    rw [MeasureTheory.eLpNorm_exponent_top (h.continuous_slice hz').aestronglyMeasurable] at h1
+    -- the bound holds a.e. on the horizontal line, so everywhere by continuity
+    have hd : Dense {x : ℝ | ‖F (x + z.im * I)‖ₑ ≤ TauCeti.upperHalfPlaneHardyNorm ∞ F} :=
+      MeasureTheory.Measure.dense_of_ae (μ := MeasureTheory.volume)
+        (MeasureTheory.ae_le_eLpNormEssSup.mono fun x hx ↦ hx.trans h1)
+    have h2 := (isClosed_le (h.continuous_slice hz').eNorm continuous_const).closure_eq ▸ hd z.re
+    rw [mem_ofPred_eq, re_add_im] at h2
+    simpa using ENNReal.toReal_mono h.upperHalfPlaneHardyNorm_lt_top.ne h2
+  · refine TauCeti.MemUpperHalfPlaneHardy.of_eLpNorm_le hF (C := ENNReal.ofReal C)
+      ENNReal.ofReal_lt_top fun y hy ↦ ?_
+    rw [MeasureTheory.eLpNorm_exponent_top
+      (hF.continuousOn.comp_ofReal_add_mul_I_upperHalfPlane hy).aestronglyMeasurable]
+    exact MeasureTheory.eLpNormEssSup_le_of_ae_bound
+      (.of_forall fun x ↦ hC _ (by simpa [upperHalfPlaneSet] using hy))
+
+/-- `Z` is interpolating for the bounded holomorphic functions if and only if it is interpolating
+for Tau Ceti's Hardy space `H^∞` of the upper half-plane. -/
+theorem isHInftyInterpolating_iff_memUpperHalfPlaneHardy :
+    IsHInftyInterpolating Z ↔ ∀ w : ι → ℂ, (∃ K : ℝ, ∀ j, ‖w j‖ ≤ K) →
+      ∃ f, TauCeti.MemUpperHalfPlaneHardy ∞ f ∧ ∀ j, f (Z j) = w j := by
+  simp only [IsHInftyInterpolating, memUpperHalfPlaneHardy_top_iff, and_assoc]
 
 /-- `1 ≤ M(Z)` for a nonempty family of points of the upper half-plane. -/
 theorem one_le_hInftyInterpConst [Nonempty ι] (hZ : ∀ j, 0 < (Z j).im) :
@@ -170,10 +237,13 @@ private theorem hInftyInterpConst_lt_top_of_isHInftyInterpolating (hZ : ∀ j, 0
 /-- The constant of interpolation is attained: if `M(Z) < ∞`, every problem `f(z_j) = w_j` with
 `|w_j| ≤ K` has a holomorphic solution with `|f| ≤ M(Z) K` in the upper half-plane. -/
 theorem exists_interpolation_of_hInftyInterpConst_ne_top (hZ : ∀ j, 0 < (Z j).im)
-    (hM : hInftyInterpConst Z ≠ ∞) {w : ι → ℂ} {K : ℝ} (hw : ∀ j, ‖w j‖ ≤ K) (hK : 0 ≤ K) :
+    (hM : hInftyInterpConst Z ≠ ∞) {w : ι → ℂ} {K : ℝ} (hw : ∀ j, ‖w j‖ ≤ K) :
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
       (∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ (hInftyInterpConst Z).toReal * K) ∧
       ∀ j, f (Z j) = w j := by
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨0, differentiableOn_const 0, by simp, fun j ↦ isEmptyElim j⟩
+  have hK : 0 ≤ K := (norm_nonneg _).trans (hw i)
   rcases hK.eq_or_lt with rfl | hK'
   · exact ⟨0, differentiableOn_const 0, by simp, fun j ↦ (norm_le_zero_iff.1 (hw j)).symm⟩
   have hKc : (K : ℂ) ≠ 0 := ofReal_ne_zero.2 hK'.ne'
@@ -192,8 +262,7 @@ of the upper half-plane (open mapping theorem). -/
 theorem hInftyInterpConst_lt_top_iff (hZ : ∀ j, 0 < (Z j).im) :
     hInftyInterpConst Z < ∞ ↔ IsHInftyInterpolating Z := by
   refine ⟨fun h w ⟨K, hK⟩ ↦ ?_, hInftyInterpConst_lt_top_of_isHInftyInterpolating hZ⟩
-  obtain ⟨f, hf, hfC, hfZ⟩ := exists_interpolation_of_hInftyInterpConst_ne_top hZ h.ne
-    (fun j ↦ (hK j).trans (le_max_left K 0)) (le_max_right K 0)
+  obtain ⟨f, hf, hfC, hfZ⟩ := exists_interpolation_of_hInftyInterpConst_ne_top hZ h.ne hK
   exact ⟨f, hf, ⟨_, hfC⟩, hfZ⟩
 
 end AnalysisToolkit

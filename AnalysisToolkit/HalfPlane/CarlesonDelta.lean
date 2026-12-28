@@ -20,9 +20,10 @@ this is written `0 < carlesonDelta Z`.
 
 ## Main results
 
-* `carlesonDelta_eq_iInf_enorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of
+* `carlesonDelta_eq_iInf_eNorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of
   the points `z_k`, `k ≠ j`.
 * `ofReal_le_carlesonDelta_iff`: `δ ≤ δ(Z)` in terms of finite products.
+* `carlesonDelta_le_comp`: `δ` of a subfamily is at least `δ(Z)`.
 * `injective_of_carlesonDelta_pos`, `countable_of_carlesonDelta_pos`,
   `summable_im_div_of_carlesonDelta_pos`: the points of a uniformly separated family are distinct,
   the family is countable, and it satisfies the Blaschke condition.
@@ -46,7 +47,7 @@ def carlesonDelta (Z : ι → ℂ) : ℝ≥0∞ :=
   ⨅ j, ENNReal.ofReal (∏' k : {k // k ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z k))
 
 /-- `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`. -/
-theorem carlesonDelta_eq_iInf_enorm (hZ : ∀ j, 0 < (Z j).im) :
+theorem carlesonDelta_eq_iInf_eNorm (hZ : ∀ j, 0 < (Z j).im) :
     carlesonDelta Z = ⨅ j, ‖halfPlaneBlaschkeProd (fun k : {k // k ≠ j} ↦ Z k) (Z j)‖ₑ :=
   iInf_congr fun j ↦ by
     rw [← ofReal_norm, norm_halfPlaneBlaschkeProd (Z := fun k : {k // k ≠ j} ↦ Z k)
@@ -54,15 +55,14 @@ theorem carlesonDelta_eq_iInf_enorm (hZ : ∀ j, 0 < (Z j).im) :
 
 /-- `δ(Z) ≤ |B_j(z_j)|` for each `j`, where `B_j` is the Blaschke product of the points `z_k`,
 `k ≠ j`. -/
-theorem carlesonDelta_le_ofReal_norm (hZ : ∀ j, 0 < (Z j).im) (j : ι) :
-    carlesonDelta Z ≤
-      ENNReal.ofReal ‖halfPlaneBlaschkeProd (fun k : {k // k ≠ j} ↦ Z k) (Z j)‖ := by
-  rw [ofReal_norm, carlesonDelta_eq_iInf_enorm hZ]
+theorem carlesonDelta_le_eNorm (hZ : ∀ j, 0 < (Z j).im) (j : ι) :
+    carlesonDelta Z ≤ ‖halfPlaneBlaschkeProd (fun k : {k // k ≠ j} ↦ Z k) (Z j)‖ₑ := by
+  rw [carlesonDelta_eq_iInf_eNorm hZ]
   exact iInf_le _ j
 
 /-- `δ(Z) ≤ 1` for a nonempty family. -/
 theorem carlesonDelta_le_one [Nonempty ι] (hZ : ∀ j, 0 < (Z j).im) : carlesonDelta Z ≤ 1 :=
-  (carlesonDelta_le_ofReal_norm hZ (Classical.arbitrary ι)).trans <|
+  (carlesonDelta_le_eNorm hZ (Classical.arbitrary ι)).trans <| (ofReal_norm _).symm.trans_le <|
     ENNReal.ofReal_le_one.2 (norm_halfPlaneBlaschkeProd_le_one (fun k ↦ hZ k) (hZ _))
 
 /-- `δ ≤ δ(Z)` if and only if `δ ≤ ∏_{k ∈ S} |(z_j - z_k) / (z_j - z̄_k)|` for every `j` and every
@@ -92,8 +92,22 @@ theorem ofReal_le_carlesonDelta_iff (hZ : ∀ j, 0 < (Z j).im) {δ : ℝ} :
 the pseudohyperbolic distance. -/
 theorem carlesonDelta_le_pseudoHyperbolicHalfPlane (hZ : ∀ j, 0 < (Z j).im) {j k : ι}
     (h : k ≠ j) : carlesonDelta Z ≤ ENNReal.ofReal (pseudoHyperbolicHalfPlane (Z j) (Z k)) :=
-  (carlesonDelta_le_ofReal_norm hZ j).trans <| ENNReal.ofReal_le_ofReal <|
+  (carlesonDelta_le_eNorm hZ j).trans <| (ofReal_norm _).symm.trans_le <|
+    ENNReal.ofReal_le_ofReal <|
     norm_halfPlaneBlaschkeProd_le (Z := fun k : {k // k ≠ j} ↦ Z k) (fun k ↦ hZ k) (hZ j) ⟨k, h⟩
+
+/-- `δ(Z) ≤ δ(Z ∘ e)`: a subfamily of a family of points of the upper half-plane is at least as
+separated as the family. -/
+theorem carlesonDelta_le_comp {κ : Type*} (hZ : ∀ j, 0 < (Z j).im) {e : κ → ι}
+    (he : Function.Injective e) : carlesonDelta Z ≤ carlesonDelta (Z ∘ e) := by
+  rcases isEmpty_or_nonempty κ with _ | ⟨⟨k₀⟩⟩
+  · simp [carlesonDelta]
+  have : Nonempty ι := ⟨e k₀⟩
+  have ht : carlesonDelta Z ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (carlesonDelta_le_one hZ)
+  rw [← ENNReal.ofReal_toReal ht, ofReal_le_carlesonDelta_iff (Z := Z ∘ e) fun k ↦ hZ (e k)]
+  intro j S hj
+  simpa using (ofReal_le_carlesonDelta_iff hZ).1 (ENNReal.ofReal_toReal ht).le (e j)
+    (S.map ⟨e, he⟩) ((Finset.mem_map' ⟨e, he⟩).not.2 hj)
 
 /-- The points of a uniformly separated family are distinct. -/
 theorem injective_of_carlesonDelta_pos (h : 0 < carlesonDelta Z) : Function.Injective Z := by

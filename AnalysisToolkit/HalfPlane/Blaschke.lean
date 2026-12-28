@@ -31,7 +31,8 @@ distances from `z` to the points `z_j`, and `B` is always holomorphic.
 * `hasProd_halfPlaneBlaschkeFactor`, `norm_halfPlaneBlaschkeProd`,
   `differentiableOn_halfPlaneBlaschkeProd`, `norm_halfPlaneBlaschkeProd_le_one`: convergence,
   modulus and holomorphy, without the Blaschke condition.
-* `norm_halfPlaneBlaschkeProd_ofReal`: `|B| = 1` on the real line.
+* `norm_halfPlaneBlaschkeProd_ofReal`: the product has modulus `1` at the points of the real line
+  where it converges.
 * `halfPlaneBlaschkeProd_eq_zero_iff`: under the Blaschke condition the zeros are the points `z_j`;
   `halfPlaneBlaschkeProd_eq_zero_of_not_summable`: otherwise `B = 0`.
 * `halfPlaneBlaschkeProd_eq_mul`: splitting off one factor;
@@ -302,8 +303,9 @@ theorem norm_halfPlaneBlaschkeProd_le (hZ : ∀ j, 0 < (Z j).im) (hz : 0 < z.im)
     ‖halfPlaneBlaschkeProd Z z‖ ≤ pseudoHyperbolicHalfPlane z (Z j) := by
   simpa using norm_halfPlaneBlaschkeProd_le_prod hZ hz {j}
 
-/-- `|B| = 1` on the real line, for points `z_j` that are not real. At a point where the zeros
-accumulate the product need not converge, and then its value is `1` by convention. -/
+/-- The product `∏_j b_{z_j}(x)` at a point `x` of the real line has modulus `1`, or does not
+converge and is `1` by convention, for points `z_j` that are not real. This is not a
+statement on the boundary values of `B`: where the zeros accumulate `B` may have none. -/
 theorem norm_halfPlaneBlaschkeProd_ofReal (hZ : ∀ j, (Z j).im ≠ 0) (x : ℝ) :
     ‖halfPlaneBlaschkeProd Z x‖ = 1 := by
   unfold halfPlaneBlaschkeProd
