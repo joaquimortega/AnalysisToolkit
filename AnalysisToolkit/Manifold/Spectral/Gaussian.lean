@@ -76,20 +76,58 @@ lemma gaussian_nonneg (A : Matrix (Fin n) (Fin n) ℝ) {s : ℝ} (hs : 0 < s) (v
   unfold gaussian
   positivity
 
+/-- A positive definite matrix has a symmetric square root, whose determinant is `√(det A)`. -/
+private lemma exists_sqrt_of_posDef {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.PosDef) :
+    ∃ B : Matrix (Fin n) (Fin n) ℝ, B * B = A ∧ B.transpose = B ∧ B.det = √A.det := by
+  open scoped MatrixOrder in
+  have h0 : (0 : Matrix (Fin n) (Fin n) ℝ) ≤ A := hA.posSemidef.nonneg
+  open scoped MatrixOrder in
+  refine ⟨CFC.sqrt A, CFC.sqrt_mul_sqrt_self A h0, ?_, by
+    rw [hA.posSemidef.det_sqrt, RCLike.sqrt_of_nonneg hA.det_pos.le]; simp⟩
+  open scoped MatrixOrder in
+  have h := (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
+  rwa [Matrix.conjTranspose_eq_transpose_of_trivial] at h
+
+/-- The coordinates in the basis `e` carry the Haar measure of `e` to the Lebesgue measure. -/
+private lemma map_equivFun_addHaar [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    Measure.map e.equivFun e.addHaar = volume := by
+  have h1 : e.map e.equivFun = Pi.basisFun ℝ (Fin n) := by
+    refine Basis.eq_of_apply_eq fun i ↦ ?_
+    ext j
+    simp [Pi.single_apply, eq_comm]
+  have h2 := e.map_addHaar e.equivFun.toContinuousLinearEquiv
+  have h3 : (Pi.basisFun ℝ (Fin n)).addHaar = volume := by
+    rw [Basis.addHaar_def, Basis.parallelepiped_basisFun, addHaarMeasure_eq_volume_pi]
+  rw [← h3, ← h1]
+  exact h2
+
+/-- The integral of `exp (-⟨y, y⟩ / 4s)` over `ℝⁿ` is `(4πs)^{n/2}`. -/
+private lemma integral_exp_neg_dotProduct_self (n : ℕ) {s : ℝ} (hs : 0 < s) :
+    ∫ y : Fin n → ℝ, Real.exp (-(y ⬝ᵥ y) / (4 * s)) = (4 * Real.pi * s) ^ ((n : ℝ) / 2) := by
+  have h := (PiLp.volume_preserving_toLp (Fin n)).integral_comp
+    (MeasurableEquiv.toLp 2 (Fin n → ℝ)).measurableEmbedding
+    (fun w : EuclideanSpace ℝ (Fin n) ↦ Real.exp (-(4 * s)⁻¹ * ‖w‖ ^ 2))
+  rw [GaussianFourier.integral_rexp_neg_mul_sq_norm (by positivity),
+    finrank_euclideanSpace_fin] at h
+  have h4 : Real.pi / (4 * s)⁻¹ = 4 * Real.pi * s := by
+    rw [div_inv_eq_mul]; ring
+  rw [h4] at h
+  rw [← h]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  have hn : ‖WithLp.toLp 2 y‖ ^ 2 = y ⬝ᵥ y := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simp [dotProduct, sq]
+  simp only [hn]
+  congr 1
+  ring
+
 /-- The Gaussian function of a positive definite matrix `A` is integrable, with integral
 `(det A)^{-1/2}`. -/
 theorem integral_gaussian [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.PosDef) {s : ℝ} (hs : 0 < s) :
     Integrable (gaussian e A s) e.addHaar ∧ ∫ v, gaussian e A s v ∂e.addHaar = (√A.det)⁻¹ := by
-  open scoped MatrixOrder in
-  obtain ⟨B, hBB, hBt, hBdet⟩ : ∃ B : Matrix (Fin n) (Fin n) ℝ,
-      B * B = A ∧ B.transpose = B ∧ B.det = √A.det := by
-    have h0 : (0 : Matrix (Fin n) (Fin n) ℝ) ≤ A := hA.posSemidef.nonneg
-    refine ⟨CFC.sqrt A, CFC.sqrt_mul_sqrt_self A h0, ?_, by
-      rw [hA.posSemidef.det_sqrt, RCLike.sqrt_of_nonneg hA.det_pos.le]; simp⟩
-    have h := (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
-    rwa [Matrix.conjTranspose_eq_transpose_of_trivial] at h
+  obtain ⟨B, hBB, hBt, hBdet⟩ := exists_sqrt_of_posDef hA
   have hdet : 0 < √A.det := Real.sqrt_pos.2 hA.det_pos
   have hB0 : B.det ≠ 0 := by rw [hBdet]; exact hdet.ne'
   set F : (Fin n → ℝ) → ℝ := fun y ↦ Real.exp (-(y ⬝ᵥ y) / (4 * s)) with hF
@@ -100,33 +138,7 @@ theorem integral_gaussian [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSp
       rw [toBilin_self_eq_dotProduct, ← hBB, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
         ← Matrix.mulVec_transpose, hBt]
     simp only [gaussian, hF, Matrix.mulVecLin_apply, hq]
-  have hmap : Measure.map e.equivFun e.addHaar = volume := by
-    have h1 : e.map e.equivFun = Pi.basisFun ℝ (Fin n) := by
-      refine Basis.eq_of_apply_eq fun i ↦ ?_
-      ext j
-      simp [Pi.single_apply, eq_comm]
-    have h2 := e.map_addHaar e.equivFun.toContinuousLinearEquiv
-    have h3 : (Pi.basisFun ℝ (Fin n)).addHaar = volume := by
-      rw [Basis.addHaar_def, Basis.parallelepiped_basisFun, addHaarMeasure_eq_volume_pi]
-    rw [← h3, ← h1]
-    exact h2
-  have hF2 : ∫ y, F y = (4 * Real.pi * s) ^ ((n : ℝ) / 2) := by
-    have h := (PiLp.volume_preserving_toLp (Fin n)).integral_comp
-      (MeasurableEquiv.toLp 2 (Fin n → ℝ)).measurableEmbedding
-      (fun w : EuclideanSpace ℝ (Fin n) ↦ Real.exp (-(4 * s)⁻¹ * ‖w‖ ^ 2))
-    rw [GaussianFourier.integral_rexp_neg_mul_sq_norm (by positivity),
-      finrank_euclideanSpace_fin] at h
-    have h4 : Real.pi / (4 * s)⁻¹ = 4 * Real.pi * s := by
-      rw [div_inv_eq_mul]; ring
-    rw [h4] at h
-    rw [← h]
-    refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-    have hn : ‖WithLp.toLp 2 y‖ ^ 2 = y ⬝ᵥ y := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      simp [dotProduct, sq]
-    simp only [hF, hn]
-    congr 1
-    ring
+  have hF2 : ∫ y, F y = (4 * Real.pi * s) ^ ((n : ℝ) / 2) := integral_exp_neg_dotProduct_self n hs
   have hF3 : ∫ y, F (B.mulVecLin y) = (√A.det)⁻¹ * (4 * Real.pi * s) ^ ((n : ℝ) / 2) := by
     have hm : Measure.map B.mulVecLin volume = ENNReal.ofReal |B.det⁻¹| • volume :=
       Real.map_matrix_volume_pi_eq_smul_volume_pi hB0
@@ -138,7 +150,8 @@ theorem integral_gaussian [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSp
     have hemb : MeasurableEmbedding e.equivFun :=
       e.equivFun.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
     simp_rw [hfun]
-    rw [integral_const_mul, ← hemb.integral_map (fun y ↦ F (B.mulVecLin y)), hmap, hF3,
+    rw [integral_const_mul, ← hemb.integral_map (fun y ↦ F (B.mulVecLin y)), map_equivFun_addHaar,
+      hF3,
       mul_left_comm, ← Real.rpow_add (by positivity), neg_div, neg_add_cancel, Real.rpow_zero,
       mul_one]
   exact ⟨Integrable.of_integral_ne_zero (by rw [hint]; exact (inv_pos.2 hdet).ne'), hint⟩

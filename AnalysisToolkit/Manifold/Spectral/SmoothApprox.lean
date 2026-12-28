@@ -216,6 +216,36 @@ private theorem norm_mgradient_comp_extChartAt_le {p x : M} (hx : x ∈ (extChar
   rw [h2.fderiv_eq] at h1
   exact h1.trans (mul_le_mul_of_nonneg_left (norm_fderiv_le_of_lipschitz ℝ hGl) hC)
 
+omit [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- Functions that are smooth and `ε`-close to `f` on the supports of a partition of unity `χ` glue
+to a smooth function `∑ χ g` that is `ε`-close to `f`. -/
+private theorem contMDiff_sum_mul_and_abs_sub_le {κ : Type*} [Fintype κ] {χ g : κ → M → ℝ}
+    (hχs : ∀ k, ContMDiff I 𝓘(ℝ) ∞ (χ k)) (hχ0 : ∀ k x, 0 ≤ χ k x) (hsum : ∀ x, ∑ k, χ k x = 1)
+    (hgs : ∀ (k : κ) x, x ∈ tsupport (χ k) → ContMDiffAt I 𝓘(ℝ) ∞ (g k) x) {f : M → ℝ} {ε : ℝ}
+    (hgf : ∀ (k : κ) x, x ∈ tsupport (χ k) → |g k x - f x| ≤ ε) :
+    ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ ∑ k, χ k x * g k x) ∧
+      ∀ x, |(∑ k, χ k x * g k x) - f x| ≤ ε := by
+  have hprod : ∀ k : κ, ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ χ k x * g k x) := by
+    intro k x
+    by_cases hx : x ∈ tsupport (χ k)
+    · exact (hχs k x).mul (hgs k x hx)
+    · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
+      simp [hy]
+  refine ⟨contMDiff_finsetSum fun k _ ↦ hprod k, fun x ↦ ?_⟩
+  have e : (∑ k, χ k x * g k x) - f x = ∑ k, χ k x * (g k x - f x) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum, one_mul]
+  rw [e]
+  calc |∑ k, χ k x * (g k x - f x)| ≤ ∑ k, χ k x * ε := by
+        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+        rw [abs_mul, abs_of_nonneg (hχ0 k x)]
+        by_cases hx : x ∈ tsupport (χ k)
+        · exact mul_le_mul_of_nonneg_left (hgf k x hx) (hχ0 k x)
+        · simp [image_eq_zero_of_notMem_tsupport hx]
+    _ = ε := by rw [← Finset.sum_mul, hsum, one_mul]
+
 variable (I M) in
 /-- Functions with Lipschitz constant 1 are uniformly approximated by smooth functions with a
 uniform bound for the gradient. -/
@@ -256,39 +286,20 @@ theorem exists_contMDiff_norm_mgradient_le_of_lipschitzWith [IsRiemannianManifol
     have hx' : x ∈ (chartAt H (k : M)).source := by
       simpa only [extChartAt_source] using (hsupp k x hx).1
     exact (hG k).contMDiff.contMDiffAt.comp x (contMDiffAt_extChartAt' hx')
-  have hprod : ∀ k : t, ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ χ k x * g k x) := by
-    intro k x
-    by_cases hx : x ∈ tsupport (χ k)
-    · exact (hχs k x).mul (hgs k x hx)
-    · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
-      simp [hy]
-  set ψ : M → ℝ := fun x ↦ ∑ k : t, χ k x * g k x with hψdef
-  refine ⟨ψ, ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · exact contMDiff_finsetSum fun k _ ↦ hprod k
-  · have e : ψ x - f x = ∑ k : t, χ k x * (g k x - f x) := by
-      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum, one_mul, hψdef]
-    rw [e]
-    calc |∑ k : t, χ k x * (g k x - f x)| ≤ ∑ k : t, χ k x * ε := by
-          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-          rw [abs_mul, abs_of_nonneg (χ.nonneg k x)]
-          by_cases hx : x ∈ tsupport (χ k)
-          · exact mul_le_mul_of_nonneg_left (hGf k x (hsupp k x hx)) (χ.nonneg k x)
-          · simp [image_eq_zero_of_notMem_tsupport hx]
-      _ ≤ δ := by
-          rw [← Finset.sum_mul, hsum, one_mul]
-          exact min_le_right _ _
-  · refine (norm_mgradient_sum_mul_le (I := I) hχs (fun k x ↦ χ.nonneg k x) hsum hgs x
-      (c := f x) (A := C₀ * C₀) (D := D) (fun k hx ↦ ?_)
-      (fun k hx ↦ (hGf k x (hsupp k x hx)).trans (min_le_left _ _)) fun k ↦ hD k x).trans
-      (le_add_of_nonneg_right zero_le_one)
-    have hxU := hsupp k x hx
-    have hzc : extChartAt I (k : M) x ∈
-        Metric.closedBall (extChartAt I (k : M) k) (2 * r k) :=
-      Metric.mem_closedBall.2 ((Metric.mem_ball.1 hxU.2).le.trans (by linarith [hr k]))
-    refine (norm_mgradient_comp_extChartAt_le hxU.1 (hG k) (hGl k) (hC k).le
-      (hgrad k _ hzc)).trans ?_
-    rw [Real.coe_toNNReal _ hC₀0]
-    exact mul_le_mul_of_nonneg_right (hCle k) hC₀0
+  obtain ⟨hψs, hψf⟩ := contMDiff_sum_mul_and_abs_sub_le (I := I) (f := f) (ε := ε) hχs
+    (fun k x ↦ χ.nonneg k x) hsum hgs fun k x hx ↦ hGf k x (hsupp k x hx)
+  refine ⟨_, hψs, fun x ↦ (hψf x).trans (min_le_right _ _), fun x ↦ ?_⟩
+  refine (norm_mgradient_sum_mul_le (I := I) hχs (fun k x ↦ χ.nonneg k x) hsum hgs x
+    (c := f x) (A := C₀ * C₀) (D := D) (fun k hx ↦ ?_)
+    (fun k hx ↦ (hGf k x (hsupp k x hx)).trans (min_le_left _ _)) fun k ↦ hD k x).trans
+    (le_add_of_nonneg_right zero_le_one)
+  have hxU := hsupp k x hx
+  have hzc : extChartAt I (k : M) x ∈
+      Metric.closedBall (extChartAt I (k : M) k) (2 * r k) :=
+    Metric.mem_closedBall.2 ((Metric.mem_ball.1 hxU.2).le.trans (by linarith [hr k]))
+  refine (norm_mgradient_comp_extChartAt_le hxU.1 (hG k) (hGl k) (hC k).le
+    (hgrad k _ hzc)).trans ?_
+  rw [Real.coe_toNNReal _ hC₀0]
+  exact mul_le_mul_of_nonneg_right (hCle k) hC₀0
 
 end AnalysisToolkit.Spectral

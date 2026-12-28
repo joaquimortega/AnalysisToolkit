@@ -51,6 +51,45 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
+/-- If `|⟨Ψ, V⟩| ≤ a |V|` then `a (w² + |V|²) + 2 w ⟨Ψ, V⟩ ≥ 0`, with `n = |V|`. -/
+private theorem nonneg_mul_sq_add_sq_add {a w n R : ℝ} (ha : 0 ≤ a) (hR : |R| ≤ a * n) :
+    0 ≤ a * (w ^ 2 + n ^ 2) + 2 * w * R := by
+  have h3 : |w * R| ≤ |w| * (a * n) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hR (abs_nonneg _)
+  have h4 := mul_nonneg ha (sq_nonneg (|w| - n))
+  have h5 := neg_abs_le (w * R)
+  rw [sub_sq, sq_abs] at h4
+  linarith
+
+/-- Green's formula with the cut-off `χ = θ (ψ - β)`:
+`∫ χ w Δu = -∫ (χ ⟨∇w, ∇u⟩ + w θ'(ψ - β) ⟨∇ψ, ∇u⟩)`. -/
+private theorem integral_cutoff_mul_laplaceBeltrami {ψ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ)
+    {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) {w u : M → ℝ} (hw : ContMDiff I 𝓘(ℝ) 1 w)
+    (hu : ContMDiff I 𝓘(ℝ) 2 u) (β : ℝ) :
+    ∫ x, θ (ψ x - β) * w x * laplaceBeltrami I u x ∂riemannianVolume I M =
+      -∫ x, (θ (ψ x - β) * inner ℝ (mgradient I w x) (mgradient I u x) +
+        w x * deriv θ (ψ x - β) * inner ℝ (mgradient I ψ x) (mgradient I u x))
+        ∂riemannianVolume I M := by
+  set χ : M → ℝ := fun x ↦ θ (ψ x - β)
+  have hχ1 : ContMDiff I 𝓘(ℝ) 1 χ :=
+    ((hθ.comp (contDiff_id.sub contDiff_const)).contMDiff.comp hψ).of_le (by simp)
+  have hgχ : ∀ x, mgradient I χ x = deriv θ (ψ x - β) • mgradient I ψ x := fun x ↦
+    mgradient_comp_hasDerivAt (g := fun y ↦ θ (y - β)) (f := ψ)
+      (((hθ.differentiable (by simp)) (ψ x - β)).hasDerivAt.comp_sub_const (ψ x) β)
+      ((hψ x).mdifferentiableAt (by simp))
+  have hgreen := integral_mul_laplaceBeltrami (I := I) (f := χ * w) (g := u)
+    (hχ1.mul hw) (HasCompactSupport.of_compactSpace _) hu
+  have hprod : ∀ x, inner ℝ (mgradient I (χ * w) x) (mgradient I u x) =
+      χ x * inner ℝ (mgradient I w x) (mgradient I u x) +
+        w x * deriv θ (ψ x - β) * inner ℝ (mgradient I ψ x) (mgradient I u x) := by
+    intro x
+    rw [mgradient_mul_apply ((hχ1 x).mdifferentiableAt one_ne_zero)
+      ((hw x).mdifferentiableAt one_ne_zero), hgχ, inner_add_left]
+    simp only [real_inner_smul_left, mul_assoc]
+  simp only [hprod, Pi.mul_apply] at hgreen
+  exact hgreen
+
 /-- The sign of the derivative of the energy: Green's formula and `|⟨∇ψ, ∇u⟩| ≤ a |∇u|`. -/
 private theorem integral_energyDeriv_nonpos {ψ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ) {a : ℝ}
     (ha : ∀ x, ‖mgradient I ψ x‖ ≤ a) {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ)
@@ -62,39 +101,24 @@ private theorem integral_energyDeriv_nonpos {ψ : M → ℝ} (hψ : ContMDiff I 
   let μ := riemannianVolume I M
   set χ : M → ℝ := fun x ↦ θ (ψ x - β)
   set χ' : M → ℝ := fun x ↦ deriv θ (ψ x - β)
-  set P : M → ℝ := fun x ↦ inner ℝ (mgradient I w x) (mgradient I u x) with hPdef
-  set R : M → ℝ := fun x ↦ inner ℝ (mgradient I ψ x) (mgradient I u x) with hRdef
-  have hχs : ContMDiff I 𝓘(ℝ) ∞ χ :=
-    (hθ.comp (contDiff_id.sub contDiff_const)).contMDiff.comp hψ
-  have hχ1 : ContMDiff I 𝓘(ℝ) 1 χ := hχs.of_le (by simp)
+  set P : M → ℝ := fun x ↦ inner ℝ (mgradient I w x) (mgradient I u x)
+  set R : M → ℝ := fun x ↦ inner ℝ (mgradient I ψ x) (mgradient I u x)
   have hu1 : ContMDiff I 𝓘(ℝ) 1 u := hu.of_le one_le_two
-  have hψ1 : ContMDiff I 𝓘(ℝ) 1 ψ := hψ.of_le (by simp)
-  have hgχ : ∀ x, mgradient I χ x = χ' x • mgradient I ψ x := fun x ↦
-    mgradient_comp_hasDerivAt (g := fun y ↦ θ (y - β)) (f := ψ)
-      (((hθ.differentiable (by simp)) (ψ x - β)).hasDerivAt.comp_sub_const (ψ x) β)
-      ((hψ x).mdifferentiableAt (by simp))
-  have hgreen := integral_mul_laplaceBeltrami (I := I) (f := χ * w) (g := u)
-    (hχ1.mul hw) (HasCompactSupport.of_compactSpace _) hu
-  have hprod : ∀ x, inner ℝ (mgradient I (χ * w) x) (mgradient I u x) =
-      χ x * P x + w x * χ' x * R x := by
-    intro x
-    rw [mgradient_mul_apply ((hχ1 x).mdifferentiableAt one_ne_zero)
-      ((hw x).mdifferentiableAt one_ne_zero), hgχ, inner_add_left]
-    simp only [real_inner_smul_left, hPdef, hRdef, mul_assoc]
-  simp only [hprod, hΔu, Pi.mul_apply] at hgreen
-  have hχc : Continuous χ := hχs.continuous
-  have hχ'c : Continuous χ' :=
-    (hθ.continuous_deriv (WithTop.coe_le_coe.2 le_top)).comp
-      (hψ.continuous.sub continuous_const)
+  have hgreen : ∫ x, χ x * w x * L x ∂μ = -∫ x, (χ x * P x + w x * χ' x * R x) ∂μ := by
+    simp only [← hΔu]
+    exact integral_cutoff_mul_laplaceBeltrami hψ hθ hw hu β
+  have hχc : Continuous χ := hθ.continuous.comp (hψ.continuous.sub continuous_const)
+  have hχ'c : Continuous χ' := (hθ.continuous_deriv (WithTop.coe_le_coe.2 le_top)).comp
+    (hψ.continuous.sub continuous_const)
   have hwc : Continuous w := hw.continuous
   have hLc : Continuous L := by
     rw [← funext hΔu]
     exact continuous_laplaceBeltrami hu
   have hQc : Continuous fun x ↦ ‖mgradient I u x‖ ^ 2 := continuous_norm_sq_mgradient hu1
   have hPc : Continuous P := continuous_inner_mgradient hw hu1
-  have hRc : Continuous R := continuous_inner_mgradient hψ1 hu1
   have hint : ∀ f : M → ℝ, Continuous f → Integrable f μ := fun f hf ↦
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hRc := continuous_inner_mgradient (I := I) (hψ.of_le (by simp)) hu1
   have i1 : Integrable (fun x ↦ χ x * w x * L x) μ := hint _ ((hχc.mul hwc).mul hLc)
   have i2 : Integrable (fun x ↦ χ x * P x + w x * χ' x * R x) μ :=
     hint _ ((hχc.mul hPc).add ((hwc.mul hχ'c).mul hRc))
@@ -112,22 +136,15 @@ private theorem integral_energyDeriv_nonpos {ψ : M → ℝ} (hψ : ContMDiff I 
     rw [integral_add (i1.const_mul 2) (i2.const_mul 2), integral_const_mul,
       integral_const_mul, hgreen]
     ring
-  have i3 : Integrable (fun x ↦ 2 * (χ x * w x * L x) +
-      2 * (χ x * P x + w x * χ' x * R x)) μ := (i1.const_mul 2).add (i2.const_mul 2)
-  rw [integral_congr_ae (ae_of_all _ hsplit), integral_add iN i3, hzero, add_zero]
+  rw [integral_congr_ae (ae_of_all _ hsplit),
+    integral_add iN (by exact (i1.const_mul 2).add (i2.const_mul 2)), hzero, add_zero]
   refine integral_nonpos fun x ↦ ?_
   have hχ'0 : 0 ≤ χ' x := hθm.deriv_nonneg
   have ha0 : 0 ≤ a := (norm_nonneg _).trans (ha x)
   have hR : |R x| ≤ a * ‖mgradient I u x‖ :=
     (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ha x) (norm_nonneg _))
-  have hkey : 0 ≤ a * (w x ^ 2 + ‖mgradient I u x‖ ^ 2) + 2 * w x * R x := by
-    have h3 : |w x * R x| ≤ |w x| * (a * ‖mgradient I u x‖) := by
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left hR (abs_nonneg _)
-    have h4 := mul_nonneg ha0 (sq_nonneg (|w x| - ‖mgradient I u x‖))
-    have h5 := neg_abs_le (w x * R x)
-    rw [sub_sq, sq_abs] at h4
-    linarith
+  have hkey : 0 ≤ a * (w x ^ 2 + ‖mgradient I u x‖ ^ 2) + 2 * w x * R x :=
+    nonneg_mul_sq_add_sq_add ha0 hR
   exact neg_nonpos.2 (mul_nonneg hχ'0 hkey)
 
 variable {S : SpectralSystem M (riemannianVolume I M)}
@@ -239,25 +256,23 @@ private theorem hasDerivAt_weighted_energy {X : Type*} [TopologicalSpace X] [Com
     refine (hθa.mul hw2).congr_deriv ?_
     simp only [Function.comp_apply, Pi.add_apply, Nat.cast_ofNat, pow_one, Nat.add_one_sub_one]
 
-/-- The energy estimate: if `ψ` is smooth with `‖∇ψ‖ ≤ a` and `θ ≥ 0` is smooth and nondecreasing,
-then for `w(t) = ∑ c_i cos (t λ_i) φ_i` (a finite sum) and `t ≥ 0`,
-`∫ θ(ψ - a t) w(t)² ≤ ∫ θ(ψ) w(0)²`. -/
-theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
+/-- The energy `∫ θ(ψ - a s) (w² + |∇u|²)` of `w(s) = ∑ c_i cos (s λ_i) φ_i`, `∂_s u = w`,
+`u(0) = 0`, is nonincreasing in `s`. -/
+private theorem antitone_energy (h : S.IsLaplace I) {ψ : M → ℝ}
     (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ) {a : ℝ} (ha : ∀ x, ‖mgradient I ψ x‖ ≤ a) {θ : ℝ → ℝ}
-    (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ) (hθ0 : ∀ x, 0 ≤ θ x)
-    (F : Finset S.ι) (c : S.ι → ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    ∫ x, θ (ψ x - a * t) * (∑ i ∈ F,
-      c i * Real.cos (t * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M ≤
-      ∫ x, θ (ψ x) * (∑ i ∈ F, c i * S.φ i x) ^ 2 ∂riemannianVolume I M := by
+    (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ) (F : Finset S.ι) (c : S.ι → ℝ) :
+    Antitone fun s ↦ ∫ x, θ (ψ x - a * s) *
+      ((∑ i ∈ F, c i * Real.cos (s * S.freq i) * S.φ i x) ^ 2 +
+        ‖∑ i ∈ F, (c i * cosPrimitive (S.freq i) s) • mgradient I (S.φ i) x‖ ^ 2)
+      ∂riemannianVolume I M := by
   let μ := riemannianVolume I M
   set σ : S.ι → ℝ → ℝ := fun i ↦ cosPrimitive (S.freq i)
   have hσ : ∀ i s, HasDerivAt (σ i) (Real.cos (s * S.freq i)) s := fun i s ↦
     hasDerivAt_cosPrimitive _ s
-  have hσ0 : ∀ i, σ i 0 = 0 := fun i ↦ cosPrimitive_zero _
   have hσc : ∀ i, Continuous (σ i) := fun i ↦
     continuous_iff_continuousAt.2 fun s ↦ (hσ i s).continuousAt
   -- `w = ∂_t u`, `L = Δ u`, `Q = |∇u|²`, `P = ⟨∇u_t, ∇u⟩`
-  set w : ℝ → M → ℝ := fun s x ↦ ∑ i ∈ F, c i * Real.cos (s * S.freq i) * S.φ i x with hwdef
+  set w : ℝ → M → ℝ := fun s x ↦ ∑ i ∈ F, c i * Real.cos (s * S.freq i) * S.φ i x
   set L : ℝ → M → ℝ := fun s x ↦ ∑ i ∈ F, (c i * σ i s) * (-S.freq i ^ 2) * S.φ i x
   set V : ℝ → (x : M) → TangentSpace I x := fun s x ↦
     ∑ i ∈ F, (c i * σ i s) • mgradient I (S.φ i) x with hVdef
@@ -276,13 +291,11 @@ theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
       ((hasDerivAt_cos_mul (S.freq i) s).const_mul (c i)).mul_const (S.φ i x)).congr_deriv
       (Finset.sum_congr rfl fun i _ ↦ by ring)
   -- continuity
-  have hθc : Continuous θ := hθ.continuous
-  have hψc : Continuous ψ := hψ.continuous
-  have hcφ : ∀ i, Continuous (S.φ i) := S.continuous_φ
   have hcosc : ∀ i, Continuous fun s ↦ c i * Real.cos (s * S.freq i) := fun i ↦
     continuous_const.mul (Real.continuous_cos.comp (continuous_id.mul continuous_const))
   have hσc' : ∀ i, Continuous fun s ↦ c i * σ i s := fun i ↦ continuous_const.mul (hσc i)
-  have hφc : ∀ i, Continuous fun p : ℝ × M ↦ S.φ i p.2 := fun i ↦ (hcφ i).comp continuous_snd
+  have hφc : ∀ i, Continuous fun p : ℝ × M ↦ S.φ i p.2 := fun i ↦
+    (S.continuous_φ i).comp continuous_snd
   have hwc : Continuous fun p : ℝ × M ↦ w p.1 p.2 :=
     continuous_finsetSum F fun i _ ↦ ((hcosc i).comp continuous_fst).mul (hφc i)
   have hLc : Continuous fun p : ℝ × M ↦ L p.1 p.2 :=
@@ -293,30 +306,51 @@ theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
     exact continuous_inner_sum_mgradient h F hσc' hσc'
   have hPc : Continuous fun p : ℝ × M ↦ P p.1 p.2 :=
     continuous_inner_sum_mgradient h F hcosc hσc'
-  have hsc : ∀ G : ℝ → M → ℝ, (Continuous fun p : ℝ × M ↦ G p.1 p.2) → ∀ s, Continuous (G s) :=
-    fun G hG s ↦ hG.comp (Continuous.prodMk_right s)
-  have hint : ∀ f : M → ℝ, Continuous f → Integrable f μ := fun f hf ↦
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   -- the energy and its derivative
-  set 𝓔 : ℝ → ℝ := fun s ↦ ∫ x, θ (ψ x - a * s) * (w s x ^ 2 + Q s x) ∂μ with h𝓔
+  set 𝓔 : ℝ → ℝ := fun s ↦ ∫ x, θ (ψ x - a * s) * (w s x ^ 2 + Q s x) ∂μ
   set D : ℝ → M → ℝ := fun s x ↦ deriv θ (ψ x - a * s) * (-a) * (w s x ^ 2 + Q s x) +
     θ (ψ x - a * s) * (2 * w s x * L s x + 2 * P s x)
   have h𝓔d : ∀ s, HasDerivAt 𝓔 (∫ x, D s x ∂μ) s :=
-    hasDerivAt_weighted_energy μ hψc hθ a hwc hLc hQc hPc hwd hQd
+    hasDerivAt_weighted_energy μ hψ.continuous hθ a hwc hLc hQc hPc hwd hQd
   have hD : ∀ s, ∫ x, D s x ∂μ ≤ 0 := fun s ↦
     integral_energyDeriv_sum_nonpos h hψ ha hθ hθm F (fun i ↦ c i * Real.cos (s * S.freq i))
       (fun i ↦ c i * σ i s) (a * s)
-  have hanti : Antitone 𝓔 :=
-    antitone_of_hasDerivAt_nonpos h𝓔d fun s ↦ hD s
-  have hmono := hanti ht
-  have hQ0 : ∀ x, Q 0 x = 0 := fun x ↦ by simp [hQdef, hVdef, hσ0]
+  exact antitone_of_hasDerivAt_nonpos h𝓔d fun s ↦ hD s
+
+/-- The energy estimate: if `ψ` is smooth with `‖∇ψ‖ ≤ a` and `θ ≥ 0` is smooth and nondecreasing,
+then for `w(t) = ∑ c_i cos (t λ_i) φ_i` (a finite sum) and `t ≥ 0`,
+`∫ θ(ψ - a t) w(t)² ≤ ∫ θ(ψ) w(0)²`. -/
+theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
+    (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ) {a : ℝ} (ha : ∀ x, ‖mgradient I ψ x‖ ≤ a) {θ : ℝ → ℝ}
+    (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ) (hθ0 : ∀ x, 0 ≤ θ x)
+    (F : Finset S.ι) (c : S.ι → ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    ∫ x, θ (ψ x - a * t) * (∑ i ∈ F,
+      c i * Real.cos (t * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M ≤
+      ∫ x, θ (ψ x) * (∑ i ∈ F, c i * S.φ i x) ^ 2 ∂riemannianVolume I M := by
+  let μ := riemannianVolume I M
+  set w : ℝ → M → ℝ := fun s x ↦ ∑ i ∈ F, c i * Real.cos (s * S.freq i) * S.φ i x with hwdef
+  set V : ℝ → (x : M) → TangentSpace I x := fun s x ↦
+    ∑ i ∈ F, (c i * cosPrimitive (S.freq i) s) • mgradient I (S.φ i) x with hVdef
+  set Q : ℝ → M → ℝ := fun s x ↦ ‖V s x‖ ^ 2 with hQdef
+  set 𝓔 : ℝ → ℝ := fun s ↦ ∫ x, θ (ψ x - a * s) * (w s x ^ 2 + Q s x) ∂μ with h𝓔
+  have hmono : 𝓔 t ≤ 𝓔 0 := antitone_energy h hψ ha hθ hθm F c ht
+  have hQ0 : ∀ x, Q 0 x = 0 := fun x ↦ by simp [hQdef, hVdef, cosPrimitive_zero]
   have hw0 : ∀ x, w 0 x = ∑ i ∈ F, c i * S.φ i x := fun x ↦ by simp [hwdef]
   have h0 : 𝓔 0 = ∫ x, θ (ψ x) * (∑ i ∈ F, c i * S.φ i x) ^ 2 ∂μ := by
     simp only [h𝓔, hQ0, hw0, mul_zero, sub_zero, add_zero]
   refine le_trans ?_ (hmono.trans_eq h0)
-  have hwt := hsc w hwc t
-  have hQt := hsc Q hQc t
-  have hθt : Continuous fun x ↦ θ (ψ x - a * t) := hθc.comp (hψc.sub continuous_const)
+  have hwt : Continuous (w t) := continuous_finsetSum F fun i _ ↦
+    continuous_const.mul (S.continuous_φ i)
+  have hQt : Continuous (Q t) := by
+    simp only [hQdef, hVdef, ← real_inner_self_eq_norm_sq]
+    exact (continuous_inner_sum_mgradient h F
+      (a := fun _ i ↦ c i * cosPrimitive (S.freq i) t)
+      (b := fun _ i ↦ c i * cosPrimitive (S.freq i) t)
+      (fun _ ↦ continuous_const) fun _ ↦ continuous_const).comp (Continuous.prodMk_right (0 : ℝ))
+  have hθt : Continuous fun x ↦ θ (ψ x - a * t) :=
+    hθ.continuous.comp (hψ.continuous.sub continuous_const)
+  have hint : ∀ f : M → ℝ, Continuous f → Integrable f μ := fun f hf ↦
+    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   refine integral_mono (hint _ (hθt.mul (hwt.pow 2)))
     (hint _ (hθt.mul ((hwt.pow 2).add hQt))) fun x ↦ ?_
   exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg _)) (hθ0 _)
@@ -423,6 +457,46 @@ private theorem summable_mul_mul_of_abs_le_one {ι : Type*} {c a b : ι → ℝ}
   rw [sq_abs, sq_abs] at h2
   linarith
 
+/-- If the cut-off `θ ∘ ψ` vanishes where `f ≠ 0`, the energy outside `θ (ψ - a s)` of the
+partial sums of `cos (s √(-Δ)) f` tends to zero. -/
+private theorem tendsto_integral_cutoff_energy (h : S.IsLaplace I) {f : M → ℝ}
+    (hf : MemLp f 2 (riemannianVolume I M)) {ψ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) ∞ ψ) {a : ℝ}
+    (hψa : ∀ x, ‖mgradient I ψ x‖ ≤ a) {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθm : Monotone θ)
+    (hθ0 : ∀ y, 0 ≤ θ y) (hθ1 : ∀ y, θ y ≤ 1) {s : ℝ} (hs : 0 ≤ s)
+    (hθf : ∀ x, f x ≠ 0 → θ (ψ x) = 0) :
+    Tendsto (fun F : Finset S.ι ↦ ∫ x, θ (ψ x - a * s) *
+      (∑ i ∈ F, S.coef f i * Real.cos (s * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M)
+      atTop (𝓝 0) := by
+  have he0 : ∀ F : Finset S.ι, 0 ≤ ∫ x, θ (ψ x - a * s) *
+      (∑ i ∈ F, S.coef f i * Real.cos (s * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M :=
+    fun F ↦ integral_nonneg fun x ↦ mul_nonneg (hθ0 _) (sq_nonneg _)
+  have hele : ∀ F : Finset S.ι, ∫ x, θ (ψ x - a * s) *
+      (∑ i ∈ F, S.coef f i * Real.cos (s * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M ≤
+      (∫ x, f x ^ 2 ∂riemannianVolume I M) - ∑ i ∈ F, S.coef f i ^ 2 := by
+    intro F
+    refine (h.energy_le hψ hψa hθ hθm hθ0 F (S.coef f) hs).trans ?_
+    rw [← integral_sq_partialSum_sub S hf F]
+    have hSfc : Continuous fun x ↦ ∑ i ∈ F, S.coef f i * S.φ i x :=
+      continuous_finsetSum F fun i _ ↦ continuous_const.mul (S.continuous_φ i)
+    have hle : ∀ x, θ (ψ x) * (∑ i ∈ F, S.coef f i * S.φ i x) ^ 2 ≤
+        ((∑ i ∈ F, S.coef f i * S.φ i x) - f x) ^ 2 := by
+      intro x
+      by_cases hx : f x = 0
+      · rw [hx, sub_zero]
+        exact mul_le_of_le_one_left (sq_nonneg _) (hθ1 _)
+      · rw [hθf x hx, zero_mul]
+        exact sq_nonneg _
+    have hi := ((hθ.continuous.comp hψ.continuous).mul
+      (hSfc.pow 2)).integrable_of_hasCompactSupport (μ := riemannianVolume I M)
+      (HasCompactSupport.of_compactSpace _)
+    exact integral_mono hi ((hSfc.memLp_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)).sub hf).integrable_sq hle
+  have h1 : Tendsto (fun F : Finset S.ι ↦ ∑ i ∈ F, S.coef f i ^ 2) atTop
+      (𝓝 (∫ x, f x ^ 2 ∂riemannianVolume I M)) := h.complete f hf
+  have hsub := h1.const_sub (∫ x, f x ^ 2 ∂riemannianVolume I M)
+  rw [sub_self] at hsub
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsub he0 hele
+
 /-- The vanishing of `∑ cos (s λ_i) f̂_i v̂_i` when a cut-off `θ ∘ (ψ - a s)` separates the
 supports of `f` and `v`. -/
 private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
@@ -436,42 +510,17 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
   -- the partial sums
   set α : S.ι → ℝ := fun i ↦ S.coef f i
   set b : S.ι → ℝ := fun i ↦ S.coef v i
-  set Sf : Finset S.ι → M → ℝ := fun F x ↦ ∑ i ∈ F, α i * S.φ i x with hSf
   set w : Finset S.ι → M → ℝ := fun F x ↦
     ∑ i ∈ F, α i * Real.cos (s * S.freq i) * S.φ i x with hwdef
   have hint : ∀ g : M → ℝ, Continuous g → Integrable g μ := fun g hg ↦
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hcφ : ∀ i, Continuous (S.φ i) := S.continuous_φ
-  have hSfc : ∀ F, Continuous (Sf F) := fun F ↦ by simp only [hSf]; fun_prop
   have hwc : ∀ F, Continuous (w F) := fun F ↦ by simp only [hwdef]; fun_prop
-  have hSfL : ∀ F, MemLp (Sf F) 2 μ := fun F ↦
-    (hSfc F).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   set e : Finset S.ι → ℝ := fun F ↦ ∫ x, θ (ψ x - a * s) * w F x ^ 2 ∂μ
   have hθt : Continuous fun x ↦ θ (ψ x - a * s) :=
     hθ.continuous.comp (hψ.continuous.sub continuous_const)
-  have he0 : ∀ F, 0 ≤ e F := fun F ↦ integral_nonneg fun x ↦ mul_nonneg (hθ0 _) (sq_nonneg _)
-  have hele : ∀ F, e F ≤ (∫ x, f x ^ 2 ∂μ) - ∑ i ∈ F, α i ^ 2 := by
-    intro F
-    refine (h.energy_le hψ hψa hθ hθm hθ0 F α hs).trans ?_
-    rw [← integral_sq_partialSum_sub S hf F]
-    have hle : ∀ x, θ (ψ x) * (∑ i ∈ F, α i * S.φ i x) ^ 2 ≤ (Sf F x - f x) ^ 2 := by
-      intro x
-      by_cases hx : f x = 0
-      · rw [hx, sub_zero]
-        exact mul_le_of_le_one_left (sq_nonneg _) (hθ1 _)
-      · rw [hθf x hx, zero_mul]
-        exact sq_nonneg _
-    have hi : Integrable (fun x ↦ θ (ψ x) * (∑ i ∈ F, α i * S.φ i x) ^ 2) μ :=
-      hint _ ((hθ.continuous.comp hψ.continuous).mul ((hSfc F).pow 2))
-    exact integral_mono hi ((hSfL F).sub hf).integrable_sq hle
-  have hetend : Tendsto e atTop (𝓝 0) := by
-    have hsub : Tendsto (fun F : Finset S.ι ↦ (∫ x, f x ^ 2 ∂μ) - ∑ i ∈ F, α i ^ 2) atTop
-        (𝓝 0) := by
-      have h1 : Tendsto (fun F : Finset S.ι ↦ ∑ i ∈ F, α i ^ 2) atTop (𝓝 (∫ x, f x ^ 2 ∂μ)) :=
-        h.complete f hf
-      have h2 := h1.const_sub (∫ x, f x ^ 2 ∂μ)
-      rwa [sub_self] at h2
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsub he0 hele
+  have hetend : Tendsto e atTop (𝓝 0) :=
+    tendsto_integral_cutoff_energy h hf hψ hψa hθ hθm hθ0 hθ1 hs hθf
   set V : ℝ := ∫ x, v x ^ 2 ∂μ
   have hV : 0 ≤ V := integral_nonneg fun x ↦ sq_nonneg _
   have hbound : ∀ q : ℝ, 0 < q → ∀ F : Finset S.ι,

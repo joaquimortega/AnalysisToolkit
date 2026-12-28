@@ -340,6 +340,41 @@ private theorem tsum_mul_integral_cos {ι : Type*} {p x : ι → ℝ} (hp : Summ
     rw [Function.comp_apply, ← integral_mul_const]
     exact integral_mono (hi i).norm (hg.norm.mul_const _) (hb i)
 
+/-- `Φ(√(-Δ) / L)` propagates at most by `c / L`: it has no correlation between functions whose
+supports are further apart. -/
+private theorem integral_mul_eq_zero_of_far (hcomp : S.IsComplete) {c : ℝ} (hc : 0 ≤ c)
+    (hprop : S.HasPropagation c) {η Φ : ℝ → ℝ} (hΦ : IsLocalizer η Φ) {L : ℝ} (hL : 0 < L)
+    {u U v : M → ℝ} (huL : MemLp u 2 μ) (hU : MemLp U 2 μ) (hvL : MemLp v 2 μ)
+    (hUc : ∀ i, S.coef U i = Φ (S.freq i / L) * S.coef u i) {σ : ℝ} (hσ : c / L < σ)
+    (hsep : ∀ x y, u x ≠ 0 → v y ≠ 0 → σ ≤ dist x y) : ∫ x, U x * v x ∂μ = 0 := by
+  have hηi : Integrable η := by
+    refine hΦ.continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.intro (isCompact_Icc (a := (-1 : ℝ)) (b := 1)) fun t ht ↦ hΦ.eq_zero t ?_)
+    by_contra hlt
+    exact ht (abs_le.1 (not_le.1 hlt).le)
+  set p : S.ι → ℝ := fun i ↦ S.coef u i * S.coef v i with hp
+  have hps : Summable fun i ↦ |p i| := (hcomp.hasSum_mul huL hvL).summable.abs
+  rw [← (hcomp.hasSum_mul hU hvL).tsum_eq]
+  have e : ∀ i, S.coef U i * S.coef v i = p i * ∫ t, η t * Real.cos (t * (S.freq i / L)) := by
+    intro i
+    rw [← hΦ.eq_integral, hUc, hp]
+    ring
+  simp only [e]
+  rw [tsum_mul_integral_cos hps hηi]
+  refine integral_eq_zero_of_ae (Eventually.of_forall fun t ↦ ?_)
+  rcases le_or_gt 1 |t| with ht | ht
+  · simp only [hΦ.eq_zero t ht, zero_mul, Pi.zero_apply]
+  have hρr : c * |t / L| < σ := by
+    refine lt_of_le_of_lt ?_ hσ
+    rw [abs_div, abs_of_pos hL, mul_div_assoc']
+    exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hc ht.le) hL.le
+  have h0 := hprop u v huL hvL (t / L) σ hρr hsep
+  have e2 : ∑' i, Real.cos (t * (S.freq i / L)) * p i = 0 := by
+    rw [← h0]
+    refine tsum_congr fun i ↦ ?_
+    rw [hp, div_mul_eq_mul_div, mul_div_assoc', mul_assoc]
+  simp only [e2, mul_zero, Pi.zero_apply]
+
 /-- `Φ(√(-Δ) / L)` applied to the normalised indicator of `B(z, r)` is supported in the ball of
 radius `2 c / L + 2 r` around `z`, where `c` is a bound of the propagation speed. -/
 theorem IsComplete.exists_localized_smoothing (hcomp : S.IsComplete) {c : ℝ} (hc : 0 ≤ c)
@@ -364,42 +399,16 @@ theorem IsComplete.exists_localized_smoothing (hcomp : S.IsComplete) {c : ℝ} (
   have hBm : MeasurableSet B := Metric.isOpen_ball.measurableSet
   set v : M → ℝ := Bᶜ.indicator U with hv
   have hvL : MemLp v 2 μ := hU.indicator hBm.compl.nullMeasurableSet
-  have hηi : Integrable η := by
-    refine hΦ.continuous.integrable_of_hasCompactSupport
-      (HasCompactSupport.intro (isCompact_Icc (a := (-1 : ℝ)) (b := 1)) fun t ht ↦ hΦ.eq_zero t ?_)
-    by_contra hlt
-    exact ht (abs_le.1 (not_le.1 hlt).le)
-  set p : S.ι → ℝ := fun i ↦ S.coef u i * S.coef v i with hp
-  have hps : Summable fun i ↦ |p i| := (hcomp.hasSum_mul huL hvL).summable.abs
   have hzero : ∫ x, U x * v x ∂μ = 0 := by
-    rw [← (hcomp.hasSum_mul hU hvL).tsum_eq]
-    have e : ∀ i, S.coef U i * S.coef v i = p i * ∫ t, η t * Real.cos (t * (S.freq i / L)) := by
-      intro i
-      rw [← hΦ.eq_integral, hUc, hp]
-      ring
-    simp only [e]
-    rw [tsum_mul_integral_cos hps hηi]
-    refine integral_eq_zero_of_ae (Eventually.of_forall fun t ↦ ?_)
-    rcases le_or_gt 1 |t| with ht | ht
-    · simp only [hΦ.eq_zero t ht, zero_mul, Pi.zero_apply]
-    have hρr : c * |t / L| < ρ - r := by
-      rw [abs_div, abs_of_pos hL]
-      have h1 : c * (|t| / L) ≤ c / L := by
-        rw [mul_div_assoc']
-        exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hc ht.le) hL.le
-      have h2 : c / L ≤ 2 * c / L := div_le_div_of_nonneg_right (by linarith) hL.le
+    refine integral_mul_eq_zero_of_far hcomp hc hprop hΦ hL huL hU hvL hUc
+      (σ := ρ - r) ?_ fun x y hx hy ↦ ?_
+    · have h2 : c / L ≤ 2 * c / L := div_le_div_of_nonneg_right (by linarith) hL.le
       linarith
-    have h0 := hprop u v huL hvL (t / L) (ρ - r) hρr fun x y hx hy ↦ by
-      have h1 := dist_lt_of_normalizedIndicator_ne_zero hx
+    · have h1 := dist_lt_of_normalizedIndicator_ne_zero hx
       have h2 : y ∈ Bᶜ := Set.mem_of_indicator_ne_zero hy
       rw [Set.mem_compl_iff, hB, Metric.mem_ball', not_lt] at h2
       have h3 := dist_triangle z x y
       linarith
-    have e2 : ∑' i, Real.cos (t * (S.freq i / L)) * p i = 0 := by
-      rw [← h0]
-      refine tsum_congr fun i ↦ ?_
-      rw [hp, div_mul_eq_mul_div, mul_div_assoc', mul_assoc]
-    simp only [e2, mul_zero, Pi.zero_apply]
   have hae : ∀ᵐ x ∂μ, x ∉ B → U x = 0 := by
     have e : (fun x ↦ U x * v x) = fun x ↦ v x ^ 2 := by
       funext x
@@ -452,6 +461,29 @@ theorem IsComplete.exists_integral_sq_le (hcomp : S.IsComplete) {η Φ : ℝ →
   refine le_trans (le_of_eq (Finset.sum_congr rfl fun i _ ↦ ?_)) h1
   rw [hXc, mul_pow]
 
+/-- A weighted Cauchy–Schwarz inequality for sums: if `∑ a² ≤ P α²` and `∑ b² ≤ P`, then
+`∑ |a b| ≤ P α`. -/
+private theorem tsum_abs_mul_le {ι : Type*} {a b : ι → ℝ} {P α A B : ℝ} (hα : 0 < α)
+    (ha : HasSum (fun i ↦ a i ^ 2) A) (hb : HasSum (fun i ↦ b i ^ 2) B)
+    (hab : Summable fun i ↦ |a i * b i|) (hA : A ≤ P * α ^ 2) (hB : B ≤ P) :
+    ∑' i, |a i * b i| ≤ P * α := by
+  have h3 : ∑' i, |a i * b i| ≤ (A / α + α * B) / 2 := by
+    refine hasSum_le (fun i ↦ ?_) hab.hasSum (((ha.div_const α).add (hb.mul_left α)).div_const 2)
+    have h4 : 0 ≤ (|a i| - α * |b i|) ^ 2 / α := div_nonneg (sq_nonneg _) hα.le
+    have h5 : (|a i| - α * |b i|) ^ 2 / α
+        = a i ^ 2 / α + α * b i ^ 2 - 2 * (|a i| * |b i|) := by
+      rw [← sq_abs (a i), ← sq_abs (b i)]
+      field_simp
+      ring
+    rw [abs_mul]
+    linarith
+  refine h3.trans ?_
+  have h6 : A / α ≤ P * α := by
+    rw [div_le_iff₀ hα]
+    linarith [show P * α * α = P * α ^ 2 by ring]
+  have h7 := mul_le_mul_of_nonneg_left hB hα.le
+  linarith [mul_comm P α]
+
 /-- If `G` is the cosine transform of `g` and `X`, `Y` are supported near `z` and `w`, the sum
 `∑ G(freq i / L) ⟨X, φ_i⟩ ⟨Y, φ_i⟩` only sees the times `T ≤ |t|`, where `c T / L` is at most the
 distance of the supports. -/
@@ -474,25 +506,8 @@ theorem IsComplete.abs_tsum_le_of_hasPropagation (hcomp : S.IsComplete) {c : ℝ
     simp [hX0]
   set p : S.ι → ℝ := fun i ↦ S.coef X i * S.coef Y i with hp
   have hps : Summable fun i ↦ |p i| := (hcomp.hasSum_mul hX hY).summable.abs
-  have hsum : ∑' i, |p i| ≤ P * α := by
-    have h1 := ((hcomp X hX).div_const α).add ((hcomp Y hY).mul_left α)
-    have h2 := h1.div_const 2
-    have h3 : ∑' i, |p i| ≤ ((∫ x, X x ^ 2 ∂μ) / α + α * ∫ x, Y x ^ 2 ∂μ) / 2 := by
-      refine hasSum_le (fun i ↦ ?_) hps.hasSum h2
-      have h4 : 0 ≤ (|S.coef X i| - α * |S.coef Y i|) ^ 2 / α := div_nonneg (sq_nonneg _) hα.le
-      have h5 : (|S.coef X i| - α * |S.coef Y i|) ^ 2 / α
-          = S.coef X i ^ 2 / α + α * S.coef Y i ^ 2 - 2 * (|S.coef X i| * |S.coef Y i|) := by
-        rw [← sq_abs (S.coef X i), ← sq_abs (S.coef Y i)]
-        field_simp
-        ring
-      rw [hp, abs_mul]
-      linarith
-    refine h3.trans ?_
-    have h6 : (∫ x, X x ^ 2 ∂μ) / α ≤ P * α := by
-      rw [div_le_iff₀ hα]
-      linarith [show P * α * α = P * α ^ 2 by ring]
-    have h7 := mul_le_mul_of_nonneg_left hYn hα.le
-    linarith [mul_comm P α]
+  have hsum : ∑' i, |p i| ≤ P * α :=
+    tsum_abs_mul_le hα (hcomp X hX) (hcomp Y hY) hps hXn hYn
   have e : ∑' i, G (S.freq i / L) * p i = ∫ t, g t * ∑' i, Real.cos (t * (S.freq i / L)) * p i := by
     rw [← tsum_mul_integral_cos hps hg]
     exact tsum_congr fun i ↦ by rw [hG, mul_comm]
