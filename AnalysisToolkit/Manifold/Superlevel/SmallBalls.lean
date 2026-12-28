@@ -164,6 +164,39 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
   [SecondCountableTopology M] [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x]
   [MeasurableSpace M] [BorelSpace M] in
+/-- The defining function `ρ² - |φ - y₀|²` of the complement of a coordinate ball has a nonzero
+differential on the coordinate sphere. -/
+private lemma mfderiv_sq_sub_norm_sq_comp_ne_zero {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (φ : OpenPartialHomeomorph M F)
+    (hφ : ContMDiffOn I 𝓘(ℝ, F) ∞ φ φ.source)
+    (hφs : ContMDiffOn 𝓘(ℝ, F) I ∞ φ.symm φ.target) {y₀ z : F} {ρ : ℝ} (hρ : 0 < ρ)
+    (hzt : z ∈ φ.target) (hzn : ‖z - y₀‖ = ρ) :
+    mfderiv I 𝓘(ℝ) ((fun w ↦ ρ ^ 2 - ‖w - y₀‖ ^ 2) ∘ φ) (φ.symm z) ≠ 0 := by
+  intro h0
+  set g : F → ℝ := fun w ↦ ρ ^ 2 - ‖w - y₀‖ ^ 2
+  have hgs : ContDiff ℝ ∞ g := contDiff_const.sub ((contDiff_id.sub contDiff_const).norm_sq ℝ)
+  have hsm : ContMDiffOn I 𝓘(ℝ) ∞ (g ∘ φ) φ.source := hgs.contMDiff.comp_contMDiffOn hφ
+  have h1 : MDifferentiableAt I 𝓘(ℝ) (g ∘ φ) (φ.symm z) :=
+    (hsm.contMDiffAt (φ.open_source.mem_nhds (φ.map_target hzt))).mdifferentiableAt (by simp)
+  have h2 : MDifferentiableAt 𝓘(ℝ, F) I φ.symm z :=
+    (hφs.contMDiffAt (φ.open_target.mem_nhds hzt)).mdifferentiableAt (by simp)
+  have h3 := mfderiv_comp z h1 h2
+  have h4 : (g ∘ φ) ∘ φ.symm =ᶠ[𝓝 z] g := by
+    filter_upwards [φ.open_target.mem_nhds hzt] with w hw
+    simp [φ.right_inv hw]
+  rw [h4.mfderiv_eq, h0, ContinuousLinearMap.zero_comp, mfderiv_eq_fderiv] at h3
+  have h5 : HasFDerivAt g (0 - 2 • (innerSL ℝ (z - y₀)).comp (ContinuousLinearMap.id ℝ F)) z :=
+    (hasFDerivAt_const _ _).sub ((hasFDerivAt_id z).sub_const y₀).norm_sq
+  rw [h5.fderiv] at h3
+  have h6 := DFunLike.congr_fun h3 (z - y₀)
+  change (0 : ℝ) - 2 • inner ℝ (z - y₀) (z - y₀) = 0 at h6 -- apply both sides to `z - y₀`
+  rw [real_inner_self_eq_norm_sq, hzn] at h6
+  simp [hρ.ne'] at h6
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
+  [SecondCountableTopology M] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x]
+  [MeasurableSpace M] [BorelSpace M] in
 /-- The complement of a small coordinate ball has smooth boundary, contained in the coordinate
 sphere. -/
 private lemma hasSmoothBoundary_compl_ball [T2Space M] {F : Type*} [NormedAddCommGroup F]
@@ -190,25 +223,9 @@ private lemma hasSmoothBoundary_compl_ball [T2Space M] {F : Type*} [NormedAddCom
   have hgs : ContDiff ℝ ∞ g := contDiff_const.sub ((contDiff_id.sub contDiff_const).norm_sq ℝ)
   have hsm : ContMDiffOn I 𝓘(ℝ) ∞ (g ∘ φ) φ.source := hgs.contMDiff.comp_contMDiffOn hφ
   have hzn : ‖z - y₀‖ = ρ := mem_sphere_iff_norm.1 hz
-  refine ⟨φ.source, φ.open_source, φ.map_target hzt, g ∘ φ, hsm, ?_, ?_, ?_⟩
+  refine ⟨φ.source, φ.open_source, φ.map_target hzt, g ∘ φ, hsm, ?_,
+    mfderiv_sq_sub_norm_sq_comp_ne_zero φ hφ hφs hρ hzt hzn, ?_⟩
   · simp [hg, φ.right_inv hzt, hzn]
-  · intro h0
-    have h1 : MDifferentiableAt I 𝓘(ℝ) (g ∘ φ) (φ.symm z) :=
-      (hsm.contMDiffAt (φ.open_source.mem_nhds (φ.map_target hzt))).mdifferentiableAt (by simp)
-    have h2 : MDifferentiableAt 𝓘(ℝ, F) I φ.symm z :=
-      (hφs.contMDiffAt (φ.open_target.mem_nhds hzt)).mdifferentiableAt (by simp)
-    have h3 := mfderiv_comp z h1 h2
-    have h4 : (g ∘ φ) ∘ φ.symm =ᶠ[𝓝 z] g := by
-      filter_upwards [φ.open_target.mem_nhds hzt] with w hw
-      simp [φ.right_inv hw]
-    rw [h4.mfderiv_eq, h0, ContinuousLinearMap.zero_comp, mfderiv_eq_fderiv] at h3
-    have h5 : HasFDerivAt g (0 - 2 • (innerSL ℝ (z - y₀)).comp (ContinuousLinearMap.id ℝ F)) z :=
-      (hasFDerivAt_const _ _).sub ((hasFDerivAt_id z).sub_const y₀).norm_sq
-    rw [h5.fderiv] at h3
-    have h6 := DFunLike.congr_fun h3 (z - y₀)
-    change (0 : ℝ) - 2 • inner ℝ (z - y₀) (z - y₀) = 0 at h6
-    rw [real_inner_self_eq_norm_sq, hzn] at h6
-    simp [hρ.ne'] at h6
   · ext x
     constructor
     · rintro ⟨hx, hxs⟩
@@ -243,6 +260,31 @@ private lemma exists_pos_radius {f : ℝ → ℝ} {C R ρ₁ t : ℝ} {n : ℕ} 
     exact (hf a ha0.le (haρ.le.trans hρ₁R.le)).trans haf.le
   exact ⟨ρ, ha0.trans_le hρ.1, hρ.2, hfρ⟩
 
+/-- The area estimate of a small ball: if `a ≤ C ρⁿ⁻¹` and `w ρⁿ ≤ 2ⁿ t`, `ρ ≤ 1`, then
+`a² ≤ (C² 2ⁿ / w) t`. -/
+private lemma sq_mul_pow_le {C w ρ t : ℝ} {n : ℕ} (hn : 2 ≤ n) (hw : 0 < w) (hρ : 0 ≤ ρ)
+    (hρ1 : ρ ≤ 1) (h : w * ρ ^ n ≤ 2 ^ n * t) :
+    (C * ρ ^ (n - 1)) ^ 2 ≤ C ^ 2 * 2 ^ n / w * t := by
+  have hpow : (ρ ^ (n - 1)) ^ 2 ≤ ρ ^ n := by
+    rw [← pow_mul]
+    exact pow_le_pow_of_le_one hρ hρ1 (by omega)
+  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hw]
+  calc C ^ 2 * (ρ ^ (n - 1)) ^ 2 * w ≤ C ^ 2 * (w * ρ ^ n) := by
+        rw [mul_assoc, mul_comm w]; gcongr
+    _ ≤ C ^ 2 * (2 ^ n * t) := by gcongr
+    _ = _ := by ring
+
+omit [I.Boundaryless] [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [T3Space M]
+  [SecondCountableTopology M] [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- A chart contains closed balls of all the small radii around the image of the point. -/
+private lemma exists_closedBall_subset_target {F : Type*} [PseudoMetricSpace F]
+    (φ : OpenPartialHomeomorph M F) {p : M} (hp : p ∈ φ.source) :
+    ∃ R > (0 : ℝ), R ≤ 1 ∧ ∀ ρ ≤ R, Metric.closedBall (φ p) ρ ⊆ φ.target := by
+  obtain ⟨R₀, hR₀, hR₀s⟩ := Metric.nhds_basis_closedBall.mem_iff.1
+    (φ.open_target.mem_nhds (φ.map_source hp))
+  exact ⟨min R₀ 1, lt_min hR₀ one_pos, min_le_right _ _, fun ρ hρ ↦
+    (Metric.closedBall_subset_closedBall (hρ.trans (min_le_left _ _))).trans hR₀s⟩
+
 /-- On a compact manifold of dimension at least `2` there are open sets with smooth boundary whose
 volume is `|M| - t`, for all small `t > 0`, and whose boundary has area at most `√(K t)`. -/
 private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ finrank ℝ E) :
@@ -257,12 +299,7 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
   obtain ⟨p⟩ := ‹Nonempty M›
   obtain ⟨φ, hp, hφ, hφs, hL, hLs, -⟩ := exists_chart_lipschitzOnWith (I := I) p (r := 2) one_lt_two
   set y₀ := φ p
-  obtain ⟨R₀, hR₀, hR₀s⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (φ.open_target.mem_nhds (φ.map_source hp))
-  set R := min R₀ 1
-  have hR : 0 < R := lt_min hR₀ one_pos
-  have hsub : ∀ ρ ≤ R, Metric.closedBall y₀ ρ ⊆ φ.target := fun ρ hρ ↦
-    (Metric.closedBall_subset_closedBall (hρ.trans (min_le_left _ _))).trans hR₀s
+  obtain ⟨R, hR, hR1, hsub⟩ := exists_closedBall_subset_target φ hp
   set B : ℝ → Set M := fun ρ ↦ φ.symm '' Metric.closedBall y₀ ρ
   have hBc : ∀ ρ ≤ R, IsClosed (B ρ) := fun ρ hρ ↦
     ((isCompact_closedBall y₀ ρ).image_of_continuousOn
@@ -307,18 +344,10 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
       (measure_image_symm_sphere_le φ (by omega) hLs hρ0 (hsub ρ hρR))
   refine (pow_le_pow_left harea 2).trans ?_
   rw [← ENNReal.ofReal_pow (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hpow : (ρ ^ (n - 1)) ^ 2 ≤ ρ ^ n := by
-    rw [← pow_mul]
-    exact pow_le_pow_of_le_one hρ0.le (hρR.trans (min_le_right _ _)) (by omega)
   have h := (hbounds ρ hρ0.le hρR).2
-  change w.toReal * ρ ^ n ≤ 2 ^ n * f ρ at h
+  change w.toReal * ρ ^ n ≤ 2 ^ n * f ρ at h -- `f ρ` is the volume of the ball
   rw [hfρ] at h
-  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hw0]
-  calc C₁ ^ 2 * (ρ ^ (n - 1)) ^ 2 * w.toReal ≤ C₁ ^ 2 * (w.toReal * ρ ^ n) := by
-        rw [mul_assoc, mul_comm w.toReal]; gcongr
-    _ ≤ C₁ ^ 2 * (2 ^ n * t) := by gcongr
-    _ = _ := by ring
+  exact ENNReal.ofReal_le_ofReal (sq_mul_pow_le hdim hw0 hρ0.le (hρR.trans hR1) h)
 
 /-- **The profile near the total volume.** On a compact manifold of dimension at least `2`, if the
 isoperimetric inequality holds with `h`, then `h x ≤ C (|M| - x)` for `x ∈ (0, |M|)` near `|M|`. -/

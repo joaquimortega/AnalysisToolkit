@@ -136,6 +136,45 @@ private lemma superlevelVolume_approx_bounds (hu : IsSuperlevelAdmissible I u U 
     have := abs_lt.1 (hwu x hx.1)
     exact ⟨hWU hx.1, by linarith [hx.2]⟩
 
+/-- On an interval of `(0, |M|)`, the primitive `x ↦ ∫_a^x y / h(y)` is differentiable and
+Lipschitz. -/
+private lemma hasDerivAt_and_lipschitzOnWith_integral_div {v : ℝ≥0∞}
+    (hreg : IsRegularProfile v h) {a b : ℝ} (ha : a ∈ massInterval v) (hb : b ∈ massInterval v) :
+    (∀ x ∈ Icc a b, HasDerivAt (fun x ↦ ∫ y in a..x, y / h y) (x / h x) x) ∧
+      ∃ C : NNReal, LipschitzOnWith C (fun x ↦ ∫ y in a..x, y / h y) (Icc a b) := by
+  have hIcc : Icc a b ⊆ massInterval v := (ordConnected_massInterval _).out ha hb
+  have hd : ∀ x ∈ Icc a b, HasDerivAt (fun x ↦ ∫ y in a..x, y / h y) (x / h x) x := fun x hx ↦
+    hasDerivAt_integral_id_div hreg.continuousOn hreg.pos ha (hIcc hx)
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    ((continuousOn_id_div hreg.continuousOn hreg.pos).mono hIcc)
+  refine ⟨hd, C.toNNReal, (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+    (fun x hx ↦ (hd x hx).hasDerivWithinAt) fun x hx ↦ ?_⟩
+  exact NNReal.coe_le_coe.1 (by simpa using (hC x hx).trans (le_max_left C 0))
+
+/-- The differential inequality of a smooth Morse function `w`, composed with a primitive `Φ` of
+`y / h(y)`: `(Φ ∘ ν)' ≤ -1 / c` for its distribution function `ν`. -/
+private lemma ae_deriv_primitive_comp_le [Nontrivial E] {w : M → ℝ} {W : Set M} {τ' : EReal}
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+    (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
+    (hw : IsSuperlevelAdmissible I w W τ' c) (hws : ContMDiffOn I 𝓘(ℝ) ∞ w W)
+    (hwm : HasNondegenerateCriticalPointsOn I w W) {Φ : ℝ → ℝ} {J : Set ℝ} {p q : ℝ}
+    (hJ : J ⊆ massInterval (riemannianVolume I M univ))
+    (hΦ : ∀ x ∈ J, HasDerivAt Φ (x / h x) x)
+    (hrange : MapsTo (superlevelVolume (riemannianVolume I M) w W) (Ioo p q) J)
+    (hτ : ∀ r ∈ Ioo p q, τ' < (r : EReal)) (hne : ∀ r ∈ Ioo p q, ∃ x ∈ W, r < w x) :
+    ∀ᵐ r : ℝ, r ∈ Ioo p q →
+      deriv (Φ ∘ superlevelVolume (riemannianVolume I M) w W) r ≤ -(1 / c) := by
+  filter_upwards [hw.ae_deriv_le_of_contMDiffOn hiso hreg hc hws hwm] with r hr hrI
+  obtain ⟨d, hd, hdle⟩ := hr (hτ r hrI) (hne r hrI)
+  have hν_mem := hrange hrI
+  have hmass := hJ hν_mem
+  rw [((hΦ _ hν_mem).comp r hd).deriv]
+  refine (mul_le_mul_of_nonneg_left hdle
+    (div_pos hmass.1 (hreg.pos _ hmass)).le).trans_eq ?_
+  have h1 := (hreg.pos _ hmass).ne'
+  have h2 := hmass.1.ne'
+  field_simp
+
 /-- `sub_div_le_integral` up to an error `δ`, from the approximation of `u` by a smooth
 Morse function. -/
 private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E]
@@ -156,17 +195,10 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
   have hIcc : Icc (μ t) (μ s) ⊆ massInterval (riemannianVolume I M univ) :=
     (ordConnected_massInterval _).out hμt hV
-  have hΦd : ∀ x ∈ Icc (μ t) (μ s), HasDerivAt Φ (x / h x) x := fun x hx ↦
-    hasDerivAt_integral_id_div hreg.continuousOn hreg.pos hμt (hIcc hx)
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    ((continuousOn_id_div hreg.continuousOn hreg.pos).mono hIcc)
-  have hΦL : LipschitzOnWith C.toNNReal Φ (Icc (μ t) (μ s)) := by
-    refine (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (fun x hx ↦ (hΦd x hx).hasDerivWithinAt) fun x hx ↦ ?_
-    exact NNReal.coe_le_coe.1 (by simpa using (hC x hx).trans (le_max_left C 0))
+  obtain ⟨hΦd, C, hΦL⟩ := hasDerivAt_and_lipschitzOnWith_integral_div hreg hμt hV
   obtain ⟨w, W, hWU, hKW, hws, hwm, hwu, hw⟩ :=
     hu.exists_hasNondegenerateCriticalPointsOn_near ha hδ
-  set ν := superlevelVolume (riemannianVolume I M) w W with hν
+  set ν := superlevelVolume (riemannianVolume I M) w W
   have haτ : ∀ r, a < r → τ < (r : EReal) := fun r hr ↦ ha.trans (EReal.coe_lt_coe_iff.2 hr)
   have low : ∀ r, a + δ < r → μ (r + δ) ≤ ν r := fun r hr ↦
     (superlevelVolume_approx_bounds hu ha hδ hWU hKW hwu hw hr).1
@@ -186,23 +218,15 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
   have hac : AbsolutelyContinuousOnInterval (Φ ∘ ν) (s + δ) (t - δ) :=
     hΦL.comp_absolutelyContinuousOnInterval hrange
       (hw.absolutelyContinuousOnInterval hwm hs' ht')
-  have hae : ∀ᵐ r : ℝ, r ∈ Ioo (s + δ) (t - δ) → deriv (Φ ∘ ν) r ≤ -(1 / (c + δ)) := by
-    filter_upwards [hw.ae_deriv_le_of_contMDiffOn hiso hreg (add_pos hc hδ) hws hwm] with r hr hrI
-    have har : a + δ < r := by linarith [hrI.1]
+  have hne : ∀ r ∈ Ioo (s + δ) (t - δ), ∃ x ∈ W, r < w x := fun r hr ↦ by
     obtain ⟨x, hxU, hx⟩ := nonempty_of_measure_ne_zero (ENNReal.toReal_pos_iff.1 ht).1.ne'
     have hxW : x ∈ W := hKW ⟨hxU, by linarith⟩
     have := abs_lt.1 (hwu x hxW)
-    obtain ⟨d, hd, hdle⟩ := hr (EReal.coe_lt_coe_iff.2 har)
-      ⟨x, hxW, by linarith [hrI.2]⟩
-    simp only [← hν] at hd hdle
-    have hν_mem := hrange (Ioo_subset_Icc_self.trans Icc_subset_uIcc hrI)
-    have hmass := hIcc hν_mem
-    rw [((hΦd _ hν_mem).comp r hd).deriv]
-    refine (mul_le_mul_of_nonneg_left hdle
-      (div_pos hmass.1 (hreg.pos _ hmass)).le).trans_eq ?_
-    have h1 := (hreg.pos _ hmass).ne'
-    have h2 := hmass.1.ne'
-    field_simp
+    exact ⟨x, hxW, by linarith [hr.2]⟩
+  have hae : ∀ᵐ r : ℝ, r ∈ Ioo (s + δ) (t - δ) → deriv (Φ ∘ ν) r ≤ -(1 / (c + δ)) :=
+    ae_deriv_primitive_comp_le hiso hreg (add_pos hc hδ) hw hws hwm hIcc hΦd
+      (fun r hr ↦ hrange (Ioo_subset_Icc_self.trans Icc_subset_uIcc hr))
+      (fun r hr ↦ EReal.coe_lt_coe_iff.2 (by linarith [hr.1])) hne
   have hint : ∫ r in (s + δ)..(t - δ), deriv (Φ ∘ ν) r ≤
       ∫ _ in (s + δ)..(t - δ), -(1 / (c + δ)) := by
     refine intervalIntegral.integral_mono_ae_restrict h2.le hac.intervalIntegrable_deriv
@@ -439,6 +463,31 @@ theorem IsSuperlevelAdmissible.isProfileSolution_le
     exact ((ENNReal.ofReal_lt_iff_lt_toReal (hgV t₁ ht1).1.le
       (ne_top_of_le_ne_top hfin.ne hlt)).1 (hgV t₁ ht1).2).le.trans this
 
+omit [I.Boundaryless] [T3Space M] in
+/-- The integral inequality `(t - s) / c ≤ ∫_{μ(t)}^{μ(s)} y / h(y)`, differentiated at a level
+`t` where `μ` is differentiable. -/
+private theorem mul_deriv_superlevelVolume_le
+    (hreg : IsRegularProfile (riemannianVolume I M univ) h) {μ : ℝ → ℝ} {t d c : ℝ}
+    (htmass : μ t ∈ massInterval (riemannianVolume I M univ)) (hd : HasDerivAt μ d t)
+    (hsub : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) →
+      (t - s) / c ≤ ∫ y in (μ t)..(μ s), y / h y) :
+    μ t / h (μ t) * d ≤ -(1 / c) := by
+  set F : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hF
+  have hΦd : HasDerivAt (F ∘ μ) (μ t / h (μ t) * d) t :=
+    (hasDerivAt_integral_id_div hreg.continuousOn hreg.pos htmass htmass).comp t hd
+  refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
+  have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) :=
+    (hd.continuousAt.eventually_mem
+      ((isOpen_massInterval _).mem_nhds htmass)).filter_mono nhdsWithin_le_nhds
+  filter_upwards [hm, hsub, self_mem_nhdsWithin] with s hsm hs hst
+  have hst' : s < t := hst
+  have h4 := hs hsm
+  have h0 : (F ∘ μ) t = 0 := by simp [hF]
+  have h5 : (t - s) / c ≤ (F ∘ μ) s := h4
+  have h6 : (t - s) / c = -(1 / c) * (s - t) := by ring
+  rw [slope_def_field, h0, sub_zero, div_le_iff_of_neg (sub_neg.2 hst')]
+  linarith
+
 /-- **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ`, for every
 admissible function, of class `C²`. At the levels above the supremum of `u` both sides are `0`, by
 the convention `x / 0 = 0`. -/
@@ -480,24 +529,11 @@ theorem IsSuperlevelAdmissible.ae_deriv_le
   rcases le_or_gt c 0 with hc | hc
   · exact hd0.trans (neg_nonneg.2 (div_nonpos_of_nonneg_of_nonpos (hreg.pos _ htmass).le
       (mul_nonpos_of_nonpos_of_nonneg hc hpos.le)))
-  set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
-  have hΦd : HasDerivAt (Φ ∘ μ) (μ t / h (μ t) * deriv μ t) t :=
-    (hasDerivAt_integral_id_div hreg.continuousOn hreg.pos htmass htmass).comp t
-        hd.hasDerivAt
   have hslope : μ t / h (μ t) * deriv μ t ≤ -(1 / c) := by
-    refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
-    have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) :=
-      (hd.continuousAt.eventually_mem
-        ((isOpen_massInterval _).mem_nhds htmass)).filter_mono nhdsWithin_le_nhds
+    refine mul_deriv_superlevelVolume_le hreg htmass hd.hasDerivAt ?_
     have hsS : ∀ᶠ s in 𝓝[<] t, s ∈ S := mem_nhdsWithin_of_mem_nhds (hS.mem_nhds ht)
-    filter_upwards [hm, hsS, self_mem_nhdsWithin] with s hsm hs hst
-    have hst' : s < t := hst
-    have h4 := hu.sub_div_le_integral hiso hreg hs hst'.le hpos hsm
-    have h0 : (Φ ∘ μ) t = 0 := by simp [hΦ]
-    have h5 : (t - s) / c ≤ (Φ ∘ μ) s := h4
-    have h6 : (t - s) / c = -(1 / c) * (s - t) := by ring
-    rw [slope_def_field, h0, sub_zero, div_le_iff_of_neg (sub_neg.2 hst')]
-    linarith
+    filter_upwards [hsS, self_mem_nhdsWithin] with s hs hst hsm
+    exact hu.sub_div_le_integral hiso hreg hs (le_of_lt hst) hpos hsm
   have hH := hreg.pos _ htmass
   have e : -(h (μ t) / (c * μ t)) = -(1 / c) / (μ t / h (μ t)) := by
     have := hH.ne'

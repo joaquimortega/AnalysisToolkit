@@ -205,6 +205,24 @@ private lemma exists_inverse_hasDerivAt {Φ Φ' : ℝ → ℝ} {a b : ℝ} (hab 
       hΨΦ x hxI⟩
   exact (hder _ hym).of_local_left_inverse hΨc (hne _ hym) (mem_of_superset hWn hΦΨ)
 
+/-- If `Ψ` is a right inverse of the primitive of `y / h(y)` on `W`, with the derivative of the
+inverse, then `r ↦ Ψ ((t - r) / c)` solves the equation. -/
+private theorem isProfileSolution_comp_inverse (hc : 0 < c)
+    (hpos : ∀ x ∈ massInterval V, 0 < h x) {Ψ : ℝ → ℝ} {W : Set ℝ} {s t : ℝ}
+    (hW : ∀ r ∈ Icc s t, (t - r) / c ∈ W) (hmem : ∀ y ∈ W, Ψ y ∈ massInterval V)
+    (hΨ : ∀ y ∈ W, HasDerivAt Ψ (Ψ y / h (Ψ y))⁻¹ y) :
+    IsProfileSolution h c (fun r ↦ Ψ ((t - r) / c)) (Icc s t) := by
+  intro r hr
+  have hyW := hW r hr
+  have hinner : HasDerivAt (fun r ↦ (t - r) / c) (-1 / c) r :=
+    ((hasDerivAt_id r).const_sub t).div_const c
+  refine ((hΨ _ hyW).comp r hinner).hasDerivWithinAt.congr_deriv ?_
+  have hm := hmem _ hyW
+  have := (hpos _ hm).ne'
+  have := hm.1.ne'
+  have := hc.ne'
+  field_simp
+
 /-- **Existence** of the solution of the backward problem on `[s, t]` with `g(t) = a`, if the values
 up to some `b < V` are enough for the time `t - s`. -/
 theorem exists_isProfileSolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
@@ -245,20 +263,11 @@ theorem exists_isProfileSolution (hc : 0 < c) (hh : ContinuousOn h (massInterval
   have hΦb' : Φ b < Φ b' := hmono hbI (right_mem_Icc.2 hab') hbb'
   have hrW : ∀ r ∈ Icc s t, (t - r) / c ∈ W := fun r hr ↦
     ⟨hΦa'.trans_le (hrange r hr).1, (hrange r hr).2.trans_lt hΦb'⟩
-  refine ⟨fun r ↦ Ψ ((t - r) / c), ?_, ?_, ?_⟩
+  refine ⟨fun r ↦ Ψ ((t - r) / c), ?_, isProfileSolution_comp_inverse hc hpos hrW
+    (fun y hy ↦ hsub (hΨmem y hy)) hΨderiv, ?_⟩
   · simp only [sub_self, zero_div]
     rw [← hΦa]
     exact hΨΦ a haI
-  · intro r hr
-    have hyW := hrW r hr
-    have hinner : HasDerivAt (fun r ↦ (t - r) / c) (-1 / c) r :=
-      ((hasDerivAt_id r).const_sub t).div_const c
-    refine ((hΨderiv _ hyW).comp r hinner).hasDerivWithinAt.congr_deriv ?_
-    have hm := hsub (hΨmem _ hyW)
-    have := (hpos _ hm).ne'
-    have := hm.1.ne'
-    have := hc.ne'
-    field_simp
   · intro r hr
     have hyW := hrW r hr
     constructor
@@ -357,6 +366,25 @@ theorem IsRegularProfile.le_of_integral_div_le (hh : IsRegularProfile v h) {a x 
     (hh.intervalIntegrable_div ha hy)
   linarith
 
+/-- The integral of `(V - y)⁻¹` from `x₀ < V` takes all the values `K ≥ 0` before `V`. -/
+private theorem exists_integral_inv_sub_eq {V x₀ K : ℝ} (hx₀V : x₀ < V) (hK : 0 ≤ K) :
+    ∃ b, x₀ ≤ b ∧ b < V ∧ ∫ y in x₀..b, (V - y)⁻¹ = K := by
+  have hexp : Real.exp (-K) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 hK)
+  have hbV : V - (V - x₀) * Real.exp (-K) < V := by
+    have := mul_pos (sub_pos.2 hx₀V) (Real.exp_pos (-K))
+    linarith
+  have hxb : x₀ ≤ V - (V - x₀) * Real.exp (-K) := by
+    have := mul_le_of_le_one_right (sub_pos.2 hx₀V).le hexp
+    linarith
+  refine ⟨_, hxb, hbV, ?_⟩
+  rw [intervalIntegral.integral_comp_sub_left (fun y ↦ y⁻¹),
+    integral_inv_of_pos (sub_pos.2 hbV) (sub_pos.2 hx₀V), sub_sub_cancel]
+  have : (V - x₀) / ((V - x₀) * Real.exp (-K)) = Real.exp K := by
+    rw [Real.exp_neg]
+    have := (sub_pos.2 hx₀V).ne'
+    field_simp
+  rw [this, Real.log_exp]
+
 /-- If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)`
 diverges at `V`: it exceeds any `K` between `a` and some `b < V`. So a solution of the equation
 does not reach the value `V` in finite time. -/
@@ -383,15 +411,8 @@ theorem IsRegularProfile.exists_le_integral_div {V a C δ : ℝ}
   have hδx : V - δ / 2 ≤ x₀ := hx₀ ▸ (le_max_right _ _).trans (le_max_left _ _)
   have hx₀V : x₀ < V := hx₀ ▸ max_lt (max_lt haV (by linarith)) (by linarith)
   have hx₀pos : 0 < x₀ := hapos.trans_le hax
-  obtain ⟨b, hbdef⟩ : ∃ b, b = V - (V - x₀) * Real.exp (-(K * C / x₀)) := ⟨_, rfl⟩
-  have hexp : Real.exp (-(K * C / x₀)) ≤ 1 :=
-    Real.exp_le_one_iff.2 (neg_nonpos.2 (div_nonneg (mul_nonneg hK hC.le) hx₀pos.le))
-  have hbV : b < V := by
-    have := mul_pos (sub_pos.2 hx₀V) (Real.exp_pos (-(K * C / x₀)))
-    linarith
-  have hxb : x₀ ≤ b := by
-    have := mul_le_of_le_one_right (sub_pos.2 hx₀V).le hexp
-    linarith
+  obtain ⟨b, hxb, hbV, hint⟩ := exists_integral_inv_sub_eq hx₀V
+    (div_nonneg (mul_nonneg hK hC.le) hx₀pos.le)
   have hx₀m := hmass x₀ hx₀pos hx₀V
   have hbm := hmass b (hx₀pos.trans_le hxb) hbV
   refine ⟨b, hbm, hax.trans hxb, ?_⟩
@@ -413,14 +434,7 @@ theorem IsRegularProfile.exists_le_integral_div {V a C δ : ℝ}
       rw [← div_eq_mul_inv, div_div]
       exact div_le_div₀ (hx₀pos.le.trans hy.1) hy.1 hpos hhy
   have hval : ∫ y in x₀..b, x₀ / C * (V - y)⁻¹ = K := by
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_sub_left (fun y ↦ y⁻¹),
-      integral_inv_of_pos (sub_pos.2 hbV) (sub_pos.2 hx₀V)]
-    have : (V - x₀) / (V - b) = Real.exp (K * C / x₀) := by
-      rw [hbdef, sub_sub_cancel, Real.exp_neg]
-      have := (sub_pos.2 hx₀V).ne'
-      field_simp
-    rw [this, Real.log_exp]
+    rw [intervalIntegral.integral_const_mul, hint]
     field_simp
   linarith
 
