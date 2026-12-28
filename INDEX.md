@@ -354,18 +354,18 @@ For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le`
 
 ### `AnalysisToolkit.Dbar.Several.WeaklyHolomorphic`
 
-- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` if `u` is `C¹` on the open set `U` of a finite dimensional complex space and `χ` is a `C¹` function with compact support in `U`.
+- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` if `u` is `C¹` on the open set `U` of a complex normed space with a Haar measure and `χ` is a `C¹` function with compact support in `U`.
 - `exists_differentiableOn_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on an open set `U` of `ℂⁿ`: let `u` be locally integrable on `U` with `∫ u ∂̄ᵥχ = 0` for every vector `v` and every smooth `χ` with compact support in `U`.
 - `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on `ℂⁿ`: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
 
 ### `AnalysisToolkit.Dbar.Several.Levi`
 
 - `integral_mul_leviForm_eq_integral_leviForm_mul`: **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is Tau Ceti's `leviForm`.
-- `le_circleAverage_of_re_leviForm_nonneg`: **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u` be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and have `L_u(v, v) ≥ 0`.
+- `le_circleAverage_of_re_leviForm_nonneg`: **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u` be `C²` on the open set `U`, let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and let `L_u(v, v) ≥ 0` at its points with `‖t‖ < 1`.
 
 ### `AnalysisToolkit.Dbar.Several.BasicEstimate`
 
-- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C²`, then for a `(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
+- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C¹`, then for a `(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
 - `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if `φ` is `C²` and its Levi form is at least `c ‖v‖²` (`c` may be any real number), then for every `(0,1)`-form `α` with compactly supported `C²` coefficients, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
 
 ### `AnalysisToolkit.Dbar.Several.Mollify`
@@ -378,7 +378,8 @@ For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le`
 
 ### `AnalysisToolkit.Dbar.Several.Duality`
 
-- `exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, `0 < c`, and `g` a `∂̄`-closed `(0,1)`-form of class `C¹` on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞`.
+- `IsDbarClosed.integral_mul_conjWirtingerDeriv_sub_eq_zero`: A closed `(0,1)`-form `g` of class `C¹` is closed in the sense of distributions: `∫ (gⱼ ∂̄ᵢχ - gᵢ ∂̄ⱼχ) = 0` for every `C¹` function `χ` with compact support, where `gⱼ` are the coefficients of `g`.
+- `exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, `0 < c`, and `g` a measurable `(0,1)`-form on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞` which is `∂̄`-closed in the sense of distributions (for a closed form of class `C¹` see `IsDbarClosed.integral_mul_conjWirtingerDeriv_sub_eq_zero`).
 
 ### `AnalysisToolkit.Dbar.Several.Hormander`
 
@@ -648,7 +649,7 @@ The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbol
 
 ## Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem
 
-The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar.
+The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar. Main results: Carleson's theorem `isHInftyInterpolating_tfae` (interpolating, uniformly separated, separated with a Carleson measure) for finite and infinite families, with `1/δ ≤ M ≤ (2e + 4e log(1/δ))/δ` for the constant of interpolation; division by a Blaschke product; the least harmonic majorant of `|g|`, `g` bounded and holomorphic.
 
 ### `AnalysisToolkit.HalfPlane.PseudoHyperbolic`
 
@@ -656,6 +657,7 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `norm_sub_conj_comm`: `|z - w̄| = |w - z̄|`.
 - `norm_sub_conj_self`: `|z - z̄| = 2 |Im z|`.
 - `norm_sub_conj_sq_sub_norm_sub_sq`: `|z - w̄|² - |z - w|² = 4 Im z Im w`.
+- `add_im_le_norm_sub_conj`: `Im z + Im w ≤ |z - w̄|`.
 - **`pseudoHyperbolicHalfPlane`**: The pseudohyperbolic distance `|(z - w) / (z - w̄)|` of the upper half-plane, for complex numbers.
 - `pseudoHyperbolicHalfPlane_eq_div`: `ρ(z, w) = |z - w| / |z - w̄|`.
 - `pseudoHyperbolicHalfPlane_nonneg`: The pseudohyperbolic distance is nonnegative.
@@ -677,7 +679,7 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `halfPlaneOfDisc_div`: `halfPlaneOfDisc a ((z - a) / (z - ā)) = z` in the upper half-plane.
 - `halfPlaneOfDisc_sub_div`: `(z - a) / (z - ā) = w` for `z = halfPlaneOfDisc a w`, in the unit disc.
 - `bijOn_halfPlaneOfDisc`: `halfPlaneOfDisc a` is a bijection of the unit disc onto the upper half-plane if `Im a > 0`.
-- `pseudoHyperbolicExpr_discCoordinate`: The conformal map `z ↦ (z - a) / (z - ā)` of the upper half-plane onto the unit disc carries the pseudohyperbolic distance to that of the disc.
+- `pseudoHyperbolicExpr_sub_div_sub_conj`: The conformal map `z ↦ (z - a) / (z - ā)` of the upper half-plane onto the unit disc carries the pseudohyperbolic distance to that of the disc.
 - `pseudoHyperbolicHalfPlane_halfPlaneOfDisc`: `halfPlaneOfDisc a` carries the pseudohyperbolic distance of the unit disc to that of the upper half-plane.
 - `pseudoHyperbolicHalfPlane_le_add_div`: The strong triangle inequality `ρ(z, v) ≤ (ρ(z, w) + ρ(w, v)) / (1 + ρ(z, w) ρ(w, v))` in the upper half-plane.
 - `pseudoHyperbolicHalfPlane_triangle`: The triangle inequality for the pseudohyperbolic distance in the upper half-plane.
@@ -706,7 +708,7 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `norm_halfPlaneBlaschkeProd_le_prod`: `|B(z)|` is at most each of the finite products `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)|`.
 - `norm_halfPlaneBlaschkeProd_le_one`: `|B| ≤ 1` in the upper half-plane.
 - `norm_halfPlaneBlaschkeProd_le`: `|B(z)| ≤ |(z - z_j) / (z - z̄_j)|` for each zero `z_j`.
-- `norm_halfPlaneBlaschkeProd_ofReal`: `|B| = 1` on the real line, for points `z_j` that are not real.
+- `norm_halfPlaneBlaschkeProd_ofReal`: The product `∏_j b_{z_j}(x)` at a point `x` of the real line has modulus `1`, or does not converge and is `1` by convention, for points `z_j` that are not real.
 - `halfPlaneBlaschkeProd_eq_zero_of_not_summable`: If the Blaschke condition fails, the Blaschke product is `0` in the upper half-plane.
 - `halfPlaneBlaschkeProd_apply_self`: The Blaschke product vanishes at the points `z_j`.
 - `halfPlaneBlaschkeProd_eq_zero_iff`: Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the zeros of the Blaschke product in the upper half-plane are the points `z_j`.
@@ -731,11 +733,12 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 ### `AnalysisToolkit.HalfPlane.CarlesonDelta`
 
 - **`carlesonDelta`**: Carleson's characteristic `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` of a family of points of the upper half-plane.
-- `carlesonDelta_eq_iInf_enorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
-- `carlesonDelta_le_ofReal_norm`: `δ(Z) ≤ |B_j(z_j)|` for each `j`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_eq_iInf_eNorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_le_eNorm`: `δ(Z) ≤ |B_j(z_j)|` for each `j`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
 - `carlesonDelta_le_one`: `δ(Z) ≤ 1` for a nonempty family.
 - `ofReal_le_carlesonDelta_iff`: `δ ≤ δ(Z)` if and only if `δ ≤ ∏_{k ∈ S} |(z_j - z_k) / (z_j - z̄_k)|` for every `j` and every finite set `S` of indices that does not contain `j`.
 - `carlesonDelta_le_pseudoHyperbolicHalfPlane`: `δ(Z) ≤ |(z_j - z_k) / (z_j - z̄_k)|` for `j ≠ k`: a uniformly separated family is separated for the pseudohyperbolic distance.
+- `carlesonDelta_le_comp`: `δ(Z) ≤ δ(Z ∘ e)`: a subfamily of a family of points of the upper half-plane is at least as separated as the family.
 - `injective_of_carlesonDelta_pos`: The points of a uniformly separated family are distinct.
 - `summable_im_div_of_tprod_compl_ne_zero`: If `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| ≠ 0` for one `j`, the family satisfies the Blaschke condition `∑ Im z_k / (1 + |z_k|²) < ∞`.
 - `countable_of_summable_im_div`: A family of points of the upper half-plane with the Blaschke condition is countable.
@@ -749,10 +752,10 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `IsCarlesonWith.tsum_im_mul_im_div_le`: The Poisson bound for a Carleson sequence: if `∑_{|z_j - x| < r} Im z_j ≤ K r` for all discs centred on the real line, then `∑_j Im z Im z_j / |z - z̄_j|² ≤ 2K` in the upper half-plane.
 - `IsCarlesonWith.sum_im_mul_im_div_le`: The Poisson bound for finite sums: `∑_{j ∈ S} Im z Im z_j / |z - z̄_j|² ≤ 2K`.
 - `IsCarlesonWith.summable_im_div`: A Carleson sequence satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
-- `IsCarlesonWith.exp_neg_le_prod_pseudoHyperbolicHalfPlane`: Lower bound for finite products of a Carleson sequence: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for `j ∈ S`, then `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)| ≥ exp(-4K/δ²)`.
-- `IsCarlesonWith.exp_neg_le_norm_halfPlaneBlaschkeProd`: The Blaschke product of a Carleson sequence is bounded below away from its zeros: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for all `j`, then `|B(z)| ≥ exp(-4K/δ²)`.
-- `IsCarlesonWith.ofReal_exp_neg_le_carlesonDelta`: A Carleson sequence that is separated for the pseudohyperbolic distance is uniformly separated: if `|(z_j - z_k) / (z_j - z̄_k)| ≥ δ` for `j ≠ k`, then `δ(Z) ≥ exp(-4K/δ²)`.
-- `IsCarlesonWith.exp_neg_mul_iInf_le_norm_halfPlaneBlaschkeProd`: For a Carleson sequence that is `δ`-separated for the pseudohyperbolic distance, `|B(z)| ≥ exp(-16K/δ²) inf_j |(z - z_j) / (z - z̄_j)|` in the whole upper half-plane.
+- `IsCarlesonWith.exp_neg_le_prod_pseudoHyperbolicHalfPlane`: Lower bound for finite products of a Carleson sequence: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for `j ∈ S`, then `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)| ≥ exp(-4K(1 + 2 log⁺(1/δ)))`.
+- `IsCarlesonWith.exp_neg_le_norm_halfPlaneBlaschkeProd`: The Blaschke product of a Carleson sequence is bounded below away from its zeros: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for all `j`, then `|B(z)| ≥ exp(-4K(1 + 2 log⁺(1/δ)))`.
+- `IsCarlesonWith.ofReal_exp_neg_le_carlesonDelta`: A Carleson sequence that is separated for the pseudohyperbolic distance is uniformly separated: if `|(z_j - z_k) / (z_j - z̄_k)| ≥ δ` for `j ≠ k`, then `δ(Z) ≥ exp(-4K(1 + 2 log⁺(1/δ)))`.
+- `IsCarlesonWith.exp_neg_mul_iInf_le_norm_halfPlaneBlaschkeProd`: For a Carleson sequence that is `δ`-separated for the pseudohyperbolic distance, `|B(z)| ≥ exp(-4K(1 + 2 log⁺(2/δ))) inf_j |(z - z_j) / (z - z̄_j)|` in the whole upper half-plane.
 
 ### `AnalysisToolkit.HalfPlane.Interpolation`
 
@@ -760,6 +763,11 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - **`hInftyInterpConst`**: The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is no such `C`.
 - `IsHInftyInterpolating.injective`: The points of an interpolating family are distinct.
 - `hInftyInterpConst_le`: `M(Z) ≤ C` if every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane.
+- `hInftyInterpConst_of_isEmpty`: `M(Z) = 0` for the empty family.
+- `IsHInftyInterpolating.comp`: A subfamily of an interpolating family is interpolating.
+- `hInftyInterpConst_comp_le`: `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is smaller.
+- `memUpperHalfPlaneHardy_top_iff`: A function belongs to Tau Ceti's Hardy space `H^∞` of the upper half-plane if and only if it is holomorphic and bounded there.
+- `isHInftyInterpolating_iff_memUpperHalfPlaneHardy`: `Z` is interpolating for the bounded holomorphic functions if and only if it is interpolating for Tau Ceti's Hardy space `H^∞` of the upper half-plane.
 - `one_le_hInftyInterpConst`: `1 ≤ M(Z)` for a nonempty family of points of the upper half-plane.
 - `exists_subseq_tendstoLocallyUniformlyOn_of_norm_le`: Montel's theorem for a uniformly bounded sequence: holomorphic functions `f n` on an open set with `|f n| ≤ C` have a subsequence that converges locally uniformly to a holomorphic function bounded by `C`.
 - `exists_interpolation_of_hInftyInterpConst_ne_top`: The constant of interpolation is attained: if `M(Z) < ∞`, every problem `f(z_j) = w_j` with `|w_j| ≤ K` has a holomorphic solution with `|f| ≤ M(Z) K` in the upper half-plane.
@@ -773,13 +781,15 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `halfPlaneToI_self`: `z ↦ (z - Re a) / Im a` sends `a` to `i` if `Im a ≠ 0`.
 - `differentiable_halfPlaneToI`: `z ↦ (z - Re a) / Im a` is an entire function.
 - `harmonicOnNhd_comp_halfPlaneToI`: If `u` is harmonic in the upper half-plane, so is `z ↦ u((z - Re a) / Im a)`, for `Im a > 0`.
+- `pseudoHyperbolicHalfPlane_halfPlaneToI`: The pseudohyperbolic distance is invariant under `z ↦ (z - Re a) / Im a`, for `Im a ≠ 0`.
 - `sum_mul_exp_neg_sum_le_one`: The lower Riemann sum of `∫₀^∞ e^{-t} dt`: `∑_j t_j exp (-∑_{y_k ≤ y_j} t_k) ≤ 1`.
 - `exists_re_hasSum_of_harmonicOnNhd`: A series of nonnegative harmonic functions on a simply connected open set that converges at one point converges at every point, and its sum is the real part of a holomorphic function.
 - **`jonesConst`**: The constant `sup_n ∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` of Jones's formula, where `z_j = x_j + i y_j` and `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`.
+- `jonesConst_mono`: `jonesConst Z u ≤ jonesConst Z v` if `u ≤ v` in the upper half-plane.
 - `tprod_pos_of_jonesConst_ne_top`: If `jonesConst Z u < ∞` and `u(i) > 0`, all the products `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` are positive.
 - `summable_and_tsum_le_jonesConst`: If `jonesConst Z u < ∞`, the series `∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` converges for each `n`, with sum at most `jonesConst Z u`.
 - `one_le_jonesConst`: `1 ≤ jonesConst Z u` for a nonempty family, if `u(i) ≥ 1`.
-- `jones_interpolation_formula`: **P.
+- `jones_interpolation_formula`: **Jones's interpolation formula.** Let `g` be holomorphic in the upper half-plane with `g(i) = 1`, and let `u` be a harmonic majorant of `|g|` with `jonesConst Z u < ∞`.
 - `hInftyInterpConst_le_exp_mul_jonesConst`: The bound of the constant of interpolation by Jones's formula: `M(Z) ≤ e jonesConst Z u`, if `u` is a harmonic majorant of `|g|`, with `g` holomorphic in the upper half-plane and `g(i) = 1`.
 
 ### `AnalysisToolkit.HalfPlane.InterpolationTheorem`
@@ -795,6 +805,7 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `havinConst_le_log`: The upper bound `c_H(Z) ≤ (1 + 2 log (1 / δ(Z))) / δ(Z)`.
 - `hInftyInterpConst_le_log`: The explicit bound of the constant of interpolation by Carleson's characteristic: `M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`.
 - `isHInftyInterpolating_iff_carlesonDelta_pos`: **Carleson's interpolation theorem**: a family of points of the upper half-plane is interpolating for the bounded holomorphic functions if and only if it is uniformly separated, `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`.
+- `isHInftyInterpolating_of_finite`: A finite family of distinct points of the upper half-plane is interpolating for the bounded holomorphic functions.
 
 ### `AnalysisToolkit.HalfPlane.CarlesonCharacterization`
 
@@ -806,11 +817,17 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 ### `AnalysisToolkit.HalfPlane.Majorant`
 
 - **`IsLeastHarmonicMajorantOn`**: `u` is the least harmonic majorant of `φ` in the set `Ω`: it is harmonic in a neighbourhood of each point of `Ω`, `φ ≤ u` in `Ω`, and `u ≤ v` in `Ω` for every other harmonic majorant `v`.
+- `IsLeastHarmonicMajorantOn.eqOn`: The least harmonic majorant is unique in `Ω`.
 - `integrable_and_integral_poissonKernel_mul_le`: A nonnegative harmonic function `v` in the upper half-plane dominates the Poisson integral of its values on a horizontal line: `∫ P(z, t) v(t + iδ) dt ≤ v(z + iδ)`, and the integral converges.
 - `isLeastHarmonicMajorantOn_norm_of_bounded`: For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of `|g|` is the Poisson integral of the vertical boundary values `p` of `|g|`.
+- `isLeastHarmonicMajorantOn_norm_upperHalfPlaneBoundaryFun`: For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of `|g|` is the Poisson integral of the modulus of its nontangential boundary function.
 
 ### In Mathlib and Tau Ceti
 
+- `TauCeti.MemUpperHalfPlaneHardy`: the Hardy spaces `H^p` of the half-plane; for `p = ∞` the bounded holomorphic functions (`TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic`)
+- `TauCeti.upperHalfPlaneBoundaryFun`: nontangential boundary values of a bounded holomorphic function (`TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function`)
+- `TauCeti.exists_isSchurFunction_interpolating_iff`: Pick's theorem in the disc: the exact condition for a finite interpolation problem with bound 1 (not compiled in the package store) (`TauCeti.Analysis.Complex.Pick.Interpolation`)
+- `TauCeti.bijOn_I_mul_one_add_div_one_sub_ball`: the inverse Cayley transform, the case `a = i` of `halfPlaneOfDisc` (`TauCeti.Analysis.Complex.UpperHalfPlane.Cayley`)
 - `UpperHalfPlane.tanh_half_dist`: the hyperbolic distance of `ℍ`; the pseudohyperbolic one is `tanh (dist / 2)` (`Mathlib.Analysis.Complex.UpperHalfPlane.Metric`)
 - `UpperHalfPlane.discCoordinate`, `UpperHalfPlane.discCoordinateHomeomorph`: the map `(τ - z) / (τ - conj z)` of `ℍ` onto the disc; `halfPlaneOfDisc` is its inverse, as a map of complex numbers (`TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate`)
 - `TauCeti.pseudoHyperbolicExpr`: the pseudohyperbolic distance of the disc (`TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic`)
@@ -822,30 +839,32 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 
 ## Jones's bounded solution of d-bar in the half-plane
 
-For a finite measure `ρ` carried by `{h ≤ im w}` and `‖θ‖ ≤ 1`, `jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane; if `ρ` is Carleson at the scales `r ≥ h` with constant `K`, then `‖u‖ ≤ (3/π) e^{6K}` on `0 ≤ im z ≤ h/5`. The interpolation formula of Jones (values at points as data) is a different statement.
+For a finite measure `ρ` carried by `{h ≤ im w}` and `‖θ‖ ≤ 1`, `jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane; it is holomorphic off a closed set carrying `ρ`, continuous up to the real line there, and decays like `1/‖z‖²` if `ρ` has compact support. If `ρ` is Carleson at the scales `r ≥ h` with constant `K`, then `‖u‖ ≤ (2/π)(1+s)/(1-s) e^{4K}` on `0 ≤ im z ≤ s h`, `s < 1`, and there is a solution with the linear bound `(8e/π)(1+s)/(1-s) K` there. The bounds are below the support of `ρ` (near the support the solution need not be bounded). The interpolation formula of Jones (values at points as data) is a different statement.
 
 ### `AnalysisToolkit.HalfPlane.Jones.Kernel`
 
 - **`jonesDbarExponent`**: The exponent of Jones's kernel: `∫_{Im w ≤ Im ζ} (i/(ζ - w̄) - i/(z - w̄)) dρ w`.
-- **`jonesDbarKernel`**: P.
-- **`jonesDbarSol`**: P.
+- **`jonesDbarKernel`**: Jones's kernel for `∂̄` in the upper half-plane: `(2i/π) · Im ζ / ((z - ζ)(z - ζ̄)) · exp (jonesDbarExponent ρ z ζ)`.
+- **`jonesDbarSol`**: Jones's solution of `∂̄u = θρ` in the upper half-plane: `u z = ∫ jonesDbarKernel ρ z ζ * θ ζ dρ ζ`.
 - `measurable_jonesDbarExponent`: The exponent of Jones's kernel is jointly measurable.
 - `measurable_jonesDbarKernel`: Jones's kernel is jointly measurable.
-- `differentiableOn_jonesDbarExponent`: For a finite measure `ρ` carried by `{0 ≤ Im w}` and `0 < Im ζ`, the exponent `z ↦ jonesDbarExponent ρ z ζ` is holomorphic in the upper half-plane.
+- `differentiableOn_jonesDbarExponent`: For a finite measure `ρ` carried by `{c ≤ Im w}` and `-c < Im ζ`, the exponent `z ↦ jonesDbarExponent ρ z ζ` is holomorphic in `{-c < Im z}`.
 
 ### `AnalysisToolkit.HalfPlane.Jones.Estimates`
 
-- `IsCarlesonWith.lintegral_poisson_le_three_mul_of_le`: **Poisson bound above height `h`.** If `ν (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h > 0`, then `∫ t/(|w - s|² + t²) dν w ≤ 3K` for `s ∈ ℝ` and `t ≥ h`.
-- `norm_jonesDbarSol_le_of_isCarlesonWith`: **P.
+- `isCarlesonWith_zero_of_ae_le_im`: For a measure carried by `{h ≤ Im w}` the Carleson condition on the real line at the scales `r ≥ h` is the one at all scales.
+- `norm_jonesDbarSol_le_of_isCarlesonWith`: **Jones's estimate on the strip**: `‖jonesDbarSol ρ θ z‖ ≤ (2/π) (1 + s)/(1 - s) e^{4K}` for `0 ≤ Im z ≤ s h`, `s < 1`, if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, with `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, and `‖θ‖ ≤ 1`.
 - `norm_jonesDbarKernel_le_div`: Bound of Jones's kernel in the closed upper half-plane, with no Carleson condition: if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, then `‖jonesDbarKernel ρ z ζ‖ ≤ (2/π) e^{ρ(ℂ)/(2h)} / ‖z - ζ‖`.
 - `norm_jonesDbarSol_le_div_norm_sq`: **Decay of Jones's solution.** If `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, and by the disc `{‖w‖ ≤ R}`, and `‖θ‖ ≤ 1`, then `‖jonesDbarSol ρ θ z‖ ≤ (8R/π) e^{ρ(ℂ)/(2h)} ρ(ℂ) / ‖z‖²` for `0 ≤ Im z` and `2R ≤ ‖z‖`.
 
 ### `AnalysisToolkit.HalfPlane.Jones.Solution`
 
 - `locallyIntegrableOn_jonesDbarSol`: Jones's solution is locally integrable on the upper half-plane.
-- `isWeakDbarSol_jonesDbarSol`: **P.
+- `integral_jonesDbarSol_mul_dbar`: Jones's function `u = jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane: `∫ u ∂̄α = -∫ α θ dρ` for every smooth `α` with compact support in it, if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, and `θ` is measurable with `‖θ‖ ≤ 1`.
+- `continuousOn_jonesDbarSol`: Jones's solution is continuous up to the real line, off a closed set carrying `ρ`.
 - `differentiableOn_jonesDbarSol`: Jones's solution is holomorphic in the upper half-plane off a closed set carrying `ρ`.
-- `exists_isWeakDbarSol_norm_le_of_isCarlesonWith`: **Bounded solutions of `∂̄u = ν` for a Carleson datum.** Let `h > 0` and let `ν` be an integrable function vanishing a.e. on `{Im w < h}` such that the measure `ρ = |ν| dm` satisfies `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ`, `r ≥ h`.
+- `exists_integral_mul_dbar_norm_le_of_isCarlesonWith`: **Bounded solutions for a Carleson measure as datum**: there is `u`, locally integrable in the upper half-plane, with `∫ u ∂̄α = -∫ α θ dρ` for every smooth `α` with compact support in it and `‖u z‖ ≤ (8e/π) (1 + s)/(1 - s) K` for `0 ≤ Im z ≤ s h` and every `s < 1`, if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, with `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, and `θ` is measurable with `‖θ‖ ≤ 1`.
+- `exists_isWeakDbarSol_norm_le_of_isCarlesonWith`: **Bounded solutions of `∂̄u = ν` for a Carleson datum.** If `ν` is integrable, vanishes a.e. on `{Im w < h}`, `h > 0`, and `|ν| dm` has mass at most `K r` in `D(x, r)` for `x ∈ ℝ`, `r ≥ h`, then `∂̄u = ν` has a weak solution in the upper half-plane with `‖u z‖ ≤ (8e/π) (1 + s)/(1 - s) K` for `0 ≤ Im z ≤ s h` and every `s < 1`.
 
 ## Separated sequences, Carleson measures and densities
 
@@ -1602,7 +1621,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 ### `AnalysisToolkit.Kernels.Lagrange`
 
 - **`lagrangeFunction`**: The Lagrange function `ℓⱼ` of the family `f` at the points `x`: the determinant of `(f i (x k))` with `y` in the place of `x j`, divided by the determinant of `(f i (x k))`.
-- `linearIndependent_iff_exists_det_ne_zero`: A finite family of functions with values in a field is linearly independent if and only if the determinant `det (f i (x k))` is not zero for some points `x`.
+- `linearIndependent_iff_exists_det_ne_zero`: A finite family of functions with values in an integral domain is linearly independent if and only if the determinant `det (f i (x k))` is not zero for some points `x`.
 - `exists_det_ne_zero_of_basis`: The determinant of a basis of a space of functions is not zero at some points.
 - `lagrangeFunction_eq_sum`: The Lagrange function `ℓⱼ` expanded with the cofactors of the matrix `(f i (x k))`.
 - `lagrangeFunction_mem`: The Lagrange functions of a family in a space of functions belong to the space.
@@ -1715,7 +1734,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 ## Gaussian analytic functions
 
-`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. Functions on a domain are not covered, nor are hole probabilities and limit theorems.
+`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. The laws of the values hold for functions on any type. Zeros of functions on a domain are not covered, nor are hole probabilities and limit theorems.
 
 ### `AnalysisToolkit.GaussianAnalytic.Basic`
 
@@ -1729,12 +1748,13 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - `IsGAFSystem.summable`: For a system of this kind `∑ |uₙ(z)|²` converges at every point.
 - `covKernel_self`: `K(z, z) = ∑ ‖uₙ(z)‖²`.
 - `conj_covKernel`: The covariance kernel is Hermitian.
-- `hasSum_covKernel`: If `∑ ‖uₙ‖²` converges at every point, the series of the covariance kernel converges to it.
-- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
-- `norm_corrKernel_le_one`: `|θ(z, w)| ≤ 1` if `∑ ‖uₙ‖²` converges at every point.
+- `hasSum_covKernel`: If `∑ ‖uₙ‖²` converges at `z` and at `w`, the series of the covariance kernel converges to `K(z, w)`.
+- `summable_norm_sq_of_covKernel_self_pos`: If `K(z, z) > 0` then `∑ ‖uₙ(z)‖²` converges.
+- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at the points `zᵢ`.
+- `posSemidef_corrKernel`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite.
 - `corrKernel_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
-- `posSemidef_corrKernel`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
 - `conj_corrKernel`: The normalized correlation is Hermitian.
+- `norm_corrKernel_le_one`: `‖θ(z, w)‖ ≤ 1`.
 - `norm_corrKernel_comm`: The modulus of the normalized correlation is symmetric.
 - `IsGAFSystem.continuous_covKernel`: The covariance kernel is continuous.
 - `IsGAFSystem.differentiable_covKernel`: The covariance kernel is holomorphic in the first variable.
@@ -1748,9 +1768,10 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - `IsStdComplexGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
 - `ae_tendstoLocallyUniformly_gaf`: Almost surely the series `∑ aₙ uₙ` converges locally uniformly.
 - `ae_differentiable_gaf`: Almost surely `∑ aₙ uₙ` is entire.
-- `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`.
-- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function: `(f(zᵢ))ᵢ` is a proper complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`.
-- `integral_gaf_mul_conj_gaf`: **The covariance of a Gaussian analytic function**: `E f(z) conj f(w) = K(z, w)`.
+- `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ` and `aₙ`.
+- `ae_tendsto_gaf`: If `∑ ‖uₙ(z)‖²` converges at the point `z`, then `∑ aₙ uₙ(z)` converges almost surely.
+- `hasLaw_gaf`: **The finite-dimensional distributions** of `f = ∑ aₙ uₙ`: `(f(zᵢ))ᵢ` is a proper complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`.
+- `integral_gaf_mul_conj_gaf`: **The covariance** of `f = ∑ aₙ uₙ`: `E f(z) conj f(w) = K(z, w)` if `∑ ‖uₙ‖²` converges at `z` and at `w`.
 - `hasLaw_normGaf`: The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is the correlation `θ(zᵢ, zⱼ)`.
 - `hasLaw_normGaf_apply`: If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian.
 
@@ -1767,17 +1788,17 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - `toMeasure_zeroPointMeasure`: The measure underlying `zeroPointMeasure` is `zeroMeasure`.
 - `Differentiable.locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for a nonzero entire function `f`; for `f = 0` it is the function `0` in Lean.
 - `Differentiable.countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
-- `integral_zeroMeasure_of_isOpen`: **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting measure of the zeros of `f`, which is holomorphic on `Ω` and not identically zero near any point of `Ω`.
+- `integral_zeroMeasure_of_isOpen`: **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting measure of the zeros of `f`, which is holomorphic on `Ω`.
 - `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support, where `n` is the counting measure of the zeros of the entire function `f`.
 
 ### `AnalysisToolkit.GaussianAnalytic.RandomZeros`
 
-- `ae_gaf_ne_zero`: If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`.
+- `ae_gaf_ne_zero`: If `K(z, z) > 0` then almost surely `∑ aₙ uₙ` does not vanish at `z`; the `uₙ` are functions on any type.
 - `IsGAFSystem.ae_covKernel_self_pos`: **Positivity of the kernel**: if one of the `uₙ` is not zero, then `K(z, z) > 0` for almost every `z`.
 - `IsGAFSystem.locallyIntegrable_log_covKernel`: `log K(z, z)` is locally integrable for every system; where `K(z, z) = 0` its value is `0` in Lean.
 - `ae_integral_zeroMeasure_gaf`: **The linear statistics in terms of the normalized function** `f̂`: almost surely `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f̂‖ + (4π)⁻¹ ∫ Δψ log K(z, z)`, where `n` is the counting measure of the zeros.
-- `aemeasurable_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are random variables.
 - `aemeasurable_zeroMeasure`: **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.
+- `aemeasurable_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros are random variables, for every measurable `ψ`.
 - `exists_measurable_zeroPointMeasure`: **The zeros as a point process**: there is a random element of `TauCeti.PointMeasure ℂ` which is almost surely the counting measure of the zeros.
 
 ### `AnalysisToolkit.GaussianAnalytic.SimpleZeros`
@@ -1789,15 +1810,16 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 - `memLp_log_norm_properComplexGaussianScalar`: `log ‖z‖` belongs to every `Lᵖ`, `p < ∞`, of the standard complex Gaussian.
 - `integral_log_norm_properComplexGaussianScalar`: `E log ‖z‖ = -γ / 2` for a standard complex Gaussian `z`.
-- `integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar`: `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and `v ≥ 0`.
+- `integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar`: `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and real `v` with `1 + v s² > 0`.
 - `integral_exp_neg_pair_properComplexGaussianScalar`: The joint Laplace transform of `‖X‖²` and `‖Y‖²`, where `X = ζ₁` and `Y = conj θ ζ₁ + (1 - ‖θ‖²)^{1/2} ζ₂` with `ζ₁, ζ₂` independent standard complex Gaussians, so that `E X conj Y = θ`.
 
 ### `AnalysisToolkit.Special.Dilog`
 
 - **`dilog`**: The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges).
 - `summable_dilog`: The series of the dilogarithm converges for `|t| ≤ 1`.
-- `le_dilog`: `t ≤ Li₂(t)` for `0 ≤ t ≤ 1`.
-- `dilog_le_two_mul`: `Li₂(t) ≤ 2 t` for `0 ≤ t ≤ 1`.
+- `dilog_of_one_lt_abs`: The series of the dilogarithm diverges for `|t| > 1`, so that `dilog t = 0`.
+- `le_dilog`: `t ≤ Li₂(t)` for `t ≤ 1`.
+- `dilog_le_two_mul`: `Li₂(t) ≤ 2 t` for `0 ≤ t`.
 - `dilog_one`: `Li₂(1) = π² / 6`.
 
 ### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
@@ -1807,11 +1829,11 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 ### `AnalysisToolkit.GaussianAnalytic.MeanVariance`
 
-- `covariance_log_norm_normGaf`: **Covariance of the logarithms** of two values of the normalized function: `Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`.
-- `memLp_integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log ‖f̂‖` is in `L²(P)`.
-- `integral_integral_mul_log_normGaf`: `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` continuous with compact support, if `K(z, z) > 0` for almost every `z`.
-- `variance_integral_mul_log_normGaf`: `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` continuous with compact support.
-- `memLp_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are square integrable.
+- `covariance_log_norm_normGaf`: **Covariance of the logarithms** of two values of the normalized function: `Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4`; the `uₙ` are functions on any type.
+- `memLp_integral_mul_log_normGaf`: For `h` integrable, `∫ h log ‖f̂‖` is in `L²(P)`.
+- `integral_integral_mul_log_normGaf`: `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` integrable, if `K(z, z) > 0` for almost every `z`.
+- `variance_integral_mul_log_normGaf`: `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` integrable.
+- `memLp_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` measurable and bounded with compact support, are square integrable.
 - `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros and `ψ` is of class `C²` with compact support.
 - `variance_integral_zeroMeasure`: **The variance of a smooth linear statistic** of the zeros: `Var ∫ ψ dn = (16π²)⁻¹ ∬ Δψ(z) Δψ(w) Li₂(‖θ(z, w)‖²)`, for `ψ` of class `C²` with compact support.
 
@@ -1825,6 +1847,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - `ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le`: the Lévy–Ottaviani inequality (`TauCeti.Probability.IndependentSeries.LevyOttaviani`)
 - `Real.integral_Ioi_inv_mul_exp_neg_mul_sub`: Frullani's integral for the exponential (`TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp`)
 - `TauCeti.rationalPolylogSeries`: the formal power series of the polylogarithm (not compiled in the package store) (`TauCeti.RingTheory.PowerSeries.Polylog`)
+- `TauCeti.Polylog.polylog`: the polylogarithm as a function; `dilog t = polylog 2 t` for `|t| ≤ 1` (not compiled in the package store) (`TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic`)
 
 ## The sphere 𝕊² in the plane model
 
@@ -2189,7 +2212,6 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 
 ### `AnalysisToolkit.Sphere.Complex.Monomials`
 
-- `integral_complex_norm_pow_mul_exp_neg_mul_sq`: **The Gaussian moments** of `ℂ`: `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` for `b > 0`.
 - `integral_uniformSphereMeasure_prod_norm_sq_pow`: **The moments of the uniform measure** of the unit sphere of `ℂⁿ`: `∫ |ζ^α|² dσ = (n-1)! α! / (|α| + n - 1)!`.
 - `integral_uniformSphereMeasure_monomial_mul_conj_of_ne`: **Orthogonality of the monomials** on the unit sphere of `ℂⁿ`: if `α ≠ β` then `∫ ζ^α conj ζ^β dσ = 0`.
 - `integral_uniformSphereMeasure_monomial_mul_conj`: **The integrals of the monomials** on the unit sphere of `ℂⁿ`: `∫ ζ^α conj ζ^β dσ` is `(n-1)! α! / (|α| + n - 1)!` if `α = β`, and `0` otherwise.
@@ -2209,8 +2231,10 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 - `continuous_affineUnitVector`: The map `affineUnitVector` is continuous.
 - **`fubiniStudyMeasure`**: The **Fubini–Study measure** of the affine chart: the measure `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, where `dz` is the Lebesgue measure.
 - `integral_fubiniStudyMeasure`: Integrals against the Fubini–Study measure as integrals against the Lebesgue measure.
-- `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: **The change of variables to the affine chart**: for a function `f` on the unit sphere of `ℂ^{d+1}` that is invariant under the circle, `∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`.
 - `isProbabilityMeasure_fubiniStudyMeasure`: The Fubini–Study measure of `ℂᵈ` is a probability measure.
+- `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: **The change of variables to the affine chart**: for a function `f` on the unit sphere of `ℂ^{d+1}` that is invariant under the circle, `∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`.
+- `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: **The change of variables to the affine chart** for the Bochner integral of a function on the unit sphere of `ℂ^{d+1}` that is invariant under the circle.
+- `circle_smul_affineUnitVector_eq_iff`: The map `z ↦ (1, z) / √(1 + ‖z‖²)` meets every orbit of the circle at most once.
 
 ### `AnalysisToolkit.Sphere.Complex.Projective`
 
@@ -2224,7 +2248,6 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 - `map_mk_affineUnitVector_fubiniStudyMeasure`: **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure `n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`.
 - `lintegral_projectiveMeasure`: Integrals on `ℂℙⁿ` in the affine chart.
 - `integral_projectiveMeasure`: Bochner integrals on `ℂℙⁿ` in the affine chart.
-- `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: **The change of variables to the affine chart** for the Bochner integral of a function on the unit sphere of `ℂ^{n+1}` that is invariant under the circle.
 
 ### In Mathlib and Tau Ceti
 
@@ -2266,7 +2289,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `bbmConst_one`: `K_{d,1} = Γ(d/2) / (√π Γ((d+1)/2))`.
 - `bbmConst_one_eq_sphereArea_div`: `K_{d,1} = ω_d / (π ω_{d-1})` for `d ≥ 1`, where `ω_k` is the area of the unit sphere `𝕊^k` of `ℝ^{k+1}` (`sphereArea k`).
 - `bbmConst_two_one`: `K_{2,1} = 2/π`.
-- `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the normalized surface measure, for `p ≥ 0`.
+- `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the normalized surface measure, for `p > -1`.
 
 ### `AnalysisToolkit.FinitePerimeter.Regularization`
 
@@ -2275,15 +2298,15 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn`: The integral of the derivative of a mollification is at most the total variation of the function.
 - `gradEnergy_le_liminf_normed_convolution`: **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`.
 - `interaction_normed_convolution_le`: Mollification does not increase the double integral with a radial weight.
-- `interaction_le_liminf_normed_convolution`: The double integral is lower semicontinuous along mollifications with bumps of shrinking radius and bounded eccentricity.
+- `interaction_le_liminf_normed_convolution`: The double integral is lower semicontinuous along mollifications with bumps of shrinking radius.
 
 ### `AnalysisToolkit.FinitePerimeter.Representation`
 
-- `interaction_le_of_contDiff`: The upper bound for a `C¹` function, with its derivative in the place of the weak one: `∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`.
-- `interaction_le_gradEnergy`: The double integral of a locally integrable function with a radial weight is at most `K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`.
+- `interaction_le_gradEnergy`: The double integral of a function with a radial weight is at most `K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`.
+- `interaction_le_of_differentiable`: The upper bound for a differentiable function, with its derivative in the place of the weak one: `∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`.
 - `interaction_le_totalVariationOn`: The bound for `p = 1` with the total variation.
 - `tendsto_lintegral_ofReal_abs_inner_sub_rpow`: The truncated means `∫ (|⟨v, ξ⟩| - η)₊^p dσ(ξ)` tend to `K_{d,p} |v|^p` as `η → 0`, `p ≥ 0`.
-- `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: The lower bound for a differentiable function and `0 < p`: `K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`.
+- `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: The lower bound for a measurable function and `0 < p`: `K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`.
 - `tendsto_interaction_of_isRadialMollifier`: **Theorem of Bourgain, Brezis and Mironescu** on a Euclidean space, `1 < p < ∞`: for radial mollifiers the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`.
 - `tendsto_interaction_one_of_isRadialMollifier`: **Theorem of Dávila** on a Euclidean space: for radial mollifiers and `p = 1` the double integrals of a locally integrable `f` tend to `K_{d,1}` times the total variation of `f`, which may be `∞`.
 
@@ -2303,9 +2326,9 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ### `AnalysisToolkit.FinitePerimeter.EssentialBoundary`
 
-- `measurableSet_essentialInterior`: The essential interior of any set is measurable.
-- `measurableSet_essentialExterior`: The essential exterior of any set is measurable.
-- `measurableSet_essentialBoundary`: The essential boundary of any set is measurable.
+- `measurableSet_essentialInterior`: The essential interior of any set is measurable, for any measure.
+- `measurableSet_essentialExterior`: The essential exterior of any set is measurable, for any measure.
+- `measurableSet_essentialBoundary`: The essential boundary of any set is measurable, for any measure.
 - `essentialBoundary_preimage_linearIsometryEquiv`: The essential boundary commutes with linear isometries.
 - `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet`: **De Giorgi and Federer**: the perimeter of a set in an open set `Ω` is the measure `H^{d-1}` of the part of its essential boundary in `Ω`, also when one of them is infinite.
 - `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary`: **De Giorgi and Federer** on the whole space: the perimeter of a null measurable set is the measure `H^{d-1}` (`μHE[d - 1]`, with the Euclidean normalization) of its essential boundary, also when one of them is infinite.
@@ -2341,6 +2364,8 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - **`sphereDiv`**: The divergence on the unit sphere of a tangent vector field: the trace of the derivative on the tangent space, `tr Dφ(x) - ⟨Dφ(x) x, x⟩`.
 - **`sphereTotalVariation`**: The **total variation** of a function on the unit sphere, with respect to the normalized surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`.
 - **`spherePerimeter`**: **De Giorgi's perimeter** of a subset of the unit sphere, with respect to the normalized surface measure.
+- `sphereTotalVariation_congr_ae`: The total variation depends only on the almost everywhere class of the function.
+- `spherePerimeter_congr`: The perimeter does not change if the set is modified on a set of measure zero.
 - `sphereTotalVariation_eq`: The total variation on `𝕊^d`, with `normSphereMeasure d`.
 - **`IsSphereWeakGradient`**: `G` is the weak gradient of `f` on the sphere: a tangent field with `∫ f div φ = -∫ ⟨G, φ⟩` for every smooth tangent field `φ`.
 - **`sphereGradEnergy`**: The energy `∫ |∇f|^p` on the sphere, with the weak gradient; it is `∞` if `f` has none.
@@ -2352,6 +2377,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRotation.isTopologicalGroup_unitary_euclidean`: The orthogonal group is a topological group.
 - **`SphereRotation.greatCirclePoint`**: The point `γ(r) = cos r e₀ + sin r e₁` of the sphere.
 - **`SphereRotation.greatCircleTangent`**: The velocity `γ'(r) = -sin r e₀ + cos r e₁` of the geodesic `γ`.
+- `SphereRotation.eq_zero_of_inner_eq_zero_of_dim_zero`: In dimension one a vector orthogonal to a nonzero vector is zero: the sphere `𝕊^0` has no tangent vectors.
 - `SphereRotation.coe_greatCirclePoint`: The formula for `γ(r)`, for `d ≥ 1`.
 - `SphereRotation.continuous_greatCirclePoint`: The geodesic `γ` is continuous.
 - `SphereRotation.continuous_geoDist_prod`: The geodesic distance is continuous on pairs of points.
@@ -2373,18 +2399,20 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `sphereHomExt_smul`: The extension is homogeneous of degree `0`.
 - `IsSphereC1.differentiableAt`: A `C¹` function has a differentiable extension.
 - `continuous_sphereDiv`: The divergence on the sphere of a `C¹` field is continuous.
-- `contDiffAt_normalize`: The radial projection `NormedSpace.normalize` is smooth away from the origin.
 - `inner_sphereGrad_self`: The gradient is tangent.
 - `IsSphereC1.continuous`: A `C¹` function is continuous.
 - `IsSphereC1.continuous_sphereGrad`: The gradient of a `C¹` function is continuous.
+- `sphereDiv_of_dim_zero`: On the two points of `𝕊^0` the divergence of every field is zero.
+- `sphereTotalVariation_of_dim_zero`: On the two points of `𝕊^0` every function has total variation zero.
 - `IsSphereC1.hasDerivAt_geodesic`: The derivative along the geodesic `t ↦ g γ(t)`.
+- `IsSphereC1.integral_mul_sphereDiv`: **Integration by parts** on the sphere, for a function and a tangent field of class `C¹`.
 - `IsSphereC1.isSphereWeakGradient`: The gradient of a `C¹` function is its weak gradient.
-- `integral_sphereDiv_eq_zero`: The integral over the sphere of the divergence of a smooth tangent field vanishes.
+- `integral_sphereDiv_eq_zero`: **The divergence theorem** on the sphere: the integral over the sphere of the divergence of a tangent field of class `C¹` vanishes.
 
 ### `AnalysisToolkit.FinitePerimeter.Sphere.WeakGradient`
 
 - **`sphereTangentPart`**: The tangent part `|z|² v - ⟨v, z⟩ z` of a vector.
-- `contDiff_sphereTangentPart`: The tangent part of a smooth field is smooth.
+- `contDiff_sphereTangentPart`: The tangent part of a field of class `C^n` is of class `C^n`.
 - `sphereTangentPart_coe`: The tangent part at a point of the sphere.
 - `isSphereTangent_sphereTangentPart`: The tangent part is tangent.
 - `inner_sphereTangentPart`: A tangent vector does not see the normal part.
@@ -2420,7 +2448,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRotation.contDiff_integral_rotationBump`: The average of the smooth weight composed on the right with rotations is `C¹`.
 - **`SphereRotation.lineReflection`**: The reflection in the line of `p`, as a continuous linear map.
 - `SphereRotation.lineReflection_eq`: The formula is the reflection in the line.
-- `SphereRotation.lineReflection_add`: The reflection in the line of `x + y` sends `y` to `x`.
+- `SphereRotation.lineReflection_add`: The reflection in the line of `x + y` sends `y` to `x`, for vectors of the same norm.
 - `SphereRotation.contDiffAt_lineReflection`: The reflection depends smoothly on the line.
 - `SphereRotation.lintegral_comp_rot`: Invariance of the lower integral under rotations.
 - `SphereRotation.integral_comp_rot`: Invariance of the integral under rotations.
@@ -2428,20 +2456,20 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRotation.ae_rotationLaw_norm_sub_one_lt`: The random rotation is close to the identity.
 - `SphereRotation.exists_forall_lintegral_inv_smul_sub_le`: Rotations are continuous in `L¹`.
 - **`SphereRotation.conjField`**: The field `ν⁻¹ φ (ν z)`.
-- `SphereRotation.contDiff_conjField`: The conjugate of a smooth field is smooth.
+- `SphereRotation.contDiff_conjField`: The conjugate of a field of class `C^n` is of class `C^n`.
 - `SphereRotation.coe_smul_rot`: The action of a rotation on the sphere.
 - `SphereRotation.inner_conjField`: The inner product with the conjugate field.
 - `SphereRotation.isSphereTangent_conjField`: The conjugate of a tangent field is tangent.
 - `SphereRotation.norm_conjField_le`: The conjugation preserves the bound of the norm.
 - `SphereRotation.sphereDiv_conjField`: The divergence commutes with the conjugation.
 - `SphereRotation.measurable_inv_smul_comp`: Joint measurability of `g(ν⁻¹ x)`.
+- `SphereRotation.quasiMeasurePreserving_inv_smul`: Null sets of the sphere give null sets of pairs `(ν, x)` under `(ν, x) ↦ ν⁻¹ x`.
 - `SphereRotation.integrable_prod_inv_smul`: Joint integrability of `g(ν⁻¹ x)`.
 - `SphereRotation.integrable_prod_mul_sphereDiv`: Joint integrability of `g(ν⁻¹ x) div φ(x)`.
 - `SphereRotation.integral_sphereRegularize_mul_sphereDiv`: The integral of the regularization against a divergence.
 
 ### `AnalysisToolkit.FinitePerimeter.Sphere.Regularization`
 
-- `eNorm_integral_rpow_le`: Jensen's inequality for the norm of an integral against a probability measure.
 - `isSphereC1_sphereRegularize`: The regularizations are of class `C¹`.
 - `tendsto_lintegral_sphereRegularize_sub`: The regularizations converge in `L¹`.
 - `lintegral_sphereGrad_sphereRegularize_le`: The regularization does not increase the energy.
@@ -2451,12 +2479,13 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ### `AnalysisToolkit.FinitePerimeter.Sphere.Representation`
 
-- **`sphereRadialMass`**: The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`: its integral over the sphere as a function of the geodesic distance to a point.
+- **`sphereRadialMass`**: The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`.
+- `lintegral_geoDist_eq_sphereRadialMass`: `sphereRadialMass d ϱ` is the integral of `ϱ (θ(x, y))` over the points `x` of `𝕊^d`, `d ≥ 1`, where `θ` is the geodesic distance.
 - `sphereInteraction_sphereRegularize_le`: The regularization does not increase the interaction.
 - `sphereInteraction_le_of_sphereRegularize`: If all the regularizations satisfy a bound for the interaction, the function satisfies it.
 - `sphereInteraction_le`: The upper bound: the interaction is at most `K_{d,p} Q(ϱ) ∫ |∇f|^p`, where `Q(ϱ)` is `sphereRadialMass d ϱ`.
 - `sphereInteraction_one_le`: The upper bound for `p = 1`: the interaction is at most `K_{d,1} Q(ϱ)` times the total variation.
-- `lintegral_sphereGrad_le_liminf_sphereInteraction`: The lower bound for a `C¹` function.
+- `lintegral_sphereGrad_le_liminf_sphereInteraction`: The lower bound for a `C¹` function and `0 < p`.
 - `tendsto_sphereInteraction`: **Bourgain–Brezis–Mironescu** on the sphere, `1 < p < ∞`: the interaction tends to `K_{d,p} ∫ |∇f|^p`; the limit is `∞` if `f` is not in `W^{1,p}`.
 - `tendsto_sphereInteraction_one`: **Dávila** on the sphere: for `p = 1` the interaction tends to `K_{d,1}` times the total variation of `f`.
 - `tendsto_sphereInteraction_one_of_isSphereWeakGradient`: For `p = 1` and `f` with a weak gradient the limit is `K_{d,1} ∫ |∇f|`.
@@ -2472,8 +2501,9 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Radius`
 
 - `normSphereMeasure_metricSphere`: The chordal spheres of `𝕊^d`, `d ≥ 1`, are null sets.
-- `exists_normSphereMeasure_ball_eq`: Every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that reaches it.
-- `exists_sphericalCap_measure_eq`: Every measure of a set of `𝕊^d`, `d ≥ 1`, is the measure of a spherical cap with any given centre.
+- `exists_normSphereMeasure_ball_eq`: On `𝕊^d`, `d ≥ 1`, every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that reaches it.
+- `normSphereMeasure_zero_apply`: The sphere `𝕊^0` has the two points `e`, `-e`, of measure `1/2`.
+- `exists_sphericalCap_measure_eq`: Every measure of a set of `𝕊^d` is the measure of a spherical cap with any given centre.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Compactness`
 
@@ -2501,7 +2531,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRiesz.lipschitzWith_spherePolarize`: Polarization keeps the Lipschitz constant.
 - `SphereRiesz.measurable_spherePolarize`: The polarization of a continuous function is measurable and bounded.
 - `SphereRiesz.spherePolarize_of_nonneg`: On the side `⟨x, v⟩ ≥ 0` the polarization takes the maximum, and at the mirror image of `x` the minimum.
-- `SphereRiesz.integral_comp_self`: A measure preserving map does not change the integral of an integrable function.
+- `SphereRiesz.integral_comp_self`: A measure preserving map does not change the integral of an almost everywhere strongly measurable function; the map need not be an embedding, as in `MeasurePreserving.integral_comp`.
 - `SphereRiesz.integral_le_integral_spherePolarize`: Two-point inequality for the Riesz functional.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Density`
@@ -2513,20 +2543,18 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Lipschitz`
 
 - `SphereRiesz.anti_of_isSymmRearrangement`: A rearrangement with nonnegative real values decreases with the distance to the pole.
-- `SphereRiesz.measurable_of_ofReal`: A nonnegative function is measurable if its values in `ℝ≥0∞` are.
 - `SphereRiesz.superlevel_of_ofReal`: The superlevel sets of two nonnegative real functions, from those of the functions with values in `ℝ≥0∞`.
 - `SphereRiesz.exists_kernel`: An antitone kernel of the distance is a bounded measurable function of the two points.
 - `SphereRiesz.integral_mul_mul_le_of_lipschitzWith`: The Riesz inequality for Lipschitz functions and a kernel with real values.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz`
 
-- `lintegral_mul_mul_le_of_isSymmRearrangement`: **Riesz's rearrangement inequality** on the sphere `𝕊^d`, `d ≥ 1`: the functional `∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced by their symmetric decreasing rearrangements with the same pole.
+- `lintegral_mul_mul_le_of_isSymmRearrangement`: **Riesz's rearrangement inequality** on the sphere `𝕊^d`: the functional `∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced by their symmetric decreasing rearrangements with the same pole.
 
 ### `AnalysisToolkit.Isoperimetry.SpherePerimeter`
 
-- `exists_isSphereMollifier`: There are mollifiers on `𝕊^d`, `d ≥ 1`.
-- `spherePerimeter_congr`: The perimeter does not change if the set is modified on a set of measure zero.
-- `spherePerimeter_sphericalCap_le`: **The isoperimetric inequality on the sphere** `𝕊^d`, `d ≥ 1`: among the measurable sets of given measure the geodesic balls have the smallest perimeter.
+- `isSphereMollifier_indicator_sphericalCap`: An example of mollifiers on `𝕊^d`: the indicators of the geodesic balls of radius `ε → 0`, divided by the measure of the ball.
+- `spherePerimeter_sphericalCap_le`: **The isoperimetric inequality on the sphere** `𝕊^d`: among the measurable sets of given measure the geodesic balls have the smallest perimeter.
 
 ### `AnalysisToolkit.Isoperimetry.SphereCap`
 
@@ -2863,7 +2891,6 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - `RiemannianManifold.mgradient_finsetSum`: The gradient of a finite sum.
 - `RiemannianManifold.mgradient_sum_mul`: The gradient of a finite linear combination.
 - `RiemannianManifold.laplaceBeltrami_sum_mul`: The Laplacian of a finite linear combination of `C²` functions.
-- `RiemannianManifold.extChartAt_symm_mem_baseSet`: A point of the chart at `p` is in the base set of the trivialization of the tangent bundle at `p`.
 - `RiemannianManifold.contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix`: The coefficients `√|g| g^{kj}` of the Laplacian are smooth in the chart.
 - `RiemannianManifold.sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`: The Laplacian in divergence form in the chart at `p`: `∑ ∂_k (√|g| g^{kj} ∂_j F) = √|g| Δ f`, where `F = f ∘ φ⁻¹`.
 - `RiemannianManifold.exists_laplaceBeltrami_chart`: The Laplacian in the chart at `p`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F`, `F = f ∘ φ⁻¹`, with `b` continuous.
@@ -2897,33 +2924,37 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - `Spectral.SpectralSystem.continuous_of_mem_bandlimited`: The functions of `bandlimited L` are continuous.
 - `Spectral.SpectralSystem.finiteDimensional_bandlimited`: The space `bandlimited L` is finite dimensional.
 - `Spectral.SpectralSystem.integral_sum_mul_eq_sum_coef`: The integral of a combination of the `φ j` against `f` is the combination of the integrals `∫ f φ_j`.
-- `Spectral.SpectralSystem.finrank_bandlimited`: The dimension of `bandlimited L` is the number of the frequencies at most `L`.
-- **`Spectral.SpectralSystem.coef`**: The Fourier coefficient `⟨f, φ_i⟩`.
-- `Spectral.SpectralSystem.eq_sum_coef`: A function of `bandlimited L` is the sum of its Fourier series up to `L`.
-- `Spectral.SpectralSystem.coef_sum`: The Fourier coefficients of a combination of the `φ_j`.
 - `Spectral.SpectralSystem.sum_mem_bandlimited`: Combinations of the `φ j`, `freq j ≤ L`, belong to `bandlimited L`.
-- `Spectral.SpectralSystem.integral_sq_eq_sum`: Parseval's identity in `bandlimited L`.
-- `Spectral.SpectralSystem.coef_eq_zero_of_mem_bandlimited`: The coefficients of `f ∈ bandlimited L` vanish for `L < freq i`.
-- `Spectral.SpectralSystem.integral_sq_sum`: Parseval's identity for a combination of the `φ j`, `freq j ≤ L`.
-- `Spectral.SpectralSystem.reproducing`: `reproducingKernel L` is the reproducing kernel of `bandlimited L`.
-- `Spectral.SpectralSystem.integral_reproducingKernel_diag`: The integral of the diagonal of `reproducingKernel L` is the dimension of `bandlimited L`.
-- `Spectral.SpectralSystem.integral_reproducingKernel_sq`: `∫ K(z, w)² dμ(w) = K(z, z)` for the reproducing kernel `K` of `bandlimited L`.
+- **`Spectral.SpectralSystem.coef`**: The Fourier coefficient `⟨f, φ_i⟩`.
 - `Spectral.SpectralSystem.continuous_multiplierKernel`: The kernels of multipliers are continuous.
 - `Spectral.SpectralSystem.multiplierKernel_comm`: The kernels of multipliers are symmetric.
 - `Spectral.SpectralSystem.multiplierKernel_mem_bandlimited`: The kernels of multipliers belong to `bandlimited L` as functions of the second variable.
-- `Spectral.SpectralSystem.integral_multiplierKernel_sq`: The squared norm of the kernel of `H` at `z` is the diagonal of the kernel of `H²`.
 - `Spectral.SpectralSystem.reproducingKernel_mem_bandlimited`: The functions `reproducingKernel L z` belong to `bandlimited L`.
 - `Spectral.SpectralSystem.continuous_reproducingKernel`: `reproducingKernel L z` is continuous.
 - `Spectral.SpectralSystem.continuous_multiplierKernel_right`: The kernels of multipliers are continuous in the second variable.
-- `Spectral.SpectralSystem.integrable_reproducingKernel_diag`: The diagonal of `reproducingKernel L` is integrable for every finite measure.
+- `Spectral.SpectralSystem.reproducingKernel_mono`: The diagonal `reproducingKernel L z z` increases with `L`.
+- `Spectral.SpectralSystem.memLp_φ`: The functions `φ i` are in `L²(μ)`, since `∫ φ_i² = 1`.
+- `Spectral.SpectralSystem.integrable_mul_φ`: The product of an `L²` function with `φ i` is integrable.
+- `Spectral.SpectralSystem.integrable_mul_φ_of_integrable`: On a compact space the product of an integrable function with `φ i` is integrable.
+- `Spectral.SpectralSystem.memLp_of_mem_bandlimited`: The functions of `bandlimited L` are in `L²(μ)`.
+- `Spectral.SpectralSystem.finrank_bandlimited`: The dimension of `bandlimited L` is the number of the frequencies at most `L`.
+- `Spectral.SpectralSystem.eq_sum_coef`: A function of `bandlimited L` is the sum of its Fourier series up to `L`.
+- `Spectral.SpectralSystem.coef_sum`: The Fourier coefficients of a combination of the `φ_j`.
+- `Spectral.SpectralSystem.integral_sq_eq_sum`: Parseval's identity in `bandlimited L`.
+- `Spectral.SpectralSystem.coef_eq_zero_of_mem_bandlimited`: The coefficients of `f ∈ bandlimited L` vanish for `L < freq i`.
+- `Spectral.SpectralSystem.integral_sq_sum`: Parseval's identity for a finite combination of the `φ j`.
+- `Spectral.SpectralSystem.reproducing`: `reproducingKernel L` is the reproducing kernel of `bandlimited L`.
+- `Spectral.SpectralSystem.integral_reproducingKernel_diag`: The integral of the diagonal of `reproducingKernel L` is the dimension of `bandlimited L`.
+- `Spectral.SpectralSystem.integral_reproducingKernel_sq`: `∫ K(z, w)² dμ(w) = K(z, z)` for the reproducing kernel `K` of `bandlimited L`.
+- `Spectral.SpectralSystem.integral_multiplierKernel_sq`: The squared norm of the kernel of `H` at `z` is the diagonal of the kernel of `H²`.
+- `Spectral.SpectralSystem.integrable_reproducingKernel_diag`: On a compact space the diagonal of `reproducingKernel L` is integrable for every finite measure.
 - `Spectral.SpectralSystem.integrable_mul_of_mem_bandlimited`: Products of functions of `bandlimited L` are integrable.
 - `Spectral.SpectralSystem.eq_zero_of_integral_sq_nonpos`: A function of `bandlimited L` with `∫ f² ≤ 0` vanishes everywhere.
-- `Spectral.SpectralSystem.reproducingKernel_mono`: The diagonal `reproducingKernel L z z` increases with `L`.
 
 ### `AnalysisToolkit.Spectral.Cutoff`
 
 - **`Spectral.IsCutoff`**: A cut-off function of parameter `ε`: a multiplier with values in `[0, 1]`, equal to `1` for `|x| ≤ 1 - ε` and decreasing on `[0, ∞)`.
-- `Spectral.exists_isCutoff`: Cut-off functions exist for `0 < ε < 1`.
+- `Spectral.exists_isCutoff`: Cut-off functions exist for every `ε > 0`.
 - `Spectral.IsCutoff.pos`: The parameter of a cut-off function is positive.
 - `Spectral.IsCutoff.sq`: The square of a cut-off function is a cut-off function.
 - `Spectral.IsMultiplier.mul`: Products of multipliers are multipliers.
@@ -2948,12 +2979,11 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Spectral.Parseval`
 
-- **`Spectral.SpectralSystem.IsComplete`**: The functions `φ i` are a basis of `L²(μ)`: Parseval's identity holds.
 - **`Spectral.SpectralSystem.HasPropagation`**: The operators `cos (t √(-Δ))` have propagation speed at most `c`: if the supports of `f` and `v` are at distance at least `r > c |t|`, then `∑ cos (t freq_i) ⟨f, φ_i⟩ ⟨v, φ_i⟩ = 0`.
-- **`Spectral.SpectralSystem.HasSupBound`**: `f(x)² ≤ C L^m ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`.
 - **`Spectral.SpectralSystem.HasLipschitzBound`**: `(f x - f y)² ≤ C L^{m+2} d(x, y)² ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`.
-- `Spectral.SpectralSystem.memLp_φ`: The functions `φ i` are in `L²(μ)`.
-- `Spectral.SpectralSystem.integrable_mul_φ`: The product of an `L²` function with `φ i` is integrable.
+- `Spectral.SpectralSystem.HasPropagation.mono`: A bound of the propagation speed can be increased.
+- **`Spectral.SpectralSystem.IsComplete`**: The functions `φ i` are a basis of `L²(μ)`: Parseval's identity holds.
+- **`Spectral.SpectralSystem.HasSupBound`**: `f(x)² ≤ C L^m ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`.
 - `Spectral.SpectralSystem.coef_congr`: The coefficients of almost everywhere equal functions agree.
 - `Spectral.SpectralSystem.coef_sub`: The coefficient of a difference of two functions of `L²` is the difference.
 - `Spectral.SpectralSystem.IsComplete.hasSum_mul`: Parseval's identity for a scalar product, by polarization.
@@ -2962,7 +2992,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Spectral.Smoothing`
 
-- **`Spectral.SpectralSystem.normalizedIndicator`**: The indicator of the ball `B(z, r)` divided by the measure of the ball.
+- **`Spectral.SpectralSystem.normalizedIndicator`**: The indicator of the ball `B(z, r)` divided by the measure of the ball; it is `0` if this measure is `0` or infinite.
 - `Spectral.SpectralSystem.memLp_normalizedIndicator`: The normalised indicator of a ball is in `L²(μ)`.
 - `Spectral.SpectralSystem.integral_mul_normalizedIndicator`: The pairing with the normalised indicator of a ball is the average over the ball.
 - `Spectral.SpectralSystem.tendsto_sum_coef_normalizedIndicator`: The kernel of a multiplier is the limit of the pairings of the coefficients of the normalised indicators of the balls of radius `1 / n`.
@@ -2985,7 +3015,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 ### `AnalysisToolkit.Special.TauberianKaramata`
 
 - `karamata_tauberian_uniform`: **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ` as `t → 0+` uniformly in `y`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ` uniformly in `y`.
-- `karamata_tauberian`: **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at points `x i ≥ 0`, finitely many of them below each bound, and `γ > 0`.
+- `karamata_tauberian`: **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at real points `x i`, finitely many of them below each bound.
 
 ### `AnalysisToolkit.Manifold.Spectral.Laplace`
 
@@ -3103,6 +3133,8 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - `Spectral.IsApproxHeatKernel.continuous_deriv`: The time derivative of an approximate heat kernel is continuous in space at each time.
 - `Spectral.IsApproxHeatKernel.hasDerivAt_integral_mul`: Differentiation of `t ↦ ∫ w(t) g(y, T - t)` under the integral.
 - `Spectral.IsApproxHeatKernel.tendsto_integral_mul`: `∫ w(t) g(y, T - t) → w(T, y)` as `t → T` from below.
+- `Spectral.IsApproxHeatKernel.abs_integral_mul_error_le_of_abs_le`: The error of an approximate heat kernel in the heat equation against a bounded function is `O(s^{-1/2})`.
+- `Spectral.le_add_sqrt_of_deriv_le`: If `F' t ≤ A (T - t)^{-1/2}` on `[a, T)` and `F → L` at `T`, then `L ≤ F a + 2 A √(T - a)`.
 - `Spectral.exists_le_of_heat_subsolution`: The mean value inequality for nonnegative subsolutions of the heat equation: there are `C` and `T₀ ≤ 1` such that for `T ≤ T₀`, if `w` is differentiable in time with `w` and `∂_t w` continuous and, on `[T/2, T] × M`, `w` is smooth in space, `0 ≤ w ≤ B` and `∂_t w - Δ w ≤ K w`, then `w(T, y) ≤ C T^{-m/2} ∫ w(T/2) + C √T B` for all `y`, where `m` is the dimension.
 
 ### `AnalysisToolkit.Manifold.Spectral.SobolevBounds`
@@ -3122,7 +3154,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Manifold.Spectral.Weyl`
 
-- `Spectral.SpectralSystem.IsLaplace.weyl`: **The local Weyl law**: `∑_{λ_i ≤ L} φ_i(z)² = κ L^m + o(L^m)` as `L → ∞`, uniformly in `z`, where `m ≥ 1` is the dimension and `κ = (4π)^{-m/2} / Γ(m/2 + 1)`.
+- `Spectral.SpectralSystem.IsLaplace.weyl`: **The local Weyl law**: `∑_{λ_i ≤ L} φ_i(z)² = κ L^m + o(L^m)` as `L → ∞`, uniformly in `z`, where `m` is the dimension and `κ = (4π)^{-m/2} / Γ(m/2 + 1)`.
 
 ### `AnalysisToolkit.Manifold.Spectral.Localized`
 
@@ -3148,7 +3180,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ## Coarea formula and superlevel sets on Riemannian manifolds
 
-`hypersurfaceMeasure I M` is the Hausdorff measure of dimension `dim M - 1` of the Riemannian distance. `Manifold.Coarea` has the coarea formula for functions of class `C¹` (over the points of a level with nonzero gradient), and `Manifold.Minkowski.Content` the upper bound of the Minkowski content of a smooth boundary. `IsoperimetricInequality I V h` says `h(V A) ≤ |∂A|²` for the open sets `A` with compact closure and smooth boundary. If it holds with a continuous positive profile `h` (`IsRegularProfile`), and `u` is of class `C²` with compact superlevel sets and `-c ≤ Δu`, `c > 0`, then the volume `μ(t)` of the superlevel sets satisfies `μ' ≤ -h(μ) / (c μ)` at almost every level. `Manifold.Superlevel.Laplacian` has these theorems with the definitions of `Manifold.Defs`; the other files are for any model with corners without boundary, with the operators of Tau Ceti.
+`hypersurfaceMeasure I M` is the Hausdorff measure of dimension `dim M - 1` of the Riemannian distance. `Manifold.Coarea` has the coarea formula for functions of class `C¹`, critical points allowed: they are a null set of almost every level, and `Manifold.Minkowski.Content` the upper bound of the Minkowski content of a smooth boundary. `IsoperimetricInequality I V h` says `h(V A) ≤ |∂A|²` for the open sets `A` with compact closure and smooth boundary. If it holds with a continuous positive profile `h` (`IsRegularProfile`), and `u` is of class `C²` with compact superlevel sets and `-c ≤ Δu`, `c > 0`, then the volume `μ(t)` of the superlevel sets satisfies `μ' ≤ -h(μ) / (c μ)` at almost every level. `Manifold.Superlevel.Laplacian` has these theorems with the definitions of `Manifold.Defs`; the other files are for any model with corners without boundary, with the operators of Tau Ceti.
 
 ### `AnalysisToolkit.Manifold.Boundary`
 
@@ -3165,9 +3197,12 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 ### `AnalysisToolkit.Manifold.Coarea`
 
 - `RiemannianManifold.continuousOn_norm_mgradient`: The length `|∇u|` of the gradient of a `C¹` function on an open set is continuous there.
-- `RiemannianManifold.aemeasurable_lintegral_level`: The inner integral in the coarea formula is measurable.
-- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: **The coarea formula** on a Riemannian manifold, on an open set without critical points: `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
-- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.isOpen_setOf_mgradient_ne_zero`: The points of an open set where the gradient of a `C¹` function does not vanish form an open set.
+- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.ae_hypersurfaceMeasure_setOf_mgradient_eq_zero_inter_preimage_eq_zero`: **Almost every level is regular up to a null set**: for `u` of class `C¹` on the open set `U`, the critical points of `u` in `U` are a null set of the level `{u = t}` for the hypersurface measure, for almost every `t`.
+- `RiemannianManifold.ae_setLIntegral_setOf_mgradient_ne_zero_inter_preimage`: On almost every level the critical points do not contribute to the integrals.
+- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: **The coarea formula** on a Riemannian manifold: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+- `RiemannianManifold.aemeasurable_lintegral_level`: The inner integral in the coarea formula is an a.e.-measurable function of the level.
 
 ### `AnalysisToolkit.Manifold.LaplacianContinuity`
 
@@ -3181,7 +3216,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 ### `AnalysisToolkit.Manifold.Minkowski.GraphChart`
 
 - **`RiemannianManifold.Minkowski.GraphChart`**: A chart with values in `ℝⁿ⁻¹ × ℝ`, `(1 + η)`-Lipschitz in both directions, in which `A` lies, inside a cylinder with centre `(y₀, z₀)`, below the graph of an `η`-Lipschitz function `g`.
-- `RiemannianManifold.Minkowski.exists_graphChart`: **Local graphs.** Every boundary point has a graph chart, for every `0 < η < 1`.
+- `RiemannianManifold.Minkowski.exists_graphChart`: **Local graphs.** Every boundary point has a graph chart, for every `η > 0`.
 
 ### `AnalysisToolkit.Manifold.Minkowski.Pieces`
 
@@ -3220,7 +3255,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - `RiemannianManifold.IsRegularProfile.intervalIntegrable_div`: The function `y / h(y)` is integrable between two points of `(0, v)`.
 - `RiemannianManifold.IsRegularProfile.integral_div_nonneg`: The integral of `y / h(y)` over an interval of `(0, v)` is not negative.
 - `RiemannianManifold.IsRegularProfile.le_of_integral_div_le`: The primitive of `y / h(y)` is strictly increasing on `(0, v)`: an inequality between its values gives one between the points.
-- `RiemannianManifold.IsRegularProfile.exists_le_integral_div`: If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)` diverges at `V`: it exceeds any `K ≥ 0` between `a` and some `b < V`.
+- `RiemannianManifold.IsRegularProfile.exists_le_integral_div`: If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)` diverges at `V`: it exceeds any `K` between `a` and some `b < V`.
 
 ### `AnalysisToolkit.Manifold.Superlevel.SmallBalls`
 
@@ -3245,7 +3280,7 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 - **`RiemannianManifold.levelGrad`**: `∫ |∇u| dℋⁿ⁻¹` on the set of regular points of `u` in `U` with `u = r`.
 - `RiemannianManifold.lintegral_comp_mul_sq_enorm_mgradient`: The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`.
-- `RiemannianManifold.exists_contMDiff_eventuallyEq`: A function of class `Cⁿ` on an open set `U` is, near a compact set `K ⊆ U`, equal to a function of class `Cⁿ` on the whole manifold.
+- `RiemannianManifold.exists_contMDiff_eventuallyEq`: A function of class `Cⁿ` on an open set `U` is, near a closed set `K ⊆ U`, equal to a function of class `Cⁿ` on the whole manifold.
 - `RiemannianManifold.ae_levelGrad_le_of_lt`: `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`.
 
 ### `AnalysisToolkit.Manifold.Superlevel.Morse`
@@ -3258,19 +3293,23 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Manifold.Superlevel.Comparison`
 
+- `RiemannianManifold.IsSuperlevelAdmissible.riemannianVolume_superlevel_lt_top`: The superlevel sets above `τ` have finite volume.
+- `RiemannianManifold.IsSuperlevelAdmissible.superlevelVolume_anti`: The distribution function `μ(t) = |{u ≥ t}|` does not increase above `τ`.
+- `RiemannianManifold.IsSuperlevelAdmissible.superlevelVolume_pos`: `μ(t) > 0` if `u` takes values larger than `t`.
+- `RiemannianManifold.IsSuperlevelAdmissible.superlevelVolume_mem_massInterval`: `μ(t)` is in `(0, |M|)` if it is positive and `{u ≥ t}` does not have full volume.
 - `RiemannianManifold.IsSuperlevelAdmissible.sub_div_le_integral`: **The integral form of the comparison**: `∫ y / h(y) dy` between `μ(t)` and `μ(s)` is at least `(t - s) / c`.
 - `RiemannianManifold.IsSuperlevelAdmissible.exists_isProfileSolution`: **The comparison theorem**: the solution of `g' = -h(g) / (c g)` on `[t₁, t₂]` with `g(t₂) = μ(t₂)` exists, and `0 < g ≤ μ`.
 - `RiemannianManifold.IsSuperlevelAdmissible.isProfileSolution_le`: **Comparison with a given solution**, in any dimension: if `g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, |M|)` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`.
-- `RiemannianManifold.IsSuperlevelAdmissible.ae_deriv_le`: **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the supremum of `u`, for every admissible function, of class `C²`.
+- `RiemannianManifold.IsSuperlevelAdmissible.ae_deriv_le`: **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ`, for every admissible function, of class `C²`.
 
 ### `AnalysisToolkit.Manifold.Superlevel.Laplacian`
 
-- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` without critical points on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure.
-- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
-- `RiemannianManifold.IsRiemannianVolume.ae_deriv_superlevelVolume_le`: **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the supremum of `u`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and `h(V A) ≤ |∂A|²` on `M`.
-- `RiemannianManifold.IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`, for levels `τ < s < t` with `0 < μ(t)` and `μ(s) < V(M)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
-- `RiemannianManifold.IsRiemannianVolume.exists_isProfileSolution_le_superlevelVolume`: **The comparison theorem**: for levels `τ < t₁ < t₂ < sup u` the equation `g' = -h(g) / (c g)` has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where `μ(t) = V {x ∈ U | t ≤ u x}`.
-- `RiemannianManifold.IsRiemannianVolume.isProfileSolution_le_superlevelVolume`: **Comparison with a given solution**, in every dimension `d ≥ 1`: for levels `τ < t₁ < t₂`, if `g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure.
+- `RiemannianManifold.IsRiemannianVolume.ae_deriv_superlevelVolume_le`: **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and `h(V A) ≤ |∂A|²` on `M`.
+- `RiemannianManifold.IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`, for levels `τ < s ≤ t` with `0 < μ(t)` and `μ(s) < V(M)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+- `RiemannianManifold.IsRiemannianVolume.exists_isProfileSolution_le_superlevelVolume`: **The comparison theorem**: for levels `τ < t₁ ≤ t₂ < sup u` the equation `g' = -h(g) / (c g)` has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+- `RiemannianManifold.IsRiemannianVolume.isProfileSolution_le_superlevelVolume`: **Comparison with a given solution**, in every dimension: for levels `τ < t₁ ≤ t₂`, if `g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
 
 ### `AnalysisToolkit.Measures.LayerCakeLine`
 
@@ -3285,21 +3324,20 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ## Isoperimetric inequalities: polarization and the model surfaces
 
-`measure_thickening_ball_le`: in a proper metric space where any two points are exchanged by a reflection, balls have the smallest neighbourhoods among the compact sets of given measure; the proof is by polarization. In `ℝⁿ` this follows from the Brunn–Minkowski inequality of Tau Ceti. With `IsoperimetricInequality.of_thickening` one gets `n² ω^(2/n) |A|^(2-2/n) ≤ |∂A|²` in Euclidean spaces of dimension `n ≥ 1` (`4πa ≤ L²` in the plane), `4πa - a² ≤ L²` on the unit sphere and `4πa + a² ≤ L²` in the hyperbolic plane, for sets with smooth boundary of area `a` and length `L`.
+`measure_thickening_ball_le`: in a proper metric space where any two points are exchanged by a reflection, balls have the smallest neighbourhoods among all sets of given measure; the proof is by polarization. In `ℝⁿ` this follows from the Brunn–Minkowski inequality of Tau Ceti. With `IsoperimetricInequality.of_thickening` one gets `n² ω^(2/n) |A|^(2-2/n) ≤ |∂A|²` in Euclidean spaces of dimension `n ≥ 1` (`4πa ≤ L²` in the plane), `4πa - a² ≤ L²` on the unit sphere and `4πa + a² ≤ L²` in the hyperbolic plane, for sets with smooth boundary of area `a` and length `L`.
 
 ### `AnalysisToolkit.Isoperimetry.Polarization`
 
 - `Isoperimetry.inner_reflection_orthogonal_singleton`: The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`.
 - `Isoperimetry.inner_reflection_orthogonal_singleton_le`: If `z` and `w` are on the same side of the hyperplane orthogonal to `e`, then `z` has a smaller product with the mirror image of `w` than with `w`.
 - `Isoperimetry.ball_add_subset_thickening_of_segments`: If every point `x` of the ball of radius `r + ε` is joined to the centre by points at all intermediate distances, then this ball lies in the `ε`-neighbourhood of the ball of radius `r`.
-- `Isoperimetry.isUnifLocDoublingMeasure_of_ball_three_mul`: A measure for which tripling the radius of a small ball multiplies the measure at most by a constant is uniformly locally doubling.
 - **`Isoperimetry.IsReflection`**: `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is positive on one side of its mirror and negative on the other.
 - **`Isoperimetry.polarization`**: The polarization (two-point symmetrization) of the set `A` for the reflection `σ` with side function `s`: the points `x` with `x` and `σ x` in `A`, and those with `0 ≤ s x` and `x` or `σ x` in `A`.
 - `Isoperimetry.IsReflection.apply_eq_self`: A reflection fixes the points of its mirror.
 - `Isoperimetry.IsReflection.measure_polarization`: Polarization preserves the measure.
 - `Isoperimetry.IsReflection.thickening_polarization_subset`: The `ε`-neighbourhood of the polarization is contained in the polarization of the `ε`-neighbourhood.
 - `Isoperimetry.IsReflection.isCompact_polarization`: The polarization of a compact set is compact.
-- `Isoperimetry.measure_thickening_ball_le`: **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are exchanged by a reflection, the `ε`-neighbourhood of a compact set `A` has at least the measure of the `ε`-neighbourhood of a ball of measure at most `m A`.
+- `Isoperimetry.measure_thickening_ball_le`: **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are exchanged by a reflection, the `ε`-neighbourhood of a set `A` has at least the measure of the `ε`-neighbourhood of a ball of measure at most `m A`.
 
 ### `AnalysisToolkit.Isoperimetry.OfThickening`
 
@@ -3312,9 +3350,8 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 
 ### `AnalysisToolkit.Isoperimetry.EuclideanInequality`
 
-- `Isoperimetry.isContinuousRiemannianBundle_vectorSpace`: The standard metric of a real inner product space is continuous.
 - `Isoperimetry.isRegularProfile_euclidean`: `n² ω^(2/n) x^(2 - 2/n)` is a regular profile on `(0, ∞)`, where `n` is the dimension of the space and `ω` the volume of its unit ball.
-- `Isoperimetry.isoperimetricInequality_euclidean`: **The isoperimetric inequality of the Euclidean space** of dimension `n ≥ 1`: `|∂A|² ≥ n² ω^(2/n) |A|^(2 - 2/n)`, where `ω` is the volume of the unit ball.
+- `Isoperimetry.isoperimetricInequality_euclidean`: **The isoperimetric inequality of the Euclidean space** of dimension `n`: `|∂A|² ≥ n² ω^(2/n) |A|^(2 - 2/n)`, where `ω` is the volume of the unit ball.
 - `Isoperimetry.isRegularProfile_complex`: `4πx` is a regular profile on `(0, ∞)`.
 - `Isoperimetry.isoperimetricInequality_complex`: **The isoperimetric inequality of the plane**: `|∂A|² ≥ 4π |A|`.
 
