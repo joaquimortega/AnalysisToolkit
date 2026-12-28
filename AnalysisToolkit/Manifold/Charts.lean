@@ -16,17 +16,35 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 /-!
 # The Laplacian, the distance and the gradient in charts
 
-Local facts: the Laplacian in coordinates, comparison of the Riemannian distance and gradient with
-those of a chart, the Bochner inequality and the mean value inequality.
+Local facts on a Riemannian manifold without boundary, with Tau Ceti's `mgradient` and
+`laplaceBeltrami` (`Δ = div ∇`, so that `-Δ` is nonnegative), read in the chart
+`φ = extChartAt I p`.
 
-Also some lemmas used by several files: differentiation under the integral on a compact space, the
-gradient and the Laplacian of finite sums, and the divergence form of the Laplacian in a chart.
+## Main results
+
+* `sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`: the divergence form
+  
+  `∑ ∂_k (√|g| g^{kj} ∂_j (f ∘ φ⁻¹)) = √|g| Δ f`.
+* `exists_laplaceBeltrami_chart`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F` with `F = f ∘ φ⁻¹` and
+  `b` continuous.
+* `exists_dist_chart`, `exists_norm_mgradient_le_chart`: near `p` the Riemannian distance and
+  gradient are comparable with those of the chart.
+* `abs_sub_le_of_norm_mgradient_le`: a bound for the gradient is a Lipschitz constant.
+* `laplaceBeltrami_sq`, `exists_bochner`: `Δ (f²)`, and the Bochner inequality on a compact
+  manifold with a lower bound of the Ricci curvature.
+* `mgradient_finsetSum`, `mgradient_sum_mul`, `laplaceBeltrami_sum_mul`: finite sums.
+* `AnalysisToolkit.hasDerivAt_integral_of_compactSpace`: differentiation under the integral sign on
+  a compact space.
 
 ## Implementation notes
 
 The hypothesis `I.Boundaryless` is omitted where a proof does not use it. The chart formula comes
 from Tau Ceti's coordinate formula for the divergence, applied to the gradient; the comparison of
 distances from the local Lipschitz estimates for the extended chart and its inverse.
+
+**Provenance.** `BeurlingLandau/Manifold/Chart.lean` of MR2956935 (same author, Apache-2.0);
+namespace changed, differentiation under the integral extended to vector values, statements that
+need no distance stated on a topological space.
 -/
 
 @[expose] public section
@@ -34,20 +52,14 @@ distances from the local Lipschitz estimates for the extended chart and its inve
 open MeasureTheory Module Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
-namespace AnalysisToolkit.RiemannianManifold
-
-attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-
-section General
+namespace AnalysisToolkit
 
 /-- Differentiation under the integral sign on a compact space, for an integrand whose derivative is
 jointly continuous near `t₀`. -/
-theorem hasDerivAt_integral_of_compactSpace {X : Type*} [TopologicalSpace X] [CompactSpace X]
+theorem hasDerivAt_integral_of_compactSpace {𝕜 G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedSpace 𝕜 G] [TopologicalSpace X] [CompactSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
-    {F F' : ℝ → X → ℝ} {t₀ : ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 t₀) (hUc : IsCompact U)
+    {F F' : 𝕜 → X → G} {t₀ : 𝕜} {U : Set 𝕜} (hU : U ∈ 𝓝 t₀) (hUc : IsCompact U)
     (hF : ∀ t ∈ U, Continuous (F t)) (hF' : ContinuousOn (Function.uncurry F') (U ×ˢ Set.univ))
     (h : ∀ t ∈ U, ∀ x, HasDerivAt (fun s ↦ F s x) (F' t x) t) :
     HasDerivAt (fun t ↦ ∫ x, F t x ∂μ) (∫ x, F' t₀ x ∂μ) t₀ := by
@@ -62,6 +74,15 @@ theorem hasDerivAt_integral_of_compactSpace {X : Type*} [TopologicalSpace X] [Co
     (integrable_const B) (ae_of_all _ fun x t ht ↦ h t ht x)).2
   filter_upwards [hU] with t ht
   exact (hF t ht).aestronglyMeasurable_of_compactSpace
+
+end AnalysisToolkit
+
+namespace AnalysisToolkit.RiemannianManifold
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
@@ -124,16 +145,6 @@ theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f
     rw [e, laplaceBeltrami_add I (hc j) hs x, laplaceBeltrami_smul I (c j) (hf j) x, ih x,
       Finset.sum_insert hj]
 
-/-- The inner product of two finite linear combinations. -/
-theorem real_inner_sum_smul_sum_smul {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    {κ : Type*} (s : Finset κ) (a b : κ → ℝ) (v : κ → V) :
-    ⟪∑ i ∈ s, a i • v i, ∑ j ∈ s, b j • v j⟫_ℝ = ∑ i ∈ s, ∑ j ∈ s, a i * b j * ⟪v i, v j⟫_ℝ := by
-  rw [sum_inner]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [inner_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [real_inner_smul_left, real_inner_smul_right, mul_assoc]
-
 end Sum
 
 /-! ### The Laplacian in divergence form -/
@@ -169,6 +180,29 @@ theorem contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (p : M) (k j : Fin 
       (trivializationAt E (TangentSpace I) p).baseSet :=
     fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
   exact ((hρ.comp hsymm hbase).contDiffOn).mul (hg.comp hsymm hbase).contDiffOn
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- A function of class `C²` at a point of the chart at `p` is of class `C²` when read in the
+chart. -/
+theorem contDiffAt_comp_extChartAt_symm (p : M) {x : E} (hx : x ∈ (extChartAt I p).target)
+    {f : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) :
+    ContDiffAt ℝ 2 (f ∘ (extChartAt I p).symm) x :=
+  (hf.comp x (((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt
+    ((isOpen_extChartAt_target p).mem_nhds hx)).of_le
+      (WithTop.coe_le_coe.2 le_top))).contDiffAt
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The first derivatives of a function of class `C²`, read in the chart at `p`, are
+differentiable. -/
+private theorem differentiableAt_fderiv_comp_extChartAt_symm (p : M) {x : E}
+    (hx : x ∈ (extChartAt I p).target) {f : M → ℝ}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) (v : E) :
+    DifferentiableAt ℝ (fun z ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) z v) x :=
+  (((contDiffAt_comp_extChartAt_symm p hx hf).fderiv_right (m := 1)
+    (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero).clm_apply
+      (differentiableAt_const _)
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The flux of the gradient through the coordinate hyperplanes, in the chart. -/
@@ -218,7 +252,6 @@ theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x : E}
         fderiv ℝ (f ∘ (extChartAt I p).symm) z (finBasis ℝ E j)) x (finBasis ℝ E k) =
       chartVolumeDensity (I := I) p ((extChartAt I p).symm x) *
         laplaceBeltrami I f ((extChartAt I p).symm x) := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
   have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
@@ -229,12 +262,8 @@ theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x : E}
     fun k j z ↦ ρ (φ.symm z) * Riemannian.Tensor.chartInvGramMatrix (I := I) p (φ.symm z) k j
   set D : Fin (finrank ℝ E) → E → ℝ := fun j z ↦ fderiv ℝ (f ∘ φ.symm) z (bs j)
   have hopen : IsOpen φ.target := isOpen_extChartAt_target p
-  have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 φ.symm x :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt (hopen.mem_nhds hx)).of_le h2
-  have hF2 : ContDiffAt ℝ 2 (f ∘ φ.symm) x := (hf.comp x hsymm).contDiffAt
   have hDd (j) : DifferentiableAt ℝ (D j) x :=
-    ((hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt
-      one_ne_zero).clm_apply (differentiableAt_const _)
+    differentiableAt_fderiv_comp_extChartAt_symm p hx hf _
   have hAd (k j) : DifferentiableAt ℝ (A k j) x :=
     ((contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (I := I) p k j).differentiableOn
       (by simp)).differentiableAt (hopen.mem_nhds hx)
@@ -252,14 +281,6 @@ theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x : E}
   have hdiv := sum_fderiv_chartFlux_eq_chartVolumeDensity_mul_divergence (I := I) p hx hX
   rwa [Finset.sum_congr rfl fun k _ ↦ hder k, ← laplaceBeltrami_def] at hdiv
 
-end General
-
-section Metric
-
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
 /-- The Laplacian in the chart at `p`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F`, `F = f ∘ φ⁻¹`, with
 `b` continuous. -/
 theorem exists_laplaceBeltrami_chart (p : M) :
@@ -270,7 +291,6 @@ theorem exists_laplaceBeltrami_chart (p : M) :
             fderiv ℝ (fun y ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) y (finBasis ℝ E j)) x
               (finBasis ℝ E i) +
           ∑ j, b x j * fderiv ℝ (f ∘ (extChartAt I p).symm) x (finBasis ℝ E j) := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
   set φ := extChartAt I p
@@ -293,12 +313,8 @@ theorem exists_laplaceBeltrami_chart (p : M) :
       exact (hA k j).continuousOn_fderiv_of_isOpen hopen (WithTop.coe_le_coe.2 le_top)
   · intro x hx f hf
     set D : Fin (finrank ℝ E) → E → ℝ := fun j z ↦ fderiv ℝ (f ∘ φ.symm) z (bs j)
-    have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 φ.symm x :=
-      ((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt (hopen.mem_nhds hx)).of_le h2
-    have hF2 : ContDiffAt ℝ 2 (f ∘ φ.symm) x := (hf.comp x hsymm).contDiffAt
     have hDd (j) : DifferentiableAt ℝ (D j) x :=
-      ((hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt
-        one_ne_zero).clm_apply (differentiableAt_const _)
+      differentiableAt_fderiv_comp_extChartAt_symm p hx hf _
     have hAd (k j) : DifferentiableAt ℝ (A k j) x :=
       ((hA k j).differentiableOn (by simp)).differentiableAt (hopen.mem_nhds hx)
     have hterm (k j) : fderiv ℝ (fun z ↦ A k j z * D j z) x (bs k) =
@@ -319,6 +335,85 @@ theorem exists_laplaceBeltrami_chart (p : M) :
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← mul_assoc, mul_inv_cancel_left₀ hρ0, Finset.sum_mul]
       exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
+
+/-- Near `p` the gradient is bounded by the derivative in the chart. -/
+theorem exists_norm_mgradient_le_chart (p : M) :
+    ∃ r C : ℝ, 0 < r ∧ 0 < C ∧ Metric.closedBall (extChartAt I p p) r ⊆ (extChartAt I p).target ∧
+      ∀ x ∈ Metric.closedBall (extChartAt I p p) r, ∀ f : M → ℝ,
+        MDifferentiableAt I 𝓘(ℝ) f ((extChartAt I p).symm x) →
+        ‖mgradient I f ((extChartAt I p).symm x)‖ ≤
+          C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) x‖ := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  obtain ⟨C, hC, hev⟩ :=
+    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
+  have hn : ∀ᶠ z in 𝓝 (extChartAt I p p), z ∈ (extChartAt I p).target ∧ ∀ f : M → ℝ,
+      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p ((extChartAt I p).symm z)) →
+      ‖mgradient I f ((extChartAt I p).symm z)‖ ≤
+        C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm)
+          (extChartAt I p ((extChartAt I p).symm z))‖ := by
+    have ht : Tendsto (extChartAt I p).symm (𝓝 (extChartAt I p p)) (𝓝 p) := by
+      have := (continuousAt_extChartAt_symm (I := I) p).tendsto
+      rwa [extChartAt_to_inv] at this
+    exact Filter.Eventually.and (extChartAt_target_mem_nhds (I := I) p) (ht.eventually hev)
+  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hn
+  refine ⟨r, C, hr, hC, fun x hx ↦ (hsub hx).1, fun x hx f hf ↦ ?_⟩
+  obtain ⟨hxt, h⟩ := hsub hx
+  rw [(extChartAt I p).right_inv hxt] at h
+  refine h f ?_
+  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm x :=
+    ((contMDiffOn_extChartAt_symm (n := 1) p).contMDiffAt
+      ((isOpen_extChartAt_target p).mem_nhds hxt)).mdifferentiableAt one_ne_zero
+  exact (hf.comp x hsymm).differentiableAt
+
+omit [I.Boundaryless] in
+/-- `Δ (f²) = 2 f Δf + 2 |∇f|²`. -/
+theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
+    laplaceBeltrami I (fun y ↦ f y ^ 2) x =
+      2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
+  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
+  have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.of_le h2
+  have e : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two (f y)
+  rw [e, laplaceBeltrami_mul I hf2 hf2 x, real_inner_self_eq_norm_sq]
+  ring
+
+omit [I.Boundaryless] in
+variable (I M) in
+/-- The Bochner inequality, with a lower bound `-K` of the Ricci curvature. -/
+theorem exists_bochner [T2Space M] [CompactSpace M] : ∃ K : ℝ, 0 ≤ K ∧
+    ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f → ∀ x,
+    2 * ⟪mgradient I f x, mgradient I (laplaceBeltrami I f) x⟫_ℝ - 2 * K * ‖mgradient I f x‖ ^ 2 ≤
+      laplaceBeltrami I (fun y ↦ ‖mgradient I f y‖ ^ 2) x := by
+  obtain ⟨K, hK, hric⟩ := (CovariantDerivative.leviCivitaConnection I M
+    ).exists_bound_abs_ricciTensor_unit_of_isCompact (isCompact_univ (X := M))
+  refine ⟨K, hK, fun f hf x ↦ ?_⟩
+  set v := mgradient I f x with hv
+  set Ric := (CovariantDerivative.leviCivitaConnection I M).ricciTensor x with hRic
+  have hbound : -(K * ‖v‖ ^ 2) ≤ Ric v v := by
+    rcases eq_or_ne v 0 with h0 | h0
+    · simp [h0]
+    have hn : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 h0
+    have h1 := hric x (Set.mem_univ x) (‖v‖⁻¹ • v) (norm_smul_inv_norm h0)
+    rw [← hRic] at h1
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at h1
+    have h2 := (abs_le.1 h1).1
+    have h3 : Ric v v = ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * Ric v v)) := by
+      field_simp
+    rw [h3]
+    nlinarith [sq_nonneg ‖v‖]
+  have hB := laplaceBeltrami_norm_sq_mgradient (I := I) hf x
+    (stdOrthonormalBasis ℝ (TangentSpace I x))
+  rw [← hv, ← hRic, ← inner_mgradient, real_inner_comm] at hB
+  rw [hB]
+  have hH : 0 ≤ ∑ i, ∑ j, hessian I f x (stdOrthonormalBasis ℝ (TangentSpace I x) i)
+      (stdOrthonormalBasis ℝ (TangentSpace I x) j) ^ 2 :=
+    Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  linarith
+
+section Metric
+
+variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- Near `p` the Riemannian distance is comparable to the distance in the chart. -/
 theorem exists_dist_chart [IsRiemannianManifold I M] (p : M) :
@@ -350,35 +445,6 @@ theorem exists_dist_chart [IsRiemannianManifold I M] (p : M) :
     rw [dist_eq_norm x y] at this
     exact this.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
 
-/-- Near `p` the gradient is bounded by the derivative in the chart. -/
-theorem exists_norm_mgradient_le_chart (p : M) :
-    ∃ r C : ℝ, 0 < r ∧ 0 < C ∧ Metric.closedBall (extChartAt I p p) r ⊆ (extChartAt I p).target ∧
-      ∀ x ∈ Metric.closedBall (extChartAt I p p) r, ∀ f : M → ℝ,
-        MDifferentiableAt I 𝓘(ℝ) f ((extChartAt I p).symm x) →
-        ‖mgradient I f ((extChartAt I p).symm x)‖ ≤
-          C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) x‖ := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
-  obtain ⟨C, hC, hev⟩ :=
-    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
-  have hn : ∀ᶠ z in 𝓝 (extChartAt I p p), z ∈ (extChartAt I p).target ∧ ∀ f : M → ℝ,
-      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p ((extChartAt I p).symm z)) →
-      ‖mgradient I f ((extChartAt I p).symm z)‖ ≤
-        C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm)
-          (extChartAt I p ((extChartAt I p).symm z))‖ := by
-    have ht : Tendsto (extChartAt I p).symm (𝓝 (extChartAt I p p)) (𝓝 p) := by
-      have := (continuousAt_extChartAt_symm (I := I) p).tendsto
-      rwa [extChartAt_to_inv] at this
-    exact Filter.Eventually.and (extChartAt_target_mem_nhds (I := I) p) (ht.eventually hev)
-  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hn
-  refine ⟨r, C, hr, hC, fun x hx ↦ (hsub hx).1, fun x hx f hf ↦ ?_⟩
-  obtain ⟨hxt, h⟩ := hsub hx
-  rw [(extChartAt I p).right_inv hxt] at h
-  refine h f ?_
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm x :=
-    ((contMDiffOn_extChartAt_symm (n := 1) p).contMDiffAt
-      ((isOpen_extChartAt_target p).mem_nhds hxt)).mdifferentiableAt one_ne_zero
-  exact (hf.comp x hsymm).differentiableAt
-
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- A bound for the gradient is a Lipschitz constant. -/
 theorem abs_sub_le_of_norm_mgradient_le [IsRiemannianManifold I M] {f : M → ℝ}
@@ -409,52 +475,6 @@ theorem abs_sub_le_of_norm_mgradient_le [IsRiemannianManifold I M] {f : M → �
     rw [hδdef, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     gcongr
     linarith
-  linarith
-
-omit [I.Boundaryless] in
-/-- `Δ (f²) = 2 f Δf + 2 |∇f|²`. -/
-theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
-    laplaceBeltrami I (fun y ↦ f y ^ 2) x =
-      2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  have h := laplaceBeltrami_comp_of_contMDiffAt (I := I) (h := fun t : ℝ ↦ t ^ 2) (f := f) (x := x)
-    (contDiff_id.pow 2).contDiffAt ((hf x).of_le h2)
-  have hd : deriv (fun t : ℝ ↦ t ^ 2) = fun t ↦ 2 * t := by
-    funext t
-    simp
-  rw [hd, deriv_const_mul_field', deriv_id''] at h
-  simpa only [Function.comp_def, mul_one] using h
-
-omit [I.Boundaryless] in
-variable (I M) in
-/-- The Bochner inequality, with a lower bound `-K` of the Ricci curvature. -/
-theorem exists_bochner [CompactSpace M] : ∃ K : ℝ, 0 ≤ K ∧ ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f → ∀ x,
-    2 * ⟪mgradient I f x, mgradient I (laplaceBeltrami I f) x⟫_ℝ - 2 * K * ‖mgradient I f x‖ ^ 2 ≤
-      laplaceBeltrami I (fun y ↦ ‖mgradient I f y‖ ^ 2) x := by
-  obtain ⟨K, hK, hric⟩ := (CovariantDerivative.leviCivitaConnection I M
-    ).exists_bound_abs_ricciTensor_unit_of_isCompact (isCompact_univ (X := M))
-  refine ⟨K, hK, fun f hf x ↦ ?_⟩
-  set v := mgradient I f x with hv
-  set Ric := (CovariantDerivative.leviCivitaConnection I M).ricciTensor x with hRic
-  have hbound : -(K * ‖v‖ ^ 2) ≤ Ric v v := by
-    rcases eq_or_ne v 0 with h0 | h0
-    · simp [h0]
-    have hn : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 h0
-    have h1 := hric x (Set.mem_univ x) (‖v‖⁻¹ • v) (norm_smul_inv_norm h0)
-    rw [← hRic] at h1
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at h1
-    have h2 := (abs_le.1 h1).1
-    have h3 : Ric v v = ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * Ric v v)) := by
-      field_simp
-    rw [h3]
-    nlinarith [sq_nonneg ‖v‖]
-  have hB := laplaceBeltrami_norm_sq_mgradient (I := I) hf x
-    (stdOrthonormalBasis ℝ (TangentSpace I x))
-  rw [← hv, ← hRic, ← inner_mgradient, real_inner_comm] at hB
-  rw [hB]
-  have hH : 0 ≤ ∑ i, ∑ j, hessian I f x (stdOrthonormalBasis ℝ (TangentSpace I x) i)
-      (stdOrthonormalBasis ℝ (TangentSpace I x) j) ^ 2 :=
-    Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ sq_nonneg _
   linarith
 
 end Metric
