@@ -12,7 +12,7 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 | 4 | `FinitePerimeter/` | MR4805837 | `perimeter` |
 | 5 | `GaussianAnalytic/` | MR3254523 | `gaf` |
 | 6 | `Complex/HarmonicComp`, `Analysis/Cutoff`, one corollary in `Sequences/Separated`; `consumer/make_challenge.py` | many | `tools`, scripts in `v06` |
-| 8 | `HalfPlane/` | MR2500512, MR2036925 | `halfplane` |
+| 8 | `HalfPlane/` | MR2500512, MR2036925 | `halfplane` (distance, products, interpolation, Jones for values), `halfplane-dbar` (Jones for a measure) |
 | 9 | `Sphere/Jacobi/`, `Sphere/Euclidean/{Zonal,Peak,ReproducingKernel}` | MR3550366, MR2726443 | `jacobi` |
 | 7, 10 | manifolds: written by their maintainer; definitions of `Manifold/` | | `spectral`, `coarea` |
 | 11 | the isoperimetric inequality on the sphere: `Isoperimetry/`, spherical part of `FinitePerimeter/` | MR4895872, MR4805837 | `isosphere` |
