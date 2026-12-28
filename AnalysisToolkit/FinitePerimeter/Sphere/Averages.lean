@@ -39,6 +39,7 @@ local notation "Rot" d:max => unitary (Amb d →L[ℝ] Amb d)
 local notation "haarRot" d:max => TauCeti.haarProb (Rot d)
 
 variable {d : ℕ}
+
 /-- A smooth weight on the rotations, supported in the ball of radius `1/(n+1)` about the
 identity. -/
 def rotationBump (d n : ℕ) : ContDiffBump (1 : Amb d →L[ℝ] Amb d) :=
@@ -144,8 +145,7 @@ theorem map_inv_smul_haarRot (x : Sph d) :
   have h2 : (fun ν : Rot d ↦ ν⁻¹ • x) = (fun g : Rot d ↦ g • x) ∘ Inv.inv := rfl
   rw [h2, ← Measure.map_map h1.measurable measurable_inv]
   have h3 : (haarRot d).map Inv.inv = haarRot d := Measure.map_inv_eq_self _
-  rw [h3, TauCeti.Probability.map_smul_haarProb, TauCeti.Probability.uniformSphereMeasure_def]
-  rfl
+  rw [h3, TauCeti.Probability.map_smul_haarProb, normSphereMeasure_eq_uniformSphereMeasure]
 
 /-- An integrable function of `ν⁻¹ x` is integrable in `ν`. -/
 theorem integrable_inv_smul {f : Sph d → ℝ} (hf : Integrable f (normSphereMeasure d))
@@ -276,21 +276,26 @@ theorem contDiffAt_lineReflection {p : Amb d → Amb d} {z : Amb d} (hp : ContDi
     hb.contDiffAt.comp z hl
   exact (h1.smul h2).sub contDiffAt_const
 
-/-- Invariance of the lower integral under rotations. -/
-theorem lintegral_comp_rot (ν : Rot d) {F : Sph d → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ x, F (ν • x) ∂normSphereMeasure d = ∫⁻ x, F x ∂normSphereMeasure d :=
-  (measurePreserving_normSphereMeasure_unitary_smul ν).lintegral_comp hF
-
-/-- Invariance of the integral under rotations. -/
-theorem integral_comp_rot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Rot d)
-    (u : Sph d → E) :
-    ∫ x, u (ν • x) ∂normSphereMeasure d = ∫ x, u x ∂normSphereMeasure d := by
+private theorem measurableEmbedding_rot_smul (ν : Rot d) :
+    MeasurableEmbedding fun x : Sph d ↦ ν • x := by
   have h : Continuous fun x : Sph d ↦ ν • x :=
     continuous_smul.comp (continuous_const.prodMk continuous_id)
   have hinj : Function.Injective fun x : Sph d ↦ ν • x :=
     Function.LeftInverse.injective (g := fun x ↦ ν⁻¹ • x) (inv_smul_smul_rot ν)
-  exact (measurePreserving_normSphereMeasure_unitary_smul ν).integral_comp (h.isClosedEmbedding
-      hinj).measurableEmbedding u
+  exact (h.isClosedEmbedding hinj).measurableEmbedding
+
+/-- Invariance of the lower integral under rotations. -/
+theorem lintegral_comp_rot (ν : Rot d) (F : Sph d → ℝ≥0∞) :
+    ∫⁻ x, F (ν • x) ∂normSphereMeasure d = ∫⁻ x, F x ∂normSphereMeasure d :=
+  (measurePreserving_normSphereMeasure_unitary_smul ν).lintegral_comp_emb
+    (measurableEmbedding_rot_smul ν) F
+
+/-- Invariance of the integral under rotations. -/
+theorem integral_comp_rot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Rot d)
+    (u : Sph d → E) :
+    ∫ x, u (ν • x) ∂normSphereMeasure d = ∫ x, u x ∂normSphereMeasure d :=
+  (measurePreserving_normSphereMeasure_unitary_smul ν).integral_comp
+    (measurableEmbedding_rot_smul ν) u
 
 /-- A rotation close to the identity moves the points of the sphere little. -/
 theorem dist_inv_smul_le (ν : Rot d) (x : Sph d) :
@@ -315,7 +320,7 @@ theorem ae_rotationLaw_norm_sub_one_lt (d n : ℕ) :
 
 /-- Rotations are continuous in `L¹`. -/
 theorem exists_forall_lintegral_inv_smul_sub_le {g : Sph d → ℝ}
-    (hg : Integrable g (normSphereMeasure d)) (hgm : Measurable g) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    (hg : Integrable g (normSphereMeasure d)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ δ > 0, ∀ ν : Rot d, ‖(ν : Amb d →L[ℝ] Amb d) - 1‖ < δ →
       ∫⁻ x, ‖g (ν⁻¹ • x) - g x‖ₑ ∂normSphereMeasure d ≤ ε := by
   have h3 : ε / 3 ≠ 0 := (ENNReal.div_pos hε ENNReal.ofNat_ne_top).ne'
@@ -328,18 +333,21 @@ theorem exists_forall_lintegral_inv_smul_sub_le {g : Sph d → ℝ}
   refine ⟨δ, hδ, fun ν hν ↦ ?_⟩
   have hsm : Measurable fun x : Sph d ↦ ν⁻¹ • x :=
     (continuous_smul.comp (continuous_const.prodMk continuous_id)).measurable
-  have hdm : Measurable fun x ↦ ‖g x - h x‖ₑ := (hgm.sub h.continuous.measurable).eNorm
+  have hdm : AEMeasurable (fun x ↦ ‖g x - h x‖ₑ) (normSphereMeasure d) :=
+    (hg.aestronglyMeasurable.sub h.continuous.aestronglyMeasurable).eNorm
   have hmid : ∫⁻ x, ‖h (ν⁻¹ • x) - h x‖ₑ ∂normSphereMeasure d ≤ ε / 3 := by
     refine (lintegral_mono (g := fun _ ↦ ε / 3) fun x ↦ ?_).trans (by simp)
     have := hδh ((dist_inv_smul_le ν x).trans_lt hν)
     rw [← ofReal_norm, ← dist_eq_norm]
     exact (ENNReal.ofReal_le_ofReal this.le).trans hr
   have h1 : ∫⁻ x, ‖g (ν⁻¹ • x) - h (ν⁻¹ • x)‖ₑ ∂normSphereMeasure d ≤ ε / 3 :=
-    (lintegral_comp_rot ν⁻¹ hdm).trans_le hh
+    (lintegral_comp_rot ν⁻¹ fun x ↦ ‖g x - h x‖ₑ).trans_le hh
   have h2 : ∫⁻ x, ‖h x - g x‖ₑ ∂normSphereMeasure d ≤ ε / 3 := by
     refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_) hh
     rw [← eNorm_neg, neg_sub]
-  have hm1 : Measurable fun x ↦ ‖g (ν⁻¹ • x) - h (ν⁻¹ • x)‖ₑ := hdm.comp hsm
+  have hm1 : AEMeasurable (fun x ↦ ‖g (ν⁻¹ • x) - h (ν⁻¹ • x)‖ₑ) (normSphereMeasure d) :=
+    hdm.comp_quasiMeasurePreserving
+      (measurePreserving_normSphereMeasure_unitary_smul ν⁻¹).quasiMeasurePreserving
   have hm2 : Measurable fun x ↦ ‖h (ν⁻¹ • x) - h x‖ₑ :=
     ((h.continuous.measurable.comp hsm).sub h.continuous.measurable).eNorm
   calc ∫⁻ x, ‖g (ν⁻¹ • x) - g x‖ₑ ∂normSphereMeasure d
@@ -350,7 +358,8 @@ theorem exists_forall_lintegral_inv_smul_sub_le {g : Sph d → ℝ}
           ((eNorm_add_le _ _).trans (add_le_add_left (eNorm_add_le _ _) _))
         rw [sub_add_sub_cancel, sub_add_sub_cancel]
     _ ≤ ε / 3 + ε / 3 + ε / 3 := by
-        rw [lintegral_add_left (f := fun x ↦ _ + _) (hm1.add hm2), lintegral_add_left hm1]
+        rw [lintegral_add_left' (f := fun x ↦ _ + _) (hm1.add hm2.aemeasurable),
+          lintegral_add_left' hm1]
         exact add_le_add (add_le_add h1 hmid) h2
     _ = ε := ENNReal.add_thirds ε
 
@@ -358,9 +367,9 @@ theorem exists_forall_lintegral_inv_smul_sub_le {g : Sph d → ℝ}
 def conjField (ν : Rot d) (φ : Amb d → Amb d) (z : Amb d) : Amb d :=
   (Unitary.linearIsometryEquiv ν).symm (φ (Unitary.linearIsometryEquiv ν z))
 
-/-- The conjugate of a smooth field is smooth. -/
-theorem contDiff_conjField (ν : Rot d) {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ) :
-    ContDiff ℝ ∞ (conjField ν φ) :=
+/-- The conjugate of a field of class `C^n` is of class `C^n`. -/
+theorem contDiff_conjField (ν : Rot d) {n : ℕ∞ω} {φ : Amb d → Amb d} (hφ : ContDiff ℝ n φ) :
+    ContDiff ℝ n (conjField ν φ) :=
   (Unitary.linearIsometryEquiv ν).symm.toContinuousLinearEquiv.contDiff.comp
     (hφ.comp (Unitary.linearIsometryEquiv ν).toContinuousLinearEquiv.contDiff)
 
@@ -388,23 +397,20 @@ theorem norm_conjField_le (ν : Rot d) {φ : Amb d → Amb d} (h1 : ∀ x : Sph 
   exact h1 (ν • x)
 
 /-- The divergence commutes with the conjugation. -/
-theorem sphereDiv_conjField (ν : Rot d) {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ)
-    (y : Sph d) : sphereDiv (conjField ν φ) y = sphereDiv φ (ν • y) := by
+theorem sphereDiv_conjField (ν : Rot d) (φ : Amb d → Amb d) (y : Sph d) :
+    sphereDiv (conjField ν φ) y = sphereDiv φ (ν • y) := by
   set e := (Unitary.linearIsometryEquiv ν).toContinuousLinearEquiv
-  have hφ1 : Differentiable ℝ φ := (hφ.of_le (m := 1) (by exact_mod_cast le_top)).differentiable
-    one_ne_zero
-  have hd' : HasFDerivAt (conjField ν φ)
-      ((e.symm : Amb d →L[ℝ] Amb d).comp
-        ((fderiv ℝ φ (e y)).comp (e : Amb d →L[ℝ] Amb d))) (y : Amb d) :=
-    (e.symm : Amb d →L[ℝ] Amb d).hasFDerivAt.comp (y : Amb d)
-      ((hφ1 (e y)).hasFDerivAt.comp (y : Amb d) e.hasFDerivAt)
+  have hd' : fderiv ℝ (conjField ν φ) (y : Amb d) = (e.symm : Amb d →L[ℝ] Amb d).comp
+      ((fderiv ℝ φ (e y)).comp (e : Amb d →L[ℝ] Amb d)) := by
+    change fderiv ℝ (e.symm ∘ φ ∘ e) (y : Amb d) = _
+    rw [e.symm.comp_fderiv, e.comp_right_fderiv]
   have hy : ((ν • y : Sph d) : Amb d) = e y := rfl
   have htr : LinearMap.trace ℝ (Amb d) (((e.symm : Amb d →L[ℝ] Amb d).comp
         ((fderiv ℝ φ (e y)).comp (e : Amb d →L[ℝ] Amb d)) : Amb d →L[ℝ] Amb d) :
           Amb d →ₗ[ℝ] Amb d) =
       LinearMap.trace ℝ (Amb d) (fderiv ℝ φ (e y) : Amb d →ₗ[ℝ] Amb d) := by
     exact LinearMap.trace_conj' (fderiv ℝ φ (e y) : Amb d →ₗ[ℝ] Amb d) e.symm.toLinearEquiv
-  rw [sphereDiv, sphereDiv, hd'.fderiv, htr, hy]
+  rw [sphereDiv, sphereDiv, hd', htr, hy]
   congr 1
   change ⟪(Unitary.linearIsometryEquiv ν).symm (fderiv ℝ φ (e y) (e y)), (y : Amb d)⟫_ℝ =
     ⟪fderiv ℝ φ (e y) (e y), e y⟫_ℝ
@@ -416,48 +422,55 @@ theorem measurable_inv_smul_comp {β : Type*} [MeasurableSpace β] {g : Sph d �
     (hg : Measurable g) : Measurable fun q : Rot d × Sph d ↦ g (q.1⁻¹ • q.2) :=
   hg.comp continuous_inv_smul.measurable
 
+/-- Null sets of the sphere give null sets of pairs `(ν, x)` under `(ν, x) ↦ ν⁻¹ x`. -/
+theorem quasiMeasurePreserving_inv_smul (n : ℕ) :
+    QuasiMeasurePreserving (fun q : Rot d × Sph d ↦ q.1⁻¹ • q.2)
+      ((rotationLaw d n).prod (normSphereMeasure d)) (normSphereMeasure d) :=
+  .prod_of_right continuous_inv_smul.measurable.aemeasurable (.of_forall fun ν ↦
+    (measurePreserving_normSphereMeasure_unitary_smul ν⁻¹).quasiMeasurePreserving)
+
 /-- Joint integrability of `g(ν⁻¹ x)`. -/
 theorem integrable_prod_inv_smul {E : Type*} [NormedAddCommGroup E] {g : Sph d → E}
-    (hg : Integrable g (normSphereMeasure d)) (hgm : StronglyMeasurable g) (n : ℕ) :
+    (hg : Integrable g (normSphereMeasure d)) (n : ℕ) :
     Integrable (fun q : Rot d × Sph d ↦ g (q.1⁻¹ • q.2))
       ((rotationLaw d n).prod (normSphereMeasure d)) := by
-  have hm : StronglyMeasurable fun q : Rot d × Sph d ↦ g (q.1⁻¹ • q.2) :=
-    hgm.comp_measurable continuous_inv_smul.measurable
-  refine ⟨hm.aestronglyMeasurable, ?_⟩
+  have hm : AEStronglyMeasurable (fun q : Rot d × Sph d ↦ g (q.1⁻¹ • q.2))
+      ((rotationLaw d n).prod (normSphereMeasure d)) :=
+    hg.aestronglyMeasurable.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_smul n)
+  refine ⟨hm, ?_⟩
   change ∫⁻ q, ‖g (q.1⁻¹ • q.2)‖ₑ ∂(rotationLaw d n).prod (normSphereMeasure d) < ⊤
-  rw [lintegral_prod _ hm.eNorm.aemeasurable]
+  rw [lintegral_prod _ hm.eNorm]
   have h : ∀ ν : Rot d, ∫⁻ x, ‖g (ν⁻¹ • x)‖ₑ ∂normSphereMeasure d =
       ∫⁻ x, ‖g x‖ₑ ∂normSphereMeasure d := fun ν ↦
-    lintegral_comp_rot ν⁻¹ hgm.eNorm
+    lintegral_comp_rot ν⁻¹ fun x ↦ ‖g x‖ₑ
   simp only [h, lintegral_const, measure_univ, mul_one]
   exact hg.2
 
 /-- Joint integrability of `g(ν⁻¹ x) div φ(x)`. -/
 theorem integrable_prod_mul_sphereDiv {g : Sph d → ℝ}
-    (hg : Integrable g (normSphereMeasure d)) (hgm : StronglyMeasurable g) (n : ℕ)
-    {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ) :
+    (hg : Integrable g (normSphereMeasure d)) (n : ℕ) {φ : Amb d → Amb d}
+    (hφ : ContDiff ℝ 1 φ) :
     Integrable (fun q : Rot d × Sph d ↦ g (q.1⁻¹ • q.2) * sphereDiv φ q.2)
       ((rotationLaw d n).prod (normSphereMeasure d)) := by
-  have hc := continuous_sphereDiv (d := d) (hφ.of_le (m := 1) (by exact_mod_cast le_top))
+  have hc := continuous_sphereDiv (d := d) hφ
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
-  exact (integrable_prod_inv_smul hg hgm n).mul_bdd
+  exact (integrable_prod_inv_smul hg n).mul_bdd
     (hc.comp continuous_snd).aestronglyMeasurable
     (Eventually.of_forall fun q ↦ hC q.2 (mem_univ _))
 
 /-- The integral of the regularization against a divergence. -/
 theorem integral_sphereRegularize_mul_sphereDiv {g : Sph d → ℝ}
-    (hg : Integrable g (normSphereMeasure d)) (hgm : StronglyMeasurable g) (n : ℕ)
-    {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ) :
+    (hg : Integrable g (normSphereMeasure d)) (n : ℕ) {φ : Amb d → Amb d}
+    (hφ : ContDiff ℝ 1 φ) :
     ∫ x, sphereRegularize g n x * sphereDiv φ x ∂normSphereMeasure d =
       ∫ ν : Rot d, ∫ y, g y * sphereDiv (conjField ν φ) y ∂normSphereMeasure d ∂rotationLaw d n :=
           by
-  have h := integrable_prod_mul_sphereDiv hg hgm n hφ
+  have h := integrable_prod_mul_sphereDiv hg n hφ
   simp only [sphereRegularize_eq, ← integral_mul_const]
   rw [← integral_integral_swap h]
   refine integral_congr_ae (Eventually.of_forall fun ν ↦ ?_)
   refine (integral_comp_rot ν (fun x ↦ g (ν⁻¹ • x) * sphereDiv φ x)).symm.trans ?_
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-  simp only [inv_smul_smul_rot, sphereDiv_conjField ν hφ]
-
+  simp only [inv_smul_smul_rot, sphereDiv_conjField]
 
 end AnalysisToolkit.SphereRotation

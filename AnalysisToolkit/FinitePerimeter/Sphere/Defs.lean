@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import AnalysisToolkit.Sphere.Complex.Measure
 public import AnalysisToolkit.Sphere.Euclidean.Geodesic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
@@ -67,6 +68,19 @@ measure. It is meaningful for measurable `A`. -/
 def spherePerimeter (A : Set (sphere (0 : E) 1)) : ℝ≥0∞ :=
   sphereTotalVariation (A.indicator 1)
 
+/-- The total variation depends only on the almost everywhere class of the function. -/
+theorem sphereTotalVariation_congr_ae {f g : sphere (0 : E) 1 → ℝ}
+    (h : f =ᵐ[uniformSphereMeasure E] g) : sphereTotalVariation f = sphereTotalVariation g := by
+  refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦
+    congrArg _ (integral_congr_ae ?_)
+  filter_upwards [h] with x hx
+  rw [hx]
+
+/-- The perimeter does not change if the set is modified on a set of measure zero. -/
+theorem spherePerimeter_congr {A B : Set (sphere (0 : E) 1)}
+    (h : A =ᵐ[uniformSphereMeasure E] B) : spherePerimeter A = spherePerimeter B :=
+  sphereTotalVariation_congr_ae (indicator_ae_eq_of_ae_eq_set h)
+
 end InnerProductSpace
 
 section Sph
@@ -79,8 +93,7 @@ theorem sphereTotalVariation_eq (f : Sph d → ℝ) :
       ⨆ (φ : EuclideanSpace ℝ (Fin (d + 1)) → EuclideanSpace ℝ (Fin (d + 1)))
         (_ : ContDiff ℝ ∞ φ) (_ : IsSphereTangent φ) (_ : ∀ x : Sph d, ‖φ x‖ ≤ 1),
         ENNReal.ofReal (∫ x, f x * sphereDiv φ x ∂normSphereMeasure d) := by
-  simp only [sphereTotalVariation, uniformSphereMeasure_def]
-  rfl
+  rw [sphereTotalVariation, ← normSphereMeasure_eq_uniformSphereMeasure]
 
 /-- `G` is the weak gradient of `f` on the sphere: a tangent field with
 `∫ f div φ = -∫ ⟨G, φ⟩` for every smooth tangent field `φ`. -/

@@ -7,11 +7,13 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.FinitePerimeter.Sphere.Regularization
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
 
 /-!
 # The theorems of Bourgain–Brezis–Mironescu and of Dávila on the sphere
 
-For radial mollifiers `ϱ i` on `𝕊^d`, `d ≥ 1`, and an integrable `f`, the double integrals
+For radial mollifiers `ϱ i` on `𝕊^d` and an integrable `f`, the double integrals
 `∬ |f x - f y|^p / θ(x, y)^p ϱ i (θ(x, y))`, with `θ` the geodesic distance, tend to
 `K_{d,p} ∫ |∇f|^p` if `1 < p`, and to `K_{d,1}` times the total variation of `f` if `p = 1`.
 
@@ -24,7 +26,8 @@ For radial mollifiers `ϱ i` on `𝕊^d`, `d ≥ 1`, and an integrable `f`, the 
 
 The upper bound is proved for `C¹` functions (Jensen's inequality along the great circles) and
 passes to the regularizations; the lower bound for `C¹` functions follows from the uniform
-continuity of the derivative along the great circles.
+continuity of the derivative along the great circles. The sphere `𝕊^0` has two points; there the
+double integrals tend to `0`, and the constant and the energies are `0`.
 
 **Provenance.** MR4805837, `LinearStatistics/NormRepresentationSphere.lean` (same author,
 Apache-2.0).
@@ -49,11 +52,21 @@ local notation "Rot" d:max => unitary (Amb d →L[ℝ] Amb d)
 local notation "haarRot" d:max => TauCeti.haarProb (Rot d)
 
 variable {d : ℕ}
-/-- The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`: its integral
-over the sphere as a function of the geodesic distance to a point. -/
+
+/-- The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`. For `d ≥ 1` it
+is the integral over the sphere of `ϱ` of the geodesic distance to a point
+(`lintegral_geoDist_eq_sphereRadialMass`). -/
 def sphereRadialMass (d : ℕ) (ϱ : ℝ → ℝ≥0∞) : ℝ≥0∞ :=
   ENNReal.ofReal (sphereArea (d - 1) / sphereArea d) *
     ∫⁻ r in Ioo 0 Real.pi, ϱ r * ENNReal.ofReal (Real.sin r ^ (d - 1))
+
+/-- `sphereRadialMass d ϱ` is the integral of `ϱ (θ(x, y))` over the points `x` of `𝕊^d`, `d ≥ 1`,
+where `θ` is the geodesic distance. -/
+theorem lintegral_geoDist_eq_sphereRadialMass (hd : 1 ≤ d) (y : Sph d) {ϱ : ℝ → ℝ≥0∞}
+    (hϱ : Measurable ϱ) :
+    ∫⁻ x, ϱ (geoDist x y) ∂normSphereMeasure d = sphereRadialMass d ϱ := by
+  simp only [geoDist_comm _ y]
+  exact lintegral_geoDist hd y hϱ
 
 /-! ### The interaction of the regularizations -/
 
@@ -133,7 +146,8 @@ theorem sphereInteraction_sphereRegularize_le {f : Sph d → ℝ}
         simp only [hF]
         rw [lintegral_mul_const _ hm, e]
         gcongr
-        exact eNorm_integral_rpow_le _ hp
+        exact (TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul _ hp).trans_eq
+          (by rw [measure_univ, ENNReal.one_rpow, one_mul])
     _ = ∫⁻ ν, ∫⁻ q, F ν q ∂(normSphereMeasure d).prod (normSphereMeasure d) ∂rotationLaw d n :=
         lintegral_lintegral_swap (hFm.comp measurable_swap).aemeasurable
     _ = ∫⁻ q, ‖g q.1 - g q.2‖ₑ ^ p * w q.1 q.2
@@ -205,11 +219,11 @@ theorem sphereInteraction_le_of_sphereRegularize {f : Sph d → ℝ}
 private def geodesicDeriv (f : Sph d → ℝ) (g : Rot d) (t : ℝ) : ℝ :=
   ⟪sphereGrad f (g • greatCirclePoint d t), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d t)⟫_ℝ
 
-private theorem continuous_geodesicDeriv (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f) :
+private theorem continuous_geodesicDeriv {f : Sph d → ℝ} (hf : IsSphereC1 f) :
     Continuous fun q : Rot d × ℝ ↦ geodesicDeriv f q.1 q.2 := by
   have h1 : Continuous fun q : Rot d × ℝ ↦ q.1 • greatCirclePoint d q.2 :=
     continuous_smul.comp (continuous_fst.prodMk
-      ((continuous_greatCirclePoint hd).comp continuous_snd))
+      ((continuous_greatCirclePoint d).comp continuous_snd))
   have h2 : Continuous fun q : Rot d × ℝ ↦ (q.1 : Amb d →L[ℝ] Amb d) (greatCircleTangent d q.2) :=
       by
     have hc : Continuous (greatCircleTangent d) := by
@@ -218,13 +232,13 @@ private theorem continuous_geodesicDeriv (hd : 1 ≤ d) {f : Sph d → ℝ} (hf 
     exact (continuous_subtypeVal.comp continuous_fst).clm_apply (hc.comp continuous_snd)
   exact (hf.continuous_sphereGrad.comp h1).inner h2
 
-private theorem integral_geodesicDeriv (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f)
+private theorem integral_geodesicDeriv {f : Sph d → ℝ} (hf : IsSphereC1 f)
     (g : Rot d) (r : ℝ) :
     ∫ t in (0 : ℝ)..r, geodesicDeriv f g t =
       f (g • greatCirclePoint d r) - f (g • greatCirclePoint d 0) :=
   intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun s ↦ f (g • greatCirclePoint d s))
-    (fun t _ ↦ hf.hasDerivAt_geodesic hd g t)
-    (((continuous_geodesicDeriv hd hf).comp (Continuous.prodMk_right g)).intervalIntegrable _ _)
+    (fun t _ ↦ hf.hasDerivAt_geodesic g t)
+    (((continuous_geodesicDeriv hf).comp (Continuous.prodMk_right g)).intervalIntegrable _ _)
 
 /-- The interaction as an average over the geodesics. -/
 private theorem sphereInteraction_eq_haarRot (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : Continuous f)
@@ -269,13 +283,13 @@ private theorem lintegral_haarRot_sub_rpow_le (hd : 1 ≤ d) {f : Sph d → ℝ}
       smul_eq_mul, ← hR]
     exact ENNReal.inv_mul_cancel hR0 hRt⟩
   have hDm : Measurable fun q : Rot d × ℝ ↦ ‖geodesicDeriv f q.1 q.2‖ₑ ^ p :=
-    (continuous_geodesicDeriv hd hf).measurable.eNorm.pow_const p
+    (continuous_geodesicDeriv hf).measurable.eNorm.pow_const p
   -- Jensen for a fixed rotation
   have hJ (g : Rot d) : ‖f (g • greatCirclePoint d 0) - f (g • greatCirclePoint d r)‖ₑ ^ p ≤
       R ^ p * R⁻¹ * ∫⁻ t in Ioc 0 r, ‖geodesicDeriv f g t‖ₑ ^ p := by
     have h1 : ‖f (g • greatCirclePoint d 0) - f (g • greatCirclePoint d r)‖ₑ ≤
         R * ∫⁻ t, ‖geodesicDeriv f g t‖ₑ ∂κ := by
-      rw [eNorm_sub_rev, ← integral_geodesicDeriv hd hf, intervalIntegral.integral_of_le hr.le]
+      rw [eNorm_sub_rev, ← integral_geodesicDeriv hf, intervalIntegral.integral_of_le hr.le]
       refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
       simp only [κ, lintegral_smul_measure, smul_eq_mul]
       rw [← mul_assoc, ENNReal.mul_inv_cancel hR0 hRt, one_mul]
@@ -288,7 +302,7 @@ private theorem lintegral_haarRot_sub_rpow_le (hd : 1 ≤ d) {f : Sph d → ℝ}
   -- the average over the rotations does not depend on the time
   have hflow (t : ℝ) : ∫⁻ g, ‖geodesicDeriv f g t‖ₑ ^ p ∂haarRot d =
       ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖sphereGrad f x‖ₑ ^ p ∂normSphereMeasure d := by
-    rw [← lintegral_haarRot_inner hd (zero_lt_one.trans_le hp)
+    rw [← lintegral_haarRot_inner (zero_lt_one.trans_le hp)
       hf.continuous_sphereGrad.measurable (inner_sphereGrad_self f)]
     exact lintegral_haarRot_flow hd t 0
       (fun q ↦ ‖⟪sphereGrad f q.1, q.2.2⟫_ℝ‖ₑ ^ p)
@@ -330,15 +344,29 @@ private theorem sphereInteraction_le_of_isSphereC1 (hd : 1 ≤ d) {f : Sph d →
   ring
 
 /-- The upper bound: the interaction is at most `K_{d,p} Q(ϱ) ∫ |∇f|^p`, where `Q(ϱ)` is
-`sphereRadialMass d ϱ`. -/
-theorem sphereInteraction_le (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : Integrable f (normSphereMeasure d))
-    {p : ℝ} (hp : 1 ≤ p) {ϱ : ℝ → ℝ≥0∞} (hϱ : Measurable ϱ) :
+`sphereRadialMass d ϱ`. The energy is `∞` if `f` is not integrable. -/
+theorem sphereInteraction_le (hd : 1 ≤ d) (f : Sph d → ℝ) {p : ℝ} (hp : 1 ≤ p) {ϱ : ℝ → ℝ≥0∞}
+    (hϱ : Measurable ϱ) :
     sphereInteraction p ϱ f ≤
       ENNReal.ofReal (bbmConst d p) * sphereRadialMass d ϱ * sphereGradEnergy p f := by
+  by_cases hf : Integrable f (normSphereMeasure d)
+  swap
+  · have htop : sphereGradEnergy p f = ⊤ := iInf₂_eq_top.2 fun G hG ↦ (hf hG.integrable).elim
+    rcases eq_or_ne (sphereRadialMass d ϱ) 0 with h0 | h0
+    · -- a weight of mass zero gives the interaction zero
+      refine le_of_eq_of_le (lintegral_eq_zero_of_ae_eq_zero (.of_forall fun x ↦
+        lintegral_eq_zero_of_ae_eq_zero ?_)) zero_le
+      have h := (lintegral_geoDist hd x hϱ).trans h0
+      filter_upwards [(lintegral_eq_zero_iff (hϱ.comp (continuous_geoDist x).measurable)).1 h]
+        with y (hy : ϱ (geoDist x y) = 0)
+      simp [hy]
+    · rw [htop, ENNReal.mul_top (mul_ne_zero
+        (ENNReal.ofReal_pos.2 (bbmConst_pos hd (by linarith))).ne' h0)]
+      exact le_top
   refine sphereInteraction_le_of_sphereRegularize hf hϱ fun n ↦ ?_
   refine (sphereInteraction_le_of_isSphereC1 hd (isSphereC1_sphereRegularize hf n) hp hϱ).trans ?_
   gcongr
-  exact lintegral_sphereGrad_sphereRegularize_le hd hf hp n
+  exact lintegral_sphereGrad_sphereRegularize_le f hp n
 
 /-- The upper bound for `p = 1`: the interaction is at most `K_{d,1} Q(ϱ)` times the total
 variation. -/
@@ -351,17 +379,17 @@ theorem sphereInteraction_one_le (hd : 1 ≤ d) {f : Sph d → ℝ}
     hϱ).trans ?_
   gcongr
   simpa only [ENNReal.rpow_one] using
-    lintegral_sphereGrad_sphereRegularize_le_sphereTotalVariation hd hf n
+    lintegral_sphereGrad_sphereRegularize_le_sphereTotalVariation hf n
 
 /-! ### The lower bound -/
 
 /-- Uniform differentiability along all the geodesics at once. -/
-private theorem exists_forall_le_abs_sub_geodesic (hd : 1 ≤ d) {f : Sph d → ℝ}
+private theorem exists_forall_le_abs_sub_geodesic {f : Sph d → ℝ}
     (hf : IsSphereC1 f) {η : ℝ} (hη : 0 < η) :
     ∃ δ, 0 < δ ∧ δ ≤ Real.pi ∧ ∀ g : Rot d, ∀ r ∈ Ioo 0 δ,
       r * (|geodesicDeriv f g 0| - η) ≤ |f (g • greatCirclePoint d 0) - f (g • greatCirclePoint d
           r)| := by
-  have hc := continuous_geodesicDeriv hd hf
+  have hc := continuous_geodesicDeriv hf
   have h : ∀ᶠ t : ℝ in 𝓝 0, ∀ g ∈ (univ : Set (Rot d)),
       |geodesicDeriv f g t - geodesicDeriv f g 0| < η := by
     refine isCompact_univ.eventually_forall_of_forall_eventually fun g _ ↦ ?_
@@ -383,7 +411,7 @@ private theorem exists_forall_le_abs_sub_geodesic (hd : 1 ≤ d) {f : Sph d → 
     rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]
     exact ht.2.trans_lt (hr.2.trans_le (min_le_left _ _))
   rw [intervalIntegral.integral_sub hint intervalIntegrable_const,
-    integral_geodesicDeriv hd hf, intervalIntegral.integral_const, sub_zero, abs_of_pos hr0,
+    integral_geodesicDeriv hf, intervalIntegral.integral_const, sub_zero, abs_of_pos hr0,
     smul_eq_mul, Real.norm_eq_abs] at hle
   have h2 := abs_sub_abs_le_abs_sub (r * geodesicDeriv f g 0)
     (f (g • greatCirclePoint d r) - f (g • greatCirclePoint d 0))
@@ -432,12 +460,12 @@ private theorem tendsto_cap_mass (hd : 1 ≤ d) {ι : Type*} {l : Filter ι} {ϱ
 
 /-- The lower bound with a loss `η` in the derivative. -/
 private theorem lintegral_sub_le_liminf_sphereInteraction (hd : 1 ≤ d) {f : Sph d → ℝ}
-    (hf : IsSphereC1 f) {p : ℝ} (hp : 1 ≤ p) {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
+    (hf : IsSphereC1 f) {p : ℝ} (hp : 0 < p) {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
     (hϱ : IsSphereMollifier d l ϱ) {η : ℝ} (hη : 0 < η) :
     ∫⁻ g, ENNReal.ofReal (|geodesicDeriv f g 0| - η) ^ p ∂haarRot d ≤
       liminf (fun i ↦ sphereInteraction p (ϱ i) f) l := by
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  obtain ⟨δ, hδ, hδπ, h⟩ := exists_forall_le_abs_sub_geodesic hd hf hη
+  have hp0 : 0 ≤ p := hp.le
+  obtain ⟨δ, hδ, hδπ, h⟩ := exists_forall_le_abs_sub_geodesic hf hη
   set c := ∫⁻ g, ENNReal.ofReal (|geodesicDeriv f g 0| - η) ^ p ∂haarRot d with hc
   set C := ENNReal.ofReal (sphereArea (d - 1) / sphereArea d)
   have hle (i : ι) : c * (C * ∫⁻ r in Ioo 0 δ, ϱ i r * ENNReal.ofReal (Real.sin r ^ (d - 1))) ≤
@@ -477,23 +505,62 @@ private theorem lintegral_sub_le_liminf_sphereInteraction (hd : 1 ≤ d) {f : Sp
     rwa [mul_one] at h'
   exact hlim.liminf_eq.symm.le.trans (liminf_le_liminf (Eventually.of_forall hle))
 
-/-- The lower bound for a `C¹` function, for any filter. -/
-private theorem lintegral_sub_le_of_isSphereC1 (hd : 1 ≤ d) {f : Sph d → ℝ}
-    (hf : IsSphereC1 f) {p : ℝ} (hp : 1 ≤ p) {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
+/-- The lower bound for a `C¹` function and `0 < p`. -/
+theorem lintegral_sphereGrad_le_liminf_sphereInteraction {f : Sph d → ℝ} (hf : IsSphereC1 f)
+    {p : ℝ} (hp : 0 < p) {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
     (hϱ : IsSphereMollifier d l ϱ) :
     ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖sphereGrad f x‖ₑ ^ p ∂normSphereMeasure d ≤
       liminf (fun i ↦ sphereInteraction p (ϱ i) f) l := by
-  refine (le_liminf_lintegral_haarRot_inner hd (zero_lt_one.trans_le hp)
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  refine (le_liminf_lintegral_haarRot_inner hp
     hf.continuous_sphereGrad.measurable (inner_sphereGrad_self f)).trans ?_
   refine liminf_le_of_le (h := fun b hb ↦ ?_)
   obtain ⟨η, hη, hη0⟩ := (hb.and self_mem_nhdsWithin).exists
   exact hη.trans (lintegral_sub_le_liminf_sphereInteraction hd hf hp hϱ hη0)
 
+/-- The normalized measure of the two points of `𝕊^0`. -/
+private theorem lintegral_normSphereMeasure_zero (e : Sph 0) (F : Sph 0 → ℝ≥0∞) :
+    ∫⁻ x, F x ∂normSphereMeasure 0 = 1 / 2 * F e + 1 / 2 * F (-e) := by
+  rw [normSphereMeasure_eq_uniformSphereMeasure,
+    uniformSphereMeasure_eq_of_finrank_eq_one (by simp) e]
+  simp [lintegral_add_measure, lintegral_smul_measure]
+
+/-- On `𝕊^0` the interaction tends to zero along mollifiers. -/
+private theorem tendsto_sphereInteraction_dim_zero (f : Sph 0 → ℝ) {p : ℝ} (hp : 0 < p)
+    {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsSphereMollifier 0 l ϱ) :
+    Tendsto (fun i ↦ sphereInteraction p (ϱ i) f) l (𝓝 0) := by
+  obtain ⟨e⟩ : Nonempty (Sph 0) := (normSphereMeasure 0).nonempty_of_neZero
+  have hneg : geoDist (-e) e = Real.pi := by rw [geoDist_comm, geoDist_neg_self_right]
+  -- the mass of `ϱ i` at the distance `π` tends to zero
+  have h0 : Tendsto (fun i ↦ ϱ i Real.pi) l (𝓝 0) := by
+    have h := ENNReal.Tendsto.const_mul (a := 2) (hϱ.tendsto_compl_cap e Real.pi Real.pi_pos)
+      (.inr (by simp))
+    rw [mul_zero] at h
+    refine h.congr fun i ↦ ?_
+    have hm : MeasurableSet {x : Sph 0 | Real.pi ≤ geoDist x e} := by
+      simp only [geoDist_comm _ e]
+      exact measurableSet_le measurable_const (continuous_geoDist e).measurable
+    rw [← lintegral_indicator hm, lintegral_normSphereMeasure_zero e]
+    simp [indicator, hneg, Real.pi_pos.not_ge, ← mul_assoc, ENNReal.mul_inv_cancel]
+  have h1 := ENNReal.Tendsto.const_mul (a := 1 / 2 * (‖f e - f (-e)‖ₑ ^ p /
+    ENNReal.ofReal Real.pi ^ p)) h0 (.inr ?_)
+  · rw [mul_zero] at h1
+    refine h1.congr fun i ↦ ?_
+    simp only [sphereInteraction, lintegral_normSphereMeasure_zero e, geoDist_self, sub_self,
+      eNorm_zero, ENNReal.zero_rpow_of_pos hp, ENNReal.zero_div, zero_mul, mul_zero, zero_add,
+      add_zero, hneg, geoDist_neg_self_right, eNorm_sub_rev (f (-e))]
+    rw [← add_mul, ENNReal.div_add_div_same, one_add_one_eq_two,
+      ENNReal.div_self (by simp) (by simp)]
+    ring
+  · refine ENNReal.mul_ne_top (by simp) (ENNReal.div_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top) ?_)
+    exact (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 Real.pi_pos) ENNReal.ofReal_ne_top).ne'
 /-- The two bounds give the norm representation. -/
-private theorem tendsto_sphereInteraction_aux (hd : 1 ≤ d) {f : Sph d → ℝ}
+private theorem tendsto_sphereInteraction_aux {f : Sph d → ℝ}
     (hf : Integrable f (normSphereMeasure d)) {p : ℝ} (hp : 1 ≤ p) {ι : Type*} {l : Filter ι}
     {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsSphereMollifier d l ϱ) {E : ℝ≥0∞}
-    (hup : ∀ i, sphereInteraction p (ϱ i) f ≤
+    (hup : 1 ≤ d → ∀ i, sphereInteraction p (ϱ i) f ≤
       ENNReal.ofReal (bbmConst d p) * sphereRadialMass d (ϱ i) * E)
     (hE : E ≤ liminf (fun n ↦
       ∫⁻ x, ‖sphereGrad (sphereRegularize f n) x‖ₑ ^ p ∂normSphereMeasure d) atTop) :
@@ -501,13 +568,14 @@ private theorem tendsto_sphereInteraction_aux (hd : 1 ≤ d) {f : Sph d → ℝ}
       (𝓝 (ENNReal.ofReal (bbmConst d p) * E)) := by
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simpa using tendsto_sphereInteraction_dim_zero f (zero_lt_one.trans_le hp) hϱ
   set K := ENNReal.ofReal (bbmConst d p)
   have hK0 : K ≠ 0 := (ENNReal.ofReal_pos.2 (bbmConst_pos hd (by linarith))).ne'
   have hKt : K ≠ ⊤ := ENNReal.ofReal_ne_top
   have hmass : Tendsto (fun i ↦ sphereRadialMass d (ϱ i)) l (𝓝 1) :=
     (hϱ.tendsto_lintegral (greatCirclePoint d 0)).congr fun i ↦
-      (lintegral_congr fun x ↦ congrArg (ϱ i) (geoDist_comm x _)).trans
-        (lintegral_geoDist hd _ (hϱ.measurable i))
+      lintegral_geoDist_eq_sphereRadialMass hd _ (hϱ.measurable i)
   have hU : Tendsto (fun i ↦ K * sphereRadialMass d (ϱ i) * E) l (𝓝 (K * E)) := by
     have h1 := ENNReal.Tendsto.const_mul (a := K) hmass (Or.inr hKt)
     rw [mul_one] at h1
@@ -516,7 +584,8 @@ private theorem tendsto_sphereInteraction_aux (hd : 1 ≤ d) {f : Sph d → ℝ}
   · set L := liminf (fun i ↦ sphereInteraction p (ϱ i) f) l
     have hn (n : ℕ) :
         K * ∫⁻ x, ‖sphereGrad (sphereRegularize f n) x‖ₑ ^ p ∂normSphereMeasure d ≤ L := by
-      refine (lintegral_sub_le_of_isSphereC1 hd (isSphereC1_sphereRegularize hf n) hp hϱ).trans
+      refine (lintegral_sphereGrad_le_liminf_sphereInteraction (isSphereC1_sphereRegularize hf n)
+        (zero_lt_one.trans_le hp) hϱ).trans
         (liminf_le_liminf (Eventually.of_forall fun i ↦ ?_))
       exact sphereInteraction_sphereRegularize_le hf hp (hϱ.measurable i) n
     rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hK0) (Or.inl hKt)]
@@ -525,46 +594,39 @@ private theorem tendsto_sphereInteraction_aux (hd : 1 ≤ d) {f : Sph d → ℝ}
     refine hbn.trans ?_
     rw [ENNReal.le_div_iff_mul_le (Or.inl hK0) (Or.inl hKt), mul_comm]
     exact hn n
-  · exact (limsup_le_limsup (Eventually.of_forall hup)).trans_eq hU.limsup_eq
+  · exact (limsup_le_limsup (Eventually.of_forall (hup hd))).trans_eq hU.limsup_eq
 
 variable {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
 
-/-- The lower bound for a `C¹` function. -/
-theorem lintegral_sphereGrad_le_liminf_sphereInteraction (hd : 1 ≤ d) {f : Sph d → ℝ}
-    (hf : IsSphereC1 f) {p : ℝ} (hp : 1 ≤ p) (hϱ : IsSphereMollifier d l ϱ) :
-    ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖sphereGrad f x‖ₑ ^ p ∂normSphereMeasure d ≤
-      liminf (fun i ↦ sphereInteraction p (ϱ i) f) l :=
-  lintegral_sub_le_of_isSphereC1 hd hf hp hϱ
-
 /-- **Bourgain–Brezis–Mironescu** on the sphere, `1 < p < ∞`: the interaction tends to
 `K_{d,p} ∫ |∇f|^p`; the limit is `∞` if `f` is not in `W^{1,p}`. -/
-theorem tendsto_sphereInteraction (hd : 1 ≤ d) {f : Sph d → ℝ}
+theorem tendsto_sphereInteraction {f : Sph d → ℝ}
     (hf : Integrable f (normSphereMeasure d)) {p : ℝ} (hp : 1 < p)
     (hϱ : IsSphereMollifier d l ϱ) :
     Tendsto (fun i ↦ sphereInteraction p (ϱ i) f) l
       (𝓝 (ENNReal.ofReal (bbmConst d p) * sphereGradEnergy p f)) :=
-  tendsto_sphereInteraction_aux hd hf hp.le hϱ
-    (fun i ↦ sphereInteraction_le hd hf hp.le (hϱ.measurable i))
-    (sphereGradEnergy_le_liminf_sphereRegularize hd hf hp)
+  tendsto_sphereInteraction_aux hf hp.le hϱ
+    (fun hd i ↦ sphereInteraction_le hd f hp.le (hϱ.measurable i))
+    (sphereGradEnergy_le_liminf_sphereRegularize hf hp)
 
 /-- **Dávila** on the sphere: for `p = 1` the interaction tends to `K_{d,1}` times the total
 variation of `f`. -/
-theorem tendsto_sphereInteraction_one (hd : 1 ≤ d) {f : Sph d → ℝ}
+theorem tendsto_sphereInteraction_one {f : Sph d → ℝ}
     (hf : Integrable f (normSphereMeasure d)) (hϱ : IsSphereMollifier d l ϱ) :
     Tendsto (fun i ↦ sphereInteraction 1 (ϱ i) f) l
       (𝓝 (ENNReal.ofReal (bbmConst d 1) * sphereTotalVariation f)) := by
-  refine tendsto_sphereInteraction_aux hd hf le_rfl hϱ
-    (fun i ↦ sphereInteraction_one_le hd hf (hϱ.measurable i)) ?_
-  simpa only [ENNReal.rpow_one] using sphereTotalVariation_le_liminf_sphereRegularize hd hf
+  refine tendsto_sphereInteraction_aux hf le_rfl hϱ
+    (fun hd i ↦ sphereInteraction_one_le hd hf (hϱ.measurable i)) ?_
+  simpa only [ENNReal.rpow_one] using sphereTotalVariation_le_liminf_sphereRegularize hf
 
 /-- For `p = 1` and `f` with a weak gradient the limit is `K_{d,1} ∫ |∇f|`. -/
-theorem tendsto_sphereInteraction_one_of_isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ}
+theorem tendsto_sphereInteraction_one_of_isSphereWeakGradient {f : Sph d → ℝ}
     {G : Sph d → Amb d} (hG : IsSphereWeakGradient f G) (hϱ : IsSphereMollifier d l ϱ) :
     Tendsto (fun i ↦ sphereInteraction 1 (ϱ i) f) l
       (𝓝 (ENNReal.ofReal (bbmConst d 1) * sphereGradEnergy 1 f)) := by
   have h : sphereTotalVariation f = sphereGradEnergy 1 f := by
     simp only [hG.sphereTotalVariation_eq, hG.sphereGradEnergy_eq, ENNReal.rpow_one]
   rw [← h]
-  exact tendsto_sphereInteraction_one hd hG.integrable hϱ
+  exact tendsto_sphereInteraction_one hG.integrable hϱ
 
 end AnalysisToolkit

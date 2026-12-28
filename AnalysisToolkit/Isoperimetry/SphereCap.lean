@@ -319,7 +319,7 @@ private lemma tendsto_capStep (c t : ℝ) :
     exact mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (sub_nonpos.2 (not_lt.1 ht))
 
 /-- Integration by parts against a smooth step. -/
-private lemma integral_capStep_mul_sphereDiv_le (hd : 1 ≤ d) (e : Sph d) (c : ℝ) (n : ℕ)
+private lemma integral_capStep_mul_sphereDiv_le (e : Sph d) (c : ℝ) (n : ℕ)
     {φ : EuclideanSpace ℝ (Fin (d + 1)) → EuclideanSpace ℝ (Fin (d + 1))} (hφ : ContDiff ℝ ∞ φ)
     (ht : IsSphereTangent φ) (h1 : ∀ x : Sph d, ‖φ x‖ ≤ 1) :
     ∫ x : Sph d, capStep c n (Real.cos (geoDist e x)) * sphereDiv φ x ∂normSphereMeasure d ≤
@@ -344,7 +344,7 @@ private lemma integral_capStep_mul_sphereDiv_le (hd : 1 ≤ d) (e : Sph d) (c : 
       capStep c n (Real.cos (geoDist e x)) * sphereDiv φ x + fderiv ℝ h x (φ x) := by
     rw [sphereDiv_fun_smul (hh1.differentiable (by simp) _) (hφ.differentiable (by simp) _) (ht x),
       hcos]
-  have h0 := integral_sphereDiv_eq_zero hd (hh1.smul hφ) fun x ↦ by
+  have h0 := integral_sphereDiv_eq_zero ((hh1.smul hφ).of_le (by simp)) fun x ↦ by
     rw [Pi.smul_apply', real_inner_smul_left, ht x, mul_zero]
   have hgeo : Continuous fun x : Sph d ↦ geoDist e x := continuous_geoDist e
   have hd' : Continuous (deriv (capStep c n)) := (contDiff_capStep c n).continuous_deriv (by simp)
@@ -488,7 +488,7 @@ private lemma spherePerimeter_sphericalCap_le_value (hd : 1 ≤ d) (e : Sph d) {
   have hnδ : 1 / (n : ℝ) < δ := by
     have h2 : 1 / δ < n := hN.trans (by exact_mod_cast hn)
     rwa [div_lt_comm₀ hδ hn'] at h2
-  refine (integral_capStep_mul_sphereDiv_le hd e c n hφ ht h1).trans ?_
+  refine (integral_capStep_mul_sphereDiv_le e c n hφ ht h1).trans ?_
   have hM (θ : ℝ) (hθ : θ ∈ Ioo 0 Real.pi) (hcθ : Real.cos θ ∈ Icc c (c + 1 / n)) :
       Real.sin θ ^ (d - 1) ≤ Real.sin r ^ (d - 1) + η / (sphereArea (d - 1) / sphereArea d) := by
     have h2 : dist (Real.cos θ) c < δ := by

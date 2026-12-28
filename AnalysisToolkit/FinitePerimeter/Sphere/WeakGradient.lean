@@ -41,13 +41,14 @@ local notation "Rot" d:max => unitary (Amb d →L[ℝ] Amb d)
 local notation "haarRot" d:max => TauCeti.haarProb (Rot d)
 
 variable {d : ℕ}
+
 /-- The tangent part `|z|² v - ⟨v, z⟩ z` of a vector. -/
 def sphereTangentPart (u : Amb d → Amb d) (z : Amb d) : Amb d :=
   ‖z‖ ^ 2 • u z - ⟪u z, z⟫_ℝ • z
 
-/-- The tangent part of a smooth field is smooth. -/
-theorem contDiff_sphereTangentPart {u : Amb d → Amb d} (hu : ContDiff ℝ ∞ u) :
-    ContDiff ℝ ∞ (sphereTangentPart u) :=
+/-- The tangent part of a field of class `C^n` is of class `C^n`. -/
+theorem contDiff_sphereTangentPart {n : ℕ∞ω} {u : Amb d → Amb d} (hu : ContDiff ℝ n u) :
+    ContDiff ℝ n (sphereTangentPart u) :=
   ((contDiff_norm_sq ℝ).smul hu).sub ((hu.inner ℝ contDiff_id).smul contDiff_id)
 
 /-- The tangent part at a point of the sphere. -/
@@ -161,16 +162,16 @@ theorem IsSphereWeakGradient.sphereGradEnergy_eq {f : Sph d → ℝ} {G : Sph d 
   rw [hx]
 
 /-- `-∫ ⟨G, φ⟩ ≤ ∫ |G|` if `|φ| ≤ 1` on the sphere. -/
-theorem ofReal_neg_integral_inner_le {G : Sph d → Amb d}
-    (hG : Integrable G (normSphereMeasure d)) {φ : Amb d → Amb d}
+theorem ofReal_neg_integral_inner_le (G : Sph d → Amb d) {φ : Amb d → Amb d}
     (h1 : ∀ x : Sph d, ‖φ x‖ ≤ 1) :
     ENNReal.ofReal (-∫ x, ⟪G x, φ x⟫_ℝ ∂normSphereMeasure d) ≤
       ∫⁻ x, ‖G x‖ₑ ∂normSphereMeasure d := by
-  refine (ENNReal.ofReal_le_ofReal ?_).trans_eq (ofReal_integral_norm_eq_lintegral_eNorm hG)
-  refine (neg_le_abs _).trans ?_
-  rw [← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le hG.norm (Eventually.of_forall fun x ↦ ?_)
-  exact (norm_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (h1 x))
+  refine (Real.ofReal_le_eNorm _).trans ?_
+  rw [eNorm_neg]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [← ofReal_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal
+    ((norm_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (h1 x)))
 
 /-- Smooth tangent fields of norm at most `1` approximate `-G/|G|` for an integrable tangent field
 `G`. -/
@@ -254,7 +255,7 @@ theorem IsSphereWeakGradient.sphereTotalVariation_eq {f : Sph d → ℝ} {G : Sp
   rw [AnalysisToolkit.sphereTotalVariation_eq]
   refine le_antisymm (iSup_le fun φ ↦ iSup_le fun hφ ↦ iSup_le fun ht ↦ iSup_le fun h1 ↦ ?_) ?_
   · rw [h.integral_mul_sphereDiv φ hφ ht]
-    exact ofReal_neg_integral_inner_le hG h1
+    exact ofReal_neg_integral_inner_le G h1
   obtain ⟨φ, hφs, htan, hφ1, hlim⟩ := exists_tendsto_integral_inner_neg_norm hG h.inner_eq_zero
   have hlim' : Tendsto (fun k ↦ ENNReal.ofReal
       (∫ x, f x * sphereDiv (φ k) x ∂normSphereMeasure d)) atTop
@@ -267,6 +268,5 @@ theorem IsSphereWeakGradient.sphereTotalVariation_eq {f : Sph d → ℝ} {G : Sp
   exact le_of_tendsto' hlim' fun k ↦
     le_iSup_of_le (φ k) <| le_iSup_of_le (hφs k) <| le_iSup_of_le (htan k) <|
       le_iSup_of_le (hφ1 k) le_rfl
-
 
 end AnalysisToolkit
