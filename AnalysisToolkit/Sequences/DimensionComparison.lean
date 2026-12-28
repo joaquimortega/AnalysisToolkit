@@ -43,6 +43,45 @@ namespace AnalysisToolkit
 
 variable {𝕜 H ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
+/-- The orthogonal projection onto the span of the `k i`, `i ∈ S`, expanded in a biorthogonal
+system of that span. -/
+private theorem starProjection_span_eq_sum_of_biorthogonal [DecidableEq ι] {S : Finset ι}
+    {k F : ι → H} [FiniteDimensional 𝕜 (Submodule.span 𝕜 (range fun i : S ↦ k i))]
+    (hkf : ∀ i ∈ S, ∀ j ∈ S,
+      ⟪k i, (Submodule.span 𝕜 (range fun i : S ↦ k i)).starProjection (F j)⟫_𝕜 =
+        if i = j then 1 else 0) (g : H) :
+    (Submodule.span 𝕜 (range fun i : S ↦ k i)).starProjection g =
+      ∑ i ∈ S, ⟪k i, g⟫_𝕜 • (Submodule.span 𝕜 (range fun i : S ↦ k i)).starProjection (F i) := by
+  set V : Submodule 𝕜 H := Submodule.span 𝕜 (range fun i : S ↦ k i)
+  have hkV : ∀ i ∈ S, k i ∈ V := fun i hi ↦ Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
+  set d := V.starProjection g - ∑ i ∈ S, ⟪k i, g⟫_𝕜 • V.starProjection (F i) with hd
+  have hdV : d ∈ V := sub_mem (V.starProjection_apply_mem g)
+    (sum_mem fun i _ ↦ V.smul_mem _ (V.starProjection_apply_mem _))
+  have hdk : ∀ j ∈ S, ⟪k j, d⟫_𝕜 = 0 := by
+    intro j hj
+    have hkg : ⟪k j, V.starProjection g⟫_𝕜 = ⟪k j, g⟫_𝕜 := by
+      rw [← V.inner_starProjection_left_eq_right,
+        Submodule.starProjection_eq_self_iff.2 (hkV j hj)]
+    rw [hd, inner_sub_right, hkg, inner_sum]
+    have : ∑ i ∈ S, ⟪k j, ⟪k i, g⟫_𝕜 • V.starProjection (F i)⟫_𝕜 = ⟪k j, g⟫_𝕜 := by
+      rw [Finset.sum_eq_single_of_mem j hj]
+      · rw [inner_smul_right, hkf j hj j hj, ite_eq_left rfl, mul_one]
+      · intro i hi hij
+        rw [inner_smul_right, hkf j hj i hi, ite_eq_right hij.symm, mul_zero]
+    rw [this, sub_self]
+  have hdo : d ∈ Vᗮ := by
+    rw [Submodule.mem_orthogonal]
+    intro u hu
+    induction hu using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨j, rfl⟩ := hx
+      exact hdk j j.property
+    | zero => simp
+    | add x y _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
+    | smul a x _ hx => rw [inner_smul_left, hx, mul_zero]
+  have : d = 0 := inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hdV hdo)
+  exact sub_eq_zero.1 this
+
 /-- Comparison of dimensions on the side of interpolation: if the `k i`, `i ∈ S`, have a
 biorthogonal system `F` bounded by `C`, then `∑_{i ∈ S} (1 - C dist (k i, W)) ≤ dim W` for every
 finite-dimensional subspace `W`; here `dist (k i, W) = ‖k i - W.starProjection (k i)‖`.
@@ -57,50 +96,19 @@ theorem sum_one_sub_le_finrank_of_biorthogonal [DecidableEq ι] (W : Submodule �
   have hkV : ∀ i ∈ S, k i ∈ V := fun i hi ↦ Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
   -- The biorthogonal system inside the span of the `k i`.
   let f : ι → H := fun j ↦ V.starProjection (F j)
-  have hkg : ∀ i ∈ S, ∀ g : H, ⟪k i, V.starProjection g⟫_𝕜 = ⟪k i, g⟫_𝕜 := by
-    intro i hi g
-    rw [← V.inner_starProjection_left_eq_right,
-      Submodule.starProjection_eq_self_iff.2 (hkV i hi)]
   have hfC : ∀ i ∈ S, ‖f i‖ ≤ C := fun i hi ↦
     (V.norm_starProjection_apply_le _).trans (hF i hi)
-  have hkf : ∀ i ∈ S, ∀ j ∈ S, ⟪k i, f j⟫_𝕜 = if i = j then 1 else 0 := by
-    intro i hi j hj
-    rw [hkg i hi, hkF i hi j hj]
-  have hP : ∀ g : H, V.starProjection g = ∑ i ∈ S, ⟪k i, g⟫_𝕜 • f i := by
-    intro g
-    set d := V.starProjection g - ∑ i ∈ S, ⟪k i, g⟫_𝕜 • f i with hd
-    have hdV : d ∈ V := sub_mem (V.starProjection_apply_mem g)
-      (sum_mem fun i _ ↦ V.smul_mem _ (V.starProjection_apply_mem _))
-    have hdk : ∀ j ∈ S, ⟪k j, d⟫_𝕜 = 0 := by
-      intro j hj
-      rw [hd, inner_sub_right, hkg j hj, inner_sum]
-      have : ∑ i ∈ S, ⟪k j, ⟪k i, g⟫_𝕜 • f i⟫_𝕜 = ⟪k j, g⟫_𝕜 := by
-        rw [Finset.sum_eq_single_of_mem j hj]
-        · rw [inner_smul_right, hkf j hj j hj, ite_eq_left rfl, mul_one]
-        · intro i hi hij
-          rw [inner_smul_right, hkf j hj i hi, ite_eq_right hij.symm, mul_zero]
-      rw [this, sub_self]
-    have hdo : d ∈ Vᗮ := by
-      rw [Submodule.mem_orthogonal]
-      intro u hu
-      induction hu using Submodule.span_induction with
-      | mem x hx =>
-        obtain ⟨j, rfl⟩ := hx
-        exact hdk j j.property
-      | zero => simp
-      | add x y _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
-      | smul a x _ hx => rw [inner_smul_left, hx, mul_zero]
-    have : d = 0 := inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hdV hdo)
-    exact sub_eq_zero.1 this
+  have hkf : ∀ i ∈ S, ∀ j ∈ S, ⟪k i, f j⟫_𝕜 = if i = j then 1 else 0 := fun i hi j hj ↦ by
+    rw [← V.inner_starProjection_left_eq_right,
+      Submodule.starProjection_eq_self_iff.2 (hkV i hi), hkF i hi j hj]
+  have hP : ∀ g : H, V.starProjection g = ∑ i ∈ S, ⟪k i, g⟫_𝕜 • f i :=
+    starProjection_span_eq_sum_of_biorthogonal hkf
   -- The trace of `P_V P_W` on `V`, from below and from above.
   let w := stdOrthonormalBasis 𝕜 W
   have hPW : ∀ x y : H, ⟪x, W.starProjection y⟫_𝕜 = ∑ m, ⟪x, (w m : H)⟫_𝕜 * ⟪(w m : H), y⟫_𝕜 := by
     intro x y
     have h : W.starProjection y = ∑ m, ⟪(w m : H), y⟫_𝕜 • (w m : H) := by
-      conv_lhs => rw [Submodule.starProjection_apply, ← w.sum_repr' (W.orthogonalProjectionOnto y)]
-      rw [Submodule.coe_sum]
-      refine Finset.sum_congr rfl fun m _ ↦ ?_
-      rw [Submodule.coe_smul, W.inner_orthogonalProjectionOnto_eq_of_mem_left]
+      simp [w.starProjection_eq_sum_rankOne]
     rw [h, inner_sum]
     exact Finset.sum_congr rfl fun m _ ↦ by rw [inner_smul_right, mul_comm]
   have h1 : ∀ i ∈ S, 1 - C * ‖k i - W.starProjection (k i)‖
@@ -125,9 +133,7 @@ theorem sum_one_sub_le_finrank_of_biorthogonal [DecidableEq ι] (W : Submodule �
       exact Finset.sum_congr rfl fun i _ ↦ (inner_smul_right _ _ _).symm
     rw [heq]
     refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
-    have := V.norm_starProjection_apply_le (w m : H)
-    rw [hw] at this ⊢
-    simpa using this
+    simpa [hw] using V.norm_starProjection_apply_le (w m : H)
   calc ∑ i ∈ S, (1 - C * ‖k i - W.starProjection (k i)‖)
       ≤ ∑ i ∈ S, RCLike.re (∑ m, ⟪k i, (w m : H)⟫_𝕜 * ⟪(w m : H), f i⟫_𝕜) := Finset.sum_le_sum h1
     _ = ∑ m, RCLike.re (∑ i ∈ S, ⟪k i, (w m : H)⟫_𝕜 * ⟪(w m : H), f i⟫_𝕜) := by
