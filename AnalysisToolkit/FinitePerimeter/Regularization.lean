@@ -8,8 +8,10 @@ module
 public import AnalysisToolkit.FinitePerimeter.Defs
 public import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.BoundedVariation.TotalVariation
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.Subsequence
 
 /-!
 # Mollification and the energies
@@ -209,7 +211,7 @@ theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : 
       eLpNorm u P volume = (∫⁻ x, ‖u x‖ₑ ^ p) ^ (1 / p) := by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hP0 ENNReal.ofReal_ne_top hum, hPr]
   have hnorm (n : ℕ) (x : E) : ‖gradient (F n) x‖ₑ = ‖fderiv ℝ (F n) x‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, gradient, LinearIsometryEquiv.norm_map]
+    rw [← ofReal_norm, norm_gradient_eq_norm_fderiv, ofReal_norm]
   have hgc (n : ℕ) : Continuous (gradient (F n)) :=
     (InnerProductSpace.toDual ℝ E).symm.continuous.comp ((hF n).continuous_fderiv one_ne_zero)
   set C : ℝ≥0 := (c ^ (1 / p)).toNNReal
@@ -410,17 +412,22 @@ private lemma interaction_le_liminf_of_ae_tendsto {u : ℕ → E → ℝ} (hr : 
     _ ≤ liminf (fun n ↦ ∫⁻ x, ∫⁻ y, F n x y) atTop :=
         lintegral_liminf_le fun n ↦ Measurable.lintegral_prod_right' (hFm n)
 
-/-- The double integral is lower semicontinuous along mollifications with bumps of shrinking radius
-and bounded eccentricity. -/
+/-- The double integral is lower semicontinuous along mollifications with bumps of shrinking
+radius. -/
 theorem interaction_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
-    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {κ : ℝ}
-    (hκ : ∀ᶠ n in atTop, (φ n).rOut ≤ κ * (φ n).rIn) {f : E → ℝ} (hf : LocallyIntegrable f)
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
     (p : ℝ) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     interaction p (fun x y ↦ g (dist x y)) f ≤
       liminf (fun n ↦ interaction p (fun x y ↦ g (dist x y))
-        ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f)) atTop :=
-  interaction_le_liminf_of_ae_tendsto
-    (fun n ↦ (contDiff_mollification (φ n) hf).continuous.measurable)
-    (ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (μ := volume) hφ hκ hf) p hg
+        ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f)) atTop := by
+  have hc (n : ℕ) := (contDiff_mollification (φ n) hf).continuous
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc' ↦ ?_
+  obtain ⟨ns, hns, hle⟩ := extraction_of_frequently_atTop
+    (frequently_lt_of_liminf_lt (by isBoundedDefault) hc')
+  obtain ⟨σ, -, hae⟩ := TauCeti.exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub
+    (fun k ↦ (hc (ns k)).aestronglyMeasurable) hf.aestronglyMeasurable fun K hK ↦
+      (TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub hφ hf hK).comp hns.tendsto_atTop
+  exact (interaction_le_liminf_of_ae_tendsto (fun k ↦ (hc (ns (σ k))).measurable) hae p hg).trans
+    (liminf_le_of_frequently_le' (.of_forall fun k ↦ (hle (σ k)).le))
 
 end AnalysisToolkit

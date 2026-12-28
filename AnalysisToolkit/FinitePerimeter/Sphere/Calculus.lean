@@ -20,7 +20,8 @@ The functions of class `C¹` on the sphere and their gradient, defined through t
 
 * `IsSphereC1 f`, `sphereGrad f`: the functions of class `C¹` and their gradient.
 * `IsSphereC1.hasDerivAt_geodesic`: the derivative along the great circles.
-* `IsSphereC1.isSphereWeakGradient`: the gradient is the weak gradient.
+* `IsSphereC1.integral_mul_sphereDiv`, `IsSphereC1.isSphereWeakGradient`: integration by parts; the
+  gradient is the weak gradient.
 * `integral_sphereDiv_eq_zero`: the divergence theorem on the sphere.
 
 **Provenance.** MR4805837, `LinearStatistics/SphereCalculus.lean` and `SphereCalculus/Prelim.lean`
@@ -143,8 +144,9 @@ theorem continuous_sphereDiv {φ : Amb d → Amb d} (hφ : ContDiff ℝ 1 φ) :
 private theorem normalize_coe (x : Sph d) : NormedSpace.normalize (x : Amb d) = x :=
   NormedSpace.normalize_eq_self_of_norm_eq_one (by simp)
 
-/-- The radial projection `NormedSpace.normalize` is smooth away from the origin. -/
-theorem contDiffAt_normalize {n : ℕ∞ω} {z : Amb d} (hz : z ≠ 0) :
+/-- The radial projection `NormedSpace.normalize` is smooth away from the origin. Tau Ceti has
+`NormedSpace.contDiffAt_normalize`, not compiled in the package store. -/
+private theorem contDiffAt_normalize {n : ℕ∞ω} {z : Amb d} (hz : z ≠ 0) :
     ContDiffAt ℝ n NormedSpace.normalize z :=
   ((contDiffAt_norm ℝ hz).inv (norm_ne_zero_iff.2 hz)).smul contDiffAt_id
 
@@ -224,10 +226,17 @@ private theorem integral_Ioi_pow_mul_bump_sq_pos (n : ℕ) (χ : ContDiffBump (1
 
 /-- The integral over the sphere of the divergence of a field homogeneous of degree `0` and
 normal to the radius vanishes. -/
-private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d} (hd : 1 ≤ d)
+private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d}
     (hW : ContDiffOn ℝ 1 W {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z)
     (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) :
     ∫ x : Sph d, divergence W x ∂sphereMeasure d = 0 := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · -- in dimension one the field vanishes away from the origin
+    refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
+    have h0 : W =ᶠ[𝓝 (x : Amb 0)] fun _ ↦ 0 := by
+      filter_upwards [isOpen_compl_singleton.mem_nhds (ne_zero_of_mem_unit_sphere x)] with z hz
+      exact eq_zero_of_inner_eq_zero_of_dim_zero hz (by rw [real_inner_comm, hperp])
+    simp [divergence, h0.fderiv_eq]
   let χ : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
   set β : Amb d → ℝ := fun z ↦ χ (‖z‖ ^ 2) with hβ
   have hβs : ContDiff ℝ 1 β := χ.contDiff.comp (contDiff_norm_sq ℝ)
@@ -343,12 +352,37 @@ theorem IsSphereC1.continuous_sphereGrad {f : Sph d → ℝ} (hf : IsSphereC1 f)
   exact (InnerProductSpace.toDual ℝ (Amb d)).symm.continuous.comp
     (h.comp_continuous continuous_subtypeVal ne_zero_of_mem_unit_sphere)
 
+/-- On the two points of `𝕊^0` the divergence of every field is zero. -/
+theorem sphereDiv_of_dim_zero (φ : Amb 0 → Amb 0) (x : Sph 0) : sphereDiv φ x = 0 := by
+  set L := fderiv ℝ φ x
+  have h : L = (innerSL ℝ (x : Amb 0)).smulRight (L x) := by
+    ext1 v
+    have hv : v = ⟪(x : Amb 0), v⟫_ℝ • (x : Amb 0) := by
+      refine sub_eq_zero.1
+        (eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere x) ?_)
+      rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere,
+        real_inner_comm v]
+      ring
+    conv_lhs => rw [hv, map_smul]
+    rfl
+  have h1 : LinearMap.trace ℝ (Amb 0) (L : Amb 0 →ₗ[ℝ] Amb 0) = ⟪(x : Amb 0), L x⟫_ℝ := by
+    conv_lhs => rw [h]
+    exact trace_clm_smulRight _ _
+  rw [sphereDiv, h1, real_inner_comm, sub_self]
+
+/-- On the two points of `𝕊^0` every function has total variation zero. -/
+theorem sphereTotalVariation_of_dim_zero (f : Sph 0 → ℝ) : sphereTotalVariation f = 0 := by
+  simp [sphereTotalVariation, sphereDiv_of_dim_zero]
+
 /-- The derivative along the geodesic `t ↦ g γ(t)`. -/
-theorem IsSphereC1.hasDerivAt_geodesic (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f) (g : Rot d)
-    (t : ℝ) :
+theorem IsSphereC1.hasDerivAt_geodesic {f : Sph d → ℝ} (hf : IsSphereC1 f) (g : Rot d) (t : ℝ) :
     HasDerivAt (fun s ↦ f (g • greatCirclePoint d s))
       ⟪sphereGrad f (g • greatCirclePoint d t), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d t)⟫_ℝ
           t := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere _)
+      (inner_sphereGrad_self f _), inner_zero_left]
+    exact hasDerivAt_const t (f (g • greatCirclePoint 0 0))
   set A : Amb d →L[ℝ] Amb d := (g : Amb d →L[ℝ] Amb d)
   have h1 : HasDerivAt (fun s : ℝ ↦ (greatCirclePoint d s : Amb d)) (greatCircleTangent d t) t := by
     simp only [coe_greatCirclePoint hd, greatCircleTangent]
@@ -363,13 +397,11 @@ theorem IsSphereC1.hasDerivAt_geodesic (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : 
   refine (h3.comp_hasDerivAt t h2).congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
   exact (sphereHomExt_coe f (g • greatCirclePoint d s)).symm
 
-/-- The gradient of a `C¹` function is its weak gradient. -/
-theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f) :
-    IsSphereWeakGradient f (sphereGrad f) := by
-  refine ⟨hf.continuous.integrable_of_hasCompactSupport (.of_compactSpace _),
-      hf.continuous_sphereGrad.integrable_of_hasCompactSupport (.of_compactSpace _),
-    inner_sphereGrad_self f, fun φ hφ ht ↦ ?_⟩
-  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
+/-- **Integration by parts** on the sphere, for a function and a tangent field of class `C¹`. -/
+theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f) {φ : Amb d → Amb d}
+    (hφ1 : ContDiff ℝ 1 φ) (ht : IsSphereTangent φ) :
+    ∫ x, f x * sphereDiv φ x ∂normSphereMeasure d =
+      -∫ x, ⟪sphereGrad f x, φ x⟫_ℝ ∂normSphereMeasure d := by
   set W : Amb d → Amb d := fun z ↦ sphereHomExt f z • φ (NormedSpace.normalize z) with hWdef
   have hW : ContDiffOn ℝ 1 W {0}ᶜ :=
     hf.smul fun z hz ↦ (hφ1.contDiffAt.comp z (contDiffAt_normalize hz)).contDiffWithinAt
@@ -407,7 +439,7 @@ theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf :
       smul_eq_mul, sphereHomExt_coe, normalize_coe, innerSL_apply_apply,
           real_inner_comm (x : Amb d)]
   have h0 := integral_normSphere_eq_zero
-    (integral_divergence_sphere_eq_zero hd hW hhom hperp)
+    (integral_divergence_sphere_eq_zero hW hhom hperp)
   simp only [hdivW] at h0
   have h1 : Integrable (fun x : Sph d ↦ f x * sphereDiv φ x) (normSphereMeasure d) :=
     (hf.continuous.mul (continuous_sphereDiv hφ1)).integrable_of_hasCompactSupport
@@ -419,8 +451,17 @@ theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf :
   rw [integral_add h1 h2] at h0
   linarith
 
-/-- The integral over the sphere of the divergence of a smooth tangent field vanishes. -/
-theorem integral_sphereDiv_eq_zero (hd : 1 ≤ d) {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ)
+/-- The gradient of a `C¹` function is its weak gradient. -/
+theorem IsSphereC1.isSphereWeakGradient {f : Sph d → ℝ} (hf : IsSphereC1 f) :
+    IsSphereWeakGradient f (sphereGrad f) :=
+  ⟨hf.continuous.integrable_of_hasCompactSupport (.of_compactSpace _),
+    hf.continuous_sphereGrad.integrable_of_hasCompactSupport (.of_compactSpace _),
+    inner_sphereGrad_self f, fun _ hφ ht ↦
+      hf.integral_mul_sphereDiv (hφ.of_le (by exact_mod_cast le_top)) ht⟩
+
+/-- **The divergence theorem** on the sphere: the integral over the sphere of the divergence of a
+tangent field of class `C¹` vanishes. -/
+theorem integral_sphereDiv_eq_zero {φ : Amb d → Amb d} (hφ : ContDiff ℝ 1 φ)
     (ht : IsSphereTangent φ) : ∫ x, sphereDiv φ x ∂normSphereMeasure d = 0 := by
   have hev (z : Amb d) (hz : z ≠ 0) :
       sphereHomExt (fun _ : Sph d ↦ (1 : ℝ)) =ᶠ[𝓝 z] fun _ ↦ 1 := by
@@ -430,6 +471,6 @@ theorem integral_sphereDiv_eq_zero (hd : 1 ≤ d) {φ : Amb d → Amb d} (hφ : 
     (contDiffAt_const.congr_of_eventuallyEq (hev z hz)).contDiffWithinAt
   have h2 (x : Sph d) : sphereGrad (fun _ : Sph d ↦ (1 : ℝ)) x = 0 := by
     rw [sphereGrad, (hev x (ne_zero_of_mem_unit_sphere x)).gradient_eq, gradient_fun_const]
-  simpa [h2] using (h1.isSphereWeakGradient hd).integral_mul_sphereDiv φ hφ ht
+  simpa [h2] using h1.integral_mul_sphereDiv hφ ht
 
 end AnalysisToolkit

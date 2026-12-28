@@ -40,11 +40,6 @@ theorem anti_of_isSymmRearrangement {e : Sph d} {f : Sph d → ℝ≥0∞} {f' :
     ∀ x y, dist x e ≤ dist y e → f' y ≤ f' x :=
   fun x y h ↦ (ENNReal.ofReal_le_ofReal_iff (hfs0 x)).1 (hfs.anti x y h)
 
-/-- A nonnegative function is measurable if its values in `ℝ≥0∞` are. -/
-theorem measurable_of_ofReal {α : Type*} [MeasurableSpace α] {a : α → ℝ}
-    (h : Measurable fun x ↦ ENNReal.ofReal (a x)) (h0 : ∀ x, 0 ≤ a x) : Measurable a := by
-  simpa only [ENNReal.toReal_ofReal (h0 _)] using h.ennreal_toReal
-
 /-- The superlevel sets of two nonnegative real functions, from those of the functions with values
 in `ℝ≥0∞`. -/
 theorem superlevel_of_ofReal {f g : Sph d → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
@@ -125,7 +120,7 @@ private theorem exists_spherePolarize_mem_lawClass (v : Sph d) {K : ℝ≥0} {f 
 
 /-- Among the pairs of the classes of `f` and `g` that do not decrease the bilinear form, one that
 is nearest to the pair of the rearrangements is that pair. -/
-private theorem exists_lawClass_ae_eq (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sph d → ℝ} {K : NNReal}
+private theorem exists_lawClass_ae_eq {e : Sph d} {f g f' g' : Sph d → ℝ} {K : NNReal}
     (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (f' x))
     (hgs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (g x)) fun x ↦ ENNReal.ofReal (g' x))
@@ -165,10 +160,10 @@ private theorem exists_lawClass_ae_eq (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sp
       (∫ x, (spherePolarize v h x - f' x) ^ 2 ∂normSphereMeasure d) +
         (∫ x, (spherePolarize v k x - g' x) ^ 2 ∂normSphereMeasure d) < D (h, k) := by
     rcases not_and_or.1 hne with hne | hne
-    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_spherePolarize_lt hd h.continuous hfa hhs hne
+    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_spherePolarize_lt h.continuous hfa hhs hne
       exact ⟨v, hv, add_lt_add_of_lt_of_le hlt
         (integral_sub_sq_spherePolarize_le hv k.continuous hga)⟩
-    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_spherePolarize_lt hd k.continuous hga hks hne
+    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_spherePolarize_lt k.continuous hga hks hne
       exact ⟨v, hv, add_lt_add_of_le_of_lt
         (integral_sub_sq_spherePolarize_le hv h.continuous hfa) hlt⟩
   obtain ⟨h', hh', e1⟩ := exists_spherePolarize_mem_lawClass v hh
@@ -186,7 +181,7 @@ private theorem exists_lawClass_ae_eq (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sp
   simp only [hD, e1, e2]
 
 /-- The Riesz inequality for Lipschitz functions and a kernel with real values. -/
-theorem integral_mul_mul_le_of_lipschitzWith (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sph d → ℝ}
+theorem integral_mul_mul_le_of_lipschitzWith {e : Sph d} {f g f' g' : Sph d → ℝ}
     {K : NNReal}
     (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (f' x))
@@ -201,7 +196,7 @@ theorem integral_mul_mul_le_of_lipschitzWith (hd : 1 ≤ d) {e : Sph d} {f g f' 
   obtain ⟨hgsm, _, hgb⟩ := measurable_and_bounded_of_anti hga
   obtain ⟨W, C, hWm, hWb, hW⟩ := exists_kernel (d := d) hφ
   obtain ⟨h, k, hJ, hae₁, hae₂⟩ :=
-    exists_lawClass_ae_eq hd hf hg hf0 hg0 hfs hgs hfs0 hgs0 hφ hWm hWb hW
+    exists_lawClass_ae_eq hf hg hf0 hg0 hfs hgs hfs0 hgs0 hφ hWm hWb hW
   have hfb' := hf.continuous.bounded_above_of_compact_support (.of_compactSpace f)
   have hgb' := hg.continuous.bounded_above_of_compact_support (.of_compactSpace g)
   rw [hW f g hf.continuous.measurable hg.continuous.measurable hfb' hgb',

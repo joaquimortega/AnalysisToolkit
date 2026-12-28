@@ -37,23 +37,11 @@ namespace AnalysisToolkit
 
 /-- `ω₁/ω₂ = 1/2`. -/
 private lemma sphereArea_one_div_two : sphereArea (2 - 1) / sphereArea 2 = 1 / 2 := by
-  have h1 : sphereArea (2 - 1) = 2 * Real.pi := by
-    norm_num [sphereArea]
-  have h2 : sphereArea 2 = 4 * Real.pi := by
-    have h3 : Real.Gamma (((2 : ℕ) + 1 : ℝ) / 2) = 1 / 2 * √Real.pi := by
-      rw [← Real.Gamma_one_half_eq, ← Real.Gamma_add_one (by norm_num)]
-      norm_num
-    have h4 : Real.pi ^ (((2 : ℕ) + 1 : ℝ) / 2) = Real.pi * √Real.pi := by
-      rw [show ((2 : ℕ) + 1 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add Real.pi_pos,
-        Real.rpow_one, Real.sqrt_eq_rpow]
-    have h5 : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-    rw [sphereArea, h3, h4]
-    field_simp
-    norm_num
-  rw [h1, h2]
-  have := Real.pi_pos.ne'
+  have h : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  rw [sphereArea_div one_le_two, Nat.cast_ofNat, show (2 : ℝ) / 2 = 1 by norm_num, Real.Gamma_one,
+    show ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
+    Real.Gamma_one_half_eq]
   field_simp
-  norm_num
 
 /-- The measure of a ball of `𝕊²` is `(1 - cos r)/2`. -/
 theorem normSphereMeasure_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Icc 0 Real.pi) :
@@ -82,7 +70,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
     ENNReal.ofReal √((normSphereMeasure 2).real A * (1 - (normSphereMeasure 2).real A)) ≤
       spherePerimeter A := by
   obtain ⟨e⟩ : Nonempty (Sph 2) := (normSphereMeasure 2).nonempty_of_neZero
-  obtain ⟨r, hr⟩ := exists_sphericalCap_measure_eq one_le_two e A
+  obtain ⟨r, hr⟩ := exists_sphericalCap_measure_eq e A
   have hr' : (normSphereMeasure 2).real (sphericalCap e r) = (normSphereMeasure 2).real A :=
     congrArg ENNReal.toReal hr
   rcases le_or_gt r 0 with h0 | h0
@@ -100,7 +88,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
       linarith
     rw [← hr', le_antisymm measureReal_le_one h2]
     simp
-  refine le_trans (le_of_eq ?_) (spherePerimeter_sphericalCap_le one_le_two hA e hr)
+  refine le_trans (le_of_eq ?_) (spherePerimeter_sphericalCap_le hA e hr)
   rw [spherePerimeter_sphericalCap one_le_two e ⟨h0, h1⟩, sphereArea_one_div_two, ← hr',
     normSphereMeasure_real_sphericalCap e ⟨h0.le, h1.le⟩]
   congr 1

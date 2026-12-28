@@ -7,9 +7,11 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Sphere.Euclidean.Geodesic
+import AnalysisToolkit.Sphere.Complex.Measure
 import AnalysisToolkit.Sphere.Euclidean.Annulus
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.BallRadius
+import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
 
 /-!
 # The measure of the balls of the sphere as a function of the radius
@@ -20,8 +22,11 @@ continuous function of `r`.
 ## Main results
 
 * `normSphereMeasure_metricSphere`: the chordal spheres are null sets.
-* `exists_normSphereMeasure_ball_eq`: every number in `(0, 1]` is the measure of a chordal ball.
-* `exists_sphericalCap_measure_eq`: for every set there is a spherical cap of the same measure.
+* `exists_normSphereMeasure_ball_eq`: for `d ≥ 1` every number in `(0, 1]` is the measure of a
+  chordal ball.
+* `normSphereMeasure_zero_apply`: the measure of the two points of `𝕊^0`.
+* `exists_sphericalCap_measure_eq`: for every set there is a spherical cap of the same measure, in
+  every dimension.
 
 **Provenance.** `ConcStab/Riesz/Spheres.lean` of MR4895872 (same author, Apache-2.0); the form with
 spherical caps is new.
@@ -88,8 +93,8 @@ theorem normSphereMeasure_metricSphere (hd : 1 ≤ d) (e : Sph d) (r : ℝ) :
   change geoDist e x = geoDist e x0
   linarith
 
-/-- Every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that
-reaches it. -/
+/-- On `𝕊^d`, `d ≥ 1`, every number in `(0, 1]` is the measure of the first open chordal ball with
+centre `e` that reaches it. -/
 theorem exists_normSphereMeasure_ball_eq (hd : 1 ≤ d) (e : Sph d) {m : ℝ≥0∞} (hm0 : 0 < m)
     (hm1 : m ≤ 1) :
     ∃ R, normSphereMeasure d (Metric.ball e R) = m ∧
@@ -129,10 +134,27 @@ theorem exists_normSphereMeasure_ball_eq (hd : 1 ≤ d) (e : Sph d) {m : ℝ≥0
   refine ⟨R, le_antisymm hle hge, fun r ↦ ⟨fun hr ↦ lt_of_not_ge fun h ↦ ?_, hlow r⟩⟩
   exact (hge.trans (hmono h)).not_gt hr
 
-/-- Every measure of a set of `𝕊^d`, `d ≥ 1`, is the measure of a spherical cap with any given
-centre. -/
-theorem exists_sphericalCap_measure_eq (hd : 1 ≤ d) (e : Sph d) (A : Set (Sph d)) :
+/-- The sphere `𝕊^0` has the two points `e`, `-e`, of measure `1/2`. -/
+theorem normSphereMeasure_zero_apply (e : Sph 0) (A : Set (Sph 0)) :
+    normSphereMeasure 0 A = 1 / 2 * A.indicator 1 e + 1 / 2 * A.indicator 1 (-e) := by
+  rw [normSphereMeasure_eq_uniformSphereMeasure,
+    TauCeti.Probability.uniformSphereMeasure_eq_of_finrank_eq_one (by simp) e]
+  simp
+
+/-- Every measure of a set of `𝕊^d` is the measure of a spherical cap with any given centre. -/
+theorem exists_sphericalCap_measure_eq (e : Sph d) (A : Set (Sph d)) :
     ∃ r, normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · -- the caps with centre `e` are `∅`, `{e}` and `𝕊^0`
+    have h (r : ℝ) : normSphereMeasure 0 (sphericalCap e r) =
+        1 / 2 * (Ioi 0).indicator 1 r + 1 / 2 * (Ioi Real.pi).indicator 1 r := by
+      simp [normSphereMeasure_zero_apply e, indicator, mem_sphericalCap]
+    have hpi := Real.pi_gt_three
+    by_cases h1 : e ∈ A <;> by_cases h2 : -e ∈ A
+    · exact ⟨4, by simp [h, normSphereMeasure_zero_apply e A, h1, h2, Real.pi_lt_four]⟩
+    · exact ⟨1, by simp [h, normSphereMeasure_zero_apply e A, h1, h2, (by linarith : 1 ≤ Real.pi)]⟩
+    · exact ⟨1, by simp [h, normSphereMeasure_zero_apply e A, h1, h2, (by linarith : 1 ≤ Real.pi)]⟩
+    · exact ⟨0, by simp [h, normSphereMeasure_zero_apply e A, h1, h2, Real.pi_pos.le]⟩
   rcases eq_zero_or_pos (normSphereMeasure d A) with h0 | h0
   · have : sphericalCap e 0 = ∅ :=
       eq_empty_of_forall_notMem fun x hx ↦ (geoDist_nonneg e x).not_gt hx
