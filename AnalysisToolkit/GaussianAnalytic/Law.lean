@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.GaussianAnalytic.Basic
+import all AnalysisToolkit.GaussianAnalytic.Basic
 import AnalysisToolkit.Complex.LocalEstimates
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Continuity
@@ -25,6 +26,7 @@ the finite-dimensional distributions of the sum are the proper complex Gaussian 
 ## Main results
 
 * `AnalysisToolkit.ae_tendstoLocallyUniformly_gaf`, `AnalysisToolkit.ae_differentiable_gaf`.
+* `AnalysisToolkit.ae_tendsto_gaf`: convergence at a point, for functions on any type.
 * `AnalysisToolkit.hasLaw_gaf`, `AnalysisToolkit.hasLaw_normGaf`: the joint law of the values.
 * `AnalysisToolkit.integral_gaf_mul_conj_gaf`: `E f(z) conj f(w) = K(z, w)`.
 * `AnalysisToolkit.exists_measurable_gaf`: joint measurability in `(ω, z)`, up to a null set.
@@ -36,6 +38,8 @@ The partial sums are regarded as sums of independent variables with values in
 the tail of `∑ |uₙ|²` over a larger disc, and the Lévy–Ottaviani inequality of Tau Ceti gives that
 the partial sums are almost surely Cauchy.  The finite-dimensional distributions are limits of those
 of the partial sums, by the continuity of the proper complex Gaussian measures in their covariance.
+A private lemma on the points where `∑ ‖uₙ‖²` diverges is read from
+`AnalysisToolkit.GaussianAnalytic.Basic` with `import all`.
 
 **Provenance.** MR3254523, `RandomZeros/GAF/Law.lean` (same author, Apache-2.0); the source's own
 standard complex Gaussian is replaced by that of Tau Ceti.
@@ -405,22 +409,41 @@ theorem ae_differentiable_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq
     (.of_forall fun N ↦ (Differentiable.fun_sum fun n _ ↦
       (hu.differentiable n).const_mul _).differentiableOn) isOpen_univ
 
-/-- Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`. -/
-theorem exists_measurable_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
-    ∃ F : Ω → ℂ → ℂ, Measurable (Function.uncurry F) ∧ ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = F ω z := by
-  obtain ⟨a', hm, -, hae⟩ := ha.exists_measurable
-  refine ⟨gaf u a', ?_, ?_⟩
-  · refine (StronglyMeasurable.limUnder (l := atTop) (f := fun (N : ℕ) (p : Ω × ℂ) ↦
-      ∑ n ∈ Finset.range N, a' n p.1 * u n p.2) fun N ↦ ?_).measurable
-    exact (Finset.measurable_sum _ fun n _ ↦ ((hm n).comp measurable_fst).mul
-      ((hu.differentiable n).continuous.measurable.comp measurable_snd)).stronglyMeasurable
-  · filter_upwards [hae] with ω hω z
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
+/-- Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ`
+and `aₙ`. -/
+theorem exists_measurable_gaf [MeasurableSpace X] (hu : ∀ n, Measurable (u n))
+    (ha : ∀ n, AEMeasurable (a n) P) :
+    ∃ F : Ω → X → ℂ, Measurable (Function.uncurry F) ∧ ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = F ω z := by
+  refine ⟨gaf u fun n ↦ (ha n).mk (a n), ?_, ?_⟩
+  · refine (StronglyMeasurable.limUnder (l := atTop) (f := fun (N : ℕ) (p : Ω × X) ↦
+      ∑ n ∈ Finset.range N, (ha n).mk (a n) p.1 * u n p.2) fun N ↦ ?_).measurable
+    exact (Finset.measurable_sum _ fun n _ ↦ ((ha n).measurable_mk.comp measurable_fst).mul
+      ((hu n).comp measurable_snd)).stronglyMeasurable
+  · filter_upwards [ae_all_iff.2 fun n ↦ (ha n).ae_eq_mk] with ω hω z
     simp only [gaf, hω]
 
-/-- The finite-dimensional distributions of a Gaussian analytic function: `(f(zᵢ))ᵢ` is a proper
-complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`. -/
-theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (z : ι → ℂ) :
+/-- If `∑ ‖uₙ(z)‖²` converges at the point `z`, then `∑ aₙ uₙ(z)` converges almost surely. -/
+theorem ae_tendsto_gaf (ha : IsStdComplexGaussianSeq a P) {z : X}
+    (hz : Summable fun n ↦ ‖u n z‖ ^ 2) :
+    ∀ᵐ ω ∂P, Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, a n ω * u n z) atTop
+      (𝓝 (gaf u a ω z)) := by
+  -- the constants `uₙ(z)` are a system of entire functions
+  have h : IsGAFSystem fun n (_ : ℂ) ↦ u n z :=
+    ⟨fun _ ↦ differentiable_const _, fun _ ↦ ⟨_, fun _ _ s ↦ hz.sum_le_tsum s fun _ _ ↦
+      by positivity⟩⟩
+  filter_upwards [ae_tendstoLocallyUniformly_gaf h ha] with ω hω
+  exact (tendstoLocallyUniformlyOn_univ.2 hω).tendsto_at (mem_univ 0)
+
+/-- **The finite-dimensional distributions** of `f = ∑ aₙ uₙ`: `(f(zᵢ))ᵢ` is a proper complex
+Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`. The `uₙ` are functions on any type, and
+`∑ ‖uₙ‖²` converges at the points `zᵢ`; for a Gaussian analytic function this is
+`IsGAFSystem.summable`. -/
+theorem hasLaw_gaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
     HasLaw (fun ω i ↦ gaf u a ω (z i))
       (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ covKernel u (z i) (z j))) P := by
   have := ha.isProbabilityMeasure
@@ -452,17 +475,16 @@ theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι :
     Matrix.posSemidef_self_mul_conjTranspose _
   have hcov : Tendsto (fun N ↦ L N * (L N)ᴴ) atTop (𝓝 C) := by
     refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
-    have h := (hasSum_covKernel hu.summable (z i) (z j)).tendsto_sum_nat
+    have h := (hasSum_covKernel (hu i) (hu j)).tendsto_sum_nat
     refine h.congr fun N ↦ ?_
     rw [← Fin.sum_univ_eq_sum_range fun n ↦ u n (z i) * conj (u n (z j))]
     simp [hL, Matrix.mul_apply]
-  have hCPSD : C.PosSemidef := posSemidef_covKernel hu.summable z
+  have hCPSD : C.PosSemidef := posSemidef_covKernel z hu
   -- convergence of the laws, from the covariances and from the almost sure convergence
   set F : Ω → ι → ℂ := fun ω i ↦ gaf u a' ω (z i) with hF
   have hconv : ∀ᵐ ω ∂P, Tendsto (fun N ↦ S N ω) atTop (𝓝 (F ω)) := by
-    filter_upwards [ae_tendstoLocallyUniformly_gaf hu ha'] with ω hω
-    refine tendsto_pi_nhds.2 fun i ↦ ?_
-    exact (tendstoLocallyUniformlyOn_univ.2 hω).tendsto_at (mem_univ _)
+    filter_upwards [ae_all_iff.2 fun i ↦ ae_tendsto_gaf ha' (hu i)] with ω hω
+    exact tendsto_pi_nhds.2 hω
   have hFm : AEMeasurable F P :=
     aemeasurable_of_tendsto_metrizable_ae' (fun N ↦ (hSm N).aemeasurable) hconv
   have : IsProbabilityMeasure (P.map F) := (Measure.isProbabilityMeasure_map_iff hFm).2 ‹_›
@@ -490,27 +512,28 @@ theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι :
   funext i
   simp only [hF, gaf, hω]
 
-/-- **The covariance of a Gaussian analytic function**: `E f(z) conj f(w) = K(z, w)`. -/
-theorem integral_gaf_mul_conj_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    (z w : ℂ) : ∫ ω, gaf u a ω z * conj (gaf u a ω w) ∂P = covKernel u z w := by
-  have h := hasLaw_gaf hu ha (![z, w])
+/-- **The covariance** of `f = ∑ aₙ uₙ`: `E f(z) conj f(w) = K(z, w)` if `∑ ‖uₙ‖²` converges at
+`z` and at `w`. -/
+theorem integral_gaf_mul_conj_gaf (ha : IsStdComplexGaussianSeq a P) {z w : X}
+    (hz : Summable fun n ↦ ‖u n z‖ ^ 2) (hw : Summable fun n ↦ ‖u n w‖ ^ 2) :
+    ∫ ω, gaf u a ω z * conj (gaf u a ω w) ∂P = covKernel u z w := by
+  have hu : ∀ i, Summable fun n ↦ ‖u n (![z, w] i)‖ ^ 2 := Fin.forall_fin_two.2 ⟨hz, hw⟩
+  have h := hasLaw_gaf ha (![z, w]) hu
   have h1 := h.integral_comp (f := fun x : Fin 2 → ℂ ↦ x 0 * conj (x 1))
     (by fun_prop : Continuous fun x : Fin 2 → ℂ ↦ x 0 * conj (x 1)).aestronglyMeasurable
   have h2 := integral_mul_conj_sub_properComplexGaussianMeasure (0 : Fin 2 → ℂ)
-    (posSemidef_covKernel hu.summable (![z, w])) 0 1
+    (posSemidef_covKernel (![z, w]) hu) 0 1
   simp only [Pi.zero_apply, sub_zero, ← starRingEnd_apply] at h2
   rw [h2] at h1
   simpa [Function.comp_def] using h1
 
-/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
-the correlation `θ(zᵢ, zⱼ)`. -/
-theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (z : ι → ℂ) :
+private theorem hasLaw_normGaf_of_summable (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
     HasLaw (fun ω i ↦ normGaf u a ω (z i))
       (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
   set d : ι → ℂ := fun i ↦ (√(covKernel u (z i) (z i)).re : ℂ)⁻¹ with hd
-  have hK := posSemidef_covKernel hu.summable z
-  have h := HasLaw.affine_properComplexGaussianMeasure (hasLaw_gaf hu ha z) hK
+  have hK := posSemidef_covKernel z hu
+  have h := HasLaw.affine_properComplexGaussianMeasure (hasLaw_gaf ha z hu) hK
     (Matrix.diagonal d) 0
   rw [Matrix.mulVec_zero, add_zero] at h
   have hcov : Matrix.diagonal d * (Matrix.of fun i j ↦ covKernel u (z i) (z j)) *
@@ -529,11 +552,24 @@ theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {
   simp only [normGaf, Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec_diagonal, hd]
   rw [div_eq_inv_mul]
 
+/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
+the correlation `θ(zᵢ, zⱼ)`. Where `K(zᵢ, zᵢ) = 0`, in particular where `∑ ‖uₙ(zᵢ)‖²` diverges, the
+value of `f̂` is `0` in Lean. -/
+theorem hasLaw_normGaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ℕ → X → ℂ) (z : ι → X) :
+    HasLaw (fun ω i ↦ normGaf u a ω (z i))
+      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
+  obtain ⟨v, hv, he, hn⟩ := exists_summable_corrKernel_eq u z
+  have hn' : (fun ω i ↦ normGaf u a ω (z i)) = fun ω i ↦ normGaf v a ω i :=
+    funext fun ω ↦ funext fun i ↦ hn a ω i
+  simp_rw [he, hn']
+  exact hasLaw_normGaf_of_summable ha (fun i ↦ i) hv
+
 /-- If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian. -/
-theorem hasLaw_normGaf_apply (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {z : ℂ}
+theorem hasLaw_normGaf_apply (ha : IsStdComplexGaussianSeq a P) {z : X}
     (hz : 0 < (covKernel u z z).re) :
     HasLaw (fun ω ↦ normGaf u a ω z) properComplexGaussianScalar P := by
-  have h := hasLaw_normGaf hu ha fun _ : Unit ↦ z
+  have h := hasLaw_normGaf ha u fun _ : Unit ↦ z
   have h1 : (Matrix.of fun _ _ : Unit ↦ corrKernel u z z) = 1 := by
     ext i j
     simp [corrKernel_self hz]
@@ -544,5 +580,7 @@ theorem hasLaw_normGaf_apply (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq 
     rw [properComplexGaussianScalar_def]
     rfl
   exact h2.comp h
+
+end AnyType
 
 end AnalysisToolkit

@@ -27,9 +27,7 @@ circle, with the action of the unitary group and its Borel σ-algebra. Mathlib's
 * `eq_measure_univ_smul_projectiveMeasure`: an s-finite measure on `ℂℙⁿ` invariant under
   `U(n + 1)` is its total mass times `projectiveMeasure n`.
 * `map_mk_affineUnitVector_fubiniStudyMeasure`: in the affine chart `z ↦ [1 : z]` the measure is
-  `fubiniStudyMeasure n`; hence `lintegral_projectiveMeasure`, `integral_projectiveMeasure`, and for
-  functions on the sphere invariant under the circle
-  `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`.
+  `fubiniStudyMeasure n`; hence `lintegral_projectiveMeasure`, `integral_projectiveMeasure`.
 
 The charts of `ℂℙⁿ` are in Tau Ceti's `TauCeti.Topology.ComplexProjectiveSpace.Charts` (not compiled
 in the package store).
@@ -106,77 +104,40 @@ theorem eq_measure_univ_smul_projectiveMeasure (ν : Measure (ComplexProjectiveS
   rw [hμ]
   exact eq_measure_univ_smul_map_smul_const _ ν x
 
+/-- The affine chart `z ↦ [1 : z]` is injective and continuous, hence a measurable embedding. -/
+private theorem measurableEmbedding_mk_affineUnitVector :
+    MeasurableEmbedding fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z) := by
+  refine ((ComplexProjectiveSpace.continuous_mk n).comp
+    continuous_affineUnitVector).measurableEmbedding fun z w h ↦ ?_
+  obtain ⟨c, hc⟩ := (ComplexProjectiveSpace.mk_eq_mk_iff_exists_circle_smul n _ _).1 h
+  exact (circle_smul_affineUnitVector_eq_iff.1 hc).2.symm
+
 /-- **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure
 `n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`. -/
 theorem map_mk_affineUnitVector_fubiniStudyMeasure :
     (fubiniStudyMeasure n).map (fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z)) =
       projectiveMeasure n := by
   have hmk := (ComplexProjectiveSpace.continuous_mk n).measurable
-  ext s hs
-  have h := lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure (d := n)
-    (f := fun ζ ↦ s.indicator 1 (ComplexProjectiveSpace.mk n ζ))
-    ((measurable_one.indicator hs).comp hmk)
-    fun c ζ ↦ congrArg (s.indicator 1) (ComplexProjectiveSpace.mk_circle_smul n c ζ)
-  have hm : Measurable fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z) :=
-    hmk.comp continuous_affineUnitVector.measurable
-  rw [projectiveMeasure, ← lintegral_indicator_one hs, ← lintegral_indicator_one hs,
-    lintegral_map (measurable_one.indicator hs) hm,
-    lintegral_map (measurable_one.indicator hs) hmk, h]
+  refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
+  rw [(measurableEmbedding_mk_affineUnitVector n).lintegral_map, projectiveMeasure,
+    lintegral_map hg hmk]
+  exact (lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
+    (f := fun ζ ↦ g (ComplexProjectiveSpace.mk n ζ))
+    fun c ζ ↦ congrArg g (ComplexProjectiveSpace.mk_circle_smul n c ζ)).symm
 
-/-- Integrals on `ℂℙⁿ` in the affine chart. -/
-theorem lintegral_projectiveMeasure {g : ComplexProjectiveSpace n → ℝ≥0∞} (hg : Measurable g) :
+/-- Integrals on `ℂℙⁿ` in the affine chart. No measurability is needed. -/
+theorem lintegral_projectiveMeasure (g : ComplexProjectiveSpace n → ℝ≥0∞) :
     ∫⁻ p, g p ∂projectiveMeasure n =
       ∫⁻ z, g (ComplexProjectiveSpace.mk n (affineUnitVector z)) ∂fubiniStudyMeasure n := by
-  have hm : Measurable fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z) :=
-    (ComplexProjectiveSpace.continuous_mk n).measurable.comp
-      continuous_affineUnitVector.measurable
-  rw [← map_mk_affineUnitVector_fubiniStudyMeasure, lintegral_map hg hm]
+  rw [← map_mk_affineUnitVector_fubiniStudyMeasure,
+    (measurableEmbedding_mk_affineUnitVector n).lintegral_map]
 
-/-- Bochner integrals on `ℂℙⁿ` in the affine chart. -/
+/-- Bochner integrals on `ℂℙⁿ` in the affine chart. No measurability is needed. -/
 theorem integral_projectiveMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {g : ComplexProjectiveSpace n → F} (hg : AEStronglyMeasurable g (projectiveMeasure n)) :
+    (g : ComplexProjectiveSpace n → F) :
     ∫ p, g p ∂projectiveMeasure n =
       ∫ z, g (ComplexProjectiveSpace.mk n (affineUnitVector z)) ∂fubiniStudyMeasure n := by
-  have hm : Measurable fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z) :=
-    (ComplexProjectiveSpace.continuous_mk n).measurable.comp
-      continuous_affineUnitVector.measurable
-  rw [← map_mk_affineUnitVector_fubiniStudyMeasure] at hg ⊢
-  exact integral_map hm.aemeasurable hg
-
-variable {n}
-
-/-- **The change of variables to the affine chart** for the Bochner integral of a function on the
-unit sphere of `ℂ^{n+1}` that is invariant under the circle. -/
-theorem integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → F} (hf : StronglyMeasurable f)
-    (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
-    ∫ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (n + 1))) =
-      ∫ z, f (affineUnitVector z) ∂fubiniStudyMeasure n := by
-  -- `f` is a strongly measurable function `g` on `ℂℙⁿ`
-  let g : ComplexProjectiveSpace n → F :=
-    fun p ↦ f (Function.surjInv (ComplexProjectiveSpace.mk_surjective n) p)
-  have hg : ∀ ζ, g (ComplexProjectiveSpace.mk n ζ) = f ζ := fun ζ ↦ by
-    obtain ⟨c, hc⟩ := (ComplexProjectiveSpace.mk_eq_mk_iff_exists_circle_smul n _ _).1
-      (Function.surjInv_eq (ComplexProjectiveSpace.mk_surjective n)
-        (ComplexProjectiveSpace.mk n ζ))
-    exact (congrArg f hc).symm.trans (hinv c ζ)
-  have hgm : StronglyMeasurable g := by
-    borelize F
-    rw [stronglyMeasurable_iff_measurable_separable]
-    refine ⟨fun s hs ↦ ?_,
-      hf.isSeparable_range.mono (by rintro _ ⟨p, rfl⟩; exact ⟨_, rfl⟩)⟩
-    have hb := (ComplexProjectiveSpace.continuous_mk n).map_eq_borel
-      (ComplexProjectiveSpace.mk_surjective n)
-    change MeasurableSet[borel _] _
-    rw [← hb]
-    change MeasurableSet (ComplexProjectiveSpace.mk n ⁻¹' (g ⁻¹' s))
-    have : ComplexProjectiveSpace.mk n ⁻¹' (g ⁻¹' s) = f ⁻¹' s := by ext ζ; simp [hg]
-    rw [this]
-    exact hf.measurable hs
-  have h := integral_projectiveMeasure n hgm.aestronglyMeasurable
-  rw [projectiveMeasure, integral_map (ComplexProjectiveSpace.continuous_mk n).aemeasurable
-    hgm.aestronglyMeasurable] at h
-  simpa only [hg] using h
+  rw [← map_mk_affineUnitVector_fubiniStudyMeasure,
+    (measurableEmbedding_mk_affineUnitVector n).integral_map]
 
 end AnalysisToolkit

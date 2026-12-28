@@ -373,12 +373,9 @@ theorem posSemidef_fin_two_of_norm_le_one {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
   rw [e]
   exact Matrix.posSemidef_self_mul_conjTranspose _
 
-/-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
-complex Gaussian with unit variances and `E ξ η̄ = θ`, then
-`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  Here `‖θ‖ ≤ 1`; otherwise the matrix is not a
-covariance and Tau Ceti's measure is a Dirac mass. -/
-theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
-    {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
+/-- The covariance of the logarithms if `‖θ‖ ≤ 1`. -/
+private theorem covariance_log_norm_of_norm_le_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → Fin 2 → ℂ} {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
     (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
     covariance (fun ω ↦ Real.log ‖X ω 0‖) (fun ω ↦ Real.log ‖X ω 1‖) P =
       dilog (‖θ‖ ^ 2) / 4 := by
@@ -444,5 +441,26 @@ theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
   rw [hcov, covariance_eq_sub (hL2 0) (hL2 1)]
   simp only [Pi.mul_apply, hT, Matrix.cons_val_zero, Matrix.cons_val_one]
   linarith
+
+/-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
+complex Gaussian with unit variances and `E ξ η̄ = θ`, then
+`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  This is a statement on `‖θ‖ ≤ 1`: otherwise the matrix is
+not a covariance, Tau Ceti's measure is a Dirac mass, and both sides are `0` in Lean. -/
+theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
+    {θ : ℂ} (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
+    covariance (fun ω ↦ Real.log ‖X ω 0‖) (fun ω ↦ Real.log ‖X ω 1‖) P =
+      dilog (‖θ‖ ^ 2) / 4 := by
+  rcases le_or_gt ‖θ‖ 1 with hθ | hθ
+  · exact covariance_log_norm_of_norm_le_one hθ hX
+  have hpsd : ¬(!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := fun h ↦ by
+    have h1 := h.det_nonneg
+    rw [Matrix.det_fin_two_of, mul_one, Complex.mul_conj', sub_nonneg] at h1
+    have h2 : ‖θ‖ ^ 2 ≤ 1 := by exact_mod_cast h1
+    nlinarith
+  rw [properComplexGaussianMeasure_of_not_posSemidef _ hpsd] at hX
+  have hm (i : Fin 2) : Measurable fun x : Fin 2 → ℂ ↦ Real.log ‖x i‖ := by fun_prop
+  refine (hX.covariance_comp (hm 0).aemeasurable (hm 1).aemeasurable).trans ?_
+  rw [dilog_of_one_lt_abs (by rw [abs_of_nonneg (by positivity)]; nlinarith), covariance]
+  simp
 
 end AnalysisToolkit

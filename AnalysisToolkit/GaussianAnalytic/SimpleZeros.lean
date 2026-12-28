@@ -99,9 +99,9 @@ private theorem indepFun_update_zero (hm : ∀ n, Measurable (a n)) (hind : iInd
   · simp only [Function.update_of_ne hmn]
     exact Measurable.of_comap_le (le_iSup₂_of_le m hmn le_rfl)
 
-/-- The sum of the series `∑ xₘ uₘ(z)`, as a limit of the partial sums. -/
-private noncomputable def seriesSum (u : ℕ → ℂ → ℂ) (x : ℕ → ℂ) (z : ℂ) : ℂ :=
-  limUnder atTop fun N ↦ ∑ m ∈ Finset.range N, x m * u m z
+/-- The sum of the series `∑ xₘ uₘ(z)`: `gaf` with the coordinates as coefficients. -/
+private noncomputable abbrev seriesSum (u : ℕ → ℂ → ℂ) (x : ℕ → ℂ) (z : ℂ) : ℂ :=
+  gaf u (fun m (y : ℕ → ℂ) ↦ y m) x z
 
 /-- The sum of a series is a measurable function of its coefficients. -/
 private theorem measurable_seriesSum (u : ℕ → ℂ → ℂ) (z : ℂ) :

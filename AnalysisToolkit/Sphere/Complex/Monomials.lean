@@ -18,8 +18,6 @@ unit sphere of `EuclideanSpace ℂ ι`, where `ι` is a finite type with `n` ele
 
 ## Main results
 
-* `integral_complex_norm_pow_mul_exp_neg_mul_sq`: the Gaussian moments
-  `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` of `ℂ`.
 * `integral_uniformSphereMeasure_prod_norm_sq_pow`:
   `∫ ∏ i, ‖ζ i‖^(2 α i) dσ = (n-1)! α! / (|α| + n - 1)!`.
 * `integral_uniformSphereMeasure_monomial_mul_conj_of_ne`: the monomials of different multidegrees
@@ -30,7 +28,8 @@ unit sphere of `EuclideanSpace ℂ ι`, where `ι` is a finite type with `n` ele
 The Gaussian moments of `ℂ` are the case `E = ℂ` of Tau Ceti's
 `TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq`
 (`TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments`, not compiled in the package store);
-here they are derived from Mathlib's `Complex.integral_rpow_mul_exp_neg_mul_rpow`.
+here they are a private lemma, from Mathlib's `Complex.integral_rpow_mul_exp_neg_mul_rpow`, which
+`AnalysisToolkit.Sphere.Complex.AffineChart` reads with `import all`.
 
 The first integrals are computed with Gaussian integrals, using that the direction and the norm of
 a vector are independent for a radial weight (`lintegral_comp_norm_mul_comp_direction`).
@@ -46,8 +45,8 @@ open scoped ENNReal ComplexConjugate
 
 namespace AnalysisToolkit
 
-/-- **The Gaussian moments** of `ℂ`: `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` for `b > 0`. -/
-theorem integral_complex_norm_pow_mul_exp_neg_mul_sq (k : ℕ) {b : ℝ} (hb : 0 < b) :
+/-- The Gaussian moments of `ℂ`: `∫ ‖a‖^(2k) e^(-b‖a‖²) da = π k! / b^(k+1)` for `b > 0`. -/
+private theorem integral_complex_norm_pow_mul_exp_neg_mul_sq (k : ℕ) {b : ℝ} (hb : 0 < b) :
     ∫ a : ℂ, ‖a‖ ^ (2 * k) * Real.exp (-b * ‖a‖ ^ 2) =
       Real.pi * k.factorial / b ^ (k + 1) := by
   have h := Complex.integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := (2 * k : ℕ)) (b := b)
