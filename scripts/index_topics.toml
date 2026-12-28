@@ -382,7 +382,7 @@ title = "Isoperimetric inequalities: polarization and the model surfaces"
 intro = "`measure_thickening_ball_le`: in a proper metric space where any two points are exchanged by a reflection, balls have the smallest neighbourhoods among the compact sets of given measure; the proof is by polarization. In `ℝⁿ` this follows from the Brunn–Minkowski inequality of Tau Ceti. With `IsoperimetricInequality.of_thickening` one gets `n² ω^(2/n) |A|^(2-2/n) ≤ |∂A|²` in Euclidean spaces of dimension `n ≥ 1` (`4πa ≤ L²` in the plane), `4πa - a² ≤ L²` on the unit sphere and `4πa + a² ≤ L²` in the hyperbolic plane, for sets with smooth boundary of area `a` and length `L`."
 modules = ["Isoperimetry.Polarization", "Isoperimetry.OfThickening", "Isoperimetry.Euclidean", "Isoperimetry.EuclideanInequality", "Isoperimetry.SphereArea", "Isoperimetry.Sphere", "Isoperimetry.HyperbolicArea", "Isoperimetry.Hyperbolic"]
 related = [
-  { names = ["TauCeti.finrank_pow_mul_volume_ball_mul_volume_pow_le_euclideanHausdorffMeasure_frontier_pow"], module = "TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier", text = "the inequality in Euclidean spaces of dimension `n ≥ 2` for every set of finite volume" },
+  { names = ["TauCeti.finrank_pow_mul_volume_ball_mul_volume_pow_le_euclideanHausdorffMeasure_frontier_pow"], module = "TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier", text = "the inequality in Euclidean spaces of dimension `n ≥ 2` for every set of finite volume (not compiled in the package store)" },
   { names = ["TauCeti.volume_rpow_add_volume_rpow_le"], module = "TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Basic", text = "the Brunn–Minkowski inequality" },
 ]
 

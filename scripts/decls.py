@@ -37,14 +37,14 @@ def chunks(text):
             comment = False
         elif not comment and (NAME.match(line) or re.match(r"^(?:local |scoped )*(?:notation|infix[lr]?|prefix|postfix|macro|syntax)\b", line)):
             pending = False
-        elif not comment and ((line.startswith("@[") and not re.search(r"\bsection\b", line)) or re.match(r"^(omit|open|set_option)\b.* in$", line)):
+        elif not comment and ((line.startswith("@[") and not re.search(r"\bsection\b", line)) or re.match(r"^(omit|open|set_option|variable)\b.* in$", line)):
             pending = True
     out.append(cur)
     res = []
     for c in out:
         body = "\n".join(c[1:]).rstrip()
         stripped = re.sub(r"/-.*?-/", "", body, flags=re.S).lstrip()
-        stripped = re.sub(r"^((omit|open|set_option)\b[^\n]* in\s+)+", "", stripped)
+        stripped = re.sub(r"^((omit|open|set_option|variable)\b[^\n]* in\s+)+", "", stripped)
         m = NAME.match(stripped)
         res.append((c[0], m.group(1) if m else None, m.group(2) if m else None, body))
     return res

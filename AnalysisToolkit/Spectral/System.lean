@@ -76,7 +76,8 @@ section Topological
 variable {M : Type*} [TopologicalSpace M] [MeasurableSpace M] {μ : Measure M}
   (S : SpectralSystem M μ)
 
-noncomputable instance : DecidableEq S.ι := Classical.decEq _
+/-- The indices have decidable equality, by choice. -/
+noncomputable instance instDecidableEqι : DecidableEq S.ι := Classical.decEq _
 
 /-- The finite set of the indices with `freq i ≤ L`. -/
 noncomputable def idx (L : ℝ) : Finset S.ι := (S.finite_le L).toFinset

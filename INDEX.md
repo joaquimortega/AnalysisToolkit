@@ -37,6 +37,9 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Isoperimetric inequality on the sphere](#isoperimetric-inequality-on-the-sphere)
 - [Pluripotential theory in ℂⁿ and Bergman measures](#pluripotential-theory-in--and-bergman-measures)
 - [Volume, Laplacian and eigenfunctions on Riemannian manifolds](#volume-laplacian-and-eigenfunctions-on-riemannian-manifolds)
+- [The spectrum of the Laplacian of a compact manifold](#the-spectrum-of-the-laplacian-of-a-compact-manifold)
+- [Coarea formula and superlevel sets on Riemannian manifolds](#coarea-formula-and-superlevel-sets-on-riemannian-manifolds)
+- [Isoperimetric inequalities: polarization and the model surfaces](#isoperimetric-inequalities-polarization-and-the-model-surfaces)
 - [Fourier analysis on the torus](#fourier-analysis-on-the-torus)
 - [Smooth cut-off functions](#smooth-cut-off-functions)
 - [Orthogonality in L^p](#orthogonality-in-lp)
@@ -2121,7 +2124,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ## Isoperimetric inequality on the sphere
 
-`spherePerimeter A` is the total variation of the indicator of `A ⊆ 𝕊^d`, tested with smooth tangent fields, for the normalized measure; nothing is assumed on the boundary of `A`. The value for a ball of radius `r` is `ω_{d-1} / ω_d · sin^{d-1} r`, with `ω_d = sphereArea d`. Subsets of the complex projective line are treated as circle invariant subsets of the unit sphere of `ℂ²`. That balls are the only minimizers is not proved here.
+`spherePerimeter A` is the total variation of the indicator of `A ⊆ 𝕊^d`, tested with smooth tangent fields, for the normalized measure; nothing is assumed on the boundary of `A`. The value for a ball of radius `r` is `ω_{d-1} / ω_d · sin^{d-1} r`, with `ω_d = sphereArea d`. Subsets of the complex projective line are treated as circle invariant subsets of the unit sphere of `ℂ²`. That balls are the only minimizers is not proved here. For open sets with smooth boundary, with the length of the boundary in the place of the perimeter, see `isoperimetricInequality_sphere` (`Isoperimetry.Sphere`); polarization is in `Isoperimetry.Polarization`.
 
 ### `AnalysisToolkit.FinitePerimeter.Sphere.Defs`
 
@@ -2248,20 +2251,6 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `tendsto_sphereInteraction`: **Bourgain–Brezis–Mironescu** on the sphere, `1 < p < ∞`: the interaction tends to `K_{d,p} ∫ |∇f|^p`; the limit is `∞` if `f` is not in `W^{1,p}`.
 - `tendsto_sphereInteraction_one`: **Dávila** on the sphere: for `p = 1` the interaction tends to `K_{d,1}` times the total variation of `f`.
 - `tendsto_sphereInteraction_one_of_isSphereWeakGradient`: For `p = 1` and `f` with a weak gradient the limit is `K_{d,1} ∫ |∇f|`.
-
-### `AnalysisToolkit.Isoperimetry.Polarization`
-
-- `Isoperimetry.inner_reflection_orthogonal_singleton`: The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`.
-- `Isoperimetry.inner_reflection_orthogonal_singleton_le`: If `z` and `w` are on the same side of the hyperplane orthogonal to `e`, then `z` has a smaller product with the mirror image of `w` than with `w`.
-- `Isoperimetry.ball_add_subset_thickening_of_segments`: If every point `x` of the ball of radius `r + ε` is joined to the centre by points at all intermediate distances, then this ball lies in the `ε`-neighbourhood of the ball of radius `r`.
-- `Isoperimetry.isUnifLocDoublingMeasure_of_ball_three_mul`: A measure for which tripling the radius of a small ball multiplies the measure at most by a constant is uniformly locally doubling.
-- **`Isoperimetry.IsReflection`**: `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is positive on one side of its mirror and negative on the other.
-- **`Isoperimetry.polarization`**: The polarization (two-point symmetrization) of the set `A` for the reflection `σ` with side function `s`: the points `x` with `x` and `σ x` in `A`, and those with `0 ≤ s x` and `x` or `σ x` in `A`.
-- `Isoperimetry.IsReflection.apply_eq_self`: A reflection fixes the points of its mirror.
-- `Isoperimetry.IsReflection.measure_polarization`: Polarization preserves the measure.
-- `Isoperimetry.IsReflection.thickening_polarization_subset`: The `ε`-neighbourhood of the polarization is contained in the polarization of the `ε`-neighbourhood.
-- `Isoperimetry.IsReflection.isCompact_polarization`: The polarization of a compact set is compact.
-- `Isoperimetry.measure_thickening_ball_le`: **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are exchanged by a reflection, the `ε`-neighbourhood of a compact set `A` has at least the measure of the `ε`-neighbourhood of a ball of measure at most `m A`.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Defs`
 
@@ -2654,6 +2643,501 @@ Namespace `AnalysisToolkit.RiemannianManifold`, manifolds of dimension `d` witho
 - `TauCeti.Manifold.SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul`: the spectral theorem: a Hilbert basis of smooth eigenfunctions of a compact manifold (`TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenbasis`)
 - `IsRiemannianManifold`: the distance is the one of the metric (`Mathlib.Geometry.Manifold.Riemannian.Basic`)
 - `CovariantDerivative.leviCivitaConnection`: the Levi-Civita connection (`Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita`)
+
+## The spectrum of the Laplacian of a compact manifold
+
+`IsLaplaceEigenbasis d V φ lam` is an orthonormal basis of `L²(V)` with `-Δφ_i = lam_i φ_i`, and `IsRiemannianVolume d V` says that `V` is the volume of the metric. For such a basis `Manifold.Spectral.Eigenfunctions` has Weyl's law, local and global, the heat kernel on the diagonal, the decay of the kernels `∑ H(√lam_i / L) φ_i(x) φ_i(y)`, the finite propagation speed of `cos (t √(-Δ))` and, for sums `f` of eigenfunctions with `lam_i ≤ L²`, the bounds of `f` and `∇f` by the norm of `f` in `L²`. `SpectralSystem M μ` is the abstract form: an orthonormal family of continuous functions with frequencies `freq i` (the square roots of the eigenvalues). Its kernels decay if the family is complete, has finite propagation speed and satisfies a bound of the supremum (`kernel_decay_of_propagation`). The volume `V` is not normalized; constants depend on the manifold and are not explicit.
+
+### `AnalysisToolkit.Manifold.Charts`
+
+- `hasDerivAt_integral_of_compactSpace`: Differentiation under the integral sign on a compact space, for an integrand whose derivative is jointly continuous near `t₀`.
+- `RiemannianManifold.mgradient_finsetSum`: The gradient of a finite sum.
+- `RiemannianManifold.mgradient_sum_mul`: The gradient of a finite linear combination.
+- `RiemannianManifold.laplaceBeltrami_sum_mul`: The Laplacian of a finite linear combination of `C²` functions.
+- `RiemannianManifold.extChartAt_symm_mem_baseSet`: A point of the chart at `p` is in the base set of the trivialization of the tangent bundle at `p`.
+- `RiemannianManifold.contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix`: The coefficients `√|g| g^{kj}` of the Laplacian are smooth in the chart.
+- `RiemannianManifold.sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`: The Laplacian in divergence form in the chart at `p`: `∑ ∂_k (√|g| g^{kj} ∂_j F) = √|g| Δ f`, where `F = f ∘ φ⁻¹`.
+- `RiemannianManifold.exists_laplaceBeltrami_chart`: The Laplacian in the chart at `p`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F`, `F = f ∘ φ⁻¹`, with `b` continuous.
+- `RiemannianManifold.exists_norm_mgradient_le_chart`: Near `p` the gradient is bounded by the derivative in the chart.
+- `RiemannianManifold.laplaceBeltrami_sq`: `Δ (f²) = 2 f Δf + 2 |∇f|²`.
+- `RiemannianManifold.exists_bochner`: The Bochner inequality: there is `K ≥ 0` with `2 ⟨∇f, ∇Δf⟩ - 2 K |∇f|² ≤ Δ |∇f|²` for every smooth `f`; `-K` is a lower bound of the Ricci curvature.
+- `RiemannianManifold.exists_dist_chart`: Near `p` the Riemannian distance is comparable to the distance in the chart.
+- `RiemannianManifold.abs_sub_le_of_norm_mgradient_le`: A bound for the gradient of a `C¹` function is a Lipschitz constant.
+
+### `AnalysisToolkit.Manifold.BallVolume`
+
+- `RiemannianManifold.exists_abs_volume_real_ball_sub_le`: `vol (B(z, r)) = ω_m r^m + o(r^m)` as `r → 0`, uniformly in the centre `z`, where `ω_m` is the volume of the unit ball of `EuclideanSpace ℝ (Fin m)`.
+- `RiemannianManifold.exists_volume_annulus_le`: The volume of the annuli: `vol (B(z, r + t) \ B(z, r)) ≤ C t (r + t)^(m - 1)`, where `m ≥ 1` is the dimension.
+
+### `AnalysisToolkit.Spectral.System`
+
+- **`Spectral.SpectralSystem`**: An orthonormal family of continuous real functions on `M` with frequencies `freq i ≥ 0`, finitely many of them below each bound.
+- **`Spectral.IsMultiplier`**: A multiplier: a function that is smooth, even and vanishes outside `(-1, 1)`.
+- `Spectral.SpectralSystem.instDecidableEqι`: The indices have decidable equality, by choice.
+- **`Spectral.SpectralSystem.idx`**: The finite set of the indices with `freq i ≤ L`.
+- **`Spectral.SpectralSystem.bandlimited`**: The space of the functions of frequency at most `L`: the span of the `φ_i`, `freq i ≤ L`.
+- **`Spectral.SpectralSystem.multiplierKernel`**: The kernel `∑_{freq i ≤ L} H(freq i / L) φ_i(z) φ_i(w)`.
+- **`Spectral.SpectralSystem.reproducingKernel`**: The reproducing kernel `∑_{freq i ≤ L} φ_i(z) φ_i(w)` of `bandlimited L`.
+- **`Spectral.SpectralSystem.IsLocalized`**: The facts of spectral geometry in dimension `m`: the volume of small balls, the local Weyl law, positivity on the diagonal, and the decay and the Lipschitz bound of the kernels of multipliers.
+
+### `AnalysisToolkit.Spectral.Basic`
+
+- `Spectral.SpectralSystem.mem_idx`: Membership in the set of the indices with `freq i ≤ L`.
+- `Spectral.SpectralSystem.bandlimited_mono`: The spaces `bandlimited L` increase with `L`.
+- `Spectral.SpectralSystem.φ_mem_bandlimited`: `φ i` belongs to `bandlimited L` if `freq i ≤ L`.
+- `Spectral.SpectralSystem.continuous_of_mem_bandlimited`: The functions of `bandlimited L` are continuous.
+- `Spectral.SpectralSystem.finiteDimensional_bandlimited`: The space `bandlimited L` is finite dimensional.
+- `Spectral.SpectralSystem.integral_sum_mul_eq_sum_coef`: The integral of a combination of the `φ j` against `f` is the combination of the integrals `∫ f φ_j`.
+- `Spectral.SpectralSystem.finrank_bandlimited`: The dimension of `bandlimited L` is the number of the frequencies at most `L`.
+- **`Spectral.SpectralSystem.coef`**: The Fourier coefficient `⟨f, φ_i⟩`.
+- `Spectral.SpectralSystem.eq_sum_coef`: A function of `bandlimited L` is the sum of its Fourier series up to `L`.
+- `Spectral.SpectralSystem.coef_sum`: The Fourier coefficients of a combination of the `φ_j`.
+- `Spectral.SpectralSystem.sum_mem_bandlimited`: Combinations of the `φ j`, `freq j ≤ L`, belong to `bandlimited L`.
+- `Spectral.SpectralSystem.integral_sq_eq_sum`: Parseval's identity in `bandlimited L`.
+- `Spectral.SpectralSystem.coef_eq_zero_of_mem_bandlimited`: The coefficients of `f ∈ bandlimited L` vanish for `L < freq i`.
+- `Spectral.SpectralSystem.integral_sq_sum`: Parseval's identity for a combination of the `φ j`, `freq j ≤ L`.
+- `Spectral.SpectralSystem.reproducing`: `reproducingKernel L` is the reproducing kernel of `bandlimited L`.
+- `Spectral.SpectralSystem.integral_reproducingKernel_diag`: The integral of the diagonal of `reproducingKernel L` is the dimension of `bandlimited L`.
+- `Spectral.SpectralSystem.integral_reproducingKernel_sq`: `∫ K(z, w)² dμ(w) = K(z, z)` for the reproducing kernel `K` of `bandlimited L`.
+- `Spectral.SpectralSystem.continuous_multiplierKernel`: The kernels of multipliers are continuous.
+- `Spectral.SpectralSystem.multiplierKernel_comm`: The kernels of multipliers are symmetric.
+- `Spectral.SpectralSystem.multiplierKernel_mem_bandlimited`: The kernels of multipliers belong to `bandlimited L` as functions of the second variable.
+- `Spectral.SpectralSystem.integral_multiplierKernel_sq`: The squared norm of the kernel of `H` at `z` is the diagonal of the kernel of `H²`.
+- `Spectral.SpectralSystem.reproducingKernel_mem_bandlimited`: The functions `reproducingKernel L z` belong to `bandlimited L`.
+- `Spectral.SpectralSystem.continuous_reproducingKernel`: `reproducingKernel L z` is continuous.
+- `Spectral.SpectralSystem.continuous_multiplierKernel_right`: The kernels of multipliers are continuous in the second variable.
+- `Spectral.SpectralSystem.integrable_reproducingKernel_diag`: The diagonal of `reproducingKernel L` is integrable for every finite measure.
+- `Spectral.SpectralSystem.integrable_mul_of_mem_bandlimited`: Products of functions of `bandlimited L` are integrable.
+- `Spectral.SpectralSystem.eq_zero_of_integral_sq_nonpos`: A function of `bandlimited L` with `∫ f² ≤ 0` vanishes everywhere.
+- `Spectral.SpectralSystem.reproducingKernel_mono`: The diagonal `reproducingKernel L z z` increases with `L`.
+
+### `AnalysisToolkit.Spectral.Cutoff`
+
+- **`Spectral.IsCutoff`**: A cut-off function of parameter `ε`: a multiplier with values in `[0, 1]`, equal to `1` for `|x| ≤ 1 - ε` and decreasing on `[0, ∞)`.
+- `Spectral.exists_isCutoff`: Cut-off functions exist for `0 < ε < 1`.
+- `Spectral.IsCutoff.pos`: The parameter of a cut-off function is positive.
+- `Spectral.IsCutoff.sq`: The square of a cut-off function is a cut-off function.
+- `Spectral.IsMultiplier.mul`: Products of multipliers are multipliers.
+- `Spectral.IsCutoff.abs_le_one`: A cut-off function is bounded by `1` in absolute value.
+- **`Spectral.SpectralSystem.transform`**: The transform with kernel `S.multiplierKernel H L`.
+- `Spectral.SpectralSystem.transform_eq_sum`: The transform multiplies the `i`-th coefficient by `H(freq i / L)`.
+- `Spectral.SpectralSystem.transform_mem_bandlimited`: The transforms take values in `bandlimited L`.
+- `Spectral.SpectralSystem.transform_two_mul`: The transform of a cut-off function of parameter `1/2` at level `2 L` is the identity on `bandlimited L`.
+- `Spectral.SpectralSystem.integral_transform_sq_le`: A transform with `|H| ≤ 1` does not increase the norm on `bandlimited L`.
+- `Spectral.SpectralSystem.reproducingKernel_le_multiplierKernel`: `reproducingKernel (L (1 - ε)) z z` is at most the diagonal of the kernel of a cut-off of parameter `ε` at level `L`.
+- `Spectral.SpectralSystem.multiplierKernel_le_reproducingKernel`: The diagonal of the kernel of a cut-off is at most `reproducingKernel L z z`.
+
+### `AnalysisToolkit.Spectral.Summation`
+
+- `Spectral.exists_sum_weight_le`: If the partial sums of `a i ≥ 0` over `x i ≤ Λ` are at most `B Λ^p`, the tail sum with the weight `W (x i / L)`, `W t ≤ A (1 + t)^{-(p+2)}`, over `x i ≥ R L` is at most `C A B L^p / (1 + R)`, with `C` depending only on `p`.
+
+### `AnalysisToolkit.Spectral.Localizer`
+
+- **`Spectral.IsLocalizer`**: `Φ(x) = ∫ η(t) cos (t x) dt` with `η` continuous and supported in `[-1, 1]`, and `Φ` even, smooth, rapidly decreasing and positive on `[-1, 1]`.
+- `Spectral.exists_isLocalizer`: Localizers exist: the cosine transform of an even bump function.
+- `Spectral.IsMultiplier.exists_fourier`: A multiplier is `Φ²` times the cosine transform of a continuous function that decays faster than any power, for every localizer `(η, Φ)`.
+
+### `AnalysisToolkit.Spectral.Parseval`
+
+- **`Spectral.SpectralSystem.IsComplete`**: The functions `φ i` are a basis of `L²(μ)`: Parseval's identity holds.
+- **`Spectral.SpectralSystem.HasPropagation`**: The operators `cos (t √(-Δ))` have propagation speed at most `c`: if the supports of `f` and `v` are at distance at least `r > c |t|`, then `∑ cos (t freq_i) ⟨f, φ_i⟩ ⟨v, φ_i⟩ = 0`.
+- **`Spectral.SpectralSystem.HasSupBound`**: `f(x)² ≤ C L^m ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`.
+- **`Spectral.SpectralSystem.HasLipschitzBound`**: `(f x - f y)² ≤ C L^{m+2} d(x, y)² ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`.
+- `Spectral.SpectralSystem.memLp_φ`: The functions `φ i` are in `L²(μ)`.
+- `Spectral.SpectralSystem.integrable_mul_φ`: The product of an `L²` function with `φ i` is integrable.
+- `Spectral.SpectralSystem.coef_congr`: The coefficients of almost everywhere equal functions agree.
+- `Spectral.SpectralSystem.coef_sub`: The coefficient of a difference of two functions of `L²` is the difference.
+- `Spectral.SpectralSystem.IsComplete.hasSum_mul`: Parseval's identity for a scalar product, by polarization.
+- `Spectral.SpectralSystem.IsComplete.exists_multiplier`: By the Riesz–Fischer theorem a bounded sequence `a` acts on `L²(μ)`: for `f ∈ L²` there is `U ∈ L²` with coefficients `a i ⟨f, φ_i⟩`.
+- `Spectral.SpectralSystem.HasSupBound.diag_le`: The sup bound gives `reproducingKernel L z z ≤ C L^m`.
+
+### `AnalysisToolkit.Spectral.Smoothing`
+
+- **`Spectral.SpectralSystem.normalizedIndicator`**: The indicator of the ball `B(z, r)` divided by the measure of the ball.
+- `Spectral.SpectralSystem.memLp_normalizedIndicator`: The normalised indicator of a ball is in `L²(μ)`.
+- `Spectral.SpectralSystem.integral_mul_normalizedIndicator`: The pairing with the normalised indicator of a ball is the average over the ball.
+- `Spectral.SpectralSystem.tendsto_sum_coef_normalizedIndicator`: The kernel of a multiplier is the limit of the pairings of the coefficients of the normalised indicators of the balls of radius `1 / n`.
+- `Spectral.SpectralSystem.sum_coef_normalizedIndicator_le`: With the sup bound of constant `C`, the coefficients of frequency at most `Λ` of a normalised indicator have square sum at most `C Λ^m`.
+- `Spectral.SpectralSystem.sum_coef_normalizedIndicator_sub_le`: With the Lipschitz bound of constant `C`, the coefficients of frequency at most `Λ` of the difference of the normalised indicators of two balls of radius `r` have square sum at most `C Λ^{m+2} (d(z, z') + 2 r)²`.
+- `Spectral.SpectralSystem.IsComplete.exists_localized_smoothing`: `Φ(√(-Δ) / L)` applied to the normalised indicator of `B(z, r)` is supported in the ball of radius `2 c / L + 2 r` around `z`, where `c` is a bound of the propagation speed.
+- `Spectral.SpectralSystem.IsComplete.exists_integral_sq_le`: If the coefficients of `w` of frequency at most `Λ` have square sum at most `B Λ^p`, the function with coefficients `Φ(freq i / L) ⟨w, φ_i⟩` has square norm at most `C B L^p`, with `C` depending only on the localizer and on `p`.
+- `Spectral.SpectralSystem.IsComplete.abs_tsum_le_of_hasPropagation`: If `G` is the cosine transform of `g` and `X`, `Y` are supported near `z` and `w`, the sum `∑ G(freq i / L) ⟨X, φ_i⟩ ⟨Y, φ_i⟩` only sees the times `T ≤ |t|`, where `c T / L` is at most the distance of the supports.
+
+### `AnalysisToolkit.Spectral.KernelDecay`
+
+- **`Spectral.HasFourierTail`**: `H` is `Φ²` times the cosine transform of an integrable `g`, where `(η, Φ)` is a localizer and the integral of `|g|` over `T ≤ |t|` is at most `J (1 + max T 0)^{-N}`.
+- `Spectral.hasFourierTail_of_decay`: A continuous `g` with `|g t| ≤ C (1 + |t|)^{-(N+2)}` has tails of order `T^{-N}`.
+- `Spectral.IsMultiplier.hasFourierTail`: Every multiplier has Fourier tails of every order.
+- `Spectral.SpectralSystem.kernel_decay_of_hasFourierTail`: **Decay of the kernels of multipliers** from finite propagation speed: for a complete system with speed `c` and the sup bound in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier tails of order `N`, then `|∑ H(freq i / L) φ_i(z) φ_i(w)| ≤ C L^m (1 + L d(z, w))^{-N}` for `1 ≤ L`.
+- `Spectral.SpectralSystem.kernel_decay_of_propagation`: The kernels of a multiplier decay faster than any power of `L d(z, w)`, for a complete system with finite propagation speed and the sup bound.
+- `Spectral.SpectralSystem.kernel_lipschitz_of_hasFourierTail`: **Lipschitz bound of the kernels of multipliers**: for a complete system with speed `c` and the sup and Lipschitz bounds in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier tails of order `N`, then for `1 ≤ L` and `d(z, z') ≤ 1 / L` the difference of the kernels at `(z, w)` and `(z', w)` is at most `C L^m (L d(z, z')) (1 + L d(z, w))^{-N}`.
+- `Spectral.SpectralSystem.kernel_lipschitz_of_propagation`: The Lipschitz bound of the kernels of a multiplier at distances at most `1 / L`, with decay faster than any power of `L d(z, w)`.
+
+### `AnalysisToolkit.Special.TauberianKaramata`
+
+- `karamata_tauberian_uniform`: **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ` as `t → 0+` uniformly in `y`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ` uniformly in `y`.
+- `karamata_tauberian`: **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at points `x i ≥ 0`, finitely many of them below each bound, and `γ > 0`.
+
+### `AnalysisToolkit.Manifold.Spectral.Laplace`
+
+- **`Spectral.laplaceEigenspan`**: The span of the smooth eigenfunctions of the Laplacian, `Δ u = -l² u`, with frequency `0 ≤ l ≤ L`.
+- `Spectral.contMDiff_of_mem_laplaceEigenspan`: The functions of `laplaceEigenspan I M L` are smooth.
+- **`Spectral.SpectralSystem.IsLaplace`**: A spectral system that consists of a complete family of eigenfunctions of the Laplacian.
+- `Spectral.exists_isLaplace`: **The spectral theorem** for the Laplacian of a compact manifold without boundary, as a spectral system.
+- `Spectral.SpectralSystem.IsLaplace.coef_eq_zero_of_laplaceBeltrami_eq`: A smooth eigenfunction of frequency `l` is orthogonal to the functions of the system of the other frequencies.
+- `Spectral.SpectralSystem.IsLaplace.bandlimited_eq`: The space `bandlimited L` of the spectral system is `laplaceEigenspan I M L`.
+- `Spectral.SpectralSystem.IsLaplace.multiplierKernel_eq`: The kernels of a function of the Laplacian do not depend on the orthonormal system of eigenfunctions: the change of system is orthogonal in the space of every eigenvalue.
+- `Spectral.SpectralSystem.IsLaplace.reproducingKernel_eq`: The reproducing kernels do not depend on the orthonormal system of eigenfunctions.
+- `Spectral.SpectralSystem.IsLaplace.contMDiff_of_mem_bandlimited`: The functions of `bandlimited L` are smooth.
+- `Spectral.SpectralSystem.IsLaplace.laplaceBeltrami_sum_mul`: The Laplacian of a finite combination of the eigenfunctions.
+- `Spectral.SpectralSystem.IsLaplace.diag_pos`: The reproducing kernels are bounded below on the diagonal: the constants have frequency `0`.
+- `Spectral.SpectralSystem.IsLaplace.integral_norm_mgradient_sq`: `∫ |∇f|² = ∑ freq_i² ⟨f, φ_i⟩²` for `f ∈ bandlimited L`.
+
+### `AnalysisToolkit.Manifold.Spectral.Eigenbasis`
+
+- **`RiemannianManifold.IsLaplaceEigenbasis.spectralSystem`**: The spectral system of an orthonormal basis of eigenfunctions for the volume of the metric: the index type is `ℕ`, the functions are the `φ_i` and the frequencies are `√lam_i`.
+- `RiemannianManifold.IsLaplaceEigenbasis.isComplete_spectralSystem`: Parseval's identity for the spectral system of an eigenbasis.
+- `RiemannianManifold.IsLaplaceEigenbasis.isLaplace_spectralSystem`: The spectral system of an eigenbasis consists of eigenfunctions of the Laplacian and is complete.
+
+### `AnalysisToolkit.Manifold.Spectral.Gaussian`
+
+- **`Spectral.HeatParametrix.gaussian`**: The Gaussian function `(4πs)^{-n/2} exp (-⟨A v, v⟩ / 4s)` of time `s` with the matrix `A`, where `⟨A v, v⟩ = Matrix.toBilin e A v v` is the quadratic form with matrix `A` in the basis `e`.
+- `Spectral.HeatParametrix.toBilin_self_eq_dotProduct`: The quadratic form with matrix `A` as a dot product of coordinate vectors.
+- `Spectral.HeatParametrix.gaussian_nonneg`: A Gaussian function is nonnegative.
+- `Spectral.HeatParametrix.integral_gaussian`: The Gaussian function of a positive definite matrix `A` is integrable, with integral `(det A)^{-1/2}`.
+- `Spectral.HeatParametrix.gaussian_sq`: The square of a Gaussian function is a Gaussian function at the time `s / 2`.
+- **`Spectral.HeatParametrix.gaussianDeriv`**: The time derivative of the Gaussian function.
+- `Spectral.HeatParametrix.hasDerivAt_gaussian`: The derivative of the Gaussian function in the time variable.
+- `Spectral.HeatParametrix.contDiff_gaussian`: A Gaussian function is smooth in the space variable.
+- `Spectral.HeatParametrix.continuousOn_gaussian_family`: A Gaussian function and its time derivative are continuous in `(s, v)`.
+- `Spectral.HeatParametrix.exists_gaussian_le`: Uniform Gaussian bounds for `y` in a compact set.
+- `Spectral.HeatParametrix.fderiv_gaussian`: The first derivatives of a Gaussian function, for a symmetric matrix.
+- `Spectral.HeatParametrix.fderiv_fderiv_gaussian`: The second derivatives of a Gaussian function, for a symmetric matrix.
+
+### `AnalysisToolkit.Manifold.Spectral.HeatModel`
+
+- **`Spectral.HeatParametrix.gaussianMass`**: `∫ exp (-c |v|²) dv`.
+- `Spectral.HeatParametrix.gaussianMass_nonneg`: The integral `gaussianMass` is nonnegative.
+- `Spectral.HeatParametrix.integral_scaled_exp`: The integral of `s^{-n/2} exp (-c |v|² / s)` does not depend on `s`: it is `gaussianMass E c`.
+- `Spectral.HeatParametrix.exists_integral_norm_mul_le`: The first moment of a function with a Gaussian bound is `O(√s)`.
+- `Spectral.HeatParametrix.abs_integral_mul_sub_le`: A weighted integral against a Gaussian is close to the value of the weight at the centre.
+- **`Spectral.HeatParametrix.chartLift`**: `z ↦ h (φ_p z - ŷ)` on the domain of the chart at `p`, and `0` elsewhere.
+- `Spectral.HeatParametrix.chartLift_symm`: `chartLift` read in the chart is the function `h (x - y)`.
+- `Spectral.HeatParametrix.chartLift_comp_eventuallyEq`: Near a point of the target, `chartLift` read in the chart is `h (· - y)`.
+- `Spectral.HeatParametrix.mem_of_chartLift_ne_zero`: The support of `chartLift` lies over the ball of radius `a` around `y`.
+- `Spectral.HeatParametrix.isClosed_image_closedBall`: The preimage in `M` of a closed ball in the chart is closed.
+- `Spectral.HeatParametrix.chartLift_eventuallyEq_zero`: `chartLift` vanishes near the points outside the preimage of the ball.
+- `Spectral.HeatParametrix.contMDiff_chartLift`: `chartLift` of a smooth function supported in a ball of the chart is smooth.
+- `Spectral.HeatParametrix.continuousOn_chartLift`: Joint continuity of `chartLift` of a continuous family.
+- `Spectral.HeatParametrix.integral_eq_setIntegral_chart`: Integration of a function that is supported in the chart preimage of a set `U`.
+- **`Spectral.HeatParametrix.chartGram`**: The Gram matrix of the metric in the chart at `p`.
+- **`Spectral.HeatParametrix.chartDensity`**: The density of the Riemannian volume in the chart at `p`.
+- **`Spectral.HeatParametrix.IsChartCutoff`**: A cut-off function which is `1` on the ball of radius `r` and vanishes outside the ball of radius `2 r`.
+- `Spectral.HeatParametrix.exists_isChartCutoff`: Cut-off functions exist.
+- `Spectral.HeatParametrix.posDef_chartGram`: The Gram matrix of the metric is positive definite in the chart.
+- `Spectral.HeatParametrix.contDiffOn_chartGram`: The Gram matrix of the metric is `C¹` in the chart.
+- `Spectral.HeatParametrix.contDiffOn_chartDensity`: The volume density is `C¹` in the chart.
+- `Spectral.HeatParametrix.chartDensity_nonneg`: The volume density is nonnegative.
+- `Spectral.HeatParametrix.exists_chartDensity_bounds`: Bounds for the volume density near the centre of the chart.
+- `Spectral.HeatParametrix.integral_mul_chartLift`: Integrals of functions of `chartLift` are coordinate integrals.
+- `Spectral.HeatParametrix.setIntegral_le_of_le`: A coordinate integral is at most the integral of a majorant over the whole space.
+- `Spectral.HeatParametrix.IsChartCutoff.mul_eq_zero`: A multiple of the cut-off function vanishes outside the ball of radius `2 r`.
+
+### `AnalysisToolkit.Manifold.Spectral.HeatError`
+
+- `Spectral.HeatParametrix.exists_heat_error_le`: The main estimate: `(∂_s - 𝓛) (χ(x - y) Γ_s(x - y))` is at most `C s^{-1/2} s^{-n/2} exp (-c |x - y|² / s)`.
+
+### `AnalysisToolkit.Manifold.Spectral.ApproxHeatKernelChart`
+
+- **`Spectral.HeatParametrix.chartGaussian`**: The cut-off Gaussian function read in the chart at `p`: `χ (φ z - y) Γ_s (φ z - y)` on the domain of `φ`, and `0` elsewhere, where `Γ_s` is the Gaussian function with the metric frozen at `y`.
+- **`Spectral.HeatParametrix.chartGaussianDeriv`**: The time derivative of `chartGaussian`.
+- `Spectral.HeatParametrix.contMDiff_chartGaussian`: `chartGaussian` is smooth in the space variable.
+- `Spectral.HeatParametrix.continuousOn_chartGaussian`: `chartGaussian` and its time derivative are continuous in `(s, z)`.
+- `Spectral.HeatParametrix.hasDerivAt_chartGaussian`: `chartGaussianDeriv` is the time derivative of `chartGaussian`.
+- `Spectral.HeatParametrix.chartGaussian_nonneg`: `chartGaussian` is nonnegative.
+- `Spectral.HeatParametrix.chartGaussian_le`: The bound `chartGaussian ≤ C s^{-n/2}`.
+- `Spectral.HeatParametrix.integral_chartGaussian_le`: The integral of `chartGaussian` is bounded uniformly in `s`.
+- **`Spectral.HeatParametrix.chartHeatError`**: The error `(∂_s - Δ) chartGaussian` of `chartGaussian` in the heat equation.
+- `Spectral.HeatParametrix.mem_of_chartHeatError_ne_zero`: The support of the error lies over the support of the cut-off function.
+- `Spectral.HeatParametrix.abs_chartHeatError_le`: The pointwise bound of the error, from the chart formula for the Laplacian.
+- `Spectral.HeatParametrix.integral_abs_chartHeatError_le`: The `L¹` norm of the error is `O(s^{-1/2})`.
+- `Spectral.HeatParametrix.integral_sq_chartHeatError_le`: The square of the `L²` norm of the error is `O(s^{-1-n/2})`.
+- `Spectral.HeatParametrix.integral_mul_chartGaussian`: The integral of `f` against `chartGaussian` is an integral against the Gaussian function.
+- `Spectral.HeatParametrix.tendsto_integral_mul_chartGaussian`: `chartGaussian` is an approximate identity at the point `φ⁻¹ y` as `s → 0`.
+- `Spectral.HeatParametrix.abs_integral_sq_chartGaussian_sub_le`: The square of the `L²` norm of `chartGaussian` is `(8πs)^{-n/2} (1 + O(√s))`.
+
+### `AnalysisToolkit.Manifold.Spectral.ApproxHeatKernel`
+
+- **`Spectral.IsApproxHeatKernel`**: `IsApproxHeatKernel I C s₀ g g'` says that `g y s`, for `y : M` and `0 < s < s₀ ≤ 1`, is an *approximate* heat kernel with pole `y` at time `s`, with time derivative `g' y s` and with constants that do not depend on `y`.
+- `Spectral.exists_isApproxHeatKernel`: A compact Riemannian manifold has approximate heat kernels.
+
+### `AnalysisToolkit.Manifold.Spectral.HeatSum`
+
+- `Spectral.SpectralSystem.IsLaplace.exists_tsum_heat_le`: The heat kernel on the diagonal is bounded by `C t^{-m/2}` for `0 < t ≤ 1`.
+- `Spectral.SpectralSystem.IsLaplace.summable_heat`: The heat series on the diagonal converges.
+- **`Spectral.HeatParametrix.heatSum`**: The heat flow `∑ c_i e^{-t λ_i²} φ_i` of a finite sum of eigenfunctions.
+- **`Spectral.HeatParametrix.heatSumDeriv`**: The time derivative of `heatSum`.
+- `Spectral.HeatParametrix.continuous_heatSum`: `heatSum` and its derivative are jointly continuous.
+- `Spectral.HeatParametrix.hasDerivAt_heatSum`: `heatSumDeriv` is the time derivative of `heatSum`.
+- `Spectral.HeatParametrix.contMDiff_heatSum`: `heatSum` is smooth in the space variable.
+- `Spectral.HeatParametrix.integral_sq_heatSum`: The square of the `L²` norm of `heatSum`.
+- `Spectral.HeatParametrix.abs_sum_exp_mul_le`: The pointwise bound of the heat flow of a unit vector of coefficients.
+
+### `AnalysisToolkit.Manifold.Spectral.HeatDiagonal`
+
+- `Spectral.SpectralSystem.IsLaplace.heat_diagonal`: The heat kernel on the diagonal is asymptotic to `(4πt)^{-m/2}`, uniformly: for every `η > 0` there is `t₀` with `|t^{m/2} ∑ e^{-t λ_i²} φ_i(y)² - (4π)^{-m/2}| ≤ η` for all `0 < t < t₀` and all `y`, where `m` is the dimension.
+
+### `AnalysisToolkit.Manifold.Spectral.MeanValue`
+
+- `Spectral.integral_laplaceBeltrami_add_mul_sub`: Green's formula for `∫ (Δv + K v) g - v g'`, with `g'` compared to `Δg`.
+- `Spectral.IsApproxHeatKernel.continuous`: An approximate heat kernel is continuous in space at each time.
+- `Spectral.IsApproxHeatKernel.continuous_deriv`: The time derivative of an approximate heat kernel is continuous in space at each time.
+- `Spectral.IsApproxHeatKernel.hasDerivAt_integral_mul`: Differentiation of `t ↦ ∫ w(t) g(y, T - t)` under the integral.
+- `Spectral.IsApproxHeatKernel.tendsto_integral_mul`: `∫ w(t) g(y, T - t) → w(T, y)` as `t → T` from below.
+- `Spectral.exists_le_of_heat_subsolution`: The mean value inequality for nonnegative subsolutions of the heat equation: there are `C` and `T₀ ≤ 1` such that for `T ≤ T₀`, if `w` is differentiable in time with `w` and `∂_t w` continuous and, on `[T/2, T] × M`, `w` is smooth in space, `0 ≤ w ≤ B` and `∂_t w - Δ w ≤ K w`, then `w(T, y) ≤ C T^{-m/2} ∫ w(T/2) + C √T B` for all `y`, where `m` is the dimension.
+
+### `AnalysisToolkit.Manifold.Spectral.SobolevBounds`
+
+- `Spectral.SpectralSystem.IsLaplace.hasSupBound`: `|f|² ≤ C L^m ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is the dimension.
+- `Spectral.SpectralSystem.IsLaplace.exists_norm_mgradient_sq_le`: `|∇f|² ≤ C L^{m+2} ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is the dimension.
+- `Spectral.SpectralSystem.IsLaplace.hasLipschitzBound`: `|f(x) - f(y)|² ≤ C L^{m+2} d(x, y)² ‖f‖²` for `f ∈ S.bandlimited L` and `L ≥ 1`, where `m` is the dimension.
+
+### `AnalysisToolkit.Manifold.Spectral.SmoothApprox`
+
+- `Spectral.exists_contMDiff_norm_mgradient_le_of_lipschitzWith`: Functions with Lipschitz constant 1 are uniformly approximated by smooth functions with a uniform bound for the gradient.
+
+### `AnalysisToolkit.Manifold.Spectral.Propagation`
+
+- `Spectral.SpectralSystem.IsLaplace.energy_le`: The energy estimate: if `ψ` is smooth with `‖∇ψ‖ ≤ a` and `θ ≥ 0` is smooth and nondecreasing, then for `w(t) = ∑ c_i cos (t λ_i) φ_i` (a finite sum) and `t ≥ 0`, `∫ θ(ψ - a t) w(t)² ≤ ∫ θ(ψ) w(0)²`.
+- `Spectral.SpectralSystem.IsLaplace.exists_hasPropagation`: Finite propagation speed for `cos (t √(-Δ))`.
+
+### `AnalysisToolkit.Manifold.Spectral.Weyl`
+
+- `Spectral.SpectralSystem.IsLaplace.weyl`: **The local Weyl law**: `∑_{λ_i ≤ L} φ_i(z)² = κ L^m + o(L^m)` as `L → ∞`, uniformly in `z`, where `m ≥ 1` is the dimension and `κ = (4π)^{-m/2} / Γ(m/2 + 1)`.
+
+### `AnalysisToolkit.Manifold.Spectral.Localized`
+
+- `Spectral.SpectralSystem.IsLaplace.isLocalized`: The eigenfunctions of the Laplacian form a localized spectral system.
+
+### `AnalysisToolkit.Manifold.Spectral.Eigenfunctions`
+
+- `RiemannianManifold.IsLaplaceEigenbasis.one_le_dim`: A manifold with a basis of eigenfunctions of the Laplacian has dimension at least `1`.
+- `RiemannianManifold.IsLaplaceEigenbasis.local_weyl_law`: **The local Weyl law**: `∑_{lam_i ≤ L²} φ_i(x)² = (4π)^{-d/2} / Γ(d/2 + 1) L^d + o(L^d)` as `L → ∞`, uniformly in `x`.
+- `RiemannianManifold.IsLaplaceEigenbasis.weyl_law`: **Weyl's law**: the number of eigenvalues `lam_i ≤ L²`, with multiplicity, is `(4π)^{-d/2} / Γ(d/2 + 1) V(M) L^d + o(L^d)` as `L → ∞`.
+- `RiemannianManifold.IsLaplaceEigenbasis.heat_kernel_diagonal`: **The heat kernel on the diagonal**: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as `t → 0`, uniformly in `x`.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_sq_sum_le`: `‖f‖_∞² ≤ C L^d ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`, `1 ≤ L`.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le`: `‖∇f‖_∞² ≤ C L^{d+2} ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`, `1 ≤ L`.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_kernel_le`: **Decay of the kernels of functions of the Laplacian.** If `H` is smooth, even and zero outside `(-1, 1)`, the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)` is at most `C L^d (1 + L d(x, y))^{-N}`, for every `N`.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_kernel_sub_le`: **Lipschitz bound of the kernels of functions of the Laplacian**: if `d(x, x') ≤ 1 / L`, the values of the kernel of `exists_kernel_le` at `(x, y)` and `(x', y)` differ by at most `C L^d (L d(x, x')) (1 + L d(x, y))^{-N}`.
+- `RiemannianManifold.IsLaplaceEigenbasis.exists_finite_propagation`: **Finite propagation speed** of the wave operators `cos (t √(-Δ))`: there is a speed `c` such that `⟨cos (t √(-Δ)) f, g⟩ = 0` if the supports of `f` and `g` are at distance at least `r > c |t|`.
+- `RiemannianManifold.IsRiemannianVolume.exists_abs_real_ball_sub_le`: **The volume of small balls** is `ω_d r^d + o(r^d)` as `r → 0`, uniformly in the centre, where `ω_d` is the volume of the unit ball of `ℝ^d`.
+- `RiemannianManifold.IsRiemannianVolume.exists_real_annulus_le`: The volume of an annulus of width `t` is at most `C t (r + t)^{d-1}`, uniformly in the centre and in the radii.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.Manifold.eventually_riemannianVolume_ball_bounds`, `TauCeti.Manifold.exists_pos_eventually_riemannianVolume_eball_lower_bound`: volume of small balls: both bounds at a fixed centre, the lower bound uniformly near a compact set of centres (`TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls`)
+
+## Coarea formula and superlevel sets on Riemannian manifolds
+
+`hypersurfaceMeasure I M` is the Hausdorff measure of dimension `dim M - 1` of the Riemannian distance. `Manifold.Coarea` has the coarea formula for functions of class `C¹` (over the points of a level with nonzero gradient), and `Manifold.Minkowski.Content` the upper bound of the Minkowski content of a smooth boundary. `IsoperimetricInequality I V h` says `h(V A) ≤ |∂A|²` for the open sets `A` with compact closure and smooth boundary. If it holds with a continuous positive profile `h` (`IsRegularProfile`), and `u` is of class `C²` with compact superlevel sets and `-c ≤ Δu`, `c > 0`, then the volume `μ(t)` of the superlevel sets satisfies `μ' ≤ -h(μ) / (c μ)` at almost every level. `Manifold.Superlevel.Laplacian` has these theorems with the definitions of `Manifold.Defs`; the other files are for any model with corners without boundary, with the operators of Tau Ceti.
+
+### `AnalysisToolkit.Manifold.Boundary`
+
+- **`RiemannianManifold.hypersurfaceMeasure`**: The `(n - 1)`-dimensional Hausdorff measure of the Riemannian distance on a manifold modelled on a space of dimension `n`, normalized as in Euclidean space (so that on a smooth hypersurface it is the Riemannian area; this identity is not proved here).
+- **`RiemannianManifold.HasSmoothBoundary`**: The set `A` (usually open) has smooth boundary: every point `p` of its frontier has an open neighbourhood `W` and a function `ρ`, smooth on `W`, with `ρ p = 0`, `dρ p ≠ 0` and `A ∩ W = {x ∈ W | ρ x < 0}`.
+- **`RiemannianManifold.IsoperimetricInequality`**: **The isoperimetric inequality** `h (V A) ≤ |∂A|²`: it holds for every open set `A` with compact closure and smooth boundary such that `0 < V A < V univ`.
+- `RiemannianManifold.IsoperimetricInequality.le_sq`: The isoperimetric inequality for a set whose volume, as a real number, is positive and less than the total volume.
+
+### `AnalysisToolkit.Manifold.Hausdorff`
+
+- `RiemannianManifold.exists_chart_lipschitzOnWith`: **Almost isometric charts.** For `r > 1`, every point `p` has a smooth chart `φ` with values in the Euclidean space of the same dimension, such that `φ` and its inverse are `r`-Lipschitz for the Riemannian distance and the gradients of the functions change at most by the factor `r`.
+- `RiemannianManifold.riemannianVolume_eq_euclideanHausdorffMeasure`: The Riemannian volume is the normalized `n`-dimensional Hausdorff measure of the Riemannian distance.
+
+### `AnalysisToolkit.Manifold.Coarea`
+
+- `RiemannianManifold.continuousOn_norm_mgradient`: The length `|∇u|` of the gradient of a `C¹` function on an open set is continuous there.
+- `RiemannianManifold.aemeasurable_lintegral_level`: The inner integral in the coarea formula is measurable.
+- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: **The coarea formula** on a Riemannian manifold, on an open set without critical points: `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+- `RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+
+### `AnalysisToolkit.Manifold.LaplacianContinuity`
+
+- `RiemannianManifold.eventually_nhds_zero_abs_laplaceBeltrami_lt`: **The Laplacian on a compact set is controlled by the weak Whitney `C²` topology.** For a compact set `L` and `ε > 0`, the functions with `|g| < ε` and `|Δg| < ε` on `L` form a neighbourhood of `0`.
+
+### `AnalysisToolkit.Manifold.Minkowski.Graph`
+
+- `RiemannianManifold.exists_lipschitz_graph`: **Local graph.** If `h` has the strict derivative `c dz` at a zero `w₀`, `c > 0`, then near `w₀` the set `{h < 0}` lies below the graph of an `η`-Lipschitz function and `{h = 0}` is the graph.
+- `RiemannianManifold.exists_isometry_lipschitz_graph`: **Local graph in `ℝⁿ`.** Near a zero `q` where the strict derivative of `f` is not `0`, there are orthonormal coordinates `(y, z)` in which `{f < 0}` lies below the graph of an `η`-Lipschitz function and `{f = 0}` is the graph.
+
+### `AnalysisToolkit.Manifold.Minkowski.GraphChart`
+
+- **`RiemannianManifold.Minkowski.GraphChart`**: A chart with values in `ℝⁿ⁻¹ × ℝ`, `(1 + η)`-Lipschitz in both directions, in which `A` lies, inside a cylinder with centre `(y₀, z₀)`, below the graph of an `η`-Lipschitz function `g`.
+- `RiemannianManifold.Minkowski.exists_graphChart`: **Local graphs.** Every boundary point has a graph chart, for every `0 < η < 1`.
+
+### `AnalysisToolkit.Manifold.Minkowski.Pieces`
+
+- **`RiemannianManifold.Minkowski.GraphChart.height`**: The half height of the boxes of a graph chart.
+- **`RiemannianManifold.Minkowski.GraphChart.box`**: The compact box of base radius `s`.
+- `RiemannianManifold.Minkowski.GraphChart.eventually_volume_le`: **One piece.** The points outside `A` within distance `ε` of a compact piece `K` of `∂A` in a box have volume at most `(1 + η)ⁿ⁺² ε |P_{(1+η)ε}|`, where `P` is the projection of `K` to the base.
+- `RiemannianManifold.Minkowski.GraphChart.isCompact_proj`: The projection to the base of a compact piece is compact.
+- `RiemannianManifold.Minkowski.GraphChart.volume_proj_le`: The projection to the base of a piece `K` has measure at most `(1 + η)ⁿ⁻¹ ℋ(K)`.
+- `RiemannianManifold.Minkowski.exists_pieces`: **The pieces.** A compact smooth boundary of finite measure is covered by finitely many compact pieces, each in a box of a graph chart, whose measures add up to at most the measure of `∂A`.
+- `RiemannianManifold.Minkowski.exists_mem_frontier_edist_lt`: A point outside an open set `A` which is `ε`-close to the closure of `A` is `ε`-close to the boundary of `A`: a path of length `< ε` to the closure crosses the boundary.
+
+### `AnalysisToolkit.Manifold.Minkowski.Content`
+
+- `RiemannianManifold.HasSmoothBoundary.eventually_riemannianVolume_thickening_le`: **The upper Minkowski content of a smooth boundary is at most its area**: `|A_ε| ≤ |A| + ε r` for small `ε > 0`, for every `r > |∂A|`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Defs`
+
+- **`RiemannianManifold.IsSuperlevelAdmissible`**: **The assumptions on `u`** in the comparison theorems for its superlevel sets, on an open set `U` and above a level `τ ∈ [-∞, ∞]`: `u` is of class `C²` on `U`, the sets `{x ∈ U | t ≤ u x}` are compact for `t > τ`, and `-c ≤ Δu` at the points of `U` where `u > τ`.
+- **`RiemannianManifold.HasNondegenerateCriticalPointsOn`**: Every critical point of `u` in `U` is nondegenerate (`TauCeti.IsManifoldNondegenerateCriticalPoint`): the second half of `TauCeti.IsMorseOn`.
+- **`RiemannianManifold.superlevelVolume`**: **The distribution function** `μ(t) = V {x ∈ U | t ≤ u x}` of `u` on `U` for the measure `V`, as a real number: it is `0` where this measure is infinite.
+
+### `AnalysisToolkit.Manifold.Superlevel.ODE`
+
+- **`RiemannianManifold.massInterval`**: The real numbers `x` with `0 < x < V`, for `V ∈ [0, ∞]` (in the applications the total volume).
+- **`RiemannianManifold.IsRegularProfile`**: `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]`: it is continuous and positive there, and `h v.toReal = 0` if `v` is finite.
+- **`RiemannianManifold.IsProfileSolution`**: `g` solves on `s` the differential equation `g' = -h(g) / (c g)`: at every `t ∈ s` it has this derivative within `s`, so that at the end points of an interval the derivative is one-sided.
+- `RiemannianManifold.ordConnected_massInterval`: The interval `(0, V)` is order connected.
+- `RiemannianManifold.isOpen_massInterval`: The interval `(0, V)` is open.
+- `RiemannianManifold.continuousOn_id_div`: The weight `y / h(y)` is continuous on `(0, V)`.
+- `RiemannianManifold.hasDerivAt_integral_id_div`: The derivative of `z ↦ ∫_a^z y / h(y) dy` is the weight.
+- `RiemannianManifold.IsProfileSolution.integral_eq`: The integral `∫ y / h(y) dy` between two values of a solution of the equation is the time between them, divided by `c`.
+- `RiemannianManifold.IsProfileSolution.strictAntiOn`: A solution of the equation is strictly decreasing.
+- `RiemannianManifold.IsProfileSolution.eqOn`: **Uniqueness** of the solution with a given value at one point.
+- `RiemannianManifold.exists_isProfileSolution`: **Existence** of the solution of the backward problem on `[s, t]` with `g(t) = a`, if the values up to some `b < V` are enough for the time `t - s`.
+- `RiemannianManifold.IsProfileSolution.surjOn`: A solution of the equation on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0, V)`.
+- `RiemannianManifold.IsRegularProfile.intervalIntegrable_div`: The function `y / h(y)` is integrable between two points of `(0, v)`.
+- `RiemannianManifold.IsRegularProfile.integral_div_nonneg`: The integral of `y / h(y)` over an interval of `(0, v)` is not negative.
+- `RiemannianManifold.IsRegularProfile.le_of_integral_div_le`: The primitive of `y / h(y)` is strictly increasing on `(0, v)`: an inequality between its values gives one between the points.
+- `RiemannianManifold.IsRegularProfile.exists_le_integral_div`: If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)` diverges at `V`: it exceeds any `K ≥ 0` between `a` and some `b < V`.
+
+### `AnalysisToolkit.Manifold.Superlevel.SmallBalls`
+
+- `RiemannianManifold.IsoperimetricInequality.exists_le_mul_sub`: **The profile near the total volume.** On a compact manifold of dimension at least `2`, if the isoperimetric inequality holds with `h`, then `h x ≤ C (|M| - x)` for `x ∈ (0, |M|)` near `|M|`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Levels`
+
+- `RiemannianManifold.HasNondegenerateCriticalPointsOn.countable_setOf_mfderiv_eq_zero`: If the critical points of `u` in `U` are nondegenerate, they are countably many.
+- **`RiemannianManifold.regularSet`**: The points of `U` where the gradient of `u` does not vanish.
+- **`RiemannianManifold.levelInvGrad`**: `∫ |∇u|⁻¹ dℋⁿ⁻¹` on the set of regular points of `u` in `U` with `u = r`.
+- `RiemannianManifold.regularSet_subset`: The regular points of `u` in `U` are points of `U`.
+- `RiemannianManifold.isOpen_regularSet`: The set of points of `U` with `∇u ≠ 0` is open.
+- `RiemannianManifold.measurable_indicator_enorm_mgradient`: `|∇u|`, extended by `0` outside the regular set, is measurable.
+- `RiemannianManifold.measurable_indicator_self`: `u`, extended by `0` outside the regular set, is measurable.
+- `RiemannianManifold.measurableSet_regularSet_inter_preimage`: The regular points where `u` takes values in a measurable set form a measurable set.
+- `RiemannianManifold.hasSmoothBoundary_superlevel`: A superlevel set `{x ∈ U | r < u x}` of a smooth function, at a level `r` without critical points and with `{x ∈ U | r ≤ u x}` compact, is open and relatively compact, has smooth boundary, and its frontier lies on the level `r`.
+- `RiemannianManifold.riemannianVolume_inter_preimage_Ico`: **Volume of a slice.** For a Morse function, the volume of `{x ∈ U | s ≤ u x < t}` is the integral over `[s, t)` of `∫_{u = r} |∇u|⁻¹ dℋⁿ⁻¹`.
+- `RiemannianManifold.IsSuperlevelAdmissible.absolutelyContinuousOnInterval`: The distribution function of a Morse function is locally absolutely continuous.
+- `RiemannianManifold.IsSuperlevelAdmissible.ae_hasDerivAt_superlevelVolume`: **The derivative of the distribution function** of a Morse function: `μ'(t) = -∫_{u = t} |∇u|⁻¹ dℋⁿ⁻¹`, finite, for almost every `t > τ`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Green`
+
+- **`RiemannianManifold.levelGrad`**: `∫ |∇u| dℋⁿ⁻¹` on the set of regular points of `u` in `U` with `u = r`.
+- `RiemannianManifold.lintegral_comp_mul_sq_enorm_mgradient`: The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`.
+- `RiemannianManifold.exists_contMDiff_eventuallyEq`: A function of class `Cⁿ` on an open set `U` is, near a compact set `K ⊆ U`, equal to a function of class `Cⁿ` on the whole manifold.
+- `RiemannianManifold.ae_levelGrad_le_of_lt`: `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Morse`
+
+- `RiemannianManifold.IsSuperlevelAdmissible.ae_deriv_le_of_contMDiffOn`: **The differential inequality** for smooth Morse functions: if the isoperimetric inequality holds with the regular profile `h`, then `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the supremum of `u`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Approximation`
+
+- `RiemannianManifold.IsSuperlevelAdmissible.exists_hasNondegenerateCriticalPointsOn_near`: **Approximation by smooth Morse functions.** If `u` is admissible above `τ` with the bound `-c ≤ Δu`, then for `a > τ` and `δ > 0` there is a smooth Morse function `w` on an open set `W ⊆ U` containing `{u ≥ a}`, with `|w - u| < δ` on `W`, which is admissible above `a + δ` with the bound `-(c + δ) ≤ Δw`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Comparison`
+
+- `RiemannianManifold.IsSuperlevelAdmissible.sub_div_le_integral`: **The integral form of the comparison**: `∫ y / h(y) dy` between `μ(t)` and `μ(s)` is at least `(t - s) / c`.
+- `RiemannianManifold.IsSuperlevelAdmissible.exists_isProfileSolution`: **The comparison theorem**: the solution of `g' = -h(g) / (c g)` on `[t₁, t₂]` with `g(t₂) = μ(t₂)` exists, and `0 < g ≤ μ`.
+- `RiemannianManifold.IsSuperlevelAdmissible.isProfileSolution_le`: **Comparison with a given solution**, in any dimension: if `g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, |M|)` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`.
+- `RiemannianManifold.IsSuperlevelAdmissible.ae_deriv_le`: **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the supremum of `u`, for every admissible function, of class `C²`.
+
+### `AnalysisToolkit.Manifold.Superlevel.Laplacian`
+
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` without critical points on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure.
+- `RiemannianManifold.IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points of `U ∩ {u = t}` with `∇u ≠ 0`.
+- `RiemannianManifold.IsRiemannianVolume.ae_deriv_superlevelVolume_le`: **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the supremum of `u`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and `h(V A) ≤ |∂A|²` on `M`.
+- `RiemannianManifold.IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`, for levels `τ < s < t` with `0 < μ(t)` and `μ(s) < V(M)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+- `RiemannianManifold.IsRiemannianVolume.exists_isProfileSolution_le_superlevelVolume`: **The comparison theorem**: for levels `τ < t₁ < t₂ < sup u` the equation `g' = -h(g) / (c g)` has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+- `RiemannianManifold.IsRiemannianVolume.isProfileSolution_le_superlevelVolume`: **Comparison with a given solution**, in every dimension `d ≥ 1`: for levels `τ < t₁ < t₂`, if `g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`.
+
+### `AnalysisToolkit.Measures.LayerCakeLine`
+
+- `sigmaFinite_of_measure_superlevel_lt_top`: A measure for which all the superlevel sets of one function are finite is σ-finite.
+- `lintegral_setLIntegral_Iic_eq`: **Layer cake from `-∞`**: `∫ (∫_{(-∞, u x]} k dν) dm x = ∫ k t · m {t ≤ u} dν t`.
+- `setLIntegral_Iic_ofReal_of_hasDerivAt`: If `K' = k ≥ 0` and `K → 0` at `-∞`, then `∫_{(-∞, y]} k = K y`.
+- `lintegral_ofReal_comp_eq_of_hasDerivAt`: **Layer cake for a primitive**: if `K' = k ≥ 0` and `K → 0` at `-∞`, then `∫ K (u x) dm x = ∫ k t · m {t ≤ u} dt`.
+
+### In Mathlib and Tau Ceti
+
+- `MeasureTheory.lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber`: the coarea formula in Euclidean spaces (`TauCeti.MeasureTheory.Function.Coarea.Integral`)
+
+## Isoperimetric inequalities: polarization and the model surfaces
+
+`measure_thickening_ball_le`: in a proper metric space where any two points are exchanged by a reflection, balls have the smallest neighbourhoods among the compact sets of given measure; the proof is by polarization. In `ℝⁿ` this follows from the Brunn–Minkowski inequality of Tau Ceti. With `IsoperimetricInequality.of_thickening` one gets `n² ω^(2/n) |A|^(2-2/n) ≤ |∂A|²` in Euclidean spaces of dimension `n ≥ 1` (`4πa ≤ L²` in the plane), `4πa - a² ≤ L²` on the unit sphere and `4πa + a² ≤ L²` in the hyperbolic plane, for sets with smooth boundary of area `a` and length `L`.
+
+### `AnalysisToolkit.Isoperimetry.Polarization`
+
+- `Isoperimetry.inner_reflection_orthogonal_singleton`: The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`.
+- `Isoperimetry.inner_reflection_orthogonal_singleton_le`: If `z` and `w` are on the same side of the hyperplane orthogonal to `e`, then `z` has a smaller product with the mirror image of `w` than with `w`.
+- `Isoperimetry.ball_add_subset_thickening_of_segments`: If every point `x` of the ball of radius `r + ε` is joined to the centre by points at all intermediate distances, then this ball lies in the `ε`-neighbourhood of the ball of radius `r`.
+- `Isoperimetry.isUnifLocDoublingMeasure_of_ball_three_mul`: A measure for which tripling the radius of a small ball multiplies the measure at most by a constant is uniformly locally doubling.
+- **`Isoperimetry.IsReflection`**: `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is positive on one side of its mirror and negative on the other.
+- **`Isoperimetry.polarization`**: The polarization (two-point symmetrization) of the set `A` for the reflection `σ` with side function `s`: the points `x` with `x` and `σ x` in `A`, and those with `0 ≤ s x` and `x` or `σ x` in `A`.
+- `Isoperimetry.IsReflection.apply_eq_self`: A reflection fixes the points of its mirror.
+- `Isoperimetry.IsReflection.measure_polarization`: Polarization preserves the measure.
+- `Isoperimetry.IsReflection.thickening_polarization_subset`: The `ε`-neighbourhood of the polarization is contained in the polarization of the `ε`-neighbourhood.
+- `Isoperimetry.IsReflection.isCompact_polarization`: The polarization of a compact set is compact.
+- `Isoperimetry.measure_thickening_ball_le`: **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are exchanged by a reflection, the `ε`-neighbourhood of a compact set `A` has at least the measure of the `ε`-neighbourhood of a ball of measure at most `m A`.
+
+### `AnalysisToolkit.Isoperimetry.OfThickening`
+
+- `Isoperimetry.thickening_ofRiemannianMetric`: In a manifold whose distance is the Riemannian distance, the neighbourhoods for the distance `EMetricSpace.ofRiemannianMetric` of the Riemannian metric are the usual neighbourhoods.
+- `RiemannianManifold.IsoperimetricInequality.of_thickening`: **An isoperimetric inequality from the comparison of neighbourhoods**: `h |A| ≤ |∂A|²` for the Riemannian volume, if the values `x ∈ (0, |M|)` of the volume are of the form `v r` with `r ∈ (0, R)`, `v` has on `(0, R)` a derivative `v' ≥ 0` with `v'² = h ∘ v`, and every compact set of volume `v r`, `r ∈ (0, R)`, has for small `ε > 0` an `ε`-neighbourhood of volume at least `v (r + ε)`.
+
+### `AnalysisToolkit.Isoperimetry.Euclidean`
+
+- `Isoperimetry.volume_ball_add_le_volume_thickening`: **Balls have the smallest neighbourhoods**: if the set `A` has at least the volume of a ball of radius `r`, its open `ε`-neighbourhood has at least the volume of a ball of radius `r + ε`.
+
+### `AnalysisToolkit.Isoperimetry.EuclideanInequality`
+
+- `Isoperimetry.isContinuousRiemannianBundle_vectorSpace`: The standard metric of a real inner product space is continuous.
+- `Isoperimetry.isRegularProfile_euclidean`: `n² ω^(2/n) x^(2 - 2/n)` is a regular profile on `(0, ∞)`, where `n` is the dimension of the space and `ω` the volume of its unit ball.
+- `Isoperimetry.isoperimetricInequality_euclidean`: **The isoperimetric inequality of the Euclidean space** of dimension `n ≥ 1`: `|∂A|² ≥ n² ω^(2/n) |A|^(2 - 2/n)`, where `ω` is the volume of the unit ball.
+- `Isoperimetry.isRegularProfile_complex`: `4πx` is a regular profile on `(0, ∞)`.
+- `Isoperimetry.isoperimetricInequality_complex`: **The isoperimetric inequality of the plane**: `|∂A|² ≥ 4π |A|`.
+
+### `AnalysisToolkit.Isoperimetry.SphereArea`
+
+- `Isoperimetry.riemannianVolume_sphere_eq_toSphere`: **The Riemannian volume of the round unit sphere is the surface measure** `volume.toSphere`.
+- `Isoperimetry.map_riemannianVolume_sphere_eq`: The area of the unit sphere of `ℝ³`, read in the coordinate `x ↦ (x₀ + i x₁) / (1 - x₂)` of the stereographic projection, is `4π` times the measure `dm / (π (1 + |z|²)²)`.
+- `Isoperimetry.riemannianVolume_sphere_univ`: The total area of the unit sphere of `ℝ³` is `4π`.
+- `Isoperimetry.riemannianVolume_sphere_cap`: **The area of a spherical cap** of angular radius `r ∈ [0, π]` is `2π (1 - cos r)`.
+
+### `AnalysisToolkit.Isoperimetry.Sphere`
+
+- `Isoperimetry.isRegularProfile_sphere`: `4πx - x²` is a regular profile on `(0, 4π)`; `4π` is the total area of the sphere (`riemannianVolume_sphere_univ`).
+- `Isoperimetry.isoperimetricInequality_sphere_roundMetric`: Lévy's isoperimetric inequality of the unit sphere, for the round metric of Tau Ceti.
+- `Isoperimetry.isoperimetricInequality_sphere`: **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`.
+
+### `AnalysisToolkit.Isoperimetry.HyperbolicArea`
+
+- `Isoperimetry.map_riemannianVolume_upperHalfPlane_eq`: The area of the upper half-plane, read in the disc by the Cayley transform, is `4` times the hyperbolic area `dA(z) / (1 - |z|²)²`.
+- `Isoperimetry.riemannianVolume_upperHalfPlane_ball`: **The area of a hyperbolic disc** of radius `r` is `2π (cosh r - 1)`.
+- `Isoperimetry.volume_univ_upperHalfPlane`: The total area of the hyperbolic plane is infinite.
+
+### `AnalysisToolkit.Isoperimetry.Hyperbolic`
+
+- `Isoperimetry.isRegularProfile_upperHalfPlane`: `4πx + x²` is a regular profile on `(0, ∞)`; the total area of the hyperbolic plane is infinite (`volume_univ_upperHalfPlane`).
+- `Isoperimetry.isoperimetricInequality_upperHalfPlane_poincare`: The isoperimetric inequality of the hyperbolic plane, for the Poincaré metric of Tau Ceti.
+- `Isoperimetry.isoperimetricInequality_upperHalfPlane`: **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.finrank_pow_mul_volume_ball_mul_volume_pow_le_euclideanHausdorffMeasure_frontier_pow`: the inequality in Euclidean spaces of dimension `n ≥ 2` for every set of finite volume (not compiled in the package store) (`TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier`)
+- `TauCeti.volume_rpow_add_volume_rpow_le`: the Brunn–Minkowski inequality (`TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Basic`)
 
 ## Fourier analysis on the torus
 

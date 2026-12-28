@@ -44,7 +44,7 @@ def declarations(path):
         if not name or re.search(r"^(@\[[^\]]*\]\s*)?private\b", re.sub(r"/-.*?-/", "", body, flags=re.S), re.M):
             continue
         full = name[7:] if name.startswith("_root_.") else ".".join(spaces + [name])
-        doc = re.match(r"(?:(?:omit|open|set_option)\b[^\n]* in\n)*/--(.*?)-/", body, re.S)
+        doc = re.match(r"(?:(?:omit|open|set_option|variable)\b[^\n]* in\n)*/--(.*?)-/", body, re.S)
         if not doc:
             errors.append(f"{path.relative_to(ROOT)}:{line}: {full} has no docstring")
         yield line, kind, full, first_sentence(doc[1]) if doc else ""
