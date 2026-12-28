@@ -21,7 +21,10 @@ import all AnalysisToolkit.Dbar.Several.Estimate
 ## Main results
 
 * `AnalysisToolkit.exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`: the weak
-  solution with the bound `c⁻¹`, for a `C²` weight whose Levi form is at least `c ‖v‖²`.
+  solution with the bound `c⁻¹`, for a `C²` weight whose Levi form is at least `c ‖v‖²` and
+  weakly closed data in `L²(e^{-φ})`.
+* `AnalysisToolkit.IsDbarClosed.integral_mul_conjWirtingerDeriv_sub_eq_zero`: a closed form of
+  class `C¹` is weakly closed.
 
 The space of weakly closed forms is an orthogonal complement in `L²(e^{-φ}; ℂⁿ)`, so that no
 separate closedness argument is needed. The Riesz representation step is
@@ -181,11 +184,13 @@ private theorem mem_closedForms_iff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : 
     | add u v _ _ hu hv => rw [inner_add_left, hu, hv, add_zero]
     | smul a u _ hu => rw [inner_smul_left, hu, mul_zero]
 
-/-- A closed form of class `C¹` is weakly closed. -/
-private theorem integral_curl_of_isDbarClosed
-    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgs : ContDiff ℝ 1 g)
-    (hg : IsDbarClosed g)
-    (i j : ι) {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 2 χ) (hχc : HasCompactSupport χ) :
+/-- A closed `(0,1)`-form `g` of class `C¹` is closed in the sense of distributions:
+`∫ (gⱼ ∂̄ᵢχ - gᵢ ∂̄ⱼχ) = 0` for every `C¹` function `χ` with compact support, where `gⱼ` are the
+coefficients of `g`. -/
+theorem IsDbarClosed.integral_mul_conjWirtingerDeriv_sub_eq_zero
+    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hg : IsDbarClosed g)
+    (hgs : ContDiff ℝ 1 g) (i j : ι) {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 1 χ)
+    (hχc : HasCompactSupport χ) :
     ∫ z, (g z (EuclideanSpace.single j 1) * conjWirtingerDeriv χ z (EuclideanSpace.single i 1) -
       g z (EuclideanSpace.single i 1) *
         conjWirtingerDeriv χ z (EuclideanSpace.single j 1)) = 0 := by
@@ -193,18 +198,12 @@ private theorem integral_curl_of_isDbarClosed
   have hint : ∀ a b : ι, Integrable fun z ↦
       g z (EuclideanSpace.single a 1) *
         conjWirtingerDeriv χ z (EuclideanSpace.single b 1) := fun a b ↦
-    ((hg1 _).continuous.mul
-      ((hχ.of_le one_le_two).continuous_conjWirtingerDeriv_apply _))
+    ((hg1 _).continuous.mul (hχ.continuous_conjWirtingerDeriv_apply _))
       |>.integrable_of_hasCompactSupport
         (hasCompactSupport_conjWirtingerDeriv_apply hχc _).mul_left
-  have h1 : ContDiff ℝ 1 χ := hχ.of_le one_le_two
   rw [integral_sub (hint j i) (hint i j),
-    integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ (hg1 _).contDiffOn
-    h1 hχc
-      (subset_univ _),
-    integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ (hg1 _).contDiffOn
-    h1 hχc
-      (subset_univ _)]
+    integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ (hg1 _).contDiffOn hχ hχc (subset_univ _),
+    integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ (hg1 _).contDiffOn hχ hχc (subset_univ _)]
   simp only [hg _ (EuclideanSpace.single i 1) (EuclideanSpace.single j 1),
     sub_self]
 
@@ -235,8 +234,8 @@ private theorem norm_sq_starProjection_le {φ : EuclideanSpace ℂ ι → ℝ} (
     have hD := memLp_formFun hdw
     have hDm : hD.toLp _ ∈ closedForms φ := (mem_closedForms_iff hφ' hD).2
       fun i j χ hχ hχc ↦
-        integral_curl_of_isDbarClosed (contDiff_conjWirtingerDeriv (n := 1) hw)
-          (isDbarClosed_conjWirtingerDeriv hw) i j hχ hχc
+        (isDbarClosed_conjWirtingerDeriv hw).integral_mul_conjWirtingerDeriv_sub_eq_zero
+          (contDiff_conjWirtingerDeriv (n := 1) hw) i j (hχ.of_le one_le_two) hχc
     have h0 := Submodule.inner_left_of_mem_orthogonal hDm
       (Submodule.sub_starProjection_mem_orthogonal (K := closedForms φ) (ha.toLp _))
     rw [inner_sub_left, sub_eq_zero, ← hP, ← hPβ, inner_formFun hφ', inner_formFun hφ'] at h0
@@ -295,14 +294,14 @@ private theorem memLp_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDi
 
 /-- The coefficients of a form with `∫ ‖g‖² e^{-φ} < ∞` are in `L²(e^{-φ} dV)`. -/
 private theorem memLp_apply_single {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Continuous φ)
-    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hg : Continuous g)
+    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hg : AEStronglyMeasurable g volume)
     (hint : Integrable fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) (j : ι) :
     MemLp (fun z ↦ g z (EuclideanSpace.single j 1)) 2 (wMeas φ) := by
-  have hgj : Continuous fun z ↦ g z (EuclideanSpace.single j 1) :=
+  have hgj : AEStronglyMeasurable (fun z ↦ g z (EuclideanSpace.single j 1)) volume :=
     ((ContinuousLinearMap.apply' ℂ (starRingEnd ℂ)
-      (EuclideanSpace.single j (1 : ℂ))).restrictScalars ℝ).continuous.comp hg
-  rw [memLp_two_wMeas_iff hφ hgj.aestronglyMeasurable]
-  refine hint.mono' (Continuous.aestronglyMeasurable ((hgj.norm.pow 2).mul hφ.neg.rexp))
+      (EuclideanSpace.single j (1 : ℂ))).restrictScalars ℝ).continuous.comp_aestronglyMeasurable hg
+  rw [memLp_two_wMeas_iff hφ hgj]
+  refine hint.mono' ((hgj.norm.pow 2).mul hφ.neg.rexp.aestronglyMeasurable)
     (.of_forall fun z ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity), norm_sq_eq_sum_norm_sq_apply_single (g z)]
   exact mul_le_mul_of_nonneg_right
@@ -335,8 +334,11 @@ private theorem norm_inner_le_of_mem_closedForms {φ : EuclideanSpace ℂ ι →
 private theorem exists_weak_solution_wMeas {φ : EuclideanSpace ℂ ι → ℝ}
     (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : 0 < c)
     (hφc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
-    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgs : ContDiff ℝ 1 g)
-    (hg : IsDbarClosed g)
+    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgm : AEStronglyMeasurable g volume)
+    (hcl : ∀ i j, ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      ∫ z, (g z (EuclideanSpace.single j 1) * conjWirtingerDeriv χ z (EuclideanSpace.single i 1) -
+        g z (EuclideanSpace.single i 1) *
+          conjWirtingerDeriv χ z (EuclideanSpace.single j 1)) = 0)
     (hint : Integrable fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) :
     ∃ v : EuclideanSpace ℂ ι → ℂ, MemLp v 2 (wMeas φ) ∧
       ∫ z, ‖v z‖ ^ 2 * Real.exp (-φ z) ≤ c⁻¹ * ∫ z, ‖g z‖ ^ 2 * Real.exp (-φ z) ∧
@@ -348,10 +350,11 @@ private theorem exists_weak_solution_wMeas {φ : EuclideanSpace ℂ ι → ℝ}
   have := isLocallyFiniteMeasure_wMeas hφ'
   have hsum : ∀ z, ∑ j, ‖g z (EuclideanSpace.single j 1)‖ ^ 2 = ‖g z‖ ^ 2 := fun z ↦
     (norm_sq_eq_sum_norm_sq_apply_single _).symm
-  have hgj := memLp_apply_single hφ' hgs.continuous hint
+  have hgj := memLp_apply_single hφ' hgm hint
   set G := (memLp_formFun hgj).toLp _ with hG
   have hGN : G ∈ closedForms φ := (mem_closedForms_iff hφ' _).2
-    fun i j χ hχ hχc ↦ integral_curl_of_isDbarClosed hgs hg i j hχ hχc
+    fun i j χ hχ hχc ↦ weak_curl_contDiff_one (locallyIntegrable_of_wMeas hφ' (hgj j))
+      (locallyIntegrable_of_wMeas hφ' (hgj i)) (hcl i j) (hχ.of_le one_le_two) hχc
   have ha : ∀ α ∈ testForms ι, MemLp (formFun α) 2 (wMeas φ) := fun α hα ↦
     memLp_formFun fun j ↦ (hα.1 j).continuous.memLp_of_hasCompactSupport (hα.2 j)
   set A : testForms ι →ₗ[ℂ] Lp ℂ 2 (wMeas φ) :=
@@ -392,15 +395,19 @@ private theorem exists_weak_solution_wMeas {φ : EuclideanSpace ℂ ι → ℝ}
     exact h'.symm
 
 /-- **The weak `L²` solution of `∂̄v = g`.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`,
-`0 < c`, and `g` a `∂̄`-closed `(0,1)`-form of class `C¹` on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞`. Then
-there is `v ∈ L²(e^{-φ})` with `∫ |v|² e^{-φ} ≤ c⁻¹ ∫ ‖g‖² e^{-φ}` and
-`⟨v, dbarAdj φ α⟩ = ⟨g, α⟩` in `L²(e^{-φ})` for every `(0,1)`-form `α` with compactly supported
-`C²` coefficients. -/
+`0 < c`, and `g` a measurable `(0,1)`-form on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞` which is `∂̄`-closed in
+the sense of distributions (for a closed form of class `C¹` see
+`IsDbarClosed.integral_mul_conjWirtingerDeriv_sub_eq_zero`). Then there is `v ∈ L²(e^{-φ})` with
+`∫ |v|² e^{-φ} ≤ c⁻¹ ∫ ‖g‖² e^{-φ}` and `⟨v, dbarAdj φ α⟩ = ⟨g, α⟩` in `L²(e^{-φ})` for every
+`(0,1)`-form `α` with compactly supported `C²` coefficients. -/
 theorem exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm {φ : EuclideanSpace ℂ ι → ℝ}
     (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : 0 < c)
     (hφc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
-    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgs : ContDiff ℝ 1 g)
-    (hg : IsDbarClosed g)
+    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgm : AEStronglyMeasurable g volume)
+    (hcl : ∀ i j, ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      ∫ z, (g z (EuclideanSpace.single j 1) * conjWirtingerDeriv χ z (EuclideanSpace.single i 1) -
+        g z (EuclideanSpace.single i 1) *
+          conjWirtingerDeriv χ z (EuclideanSpace.single j 1)) = 0)
     (hint : Integrable fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) :
     ∃ v : EuclideanSpace ℂ ι → ℂ, AEStronglyMeasurable v volume ∧
       Integrable (fun z ↦ ‖v z‖ ^ 2 * Real.exp (-φ z)) ∧
@@ -409,7 +416,7 @@ theorem exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm {φ : Euclidean
         (∀ j, HasCompactSupport (α j)) →
         ∫ z, v z * conj (dbarAdj φ α z) * Real.exp (-φ z) =
           ∫ z, (∑ j, g z (EuclideanSpace.single j 1) * conj (α j z)) * Real.exp (-φ z) := by
-  obtain ⟨v, hv, hbound, hsol⟩ := exists_weak_solution_wMeas hφ hc hφc hgs hg hint
+  obtain ⟨v, hv, hbound, hsol⟩ := exists_weak_solution_wMeas hφ hc hφc hgm hcl hint
   have hvm : AEStronglyMeasurable v volume :=
     hv.aestronglyMeasurable.mono_ac (volume_ac_wMeas hφ.continuous)
   exact ⟨v, hvm, (memLp_two_wMeas_iff hφ.continuous hvm).1 hv, hbound, hsol⟩

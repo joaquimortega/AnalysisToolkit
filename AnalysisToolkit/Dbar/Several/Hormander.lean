@@ -30,7 +30,9 @@ import all AnalysisToolkit.Dbar.Several.BasicEstimate
   in coordinates, `∂u/∂z̄ⱼ = fⱼ`.
 
 Not covered: domains other than the whole of `ℂⁿ`, weights whose Levi form has no positive constant
-lower bound (in particular weights that are only plurisubharmonic), and data that are not smooth.
+lower bound (in particular weights that are only plurisubharmonic), and data that are not smooth;
+for data in `L²(e^{-φ})` there is a weak solution with the same bound,
+`AnalysisToolkit.exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`.
 
 The proof is split as follows: `Dbar.Several.BasicEstimate` (the basic estimate for test forms),
 `Mollify` (compactly supported weak forms), `Estimate` (cut-off), `Duality` (the weak solution);
@@ -190,7 +192,9 @@ theorem exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm {φ : Euclide
   classical
   obtain ⟨v, hvm, hvi, hbound, hsol⟩ :=
     exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm hφ hc hφc
-      (contDiff_infty.1 hgs 1) hg hint
+      hgs.continuous.aestronglyMeasurable (fun i j χ hχ hχc ↦
+        hg.integral_mul_conjWirtingerDeriv_sub_eq_zero (contDiff_infty.1 hgs 1) i j
+          (contDiff_infty.1 hχ 1) hχc) hint
   have hv := (memLp_two_wMeas_iff hφ.continuous hvm).2 hvi
   obtain ⟨u₀, hu₀, hdu⟩ := exists_contDiff_conjWirtingerDeriv_eq (contDiff_form_apply hgs) hg
   have hvloc := locallyIntegrable_of_wMeas hφ.continuous hv
