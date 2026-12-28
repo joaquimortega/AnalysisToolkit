@@ -242,8 +242,10 @@ theorem lineReflection_eq (p : Amb d) :
     lineReflection p =
       (Unitary.linearIsometryEquiv.symm (ℝ ∙ p).reflection : Amb d →L[ℝ] Amb d) := by
   ext1 v
+  -- unfold the coercion of the isometry `reflection` to a continuous linear map
   change _ = (ℝ ∙ p).reflection v
   rw [Submodule.reflection_apply, Submodule.starProjection_singleton]
+  -- unfold `lineReflection` and the doubling `2 •`, so that `module` sees the two sides
   change (2 * (‖p‖ ^ 2)⁻¹) • (⟪p, v⟫_ℝ • p) - v = 2 • ((⟪p, v⟫_ℝ / ‖p‖ ^ 2) • p) - v
   module
 
@@ -262,6 +264,7 @@ theorem lineReflection_add {x y : Amb d} (hxy : ‖x‖ = ‖y‖) : lineReflect
   have h3 : 2 * (‖x + y‖ ^ 2)⁻¹ * ⟪x + y, y⟫_ℝ = 1 := by
     rw [h1]
     field_simp
+  -- unfold `lineReflection`: `2 ‖p‖⁻²` times `⟪p, y⟫ • p`, minus `y`, with `p = x + y`
   change (2 * (‖x + y‖ ^ 2)⁻¹) • (⟪x + y, y⟫_ℝ • (x + y)) - y = x
   rw [smul_smul, h3, one_smul, add_sub_cancel_right]
 
@@ -305,6 +308,7 @@ theorem dist_inv_smul_le (ν : Rot d) (x : Sph d) :
   set y := ν⁻¹ • x
   have hx : x = ν • y := (smul_inv_smul_rot ν x).symm
   rw [dist_comm, Subtype.dist_eq, dist_eq_norm, hx]
+  -- the action of `ν` on a point of the sphere is the action of the linear map
   change ‖(ν : Amb d →L[ℝ] Amb d) y - y‖ ≤ _
   exact ((ν : Amb d →L[ℝ] Amb d) - 1).le_of_opNorm_le le_rfl (y : Amb d) |>.trans_eq
     (by rw [norm_eq_of_mem_sphere, mul_one])
@@ -404,6 +408,7 @@ theorem sphereDiv_conjField (ν : Rot d) (φ : Amb d → Amb d) (y : Sph d) :
   set e := (Unitary.linearIsometryEquiv ν).toContinuousLinearEquiv
   have hd' : fderiv ℝ (conjField ν φ) (y : Amb d) = (e.symm : Amb d →L[ℝ] Amb d).comp
       ((fderiv ℝ φ (e y)).comp (e : Amb d →L[ℝ] Amb d)) := by
+    -- unfold `conjField`: it is `φ` conjugated by the isometry `e` of `ν`
     change fderiv ℝ (e.symm ∘ φ ∘ e) (y : Amb d) = _
     rw [e.symm.comp_fderiv, e.comp_right_fderiv]
   have hy : ((ν • y : Sph d) : Amb d) = e y := rfl
@@ -414,6 +419,7 @@ theorem sphereDiv_conjField (ν : Rot d) (φ : Amb d → Amb d) (y : Sph d) :
     exact LinearMap.trace_conj' (fderiv ℝ φ (e y) : Amb d →ₗ[ℝ] Amb d) e.symm.toLinearEquiv
   rw [sphereDiv, sphereDiv, hd', htr, hy]
   congr 1
+  -- the left side is the inner product of `e.symm _` and `y`, since `e y` is `ν y`
   change ⟪(Unitary.linearIsometryEquiv ν).symm (fderiv ℝ φ (e y) (e y)), (y : Amb d)⟫_ℝ =
     ⟪fderiv ℝ φ (e y) (e y), e y⟫_ℝ
   rw [← (Unitary.linearIsometryEquiv ν).inner_map_map, LinearIsometryEquiv.apply_symm_apply]
@@ -440,8 +446,7 @@ theorem integrable_prod_inv_smul {E : Type*} [NormedAddCommGroup E] {g : Sph d �
       ((rotationLaw d n).prod (normSphereMeasure d)) :=
     hg.aestronglyMeasurable.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_smul n)
   refine ⟨hm, ?_⟩
-  change ∫⁻ q, ‖g (q.1⁻¹ • q.2)‖ₑ ∂(rotationLaw d n).prod (normSphereMeasure d) < ⊤
-  rw [lintegral_prod _ hm.eNorm]
+  rw [hasFiniteIntegral_iff_eNorm, lintegral_prod _ hm.eNorm]
   have h : ∀ ν : Rot d, ∫⁻ x, ‖g (ν⁻¹ • x)‖ₑ ∂normSphereMeasure d =
       ∫⁻ x, ‖g x‖ₑ ∂normSphereMeasure d := fun ν ↦
     lintegral_comp_rot ν⁻¹ fun x ↦ ‖g x‖ₑ
