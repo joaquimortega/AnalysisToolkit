@@ -285,6 +285,36 @@ private theorem lowerSemicontinuous_measure_thickening (ε : ℝ) :
   refine (Metric.thickening_subset_of_subset δ hsub).trans ?_
   exact (Metric.thickening_thickening_subset _ _ _).trans_eq (by rw [add_sub_cancel])
 
+omit [BorelSpace X] in
+/-- What a polarization adds to a set: the points of the side `s > 0` whose mirror image only is in
+the set. -/
+private theorem IsReflection.polarization_sdiff {σ : X → X} {s : X → ℝ} (h : IsReflection m σ s)
+    (C : Set X) : polarization σ s C \ C = {x | 0 < s x} ∩ (σ ⁻¹' C \ C) := by
+  ext x
+  constructor
+  · rintro ⟨hx, hxC⟩
+    rcases hx with hx | ⟨hs, hx | hx⟩
+    · exact absurd hx.1 hxC
+    · exact absurd hx hxC
+    have hpos : 0 < s x := lt_of_le_of_ne hs fun h0 ↦ hxC (by
+      rwa [mem_preimage, h.apply_eq_self h0.symm] at hx)
+    exact ⟨hpos, hx, hxC⟩
+  · exact fun hx ↦ ⟨Or.inr ⟨le_of_lt (show 0 < s x from hx.1), Or.inr hx.2.1⟩, hx.2.2⟩
+
+omit [BorelSpace X] in
+/-- What a polarization removes from a set: the mirror images of the points that it adds. -/
+private theorem IsReflection.sdiff_polarization {σ : X → X} {s : X → ℝ} (h : IsReflection m σ s)
+    (C : Set X) : C \ polarization σ s C = σ ⁻¹' ({x | 0 < s x} ∩ (σ ⁻¹' C \ C)) := by
+  ext x
+  simp only [polarization, Set.mem_sdiff, mem_union, mem_inter_iff, mem_preimage,
+    mem_ofPred_eq, h.apply_reflection, h.involutive x, neg_pos]
+  constructor
+  · rintro ⟨hxC, hx⟩
+    have hσx : σ x ∉ C := fun hσx ↦ hx (Or.inl ⟨hxC, hσx⟩)
+    exact ⟨not_le.1 fun hs ↦ hx (Or.inr ⟨hs, Or.inl hxC⟩), hxC, hσx⟩
+  · rintro ⟨hs, hxC, hσx⟩
+    exact ⟨hxC, fun hx ↦ hx.elim (fun hx ↦ hσx hx.2) fun hx ↦ not_le.2 hs hx.1⟩
+
 /-- A polarization towards `o` increases the integral of a function that decreases with the
 distance to `o`, strictly if it moves a set of positive measure strictly nearer to `o`. -/
 private theorem IsReflection.setLIntegral_lt_polarization {σ : X → X} {s : X → ℝ}
@@ -295,33 +325,14 @@ private theorem IsReflection.setLIntegral_lt_polarization {σ : X → X} {s : X 
     (hE0 : m E ≠ 0) (hEC : ∀ x ∈ E, x ∉ C ∧ σ x ∈ C ∧ 0 < s x ∧ w (σ x) < w x) :
     ∫⁻ x in C, w x ∂m < ∫⁻ x in polarization σ s C, w x ∂m := by
   have hσ : Measurable σ := h.isometry.continuous.measurable
-  set D : Set X := {x | 0 < s x} ∩ (σ ⁻¹' C \ C) with hD
+  set D : Set X := {x | 0 < s x} ∩ (σ ⁻¹' C \ C)
   have hDm : MeasurableSet D :=
     (isOpen_lt continuous_const h.continuous).measurableSet.inter ((hσ hC).diff hC)
   have hPm : MeasurableSet (polarization σ s C) :=
     (hC.inter (hσ hC)).union
       ((isClosed_le continuous_const h.continuous).measurableSet.inter (hC.union (hσ hC)))
-  have hadd : polarization σ s C \ C = D := by
-    ext x
-    constructor
-    · rintro ⟨hx, hxC⟩
-      rcases hx with hx | ⟨hs, hx | hx⟩
-      · exact absurd hx.1 hxC
-      · exact absurd hx hxC
-      have hpos : 0 < s x := lt_of_le_of_ne hs fun h0 ↦ hxC (by
-        rwa [mem_preimage, h.apply_eq_self h0.symm] at hx)
-      exact ⟨hpos, hx, hxC⟩
-    · exact fun hx ↦ ⟨Or.inr ⟨le_of_lt (show 0 < s x from hx.1), Or.inr hx.2.1⟩, hx.2.2⟩
-  have hrem : C \ polarization σ s C = σ ⁻¹' D := by
-    ext x
-    simp only [polarization, hD, Set.mem_sdiff, mem_union, mem_inter_iff, mem_preimage,
-      mem_ofPred_eq, h.apply_reflection, h.involutive x, neg_pos]
-    constructor
-    · rintro ⟨hxC, hx⟩
-      have hσx : σ x ∉ C := fun hσx ↦ hx (Or.inl ⟨hxC, hσx⟩)
-      exact ⟨not_le.1 fun hs ↦ hx (Or.inr ⟨hs, Or.inl hxC⟩), hxC, hσx⟩
-    · rintro ⟨hs, hxC, hσx⟩
-      exact ⟨hxC, fun hx ↦ hx.elim (fun hx ↦ hσx hx.2) fun hx ↦ not_le.2 hs hx.1⟩
+  have hadd : polarization σ s C \ C = D := h.polarization_sdiff C
+  have hrem : C \ polarization σ s C = σ ⁻¹' D := h.sdiff_polarization C
   have hswap : ∫⁻ x in σ ⁻¹' D, w x ∂m = ∫⁻ x in D, w (σ x) ∂m := by
     have := h.measurePreserving.setLIntegral_comp_preimage hDm (hw.comp hσ)
     simpa only [Function.comp_apply, h.involutive _] using this
@@ -374,6 +385,21 @@ private theorem measure_ball_eq_of_reflections
     simp [h.isometry.dist_eq]
   rw [← hpre, h.measurePreserving.measure_preimage measurableSet_ball.nullMeasurableSet]
 
+/-- The pairs of points of `K` and `L` at distance less than `δ`, counted from either side. -/
+private theorem setLIntegral_measure_ball_inter_comm [ProperSpace X]
+    [IsFiniteMeasureOnCompacts m] {K L : Set X} (δ : ℝ) :
+    ∫⁻ x in K, m (Metric.ball x δ ∩ L) ∂m = ∫⁻ y in L, m (Metric.ball y δ ∩ K) ∂m := by
+  have hT : MeasurableSet {p : X × X | dist p.1 p.2 < δ} :=
+    measurableSet_lt measurable_dist measurable_const
+  have h1 := Measure.prod_apply (μ := m.restrict K) (ν := m.restrict L) hT
+  have h2 := Measure.prod_apply_symm (μ := m.restrict K) (ν := m.restrict L) hT
+  have e1 (x : X) : Prod.mk x ⁻¹' {p : X × X | dist p.1 p.2 < δ} = Metric.ball x δ := by
+    ext y
+    simp [dist_comm]
+  have e2 (y : X) : (fun x ↦ (x, y)) ⁻¹' {p : X × X | dist p.1 p.2 < δ} = Metric.ball y δ := rfl
+  simp only [e1, e2, Measure.restrict_apply measurableSet_ball] at h1 h2
+  exact h1.symm.trans h2
+
 /-- **Density step.** If the balls of the same radius have the same measure, a set of positive
 finite measure fills more than half of a ball of radius `δ` centred at one of its points, for every
 small `δ > 0`. -/
@@ -394,19 +420,6 @@ private theorem eventually_exists_half_lt_measure_inter [ProperSpace X]
   have hvt : v ≠ ⊤ := measure_ball_lt_top.ne
   have hv0 : v ≠ 0 := fun hv ↦ hK0.ne' <| hK.measure_zero_of_nhdsWithin fun x _ ↦
     ⟨_, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x hδ.1), (hball x o δ).trans hv⟩
-  -- the pairs of points of `K` and `U \ K` at distance less than `δ`, in two ways
-  have hT : MeasurableSet {p : X × X | dist p.1 p.2 < δ} :=
-    measurableSet_lt measurable_dist measurable_const
-  have hswap : ∫⁻ x in K, m (Metric.ball x δ ∩ (U \ K)) ∂m =
-      ∫⁻ y in U \ K, m (Metric.ball y δ ∩ K) ∂m := by
-    have h1 := Measure.prod_apply (μ := m.restrict K) (ν := m.restrict (U \ K)) hT
-    have h2 := Measure.prod_apply_symm (μ := m.restrict K) (ν := m.restrict (U \ K)) hT
-    have e1 (x : X) : Prod.mk x ⁻¹' {p : X × X | dist p.1 p.2 < δ} = Metric.ball x δ := by
-      ext y
-      simp [dist_comm]
-    have e2 (y : X) : (fun x ↦ (x, y)) ⁻¹' {p : X × X | dist p.1 p.2 < δ} = Metric.ball y δ := rfl
-    simp only [e1, e2, Measure.restrict_apply measurableSet_ball] at h1 h2
-    exact h1.symm.trans h2
   have hle : v * m K ≤ v / 2 * m K + v * m (U \ K) :=
     calc v * m K = ∫⁻ x in K, m (Metric.ball x δ) ∂m := by
           rw [setLIntegral_congr_fun hK.measurableSet fun x _ ↦ hball x o δ, setLIntegral_const]
@@ -421,7 +434,8 @@ private theorem eventually_exists_half_lt_measure_inter [ProperSpace X]
             exacts [Or.inl ⟨hKS hyK, hy⟩, Or.inr ⟨hy, hxU hy, hyK⟩]
           · exact (hcon x (hKS hx)).trans_eq (by rw [hball x o δ])
       _ = v / 2 * m K + ∫⁻ y in U \ K, m (Metric.ball y δ ∩ K) ∂m := by
-          rw [lintegral_add_left measurable_const, setLIntegral_const, hswap]
+          rw [lintegral_add_left measurable_const, setLIntegral_const,
+            setLIntegral_measure_ball_inter_comm]
       _ ≤ v / 2 * m K + v * m (U \ K) := by
           refine add_le_add le_rfl ((lintegral_mono fun y ↦ ?_).trans_eq (setLIntegral_const _ _))
           exact (measure_mono inter_subset_left).trans_eq (hball y o δ)
@@ -435,6 +449,21 @@ private theorem eventually_exists_half_lt_measure_inter [ProperSpace X]
     _ = v * m K := by
         rw [← mul_div_assoc, ← ENNReal.mul_div_right_comm, ENNReal.add_halves]
 
+/-- If a set of measure at least `m B` misses a part of `B` of positive measure, then it has a part
+of positive measure outside `B`. -/
+private theorem measure_sdiff_ne_zero_of_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {B C : Set α} (hB : MeasurableSet B) (hC : MeasurableSet C) (hBfin : μ B ≠ ⊤) (hle : μ B ≤ μ C)
+    (h0 : μ (B \ C) ≠ 0) : μ (C \ B) ≠ 0 := by
+  intro hCB
+  have h1 := measure_inter_add_sdiff (μ := μ) C hB
+  rw [hCB, add_zero, inter_comm] at h1
+  have h2 := measure_inter_add_sdiff (μ := μ) B hC
+  rw [← h1] at hle
+  refine h0 (nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_left
+    (ne_top_of_le_ne_top hBfin (measure_mono (inter_subset_left (t := C)))) ?_))
+  rw [h2, add_zero]
+  exact hle
+
 /-- **The step that increases the integral.** If a compact set `C` of measure at least
 `m (ball o r)` misses a part of the ball of positive measure, then some reflection towards `o` moves
 a set of positive measure of `C` from outside the ball to a part of the ball outside `C`. -/
@@ -444,19 +473,10 @@ private theorem exists_reflection_density [ProperSpace X] [IsFiniteMeasureOnComp
     (h0 : m (Metric.ball o r \ C) ≠ 0) :
     ∃ σ s E, IsReflection m σ s ∧ 0 ≤ s o ∧ MeasurableSet E ∧ m E ≠ 0 ∧
       ∀ z ∈ E, z ∉ C ∧ σ z ∈ C ∧ 0 < s z ∧ dist o z < r ∧ r ≤ dist o (σ z) := by
-  set B := Metric.ball o r with hB
+  set B := Metric.ball o r
   have hBm : MeasurableSet B := measurableSet_ball
   have hBfin : m B ≠ ⊤ := measure_ball_lt_top.ne
-  have h0' : m (C \ B) ≠ 0 := by
-    intro hCB
-    have h1 := measure_inter_add_sdiff (μ := m) C hBm
-    rw [hCB, add_zero, inter_comm] at h1
-    have h2 := measure_inter_add_sdiff (μ := m) B hC.measurableSet
-    rw [← h1] at hr
-    refine h0 (nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_left
-      (ne_top_of_le_ne_top hBfin (measure_mono (inter_subset_left (t := C)))) ?_))
-    rw [h2, add_zero]
-    exact hr
+  have h0' : m (C \ B) ≠ 0 := measure_sdiff_ne_zero_of_le hBm hC.measurableSet hBfin hr h0
   have hball := measure_ball_eq_of_reflections hrefl
   obtain ⟨δ, ⟨x, hx, h1⟩, y, hy, h2⟩ := ((eventually_exists_half_lt_measure_inter hball
     (hBm.diff hC.measurableSet) h0 (measure_ne_top_of_subset sdiff_subset hBfin)).and
@@ -495,6 +515,46 @@ private theorem exists_reflection_density [ProperSpace X] [IsFiniteMeasureOnComp
   rw [h.involutive] at h3
   exact ((hz1.trans_le hz2).trans_le h3).false
 
+omit [BorelSpace X] in
+/-- A polarization towards a point `o` of the side `s ≥ 0` does not leave a ball centred at `o`. -/
+private theorem IsReflection.polarization_subset_closedBall {σ : X → X} {s : X → ℝ}
+    (h : IsReflection m σ s) {C : Set X} {o : X} {R : ℝ} (ho : 0 ≤ s o)
+    (hC : C ⊆ Metric.closedBall o R) : polarization σ s C ⊆ Metric.closedBall o R := by
+  rintro x (hx | ⟨hsx, hx | hx⟩)
+  · exact hC hx.1
+  · exact hC hx
+  · exact Metric.mem_closedBall'.2
+      ((h.dist_le o x ho hsx).trans (Metric.mem_closedBall'.1 (hC hx)))
+
+/-- **Existence of a maximizer.** Among the compact subsets of `K` with measure at least `m A` and
+with an `ε`-neighbourhood not larger than that of `A`, one maximizes the integral of `w`. -/
+private theorem exists_isMaxOn_setLIntegral [ProperSpace X] [IsFiniteMeasureOnCompacts m]
+    {A K : Set X} (hA : IsCompact A) (hA0 : m A ≠ 0) (hK : IsCompact K) (hAK : A ⊆ K)
+    {w : X → ℝ≥0∞} (hw : ∫⁻ x in K, w x ∂m ≠ ⊤) (ε : ℝ) :
+    ∃ C : Set X, IsCompact C ∧ C ⊆ K ∧ m A ≤ m C ∧
+      m (Metric.thickening ε C) ≤ m (Metric.thickening ε A) ∧
+      ∀ P : Set X, IsCompact P → P ⊆ K → m A ≤ m P →
+        m (Metric.thickening ε P) ≤ m (Metric.thickening ε A) →
+        ∫⁻ x in P, w x ∂m ≤ ∫⁻ x in C, w x ∂m := by
+  set ν := (m.restrict K).withDensity w with hν
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity hw
+  have hνapp : ∀ S ⊆ K, MeasurableSet S → ν S = ∫⁻ x in S, w x ∂m := fun S hS hSm ↦ by
+    rw [hν, withDensity_apply _ hSm, Measure.restrict_restrict_of_subset hS]
+  set 𝒞 : Set (TopologicalSpace.NonemptyCompacts X) := {C | (C : Set X) ⊆ K ∧ m A ≤ m C ∧
+    m (Metric.thickening ε (C : Set X)) ≤ m (Metric.thickening ε A)}
+  have h𝒞c : IsCompact 𝒞 :=
+    (TopologicalSpace.NonemptyCompacts.isCompact_subsets_of_isCompact hK).inter_right
+      (((upperSemicontinuous_measure m).isClosed_preimage (m A)).inter
+        ((lowerSemicontinuous_measure_thickening ε).isClosed_preimage _))
+  have h𝒞ne : 𝒞.Nonempty :=
+    ⟨⟨⟨A, hA⟩, nonempty_of_measure_ne_zero hA0⟩, hAK, le_rfl, le_rfl⟩
+  obtain ⟨C, ⟨hCK, hAC, hCε⟩, hmax⟩ :=
+    ((upperSemicontinuous_measure ν).upperSemicontinuousOn 𝒞).exists_isMaxOn h𝒞ne h𝒞c
+  refine ⟨C, C.isCompact, hCK, hAC, hCε, fun P hP hPK hAP hPε ↦ ?_⟩
+  have hPne : P.Nonempty := nonempty_of_measure_ne_zero fun h ↦ hA0 (nonpos_iff_eq_zero.1 (h ▸ hAP))
+  rw [← hνapp _ hCK C.isCompact.measurableSet, ← hνapp P hPK hP.measurableSet]
+  exact hmax (a := ⟨⟨P, hP⟩, hPne⟩) ⟨hPK, hAP, hPε⟩
+
 /-- `measure_thickening_ball_le` for a compact set and a measure that is finite on compact sets and
 positive on open sets. -/
 private theorem measure_thickening_ball_le_of_isCompact [ProperSpace X]
@@ -520,54 +580,29 @@ private theorem measure_thickening_ball_le_of_isCompact [ProperSpace X]
       rw [setLIntegral_const]
       exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
         ((measure_mono hS).trans_lt hKfin.lt_top))).ne
-  set ν := (m.restrict K).withDensity w with hν
-  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity (hfin K subset_rfl)
-  have hνapp : ∀ S ⊆ K, MeasurableSet S → ν S = ∫⁻ x in S, w x ∂m := fun S hS hSm ↦ by
-    rw [hν, withDensity_apply _ hSm, Measure.restrict_restrict_of_subset hS]
-  set 𝒞 : Set (TopologicalSpace.NonemptyCompacts X) := {C | (C : Set X) ⊆ K ∧ m A ≤ m C ∧
-    m (Metric.thickening ε (C : Set X)) ≤ m (Metric.thickening ε A)}
-  have h𝒞c : IsCompact 𝒞 :=
-    (TopologicalSpace.NonemptyCompacts.isCompact_subsets_of_isCompact hKc).inter_right
-      (((upperSemicontinuous_measure m).isClosed_preimage (m A)).inter
-        ((lowerSemicontinuous_measure_thickening ε).isClosed_preimage _))
-  have h𝒞ne : 𝒞.Nonempty :=
-    ⟨⟨⟨A, hA⟩, nonempty_of_measure_ne_zero hmA.ne'⟩, hAK, le_rfl, le_rfl⟩
-  obtain ⟨C, ⟨hCK, hAC, hCε⟩, hmax⟩ :=
-    ((upperSemicontinuous_measure ν).upperSemicontinuousOn 𝒞).exists_isMaxOn h𝒞ne h𝒞c
-  have hCm : MeasurableSet (C : Set X) := C.isCompact.measurableSet
-  have hBC : m (Metric.ball o r \ (C : Set X)) = 0 := by
+  obtain ⟨C, hCc, hCK, hAC, hCε, hmax⟩ :=
+    exists_isMaxOn_setLIntegral hA hmA.ne' hKc hAK (hfin K subset_rfl) ε
+  have hCm : MeasurableSet C := hCc.measurableSet
+  have hBC : m (Metric.ball o r \ C) = 0 := by
     by_contra h0
-    obtain ⟨σ, s, E, h, hso, hEm, hE0, hE⟩ :=
-      exists_reflection_density hrefl C.isCompact (hr.trans hAC) h0
+    obtain ⟨σ, s, E, h, hso, hEm, hE0, hE⟩ := exists_reflection_density hrefl hCc (hr.trans hAC) h0
     have hnear : ∀ x, 0 < s x → dist o x ≤ dist o (σ x) := fun x hx ↦ h.dist_le o x hso hx.le
-    have hPK : polarization σ s C ⊆ K := by
-      rintro x (hx | ⟨hsx, hx | hx⟩)
-      · exact hCK hx.1
-      · exact hCK hx
-      · exact Metric.mem_closedBall'.2
-          ((h.dist_le o x hso hsx).trans (Metric.mem_closedBall'.1 (hCK hx)))
-    have hPne : (polarization σ s C).Nonempty := by
-      refine nonempty_of_measure_ne_zero (μ := m) ?_
-      rw [h.measure_polarization hCm]
-      exact (hmA.trans_le hAC).ne'
-    let P : TopologicalSpace.NonemptyCompacts X :=
-      ⟨⟨polarization σ s C, h.isCompact_polarization C.isCompact⟩, hPne⟩
-    have hP𝒞 : P ∈ 𝒞 := by
-      refine ⟨hPK, hAC.trans_eq (h.measure_polarization hCm).symm, ?_⟩
+    have hPK : polarization σ s C ⊆ K := h.polarization_subset_closedBall hso hCK
+    have hPc := h.isCompact_polarization hCc
+    have hPε : m (Metric.thickening ε (polarization σ s C)) ≤ m (Metric.thickening ε A) := by
       refine (measure_mono (h.thickening_polarization_subset _ ε)).trans ?_
       rw [h.measure_polarization Metric.isOpen_thickening.measurableSet]
       exact hCε
-    refine not_lt.2 (show ν P ≤ ν C from hmax hP𝒞) ?_
-    rw [hνapp _ hCK hCm, hνapp P hPK P.isCompact.measurableSet]
+    refine not_lt.2 (hmax _ hPc hPK (hAC.trans_eq (h.measure_polarization hCm).symm) hPε) ?_
     refine h.setLIntegral_lt_polarization hCm hwm (hfin _ hCK) (hfin _ hPK)
       (fun x _ _ hx ↦ ENNReal.ofReal_le_ofReal (by linarith [hnear x hx])) hEm hE0 ?_
     intro z hz
     obtain ⟨h1, h2, h3, h4, h5⟩ := hE z hz
     have hrR : r ≤ R := le_max_right _ _
-    refine ⟨h1, h2, h3, (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)⟩
-  have hsub : Metric.ball o r ⊆ (C : Set X) := by
+    exact ⟨h1, h2, h3, (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)⟩
+  have hsub : Metric.ball o r ⊆ C := by
     rw [← sdiff_eq_empty]
-    exact ((Metric.isOpen_ball.sdiff C.isCompact.isClosed).measure_eq_zero_iff m).1 hBC
+    exact ((Metric.isOpen_ball.sdiff hCc.isClosed).measure_eq_zero_iff m).1 hBC
   exact (measure_mono (Metric.thickening_subset_of_subset ε hsub)).trans hCε
 
 /-- If the balls of radius `ε` have the same positive measure, the `ε`-neighbourhood of an unbounded
