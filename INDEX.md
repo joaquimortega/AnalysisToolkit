@@ -31,6 +31,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Gaussian analytic functions](#gaussian-analytic-functions)
 - [The sphere 𝕊² in the plane model](#the-sphere--in-the-plane-model)
 - [The sphere 𝕊^d in Euclidean space](#the-sphere-d-in-euclidean-space)
+- [Jacobi and Gegenbauer polynomials on [-1, 1]](#jacobi-and-gegenbauer-polynomials-on--1-1)
 - [The unit sphere of ℂⁿ and the projective space ℂℙⁿ](#the-unit-sphere-of--and-the-projective-space-)
 - [Sets of finite perimeter and norm representations](#sets-of-finite-perimeter-and-norm-representations)
 - [Pluripotential theory in ℂⁿ and Bergman measures](#pluripotential-theory-in--and-bergman-measures)
@@ -1720,7 +1721,7 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 
 ## The sphere 𝕊^d in Euclidean space
 
-`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Jacobi polynomials are not here.
+`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Integrals of zonal functions are in `Sphere.Euclidean.Zonal`, the reproducing kernels of `spherePolys d L` (`d ≥ 1`) and of the spherical harmonics of one degree (`d ≥ 2`) in `Sphere.Euclidean.ReproducingKernel`, and polynomials that peak at a point, with a weighted sub-mean value property for doubling measures, in `Sphere.Euclidean.Peak`.
 
 ### `AnalysisToolkit.Sphere.Euclidean.Defs`
 
@@ -1894,11 +1895,68 @@ The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) �
 - `integrable_prod_comp_inner_iff`: `g(⟨x, y⟩)` is integrable on `𝕊^d × 𝕊^d` if and only if `g(⟨u, v⟩)` is integrable on `𝕊^d`, for any `v`.
 - `integral_prod_comp_inner`: `∬ g(⟨x, y⟩) dμ(x) dμ(y) = ∫ g(⟨u, v⟩) dμ(u)` for each `v ∈ 𝕊^d`, by rotation invariance.
 
+### `AnalysisToolkit.Sphere.Euclidean.ZonalPolynomials`
+
+- `exists_eq_eval_inner_of_mem_spherePolys`: **Zonal polynomials on the sphere**: a real valued `Q ∈ spherePolys d L`, `d ≥ 1`, that depends only on `⟨x, e⟩` is a polynomial of degree at most `L` in `⟨x, e⟩`.
+
+### `AnalysisToolkit.Sphere.Euclidean.ReproducingKernel`
+
+- `isL2Subspace_map_coeFn`: A finite dimensional space of continuous functions on `𝕊^d` is a subspace of `L²(normSphereMeasure d)`.
+- `isReproducingKernel_spherePolys`: **The reproducing kernel of the polynomials** of degree at most `L` on `𝕊^d`, `d ≥ 1`: `K(x, y) = (dim / P_L(1)) P_L(⟨x, y⟩)` with `P_L = P_L^{(d/2, d/2-1)}`.
+- `finrank_sphericalHarmonics_eq_choose`: **The dimension of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 1`: `(2l+d-1)/(l+d-1) binom(l+d-1, l)`.
+- `isReproducingKernel_sphericalHarmonics`: **The reproducing kernel of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 2`, is the zonal harmonic `(2l+d-1)/(d-1) C_l^{(d-1)/2}(⟨x, y⟩)`.
+- `sum_eval_gegenbauer_eq`: **The kernel of the polynomials is the sum of the zonal harmonics**, `d ≥ 2`.
+
+### `AnalysisToolkit.Sphere.Euclidean.Peak`
+
+- `exists_zonal_peak`: **Zonal peaking polynomials**, powers of the reproducing kernel: for every `L` there is one polynomial `G` of degree at most `L` with `G(1) = 1`, `0 ≤ G ≤ 1` on `[-1, 1]` and `G(⟨u, v⟩) ≤ C (1 + L ‖u - v‖)^{-M}`, with `C` independent of `L`.
+- `exists_peak_mem_spherePolys`: **Peaking polynomials**: for every exponent `M` there are `J ∈ spherePolys d L` with `J z = 1`, `0 ≤ J ≤ 1` and `J u ≤ C (1 + L dist u z)^{-M}`, with `C` independent of `L` and `z`.
+- `exists_peak_mul_le`: **Weighted sub-mean value property** on `𝕊^d`, `d ≥ 1`, for a doubling measure `μ` with constant `D`: for every `p > 0` and `m` there is `A`, which depends only on `d`, `p`, `D` and `m`, such that for every `L ≥ 1` and `u` there is `J` of degree at most `L`, with `J u = 1` and `‖J‖ ≤ 1`, with `‖Q J‖ ^ p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every `Q` of degree at most `L`.
+
 ### In Mathlib and Tau Ceti
 
 - `MeasureTheory.Measure.toSphere_singleton`, `LinearIsometryEquiv.map_toSphere`: points have area zero, and the area is invariant under isometries (`TauCeti.MeasureTheory.Constructions.HaarToSphere`)
 - `MvPolynomial.sphereEval`, `MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction`: the restriction of polynomials to the sphere, and the density of the spherical harmonics (`TauCeti.Analysis.MvPolynomial.Sphere`)
 - `MvPolynomial.harmonicSubmodule`: homogeneous harmonic polynomials (`TauCeti.RingTheory.MvPolynomial.Harmonic`)
+- `TauCeti.Probability.map_inner_uniformSphereMeasure`: the law of the scalar product with a point, for the uniform probability on a sphere (`TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate`)
+- `TauCeti.IsDoubling`: doubling measures, the hypothesis of `exists_peak_mul_le` (`TauCeti.MeasureTheory.Measure.Doubling`)
+
+## Jacobi and Gegenbauer polynomials on [-1, 1]
+
+Bounds for Tau Ceti's `Polynomial.jacobi`: the sizes of `P_n(±1)`, the maximum of `|P_n|` on `[-1, 1]` (at `1` for `-1 < β ≤ α`, `-1/2 ≤ α`; on the left part of the interval, at `-1`, for `-1 < α`, `-1/2 ≤ β`), the decay estimates for `(α, β) = (d/2, d/2 - 1)` with `d ≥ 1`, and Gegenbauer polynomials written as Jacobi polynomials. Asymptotics with the main term are not here.
+
+### `AnalysisToolkit.Sphere.Jacobi.Maximum`
+
+- `eval_one_jacobi_pos`: `P_n^{(α,β)}(1) > 0` for `α > -1`.
+- `exists_eval_one_jacobi_bounds`: **Size at `1`**: `P_n^{(α,β)}(1)` is comparable to `n^α`, for `α > -1`.
+- `exists_abs_eval_neg_one_jacobi_bounds`: **Size at `-1`**: `|P_n^{(α,β)}(-1)|` is comparable to `n^β`, for `β > -1`.
+- `abs_eval_neg_one_jacobi_le_eval_one`: `|P_n^{(α,β)}(-1)| ≤ P_n^{(α,β)}(1)` for `-1 < β ≤ α`.
+- `sonin_jacobi_le_eval_neg_one`: **Sonin's bound towards `-1`**: for `-1/2 ≤ β` and `x ∈ [-1, 1]` with `(α + β + 1) x ≤ β - α`, `n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at `-1`, which is `n (n + α + β + 1) P_n(-1)²`.
+- `sonin_jacobi_le_eval_one`: **Sonin's bound on `[-1, 1]`**: for `-1 < β ≤ α` and `-1/2 ≤ α`, `n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at `1`.
+- `abs_eval_jacobi_le_eval_one`: **The maximum at `1`**: `|P_n^{(α,β)}(x)| ≤ P_n^{(α,β)}(1)` on `[-1, 1]`, for `-1 < β ≤ α` and `-1/2 ≤ α`.
+- `abs_eval_jacobi_le_abs_eval_neg_one`: **The maximum at `-1`**: `|P_n^{(α,β)}(x)| ≤ |P_n^{(α,β)}(-1)|` for `x ∈ [-1, 1]` with `(α + β + 1) x ≤ β - α`, if `-1 < α` and `-1/2 ≤ β`.
+
+### `AnalysisToolkit.Sphere.Jacobi.Sonin`
+
+- `div_pi_le_sin_half_and_cos_half`: Jordan's inequality on `[0, π]`: `θ / π ≤ sin (θ/2)` and `(π - θ) / π ≤ cos (θ/2)`.
+- `sq_eval_jacobi_cos_le_max_endpoints`: Sonin's method: on `[θ₁, θ₂]` the energy is at most its value at one of the ends, hence so is `sin (θ/2) ^ (d+1) cos (θ/2) ^ (d-1) P_n(cos θ)²`.
+- `abs_eval_jacobi_cos_mul_sin_half_le`: For `d = 1`, `|P_n(cos θ) sin (θ/2)| ≤ P_n(1) / (2n)`: the function `u = sin (θ/2) P_n(cos θ)` satisfies `u'' + (n + 1/2)² u = 0`, so `(n + 1/2)² u² + u'²` is constant.
+
+### `AnalysisToolkit.Sphere.Jacobi.Asymptotic`
+
+- `exists_abs_eval_cos_jacobi_le`: **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: for `c/n ≤ θ ≤ π - c/n`, `|P_n(cos θ)| ≤ C n^{-1/2} sin (θ/2) ^ (-(d+1)/2) cos (θ/2) ^ (-(d-1)/2)`.
+- `exists_abs_eval_cos_jacobi_mul_le`: **Decay on `[0, π]`** of `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: `|P_n(cos θ)| (1 + n θ) ≤ C P_n(1)`.
+
+### `AnalysisToolkit.Sphere.Jacobi.Gegenbauer`
+
+- `gegenbauer_eq_jacobi`: **Gegenbauer polynomials are Jacobi polynomials**: `C_k^λ = (2λ)_k / (λ + 1/2)_k · P_k^{(λ - 1/2, λ - 1/2)}` for `λ > -1/2`.
+- `exists_eq_C_mul_jacobi_of_orthogonal`: A polynomial of degree at most `n` orthogonal to all polynomials of degree less than `n` is a multiple of the Jacobi polynomial `P_n^{(α,β)}`, for `α, β > -1`.
+
+### In Mathlib and Tau Ceti
+
+- `Polynomial.jacobi`: the Jacobi polynomials (`TauCeti.RingTheory.Polynomial.Jacobi.Basic`)
+- `Polynomial.gegenbauer`: the Gegenbauer polynomials (`TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer`)
+- `Polynomial.jacobiMeasure`: the weight `(1-x)^α (1+x)^β` on `(-1, 1)` (`TauCeti.Analysis.SpecialFunctions.Jacobi.Measure`)
 
 ## The unit sphere of ℂⁿ and the projective space ℂℙⁿ
 
