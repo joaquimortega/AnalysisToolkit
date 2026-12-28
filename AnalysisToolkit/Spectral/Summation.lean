@@ -10,24 +10,28 @@ public import Mathlib
 /-!
 # Sums with decaying weights
 
-If the sums of `a i ≥ 0` over `x i ≤ Λ` are at most `B Λ^p`, the sums with a weight `W (x i / L)`
-that decays are at most a constant times `B L^p`.
+If the sums of `a i ≥ 0` over `x i ≤ Λ` are at most `B Λ^p` for `1 ≤ Λ`, then the sums with a weight
+`W (x i / L)` that decays like `(1 + t)^{-(p+2)}` are at most a constant times `B L^p`.
+
+## Main results
+
+* `exists_sum_weight_le`: the bound, also for the tail `R L ≤ x i`, with a factor `(1 + R)⁻¹`.
 
 ## Implementation notes
 
 The blocks are `k ≤ x i / L < k + 1`; the sum over `k ≥ ⌊R⌋` of `(k + 1)⁻²` is bounded with
 Mathlib's `sum_Ioo_inv_sq_le`.
+
+**Provenance.** MR2956935, `BeurlingLandau/Summation.lean` (same author, Apache-2.0). Changes: names
+of the library, the bound of the tail of `∑ 1 / (n + 1)²` is private.
 -/
 
 @[expose] public section
 
-open MeasureTheory Module Filter
-open scoped ContDiff ENNReal Topology
-
 namespace AnalysisToolkit.Spectral
 
 /-- A bound for the tail of `∑ 1 / (n + 1)²`, from `sum_Ioo_inv_sq_le`. -/
-theorem sum_Ico_one_div_succ_sq_le (n₀ N : ℕ) :
+private theorem sum_Ico_one_div_succ_sq_le (n₀ N : ℕ) :
     ∑ n ∈ Finset.Ico n₀ N, 1 / ((n : ℝ) + 1) ^ 2 ≤ 2 / ((n₀ : ℝ) + 1) := by
   have h := sum_Ioo_inv_sq_le (α := ℝ) n₀ (N + 1)
   rw [← Finset.Ico_add_one_left_eq_Ioo, ← Finset.sum_Ico_add'] at h

@@ -8,16 +8,28 @@ module
 public import AnalysisToolkit.Spectral.System
 
 /-!
-# Fourier representation of the multipliers
+# A Fourier representation of multipliers
 
-A multiplier `H` is written as `Φ₀(x)² ∫ g(t) cos (t x) dt`, where `Φ₀` is the Fourier transform of
-an even smooth function supported in `[-1, 1]` (so that `Φ₀(√Δ / L)` has propagation of order `1/L`)
-and `g` decays fast.
+A *localizer* is a cosine transform `Φ(x) = ∫ η(t) cos (t x) dt` of a continuous function `η`
+supported in `[-1, 1]` that is even, smooth, rapidly decreasing and positive on `[-1, 1]`. A
+multiplier `H` can be written as `H(x) = Φ(x)² ∫ g(t) cos (t x) dt` with a function `g` that decays
+fast. For an operator with finite propagation speed this separates two factors `Φ(√(-Δ) / L)`, which
+move supports by at most a multiple of `1 / L`, from an average of the operators
+`cos (t √(-Δ) / L)`.
+
+## Main definitions and results
+
+* `IsLocalizer η Φ`: the properties of the pair above.
+* `exists_isLocalizer`: localizers exist.
+* `IsMultiplier.exists_fourier`: the representation of a multiplier.
 
 ## Implementation notes
 
 The smoothness, the decay and the inversion formula of the cosine transform all come from the
-Fourier transform of a Schwartz function (`cosTransform`).
+Fourier transform of a Schwartz function.
+
+**Provenance.** MR2956935, `BeurlingLandau/Multiplier.lean` (same author, Apache-2.0). Changes:
+names of the library, the proof of the properties of the cosine transform is divided.
 -/
 
 @[expose] public section
@@ -27,14 +39,22 @@ open scoped ContDiff ENNReal Topology
 
 namespace AnalysisToolkit.Spectral
 
-/-- The auxiliary function `Φ₀(x) = ∫_{-1}^{1} η(t) cos (t x) dt`. -/
+/-- `Φ(x) = ∫ η(t) cos (t x) dt` with `η` continuous and supported in `[-1, 1]`, and `Φ` even,
+smooth, rapidly decreasing and positive on `[-1, 1]`. -/
 structure IsLocalizer (η Φ : ℝ → ℝ) : Prop where
+  /-- The density is continuous. -/
   continuous : Continuous η
+  /-- The density vanishes for `1 ≤ |t|`. -/
   eq_zero : ∀ t, 1 ≤ |t| → η t = 0
+  /-- `Φ` is the cosine transform of `η`. -/
   eq_integral : ∀ x, Φ x = ∫ t, η t * Real.cos (t * x)
+  /-- `Φ` is positive on `[-1, 1]`. -/
   pos : ∀ x, |x| ≤ 1 → 0 < Φ x
+  /-- `Φ` is even. -/
   even : ∀ x, Φ (-x) = Φ x
+  /-- `Φ` is smooth. -/
   contDiff : ContDiff ℝ ∞ Φ
+  /-- `Φ` decays faster than any power. -/
   decay : ∀ N : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ x, |Φ x| ≤ C / (1 + |x|) ^ N
 
 /-- The real part of a rescaled Schwartz function decays fast. -/
@@ -66,6 +86,64 @@ private theorem exists_decay_schwartz_re (F : SchwartzMap ℝ ℂ) (N : ℕ) :
     _ ≤ (2 * Real.pi) ^ N * D := mul_le_mul_of_nonneg_left h1 (by positivity)
     _ ≤ (2 * Real.pi) ^ N * D + 1 := by linarith
 
+/-- The inversion formula of the cosine transform of an even function, from the one of the Fourier
+transform `F` of the Schwartz function `f` that agrees with it. -/
+private theorem eq_integral_cos_of_even {g : ℝ → ℝ} (heven : ∀ t, g (-t) = g t)
+    {f F : SchwartzMap ℝ ℂ} (hF : F = FourierTransform.fourier f) (hf : ∀ x, f x = g x)
+    (hre : ∀ x : ℝ, ∫ t, g t * Real.cos (t * x) = (F (x / (2 * Real.pi))).re)
+    (hFe : ∀ ξ : ℝ, F ξ = ∫ v : ℝ, Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * g v)
+    (hFint : ∀ ξ : ℝ,
+      Integrable (fun v : ℝ ↦ Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * g v))
+    (x : ℝ) :
+    g x = (2 * Real.pi)⁻¹ * ∫ t, (∫ s, g s * Real.cos (s * t)) * Real.cos (t * x) := by
+  have hpi0 : (0 : ℝ) < 2 * Real.pi := by positivity
+  have hFr : ∀ ξ : ℝ, F ξ = ((∫ s, g s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) := by
+    intro ξ
+    have e : 2 * Real.pi * ξ / (2 * Real.pi) = ξ := by field_simp
+    refine Complex.ext ?_ ?_
+    · rw [Complex.ofReal_re, hre, e]
+    · rw [Complex.ofReal_im, hFe, ← RCLike.im_to_complex, ← integral_im (hFint _)]
+      have him : ∀ v : ℝ,
+          (Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * (g v : ℂ)).im
+            = Real.sin (-2 * Real.pi * v * ξ) * g v := by
+        intro v
+        rw [Complex.im_mul_ofReal, Complex.exp_ofReal_mul_I_im]
+      simp only [RCLike.im_to_complex, him]
+      have h1 := integral_neg_eq_self
+        (fun v : ℝ ↦ Real.sin (-2 * Real.pi * v * ξ) * g v) volume
+      have h2 : ∀ v : ℝ, Real.sin (-2 * Real.pi * -v * ξ) * g (-v)
+          = -(Real.sin (-2 * Real.pi * v * ξ) * g v) := by
+        intro v
+        rw [heven, show -2 * Real.pi * -v * ξ = -(-2 * Real.pi * v * ξ) by ring, Real.sin_neg,
+          neg_mul]
+      simp only [h2, integral_neg] at h1
+      linarith
+  set T : ℝ → ℝ := fun t ↦ ∫ s, g s * Real.cos (s * t)
+  have hinv : f = FourierTransform.fourierInv F := by
+    rw [hF, FourierTransform.fourierInv_fourier_eq]
+  have h1 : (g x : ℂ)
+      = ∫ ξ : ℝ, Complex.exp (↑(2 * Real.pi * ξ * x) * Complex.I) * F ξ := by
+    rw [← hf]
+    conv_lhs => rw [hinv]
+    rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq']
+    refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
+    simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
+    congr 3
+    push_cast
+    ring
+  have hFi : Integrable (fun ξ : ℝ ↦ Complex.exp (↑(2 * Real.pi * ξ * x) * Complex.I) * F ξ) := by
+    refine F.integrable.bdd_mul (c := 1) (by fun_prop) (Eventually.of_forall fun v ↦ ?_)
+    rw [Complex.norm_exp_ofReal_mul_I]
+  have h2 : g x = ∫ ξ : ℝ, T (2 * Real.pi * ξ) * Real.cos (2 * Real.pi * ξ * x) := by
+    have := congrArg Complex.re h1
+    rw [Complex.ofReal_re, ← RCLike.re_to_complex, ← integral_re hFi] at this
+    rw [this]
+    refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
+    simp only [hFr, RCLike.re_to_complex, Complex.re_mul_ofReal, Complex.exp_ofReal_mul_I_re]
+    rw [mul_comm]
+  rw [h2, Measure.integral_comp_mul_left (fun t ↦ T t * Real.cos (t * x)) (2 * Real.pi),
+    abs_of_pos (inv_pos.2 hpi0), smul_eq_mul]
+
 /-- The cosine transform of a smooth function with compact support is smooth and decays fast; if the
 function is even, it is recovered from its transform. -/
 private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) :
@@ -95,7 +173,6 @@ private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : H
     have : -2 * Real.pi * v * (x / (2 * Real.pi)) = -(v * x) := by
       field_simp
     rw [this, Real.cos_neg, mul_comm]
-  have hpi0 : (0 : ℝ) < 2 * Real.pi := by positivity
   refine ⟨?_, ?_, ?_⟩
   · have h1 : ContDiff ℝ ∞ (fun x : ℝ ↦ (F (x / (2 * Real.pi))).re) :=
       Complex.reCLM.contDiff.comp (F.smooth'.comp (contDiff_id.div_const _))
@@ -104,53 +181,7 @@ private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : H
     obtain ⟨C, hC, h⟩ := exists_decay_schwartz_re F N
     exact ⟨C, hC, fun x ↦ by rw [hre]; exact h x⟩
   · intro heven x
-    have hFr : ∀ ξ : ℝ, F ξ = ((∫ s, g s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) := by
-      intro ξ
-      have e : 2 * Real.pi * ξ / (2 * Real.pi) = ξ := by field_simp
-      refine Complex.ext ?_ ?_
-      · rw [Complex.ofReal_re, hre, e]
-      · rw [Complex.ofReal_im, hFe, ← RCLike.im_to_complex, ← integral_im (hFint _)]
-        have him : ∀ v : ℝ,
-            (Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * (g v : ℂ)).im
-              = Real.sin (-2 * Real.pi * v * ξ) * g v := by
-          intro v
-          rw [Complex.im_mul_ofReal, Complex.exp_ofReal_mul_I_im]
-        simp only [RCLike.im_to_complex, him]
-        have h1 := integral_neg_eq_self
-          (fun v : ℝ ↦ Real.sin (-2 * Real.pi * v * ξ) * g v) volume
-        have h2 : ∀ v : ℝ, Real.sin (-2 * Real.pi * -v * ξ) * g (-v)
-            = -(Real.sin (-2 * Real.pi * v * ξ) * g v) := by
-          intro v
-          rw [heven, show -2 * Real.pi * -v * ξ = -(-2 * Real.pi * v * ξ) by ring, Real.sin_neg,
-            neg_mul]
-        simp only [h2, integral_neg] at h1
-        linarith
-    set T : ℝ → ℝ := fun t ↦ ∫ s, g s * Real.cos (s * t)
-    have hinv : f = FourierTransform.fourierInv F := by
-      rw [hF, FourierTransform.fourierInv_fourier_eq]
-    have h1 : (g x : ℂ)
-        = ∫ ξ : ℝ, Complex.exp (↑(2 * Real.pi * ξ * x) * Complex.I) * F ξ := by
-      have : f x = (g x : ℂ) := rfl
-      rw [← this]
-      conv_lhs => rw [hinv]
-      rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq']
-      refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
-      simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
-      congr 3
-      push_cast
-      ring
-    have hFi : Integrable (fun ξ : ℝ ↦ Complex.exp (↑(2 * Real.pi * ξ * x) * Complex.I) * F ξ) := by
-      refine F.integrable.bdd_mul (c := 1) (by fun_prop) (Eventually.of_forall fun v ↦ ?_)
-      rw [Complex.norm_exp_ofReal_mul_I]
-    have h2 : g x = ∫ ξ : ℝ, T (2 * Real.pi * ξ) * Real.cos (2 * Real.pi * ξ * x) := by
-      have := congrArg Complex.re h1
-      rw [Complex.ofReal_re, ← RCLike.re_to_complex, ← integral_re hFi] at this
-      rw [this]
-      refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
-      simp only [hFr, RCLike.re_to_complex, Complex.re_mul_ofReal, Complex.exp_ofReal_mul_I_re]
-      rw [mul_comm]
-    rw [h2, Measure.integral_comp_mul_left (fun t ↦ T t * Real.cos (t * x)) (2 * Real.pi),
-      abs_of_pos (inv_pos.2 hpi0), smul_eq_mul]
+    exact eq_integral_cos_of_even heven hF (fun _ ↦ rfl) hre hFe hFint x
 
 /-- Localizers exist: the cosine transform of an even bump function. -/
 theorem exists_isLocalizer : ∃ η Φ, IsLocalizer η Φ := by
@@ -185,7 +216,8 @@ theorem exists_isLocalizer : ∃ η Φ, IsLocalizer η Φ := by
   · intro x
     simp only [mul_neg, Real.cos_neg]
 
-/-- The representation of a multiplier. -/
+/-- A multiplier is `Φ²` times the cosine transform of a continuous function that decays faster than
+any power, for every localizer `(η, Φ)`. -/
 theorem IsMultiplier.exists_fourier {H : ℝ → ℝ} (hH : IsMultiplier H) {η Φ : ℝ → ℝ}
     (hΦ : IsLocalizer η Φ) :
     ∃ g : ℝ → ℝ, Continuous g ∧ (∀ N : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ t, |g t| ≤ C / (1 + |t|) ^ N) ∧
