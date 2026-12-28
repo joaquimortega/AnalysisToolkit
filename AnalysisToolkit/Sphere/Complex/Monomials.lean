@@ -213,7 +213,8 @@ theorem integral_uniformSphereMeasure_monomial_mul_conj_of_ne {α β : ι → �
       { toLinearEquiv := LinearEquiv.smulOfUnit (R := ℂ) (M := ℂ)
           (Units.mk0 c (Complex.exp_ne_zero _))
         norm_map' := fun z ↦ by
-          change ‖c • z‖ = ‖z‖
+          simp only [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_apply, Units.smul_def,
+          Units.val_mk0]
           rw [norm_smul, hc1, one_mul] }
     else .refl ℂ ℂ
   let A : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι :=
@@ -222,7 +223,7 @@ theorem integral_uniformSphereMeasure_monomial_mul_conj_of_ne {α β : ι → �
       ((A • ζ : sphere (0 : EuclideanSpace ℂ ι) 1) : EuclideanSpace ℂ ι) i =
         (if i = j then c else 1) * (ζ : EuclideanSpace ℂ ι) i := by
     rw [LinearIsometryEquiv.coe_smul_unitSphere]
-    change u i _ = _
+    simp only [A, LinearIsometryEquiv.piLpCongrRight_apply]
     rcases eq_or_ne i j with hi | hi
     · simp only [u, hi, ite_true]
       rfl

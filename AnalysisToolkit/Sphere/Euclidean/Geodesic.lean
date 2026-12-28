@@ -193,8 +193,7 @@ theorem ball_eq_sphericalCap {δ : ℝ} (hδ : 0 ≤ δ) (hδ2 : δ ≤ 2) (u : 
     (show Real.arcsin (δ / 2) ∈ Icc (-(Real.pi / 2)) (Real.pi / 2) from
       ⟨by linarith [Real.pi_pos], hρπ⟩)
   rw [hsin] at key
-  change dist v u < δ ↔ geoDist u v < 2 * Real.arcsin (δ / 2)
-  rw [dist_comm, sphere_dist_eq_two_mul_sin]
+  rw [Metric.mem_ball, mem_sphericalCap, dist_comm, sphere_dist_eq_two_mul_sin]
   constructor
   · intro h
     have := key.1 (by linarith)
@@ -281,7 +280,6 @@ theorem exists_geoDist_eq (hE : 1 < Module.rank ℝ E) (u : sphere (0 : E) 1) {�
   have hnorm := (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 hsq
   refine ⟨⟨Real.cos θ • (u : E) + Real.sin θ • b, by simpa using hnorm⟩, ?_⟩
   rw [geoDist]
-  change Real.arccos (inner ℝ (u : E) (Real.cos θ • (u : E) + Real.sin θ • b)) = θ
   rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, hub,
     real_inner_self_eq_norm_sq, hu]
   simp [Real.arccos_cos hθ hθπ]

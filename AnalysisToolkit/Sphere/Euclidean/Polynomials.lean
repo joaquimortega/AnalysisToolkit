@@ -130,9 +130,11 @@ theorem exists_zonal_mem_spherePolys (z : Sph d) {L : ℕ} {g : ℝ[X]} (hg : g.
         ((inner ℝ (u : 𝔼 d) (z : 𝔼 d) : ℝ) : ℂ) := by
       simp [hl, PiLp.inner_apply]
     rw [restrictSphere_apply, ← MvPolynomial.coe_aeval_eq_eval]
+    -- evaluation as an algebra map, so that it commutes with `Polynomial.aeval`
     change (MvPolynomial.aeval fun i ↦ (((u : 𝔼 d) i : ℝ) : ℂ))
       (Polynomial.aeval l (g.map Complex.ofRealHom)) = _
     rw [← Polynomial.aeval_algHom_apply]
+    -- the `aeval` of `l` at the coordinates is its evaluation, computed in `hlu`
     change Polynomial.aeval (MvPolynomial.eval (fun i ↦ (((u : 𝔼 d) i : ℝ) : ℂ)) l)
       (g.map Complex.ofRealHom) = _
     rw [hlu, Polynomial.coe_aeval_eq_eval]
@@ -175,6 +177,7 @@ theorem exists_mem_spherePolys_smul
     rw [h]
     simp [hf, hx, mul_comm]
   rw [restrictSphere_apply, restrictSphere_apply, ← MvPolynomial.coe_aeval_eq_eval]
+  -- both evaluations written with `aeval`, the form that `comp_aeval` rewrites
   change MvPolynomial.aeval x (MvPolynomial.aeval f q) = MvPolynomial.aeval _ q
   rw [← AlgHom.comp_apply, MvPolynomial.comp_aeval]
   simp only [hT, LinearIsometryEquiv.coe_smul_unitSphere]
