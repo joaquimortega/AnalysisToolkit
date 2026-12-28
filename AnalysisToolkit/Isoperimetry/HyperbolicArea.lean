@@ -23,6 +23,7 @@ disc by the Cayley transform, its area is `4` times `AnalysisToolkit.hyperbolicA
 
 * `map_riemannianVolume_upperHalfPlane_eq`: the area in the disc.
 * `riemannianVolume_upperHalfPlane_ball`: the area of a disc.
+* `volume_univ_upperHalfPlane`: the total area is infinite.
 
 **Provenance.** MR4929479, `Monotonicity/Isoperimetric/HyperbolicArea.lean`. Changes: the measure of
 the disc is `hyperbolicArea`, whose area of a hyperbolic disc replaces the integral in polar
@@ -188,5 +189,17 @@ theorem riemannianVolume_upperHalfPlane_ball (o : UpperHalfPlane) {r : ℝ} (hr 
     linarith
   rw [h4]
   ring
+
+/-- The total area of the hyperbolic plane is infinite. -/
+theorem volume_univ_upperHalfPlane : volume (univ : Set UpperHalfPlane) = ⊤ := by
+  refine ENNReal.eq_top_of_forall_nnreal_le fun c ↦ ?_
+  have hc : (1 : ℝ) ≤ 1 + c := le_add_of_nonneg_right c.coe_nonneg
+  refine le_trans ?_ (measure_mono (subset_univ
+    (Metric.ball UpperHalfPlane.I (Real.arcosh (1 + c)))))
+  rw [← UpperHalfPlane.riemannianVolume_eq_volume,
+    riemannianVolume_upperHalfPlane_ball _ (Real.arcosh_nonneg hc), Real.cosh_arcosh hc,
+    add_sub_cancel_left, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal
+    (le_mul_of_one_le_left c.coe_nonneg (by linarith [Real.two_le_pi]))
 
 end AnalysisToolkit.Isoperimetry

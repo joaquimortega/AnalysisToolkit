@@ -27,7 +27,7 @@ of the area of a cap.
 ## Main results
 
 * `isoperimetricInequality_sphere`: the inequality, for any Riemannian structure on the sphere with
-  the metric induced by the inclusion and any measure that is its volume. The statement uses
+  the metric induced by the inclusion, `V` being its volume. The statement uses
   Mathlib and the definitions of this library only.
 * `isoperimetricInequality_sphere_roundMetric`: the same for the round metric and the Riemannian
   volume of Tau Ceti.
@@ -209,7 +209,8 @@ private theorem ball_add_subset_thickening (o : S2) {r ε : ℝ} (hr : 0 < r) (h
     rw [angle, hay, norm_eq_of_mem_sphere y, hna, mul_one, div_one,
       Real.arccos_cos (sub_nonneg.2 htθ) ((sub_le_self _ ht0).trans hθpi)]
 
-/-- `4πx - x²` is a regular profile on `(0, 4π)`. -/
+/-- `4πx - x²` is a regular profile on `(0, 4π)`; `4π` is the total area of the sphere
+(`riemannianVolume_sphere_univ`). -/
 theorem isRegularProfile_sphere :
     IsRegularProfile (ENNReal.ofReal (4 * Real.pi)) fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   refine ⟨by fun_prop, fun x hx ↦ ?_, fun _ ↦ ?_⟩
@@ -224,8 +225,8 @@ theorem isoperimetricInequality_sphere_roundMetric :
       (riemannianVolume (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
       fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   have hpi := Real.pi_pos
-  have htot : riemannianVolume (𝓡 2) S2 univ = ENNReal.ofReal (4 * Real.pi) := by
-    rw [riemannianVolume_sphere_eq_toSphere, toSphere_univ_fin_three]
+  have htot : riemannianVolume (𝓡 2) S2 univ = ENNReal.ofReal (4 * Real.pi) :=
+    riemannianVolume_sphere_univ
   have hmass : ∀ x ∈ massInterval (riemannianVolume (𝓡 2) S2 univ), 0 < x ∧ x < 4 * Real.pi := by
     intro x hx
     rw [htot] at hx
@@ -266,10 +267,9 @@ theorem isoperimetricInequality_sphere_roundMetric :
     rw [← measure_ball_eq o (add_pos h0 hε.1).le hrε]
     exact (measure_mono (ball_add_subset_thickening o h0 hε.1 hrε)).trans h
 
-open scoped EuclideanSpace in
 /-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. The
 Riemannian structure `g` is the one induced by the inclusion `ι` of the sphere in the space:
-`⟪v, w⟫ = ⟪dι(v), dι(w)⟫`. -/
+`⟪v, w⟫ = ⟪dι(v), dι(w)⟫`, and `V` is its volume. -/
 theorem isoperimetricInequality_sphere
     (g : RiemannianBundle fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       TangentSpace (𝓡 2) x)
