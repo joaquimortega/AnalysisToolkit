@@ -111,7 +111,7 @@ private lemma sq_measure_level_le (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ)
       rw [hN, indicator_of_mem hx.1]; simpa using hx.1.2
     have ht : N x ≠ ⊤ := by
       rw [hN, indicator_of_mem hx.1]; simp
-    change N x ^ (2⁻¹ : ℝ) * (N x)⁻¹ ^ (2⁻¹ : ℝ) = 1
+    simp only [Pi.mul_apply]
     rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_inv_cancel h0 ht,
       ENNReal.one_rpow]
   have hD : ∫⁻ x, N x ∂ν = levelGrad I u U r :=

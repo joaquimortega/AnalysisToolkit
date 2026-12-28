@@ -327,6 +327,7 @@ theorem fderiv_fderiv_gaussian [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fi
     have : e.equivFun (e i) = Pi.single i 1 := by
       ext k
       simp [Pi.single_apply, eq_comm]
+    -- unfold `l`: it is the `j`-th coordinate of `A *ᵥ e.equivFun v`
     change (A *ᵥ e.equivFun (e i)) j = A i j
     rw [this, Matrix.mulVec_single_one]
     exact hA j i

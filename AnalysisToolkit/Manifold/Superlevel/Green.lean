@@ -149,7 +149,7 @@ private lemma exists_primitive_test {r₀ : ℝ} {ψ : ℝ → ℝ} (hψ : ContD
   · refine intervalIntegral.integral_zero_ae (Eventually.of_forall fun r hr ↦ hψ0' r ?_)
     exact hr.2.trans_lt (max_lt hr₁ hs)
   · refine ⟨intervalIntegral.integral_nonneg hs fun r _ ↦ hψ0 r, ?_⟩
-    change ∫ r in r₀..s, ψ r ≤ _
+    simp only [φ]
     rw [intervalIntegral.integral_of_le hs]
     exact setIntegral_le_integral hψi (Eventually.of_forall hψ0)
 
@@ -336,13 +336,13 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
         · exact b.zero_of_le_dist (le_of_not_ge fun h ↦ hx h)
       refine h3.trans_eq ?_
       rw [Real.volume_real_closedBall (by linarith [b.rIn_pos, b.rIn_lt_rOut])]
-      change 2 * ((q - p) / 2 + δ) = _
       ring
     calc ∫⁻ r in Icc p q, levelGrad I u U r
         = ∫⁻ r in Icc p q, ENNReal.ofReal (b r) * levelGrad I u U r := by
           refine setLIntegral_congr_fun measurableSet_Icc fun r hr ↦ ?_
           have : b r = 1 := b.one_of_mem_closedBall (by
             rw [Real.closedBall_eq_Icc]
+            -- `(p + q) / 2` is the centre of `b` and `(q - p) / 2` its inner radius
             change r ∈ Icc ((p + q) / 2 - (q - p) / 2) ((p + q) / 2 + (q - p) / 2)
             exact ⟨by linarith [hr.1], by linarith [hr.2]⟩)
           simp [this]

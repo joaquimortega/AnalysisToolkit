@@ -76,7 +76,7 @@ lemma continuousOn_norm_mgradient {u : M → ℝ} {U : Set M} (hU : IsOpen U)
   have h := (contMDiffAt_mgradient (n := 0) h1).continuousAt
   have h' := (h.inner_bundle (F := E) h).sqrt
   refine (h'.congr (Eventually.of_forall fun y ↦ ?_)).continuousWithinAt
-  change Real.sqrt (inner ℝ (mgradient I u y) (mgradient I u y)) = _
+  beta_reduce
   rw [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M]

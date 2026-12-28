@@ -461,7 +461,7 @@ private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E
     rw [Metric.mem_ball, dist_comm] at hx1 hx2
     obtain ⟨a, ha, haB, hFa⟩ := exists_norm_symmL_eq_dist (I := I) z₀ (hNbase hz) hB.le
       (hnorm z hz) x
-    change F (z, a) = x at hFa
+    change F (z, a) = x at hFa -- `F (z, a)` is the exponential map that `hFa` is about
     refine ⟨a, ⟨⟨?_, haB⟩, by rwa [mem_preimage, hFa]⟩, by simp only [hFa]⟩
     rw [hA, mem_ofPred_eq, ha]
     exact ⟨not_lt.1 hx2, hx1⟩
