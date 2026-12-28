@@ -4,7 +4,7 @@ Releases are tags and are never moved. Public names are only added; a name that 
 
 ## v0.6.0 (in preparation)
 
-Only additions in the library; the names of v0.5.0 do not change. Five of its theorems lose a type-class hypothesis that they did not use: `IsProjectionKernel.integrable_norm_sq`, `integrable_intensityTwo` and `lintegral_one_add_dist_div_pow_le` (`SFinite`), `integrable_of_compl_null` (`SecondCountableTopologyEither`), `lowerDensity_le_mul_of_eventually_le` (`NeBot`).
+Only additions in the library; the names of v0.5.0 do not change, and papers of v0.2.0 to v0.5.0 build without changes (tried with all 43 that use the library). Five of its theorems lose a type-class hypothesis that they did not use: `IsProjectionKernel.integrable_norm_sq`, `integrable_intensityTwo` and `lintegral_one_add_dist_div_pow_le` (`SFinite`), `integrable_of_compl_null` (`SecondCountableTopologyEither`), `lowerDensity_le_mul_of_eventually_le` (`NeBot`).
 
 - **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a `C²` weight with a constant lower bound of its Levi form: a smooth solution for smooth data, for forms as antilinear maps and in coordinates, and a weak solution for weakly closed data in the weighted `L²`, and the parts of its proof
   that are useful alone (basic estimate, duality, mollification, weakly holomorphic functions).
