@@ -9,7 +9,6 @@ import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import AnalysisToolkit.Isoperimetry.OfThickening
 public import AnalysisToolkit.Isoperimetry.Polarization
 public import AnalysisToolkit.Isoperimetry.HyperbolicArea
-import AnalysisToolkit.Isoperimetry.Thickening
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support

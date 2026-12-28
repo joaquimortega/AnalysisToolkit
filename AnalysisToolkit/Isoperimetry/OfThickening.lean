@@ -20,15 +20,49 @@ The proof compares the growth of `v` with the Minkowski content of the smooth bo
 ## Main results
 
 * `AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.of_thickening`.
+* `thickening_ofRiemannianMetric`: if the distance of a manifold is already the distance of its
+  Riemannian metric, the neighbourhoods for the distance `EMetricSpace.ofRiemannianMetric`, which
+  the statements about `AnalysisToolkit.RiemannianManifold.hypersurfaceMeasure` use, are the usual
+  ones.
 
-**Provenance.** MR4929479, `Monotonicity/Isoperimetric/Model.lean`. Changes: the conclusion is the
-inequality for the Riemannian volume alone, without the hypotheses of regularity of `h`; docstrings.
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/{Model, Thickening}.lean`. Changes: the
+conclusion is the inequality for the Riemannian volume alone, without the hypotheses of regularity
+of `h`; docstrings.
 -/
 
 @[expose] public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.Isoperimetry
+
+open RiemannianManifold
+
+section Thickening
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- In a manifold whose distance is the Riemannian distance, the neighbourhoods for the distance
+`EMetricSpace.ofRiemannianMetric` of the Riemannian metric are the usual neighbourhoods. -/
+theorem thickening_ofRiemannianMetric (ε : ℝ) (A : Set M) :
+    @Metric.thickening M (EMetricSpace.ofRiemannianMetric I M).toPseudoEMetricSpace ε A =
+      Metric.thickening ε A := by
+  have h : (EMetricSpace.ofRiemannianMetric I M).toPseudoEMetricSpace =
+      (inferInstance : PseudoEMetricSpace M) :=
+    PseudoEMetricSpace.ext <| by
+      ext x y
+      exact (IsRiemannianManifold.out x y).symm
+  rw [h]
+
+end Thickening
+
+end AnalysisToolkit.Isoperimetry
 
 namespace AnalysisToolkit.RiemannianManifold
 
