@@ -236,6 +236,24 @@ private lemma neg_indicator_comp_mul_laplaceBeltrami_le
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), zero_mul, neg_zero]
     exact indicator_nonneg (fun _ _ ↦ mul_nonneg hc hC) x
 
+omit [I.Boundaryless] [T3Space M] in
+/-- `∫_U ψ(u) |∇u|²` as a Bochner integral, for `ψ ≥ 0`. -/
+private lemma setLIntegral_comp_mul_sq_eq_ofReal_integral (hUo : IsOpen U) {ψ : ℝ → ℝ}
+    (hψ0 : ∀ r, 0 ≤ ψ r)
+    (hQi : Integrable (U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2)
+      (riemannianVolume I M)) :
+    ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
+      ENNReal.ofReal (∫ x, U.indicator (fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2) x
+        ∂riemannianVolume I M) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hQi (Eventually.of_forall fun x ↦
+      indicator_nonneg (fun y _ ↦ mul_nonneg (hψ0 _) (sq_nonneg _)) x),
+    ← lintegral_indicator hUo.measurableSet]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : x ∈ U
+  · rw [indicator_of_mem hx, indicator_of_mem hx, ENNReal.ofReal_mul (hψ0 _),
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  · rw [indicator_of_notMem hx, indicator_of_notMem hx, ENNReal.ofReal_zero]
+
 /-- Green's identity tested with `φ(u)`, where `φ' = ψ` is supported above the level `r₀`. -/
 private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 ≤ c)
     {r₀ : ℝ} (hr₀ : τ < r₀) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
@@ -250,7 +268,7 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
   have hFc : HasCompactSupport F := hK.of_isClosed_subset (isClosed_tsupport _) hFsupp
   obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK.isClosed
     (fun x hx ↦ hx.1)
-  set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2 with hQ
+  set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2
   have hinner : ∀ x, inner ℝ (mgradient I F x) (mgradient I g x) = Q x :=
     inner_mgradient_indicator_comp hu.isOpen hu.contMDiffOn hφd hψ0' hFsupp hgu
   set K₀ := {x ∈ U | r₀ ≤ u x}
@@ -279,17 +297,9 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
       |>.integrable_of_hasCompactSupport hFc.mul_right).neg
       ((integrable_indicator_iff hK₀.measurableSet).2 (integrableOn_const hK₀.measure_lt_top.ne))
       hbound
-  have hQ0 : ∀ x, 0 ≤ Q x := fun x ↦
-    indicator_nonneg (fun y _ ↦ mul_nonneg (hψ0 _) (sq_nonneg _)) x
   have hlhs : ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
-      ENNReal.ofReal (∫ x, Q x ∂riemannianVolume I M) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hQi (Eventually.of_forall hQ0),
-      ← lintegral_indicator hu.isOpen.measurableSet]
-    refine lintegral_congr fun x ↦ ?_
-    by_cases hx : x ∈ U
-    · rw [hQ, indicator_of_mem hx, indicator_of_mem hx, ENNReal.ofReal_mul (hψ0 _),
-        ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    · rw [hQ, indicator_of_notMem hx, indicator_of_notMem hx, ENNReal.ofReal_zero]
+      ENNReal.ofReal (∫ x, Q x ∂riemannianVolume I M) :=
+    setLIntegral_comp_mul_sq_eq_ofReal_integral hu.isOpen hψ0 hQi
   rw [hlhs, ← ofReal_measureReal hK₀.measure_lt_top.ne, ← ENNReal.ofReal_mul hint]
   refine ENNReal.ofReal_le_ofReal (hmono.trans_eq ?_)
   rw [integral_indicator_const _ hK₀.measurableSet, smul_eq_mul, mul_comm]

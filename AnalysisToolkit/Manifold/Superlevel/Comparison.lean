@@ -175,6 +175,35 @@ private lemma ae_deriv_primitive_comp_le [Nontrivial E] {w : M → ℝ} {W : Set
   have h2 := hmass.1.ne'
   field_simp
 
+/-- For the primitive `Φ` of `y / h(y)` from `a`, `Φ x - Φ y ≤ Φ b` if `a ≤ y` and `x ≤ b`. -/
+private lemma integral_div_sub_le {v : ℝ≥0∞} (hreg : IsRegularProfile v h) {a b x y : ℝ}
+    (ha : a ∈ massInterval v) (hb : b ∈ massInterval v) (hx : x ∈ massInterval v)
+    (hy : y ∈ massInterval v) (hay : a ≤ y) (hxb : x ≤ b) :
+    (∫ z in a..x, z / h z) - (∫ z in a..y, z / h z) ≤ ∫ z in a..b, z / h z := by
+  have hsub := intervalIntegral.integral_interval_sub_left
+    (hreg.intervalIntegrable_div ha hb) (hreg.intervalIntegrable_div ha hx)
+  have h3 := hreg.integral_div_nonneg hx hb hxb
+  have h4 := hreg.integral_div_nonneg ha hy hay
+  linarith
+
+omit [I.Boundaryless] [T3Space M] in
+/-- A function `ν` with `μ(r + δ) ≤ ν r ≤ μ(r - δ)` maps `[s + δ, t - δ]` into `[μ t, μ s]`. -/
+private lemma mapsTo_superlevelVolume_approx (hu : IsSuperlevelAdmissible I u U τ c)
+    {a s t δ : ℝ} (haτ : ∀ r, a < r → τ < (r : EReal)) (has : a < s) (hδ : 0 < δ)
+    (h2 : s + δ < t - δ) {ν : ℝ → ℝ} (h1 : a + δ < s)
+    (low : ∀ r, a + δ < r → superlevelVolume (riemannianVolume I M) u U (r + δ) ≤ ν r)
+    (upp : ∀ r, a + δ < r → ν r ≤ superlevelVolume (riemannianVolume I M) u U (r - δ)) :
+    MapsTo ν (uIcc (s + δ) (t - δ)) (Icc (superlevelVolume (riemannianVolume I M) u U t)
+      (superlevelVolume (riemannianVolume I M) u U s)) := by
+  intro r hr
+  rw [uIcc_of_le h2.le] at hr
+  have har : a + δ < r := by linarith [hr.1]
+  constructor
+  · refine le_trans ?_ (low r har)
+    exact hu.superlevelVolume_anti (haτ _ (by linarith)) (by linarith [hr.2])
+  · exact (upp r har).trans
+      (hu.superlevelVolume_anti (haτ _ has) (by linarith [hr.1]))
+
 /-- `sub_div_le_integral` up to an error `δ`, from the approximation of `u` by a smooth
 Morse function. -/
 private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E]
@@ -206,15 +235,8 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
     (superlevelVolume_approx_bounds hu ha hδ hWU hKW hwu hw hr).2
   have hs' : ((a + δ : ℝ) : EReal) < (s + δ : ℝ) := EReal.coe_lt_coe_iff.2 (by linarith)
   have ht' : ((a + δ : ℝ) : EReal) < (t - δ : ℝ) := EReal.coe_lt_coe_iff.2 (by linarith)
-  have hrange : MapsTo ν (uIcc (s + δ) (t - δ)) (Icc (μ t) (μ s)) := by
-    intro r hr
-    rw [uIcc_of_le h2.le] at hr
-    have har : a + δ < r := by linarith [hr.1]
-    constructor
-    · refine le_trans ?_ (low r har)
-      exact hu.superlevelVolume_anti (haτ _ (by linarith)) (by linarith [hr.2])
-    · exact (upp r har).trans
-        (hu.superlevelVolume_anti (haτ _ has) (by linarith [hr.1]))
+  have hrange : MapsTo ν (uIcc (s + δ) (t - δ)) (Icc (μ t) (μ s)) :=
+    mapsTo_superlevelVolume_approx hu haτ has hδ h2 h1 low upp
   have hac : AbsolutelyContinuousOnInterval (Φ ∘ ν) (s + δ) (t - δ) :=
     hΦL.comp_absolutelyContinuousOnInterval hrange
       (hw.absolutelyContinuousOnInterval hwm hs' ht')
@@ -237,13 +259,8 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
   rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul] at hint
   have hsI := hrange left_mem_uIcc
   have htI := hrange right_mem_uIcc
-  have h3 : Φ (ν (s + δ)) ≤ Φ (μ s) := by
-    have hsub := intervalIntegral.integral_interval_sub_left
-      (hreg.intervalIntegrable_div hμt hV) (hreg.intervalIntegrable_div hμt (hIcc hsI))
-    have := hreg.integral_div_nonneg (hIcc hsI) hV hsI.2
-    simp only [hΦ]
-    linarith
-  have h4 : 0 ≤ Φ (ν (t - δ)) := hreg.integral_div_nonneg hμt (hIcc htI) htI.1
+  have h34 : Φ (ν (s + δ)) - Φ (ν (t - δ)) ≤ Φ (μ s) :=
+    integral_div_sub_le hreg hμt hV (hIcc hsI) (hIcc htI) htI.1 hsI.2
   have h5 : (t - s - 2 * δ) / (c + δ) = (t - δ - (s + δ)) * (1 / (c + δ)) := by ring
   simp only [Function.comp_apply] at hint
   linarith

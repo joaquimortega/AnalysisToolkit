@@ -285,6 +285,36 @@ private lemma exists_closedBall_subset_target {F : Type*} [PseudoMetricSpace F]
   exact ⟨min R₀ 1, lt_min hR₀ one_pos, min_le_right _ _, fun ρ hρ ↦
     (Metric.closedBall_subset_closedBall (hρ.trans (min_le_left _ _))).trans hR₀s⟩
 
+omit [I.Boundaryless] in
+/-- The complement of a small ball of a chart which is `2`-Lipschitz in both directions: it has
+smooth boundary, its volume is `|M|` minus that of the ball, and the area of its boundary is at most
+a constant times `ρⁿ⁻¹`. -/
+private lemma compl_image_symm_closedBall [CompactSpace M] {n : ℕ} (hn : 0 < n)
+    (hn' : finrank ℝ E = n) (φ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
+    (hφ : ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ φ φ.source)
+    (hφs : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ φ.symm φ.target)
+    (hLs : letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+      LipschitzOnWith 2 φ.symm φ.target)
+    {y₀ : EuclideanSpace ℝ (Fin n)} {ρ : ℝ} (hρ : 0 < ρ)
+    (hsub : Metric.closedBall y₀ ρ ⊆ φ.target) :
+    let B := φ.symm '' Metric.closedBall y₀ ρ
+    IsOpen Bᶜ ∧ HasSmoothBoundary I Bᶜ ∧
+      riemannianVolume I M Bᶜ = riemannianVolume I M univ -
+        ENNReal.ofReal (riemannianVolume I M B).toReal ∧
+      hypersurfaceMeasure I M (frontier Bᶜ) ≤ ENNReal.ofReal (2 ^ (n - 1) *
+        (n * (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)).toReal) * ρ ^ (n - 1)) := by
+  intro B
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  have hBc : IsClosed B := ((isCompact_closedBall y₀ ρ).image_of_continuousOn
+    (φ.continuousOn_symm.mono hsub)).isClosed
+  obtain ⟨hsm, hfr⟩ := hasSmoothBoundary_compl_ball φ hφ hφs hρ hsub
+  refine ⟨hBc.isOpen_compl, hsm, ?_, ?_⟩
+  · rw [measure_compl hBc.measurableSet (measure_ne_top _ _),
+      ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  subst hn'
+  change μHE[finrank ℝ E - 1] (frontier Bᶜ) ≤ _ -- the area of a hypersurface
+  exact (measure_mono hfr).trans (measure_image_symm_sphere_le φ hn hLs hρ hsub)
+
 /-- On a compact manifold of dimension at least `2` there are open sets with smooth boundary whose
 volume is `|M| - t`, for all small `t > 0`, and whose boundary has area at most `√(K t)`. -/
 private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ finrank ℝ E) :
@@ -301,9 +331,6 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
   set y₀ := φ p
   obtain ⟨R, hR, hR1, hsub⟩ := exists_closedBall_subset_target φ hp
   set B : ℝ → Set M := fun ρ ↦ φ.symm '' Metric.closedBall y₀ ρ
-  have hBc : ∀ ρ ≤ R, IsClosed (B ρ) := fun ρ hρ ↦
-    ((isCompact_closedBall y₀ ρ).image_of_continuousOn
-      (φ.continuousOn_symm.mono (hsub ρ hρ))).isClosed
   set w := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
   have hw0 : 0 < w.toReal := ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne'
     measure_ball_lt_top.ne
@@ -334,14 +361,9 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
     (by omega : n ≠ 0) (by positivity : 0 < ρ₁) hρ₁R hcont
     (fun a ha haR ↦ (hbounds a ha haR).1) ht
   have hρR : ρ ≤ R := hρρ₁.trans hρ₁R.le
-  obtain ⟨hsm, hfr⟩ := hasSmoothBoundary_compl_ball φ hφ hφs hρ0 (hsub ρ hρR)
-  refine ⟨(B ρ)ᶜ, (hBc ρ hρR).isOpen_compl, hsm, ?_, ?_⟩
-  · rw [measure_compl (hBc ρ hρR).measurableSet (measure_ne_top _ _), ← hfρ,
-      ENNReal.ofReal_toReal (measure_ne_top _ _)]
-  have harea : hypersurfaceMeasure I M (frontier (B ρ)ᶜ) ≤ ENNReal.ofReal (C₁ * ρ ^ (n - 1)) := by
-    change μHE[n - 1] (frontier (B ρ)ᶜ) ≤ _
-    exact (measure_mono hfr).trans
-      (measure_image_symm_sphere_le φ (by omega) hLs hρ0 (hsub ρ hρR))
+  obtain ⟨hopen, hsm, hvolc, harea⟩ := compl_image_symm_closedBall (I := I) (by omega : 0 < n)
+    rfl φ hφ hφs hLs hρ0 (hsub ρ hρR)
+  refine ⟨(B ρ)ᶜ, hopen, hsm, hfρ ▸ hvolc, ?_⟩
   refine (pow_le_pow_left harea 2).trans ?_
   rw [← ENNReal.ofReal_pow (by positivity)]
   have h := (hbounds ρ hρ0.le hρR).2
