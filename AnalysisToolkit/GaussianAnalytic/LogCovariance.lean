@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+public import AnalysisToolkit.Special.Dilog
 import AnalysisToolkit.GaussianAnalytic.Law
 import AnalysisToolkit.GaussianAnalytic.LogMoments
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
@@ -17,11 +18,8 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 # The covariance of the logarithms of two complex Gaussian variables
 
 If `(ξ, η)` is a centred proper complex Gaussian vector with `E ‖ξ‖² = E ‖η‖² = 1` and
-`E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`, where `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`.
-
-## Main definitions
-
-* `AnalysisToolkit.dilog`: the dilogarithm, as a real series.
+`E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`, where `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`
+is `AnalysisToolkit.dilog`.
 
 ## Main results
 
@@ -45,37 +43,6 @@ open scoped ENNReal NNReal ComplexConjugate ComplexOrder
 public section
 
 namespace AnalysisToolkit
-
-/-- The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges). -/
-@[expose] noncomputable def dilog (t : ℝ) : ℝ :=
-  ∑' n : ℕ, t ^ (n + 1) / ((n : ℝ) + 1) ^ 2
-
-/-- `∑_{n ≥ 1} 1 / n² = π² / 6`, with the summation index shifted. -/
-private theorem hasSum_inv_add_one_sq :
-    HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
-  have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-  simpa using h
-
-/-- The series of the dilogarithm converges on `[0, 1]`. -/
-theorem summable_dilog {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
-    Summable fun n : ℕ ↦ t ^ (n + 1) / ((n : ℝ) + 1) ^ 2 :=
-  hasSum_inv_add_one_sq.summable.of_nonneg_of_le (fun n ↦ by positivity)
-    fun n ↦ by gcongr; exact pow_le_one₀ h0 h1
-
-/-- `t ≤ Li₂(t) ≤ 2 t` on `[0, 1]`. -/
-theorem dilog_bounds {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : t ≤ dilog t ∧ dilog t ≤ 2 * t := by
-  constructor
-  · have h := (summable_dilog h0 h1).le_tsum 0 fun n _ ↦ by positivity
-    simpa [dilog] using h
-  · have h : dilog t ≤ t * (Real.pi ^ 2 / 6) := by
-      refine hasSum_le (fun n ↦ ?_) (summable_dilog h0 h1).hasSum
-        (hasSum_inv_add_one_sq.mul_left t)
-      rw [mul_one_div]
-      gcongr
-      exact pow_le_of_le_one h0 h1 n.succ_ne_zero
-    have hπ : Real.pi ^ 2 / 6 ≤ 2 := by
-      nlinarith [Real.pi_lt_d2, Real.pi_pos]
-    nlinarith
 
 /-! ### Frullani's formula -/
 
@@ -161,7 +128,7 @@ private theorem integral_covKernel_frul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) 
     exact ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioi)
   have hsum : Summable fun n ↦
       ∫ p, ‖F n p‖ ∂(volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0)) := by
-    refine (summable_dilog h0 h1).congr fun n ↦ ?_
+    refine (summable_dilog ((abs_of_nonneg h0).trans_le h1)).congr fun n ↦ ?_
     rw [← hFv n]
     refine integral_congr_ae ?_
     filter_upwards [hFn] with p ⟨(hu : 0 < p.1), (hv : 0 < p.2)⟩
@@ -405,7 +372,8 @@ private theorem posSemidef_two {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
 
 /-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
 complex Gaussian with unit variances and `E ξ η̄ = θ`, then
-`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`. -/
+`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  Here `‖θ‖ ≤ 1`; otherwise the matrix is not a
+covariance and Tau Ceti's measure is a Dirac mass. -/
 theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
     {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
     (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
