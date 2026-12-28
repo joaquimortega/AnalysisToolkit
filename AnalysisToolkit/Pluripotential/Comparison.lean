@@ -492,6 +492,27 @@ private theorem eventually_integral_maDensity_le {f V ψ : Cn n → ℝ} {u : �
     nlinarith
   linarith [hw.1]
 
+/-- A smooth weight `φ'` close to `V + ε logWeight`, such that `ψ = φ' + t h` is a good weight
+close to `V` on a set where `logWeight` and `h` are bounded. -/
+private theorem exists_isGoodWeight_add_mul_near {V h : Cn n → ℝ} {ε t B M κ H C₁ C₂ : ℝ}
+    {S : Set (Cn n)} (hVs : IsSubmean V) (hVu : UniformContinuous V) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hC₁ : ∀ z, logWeight z - C₁ ≤ V z) (hC₂ : ∀ z, V z ≤ logWeight z + C₂) (hh : IsSmoothPsh h)
+    (hB : 0 ≤ B) (hhB : HasLogGrowth B h) (hM : ∀ z, -M ≤ h z) (ht : 0 ≤ t) (ht1 : t ≤ 1)
+    (hκ : ∀ z ∈ S, logWeight z ≤ κ) (hH : ∀ z ∈ S, |h z| ≤ H) :
+    ∃ φ' : Cn n → ℝ, IsGoodWeight φ' ε (1 + ε) ∧
+      (∀ z, V z + ε * logWeight z ≤ φ' z) ∧ (∀ z, φ' z ≤ V z + ε + ε * logWeight z) ∧
+      IsGoodWeight (fun z ↦ φ' z + t * h z) ε (1 + ε + t * B) ∧
+      HasLogGrowth (2 + B) (fun z ↦ φ' z + t * h z) ∧
+      ∀ z ∈ S, |φ' z + t * h z - V z| ≤ ε * (1 + κ) + t * H := by
+  obtain ⟨φ', hφ', hVφ', hφ'V⟩ := exists_isGoodWeight_near hVs hVu hε hε1 hC₁ hC₂
+  have hψ : IsGoodWeight (fun z ↦ φ' z + t * h z) ε (1 + ε + t * B) :=
+    isGoodWeight_add_mul hφ' hh hhB hM ht
+  have htB : t * B ≤ B := mul_le_of_le_one_left hB ht1
+  refine ⟨φ', hφ', hVφ', hφ'V, hψ, hψ.upper.mono (by linarith), fun z hz ↦ ?_⟩
+  have := abs_add_mul_sub_le (u := V) (η := 0) hε.le ht (hκ z hz) (hH z hz)
+    (by simp) (hVφ' z) (hφ'V z)
+  simpa using this
+
 /-- **The lower bound**: for all large `k` and `i`, `∫ χ (h + M) maDensity (u i) - M - δ ≤ N_k⁻¹ ∫ h
 B_k dμ`, where `B_k` is the Bergman function of `(μ, φ)` and `N_k` the dimension. Here `h` is
 smooth, plurisubharmonic, of logarithmic growth, and at least `-M`; `χ` is a smooth function of
@@ -538,17 +559,10 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
   set ε := t ^ 2 with hεdef
   have hε : 0 < ε := by positivity
   have hε1 : ε ≤ 1 := pow_le_one₀ ht.le ht1.le
-  -- the smooth weight
-  obtain ⟨φ', hφ', hVφ', hφ'V⟩ := exists_isGoodWeight_near hVs hVu hε hε1 hC₁ hC₂
+  -- the smooth weight `φ'` and `ψ = φ' + t h`
+  obtain ⟨φ', hφ', hVφ', hφ'V, hψ, hψg, hψV⟩ := exists_isGoodWeight_add_mul_near hVs hVu hε hε1
+    hC₁ hC₂ hh hB hhB hM ht.le ht1.le hκ' hH
   set ψ : Cn n → ℝ := fun z ↦ φ' z + t * h z
-  have hψ : IsGoodWeight ψ ε (1 + ε + t * B) := isGoodWeight_add_mul hφ' hh hhB hM ht.le
-  have htB : t * B ≤ B := mul_le_of_le_one_left hB ht1.le
-  have hψg : HasLogGrowth (2 + B) ψ := hψ.upper.mono (by linarith)
-  -- the weight `ψ` against the envelope, on the support of `f`
-  have hψV : ∀ z ∈ tsupport f, |ψ z - V z| ≤ ε * (1 + κ') + t * H := fun z hz ↦ by
-    have := abs_add_mul_sub_le (u := V) (η := 0) hε.le ht.le (hκ' z hz) (hH z hz)
-      (by simp) (hVφ' z) (hφ'V z)
-    simpa using this
   have hE : 0 ≤ ε * (1 + κ') + t * H := by
     have := mul_nonneg hε.le (show 0 ≤ 1 + κ' by linarith)
     have := mul_nonneg ht.le hH0

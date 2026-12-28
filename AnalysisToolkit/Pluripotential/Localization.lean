@@ -114,6 +114,50 @@ private lemma isSmoothPsh_ite_regularizedMax {W : Set (Cn n)} (hW : IsOpen W) {a
     · rw [complexHessian_congr h]
       exact hv.posSemidef z
 
+/-- A multiple of the translated `logWeight`, shifted so that it is below `-M - 1` on the ball of
+radius `r` and above `M + 2` outside the ball of radius `R`. -/
+private lemma exists_shifted_logWeight {r R M : ℝ} (hr : 0 < r) (hrR : r < R) (hM : 0 ≤ M) :
+    ∃ L A : ℝ, 0 ≤ L ∧ ∀ a : Cn n, IsSmoothPsh (fun z ↦ L * logWeight (z - a) + -A) ∧
+      (∀ z, ‖z - a‖ ≤ r → L * logWeight (z - a) + -A ≤ -M - 1) ∧
+      ∀ z, R ≤ ‖z - a‖ → M + 2 ≤ L * logWeight (z - a) + -A := by
+  set γ : ℝ := Real.log (1 + R ^ 2) - Real.log (1 + r ^ 2) with hγ
+  have hγ0 : 0 < γ := sub_pos.2 (Real.log_lt_log (by positivity) (by gcongr))
+  set L : ℝ := (2 * M + 3) / γ
+  have hL : 0 < L := by positivity
+  have hLγ : L * γ = 2 * M + 3 := div_mul_cancel₀ _ hγ0.ne'
+  set A : ℝ := L * Real.log (1 + r ^ 2) + M + 1 with hA
+  refine ⟨L, A, hL.le, fun a ↦ ⟨?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩⟩
+  · have h := (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := n)) hL.le
+      le_rfl).comp_sub a |>.add_const (-A)
+    simpa using h
+  · have h2 : logWeight (z - a) ≤ Real.log (1 + r ^ 2) :=
+      Real.log_le_log (by positivity) (by gcongr)
+    have h3 := mul_le_mul_of_nonneg_left h2 hL.le
+    simp only [hA]
+    linarith
+  · have hR : 0 < R := hr.trans hrR
+    have h2 : Real.log (1 + R ^ 2) ≤ logWeight (z - a) :=
+      Real.log_le_log (by positivity) (by gcongr)
+    have h3 := mul_le_mul_of_nonneg_left h2 hL.le
+    have : L * Real.log (1 + R ^ 2) = L * γ + L * Real.log (1 + r ^ 2) := by rw [hγ]; ring
+    simp only [hA]
+    linarith
+
+/-- A continuous function which equals a translated multiple of `logWeight` plus a constant outside
+a ball has logarithmic growth. -/
+private lemma exists_hasLogGrowth_of_eq_off_translated {g : Cn n → ℝ} (hg : Continuous g)
+    {a : Cn n} {L A R : ℝ} (hL : 0 ≤ L)
+    (hout : ∀ z, R ≤ ‖z - a‖ → g z = L * logWeight (z - a) + -A) : HasLogGrowth L g := by
+  obtain ⟨C, hC⟩ := (isCompact_closedBall a R).exists_bound_of_continuousOn hg.continuousOn
+  refine ⟨max C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A), fun z ↦ ?_⟩
+  rcases le_total ‖z - a‖ R with hz | hz
+  · have h3 := (Real.le_norm_self _).trans (hC z (by rwa [mem_closedBall, dist_eq_norm]))
+    have h4 := mul_nonneg hL (logWeight_nonneg z)
+    linarith [le_max_left C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A)]
+  · rw [hout z hz]
+    have h3 := mul_le_mul_of_nonneg_left (logWeight_sub_le z a) hL
+    linarith [le_max_right C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A)]
+
 /-- A smooth plurisubharmonic function `w` on an open set `W` which contains a closed ball of
 radius `R`, with `|w| ≤ M` there, agrees on the smaller ball of radius `r` with a smooth
 plurisubharmonic function on `ℂⁿ` of logarithmic growth, which is at least `w` in the large ball
@@ -127,33 +171,10 @@ theorem exists_isSmoothPsh_eqOn_closedBall {r R : ℝ} (hr : 0 < r) (hrR : r < R
   set M₁ : ℝ := |M|
   have : 0 ≤ M₁ := abs_nonneg M
   have hMM : M ≤ M₁ := le_abs_self M
-  set γ : ℝ := Real.log (1 + R ^ 2) - Real.log (1 + r ^ 2) with hγ
-  have hγ0 : 0 < γ := sub_pos.2 (Real.log_lt_log (by positivity) (by gcongr))
-  set L : ℝ := (2 * M₁ + 3) / γ
-  have hL : 0 < L := by positivity
-  have hLγ : L * γ = 2 * M₁ + 3 := div_mul_cancel₀ _ hγ0.ne'
-  set A : ℝ := L * Real.log (1 + r ^ 2) + M₁ + 1 with hA
-  refine ⟨L, hL.le, fun a W hW hb w hw hwM ↦ ?_⟩
-  set v : Cn n → ℝ := fun z ↦ L * logWeight (z - a) + -A with hv
-  have hvs : IsSmoothPsh v := by
-    have h := (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := n)) hL.le
-      le_rfl).comp_sub a |>.add_const (-A)
-    simpa [hv] using h
-  -- the two margins
-  have hvin (z : Cn n) (hz : ‖z - a‖ ≤ r) : v z ≤ -M₁ - 1 := by
-    have h2 : logWeight (z - a) ≤ Real.log (1 + r ^ 2) :=
-      Real.log_le_log (by positivity) (by gcongr)
-    have h3 := mul_le_mul_of_nonneg_left h2 hL.le
-    simp only [hv, hA]
-    linarith
-  have hvout (z : Cn n) (hz : R ≤ ‖z - a‖) : M₁ + 2 ≤ v z := by
-    have hR : 0 < R := hr.trans hrR
-    have h2 : Real.log (1 + R ^ 2) ≤ logWeight (z - a) :=
-      Real.log_le_log (by positivity) (by gcongr)
-    have h3 := mul_le_mul_of_nonneg_left h2 hL.le
-    have : L * Real.log (1 + R ^ 2) = L * γ + L * Real.log (1 + r ^ 2) := by rw [hγ]; ring
-    simp only [hv, hA]
-    linarith
+  obtain ⟨L, A, hL, hweight⟩ := exists_shifted_logWeight (n := n) hr hrR this
+  refine ⟨L, hL, fun a W hW hb w hw hwM ↦ ?_⟩
+  obtain ⟨hvs, hvin, hvout⟩ := hweight a
+  set v : Cn n → ℝ := fun z ↦ L * logWeight (z - a) + -A
   have hmem (z : Cn n) (ρ : ℝ) : z ∈ closedBall a ρ ↔ ‖z - a‖ ≤ ρ := by
     rw [mem_closedBall, dist_eq_norm]
   have hwb (z : Cn n) (hz : ‖z - a‖ ≤ R) : -M₁ ≤ w z ∧ w z ≤ M₁ :=
@@ -165,17 +186,7 @@ theorem exists_isSmoothPsh_eqOn_closedBall {r R : ℝ} (hr : 0 < r) (hrR : r < R
       linarith [hvout z hz.ge, (hwb z hz.le).2]
   have hout (z : Cn n) (hz : R ≤ ‖z - a‖) : g z = v z := ite_eq_right (not_lt.2 hz)
   refine ⟨g, hgs, ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · obtain ⟨C, hC⟩ := (isCompact_closedBall a R).exists_bound_of_continuousOn
-      hgs.contDiff.continuous.continuousOn
-    refine ⟨max C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A), fun z ↦ ?_⟩
-    rcases le_total ‖z - a‖ R with hz | hz
-    · have h3 := (Real.le_norm_self _).trans (hC z ((hmem z R).2 hz))
-      have h4 := mul_nonneg hL.le (logWeight_nonneg z)
-      linarith [le_max_left C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A)]
-    · rw [hout z hz]
-      have h3 := mul_le_mul_of_nonneg_left (logWeight_sub_le z a) hL.le
-      simp only [hv]
-      linarith [le_max_right C (L * Real.log (2 + 2 * ‖a‖ ^ 2) - A)]
+  · exact exists_hasLogGrowth_of_eq_off_translated hgs.contDiff.continuous hL hout
   · have hz' := (hmem z r).1 hz
     have := hvin z hz'
     have h3 := (hwb z (hz'.trans hrR.le)).1
