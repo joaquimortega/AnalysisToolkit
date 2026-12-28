@@ -33,6 +33,8 @@ contain points outside it.
 
 * `isFiniteUnionSeparatedFor_iff`: a set is a finite union of separated sets if and only if the
   number of its points in balls of some fixed radius is bounded.
+* `exists_subset_separated_cover`, `exists_finset_subset_separated_cover`: maximal separated
+  subsets; a finite one for a totally bounded set.
 * `encard_mul_le_measure`: the packing bound.
 * `encard_inter_ball_le`: a `δ`-separated set in a real normed space of dimension `n` has at most
   `(2r/δ + 1)ⁿ` points in a ball of radius `r`.
@@ -233,6 +235,28 @@ theorem exists_subset_separated_cover (hsymm : ∀ a ∈ Γ, ∀ b ∈ Γ, d a b
   have := hfar x hxΓ'
   rw [hself x hx] at this
   exact absurd hδ this.not_gt
+
+/-- In a totally bounded subset `Γ` of a pseudometric space there is a finite `δ`-separated set
+such that the balls of radius `δ` around its points cover `Γ`. -/
+theorem exists_finset_subset_separated_cover {Y : Type*} [PseudoMetricSpace Y] {Γ : Set Y}
+    {δ : ℝ} (hΓ : TotallyBounded Γ) (hδ : 0 < δ) :
+    ∃ t : Finset Y, ↑t ⊆ Γ ∧ (∀ a ∈ t, ∀ b ∈ t, a ≠ b → δ ≤ dist a b) ∧
+      ∀ x ∈ Γ, ∃ y ∈ t, dist x y < δ := by
+  obtain ⟨Γ', hsub, hsep, hcov⟩ := exists_subset_separated_cover (d := dist) (Γ := Γ)
+    (fun a _ b _ ↦ dist_comm a b) (fun a _ ↦ dist_self a) hδ
+  obtain ⟨s, hs, hΓs⟩ := Metric.totallyBounded_iff.1 hΓ (δ / 2) (half_pos hδ)
+  have hfin : Γ'.Finite := by
+    refine (hs.biUnion fun c _ ↦ Set.Subsingleton.finite
+      (s := Γ' ∩ Metric.ball c (δ / 2)) fun a ha b hb ↦ ?_).subset fun a ha ↦ ?_
+    · by_contra hab
+      have h1 := dist_triangle_right a b c
+      have h2 := hsep a ha.1 b hb.1 hab
+      have ha' := Metric.mem_ball.1 ha.2
+      have hb' := Metric.mem_ball.1 hb.2
+      linarith
+    · obtain ⟨c, hc, hac⟩ := mem_iUnion₂.1 (hΓs (hsub ha))
+      exact mem_iUnion₂.2 ⟨c, hc, ha, hac⟩
+  exact ⟨hfin.toFinset, by simpa using hsub, by simpa using hsep, by simpa using hcov⟩
 
 /-- A separated set is a finite union of separated sets. -/
 theorem IsSeparatedFor.isFiniteUnionSeparatedFor (h : IsSeparatedFor d Γ) :
