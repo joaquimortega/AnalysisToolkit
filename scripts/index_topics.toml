@@ -114,6 +114,21 @@ related = [
 ]
 
 [[topic]]
+title = "Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem"
+intro = "The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar."
+modules = ["HalfPlane.PseudoHyperbolic", "HalfPlane.Blaschke", "HalfPlane.Division", "HalfPlane.CarlesonDelta", "HalfPlane.BlaschkeCarleson", "HalfPlane.Interpolation", "HalfPlane.Jones.Interpolation", "HalfPlane.InterpolationTheorem", "HalfPlane.CarlesonCharacterization", "HalfPlane.Majorant"]
+related = [
+  { names = ["UpperHalfPlane.tanh_half_dist"], module = "Mathlib.Analysis.Complex.UpperHalfPlane.Metric", text = "the hyperbolic distance of `ℍ`; the pseudohyperbolic one is `tanh (dist / 2)`" },
+  { names = ["UpperHalfPlane.discCoordinate", "UpperHalfPlane.discCoordinateHomeomorph"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate", text = "the map `(τ - z) / (τ - conj z)` of `ℍ` onto the disc; `halfPlaneOfDisc` is its inverse, as a map of complex numbers" },
+  { names = ["TauCeti.pseudoHyperbolicExpr"], module = "TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic", text = "the pseudohyperbolic distance of the disc" },
+  { names = ["TauCeti.blaschkeFactor", "TauCeti.blaschkeProduct"], module = "TauCeti.Analysis.Complex.Conformal.BlaschkeProduct", text = "finite Blaschke products of the disc" },
+  { names = ["TauCeti.boundedHolomorphicFunctions"], module = "TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded", text = "the Banach space of bounded holomorphic functions" },
+  { names = ["TauCeti.montel"], module = "TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic", text = "Montel's theorem" },
+  { names = ["TauCeti.upperHalfPlanePoissonIntegral"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic", text = "Poisson integrals of measures" },
+  { names = ["TauCeti.exists_eq_mul_im_add_upperHalfPlanePoissonIntegral"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic", text = "the representation of the nonnegative harmonic functions of the half-plane" },
+]
+
+[[topic]]
 title = "Jones's bounded solution of d-bar in the half-plane"
 intro = "For a finite measure `ρ` carried by `{h ≤ im w}` and `‖θ‖ ≤ 1`, `jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane; if `ρ` is Carleson at the scales `r ≥ h` with constant `K`, then `‖u‖ ≤ (3/π) e^{6K}` on `0 ≤ im z ≤ h/5`. The interpolation formula of Jones (values at points as data) is a different statement."
 modules = ["HalfPlane.Jones.Kernel", "HalfPlane.Jones.Estimates", "HalfPlane.Jones.Solution"]

@@ -15,6 +15,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Subharmonic weights](#subharmonic-weights)
 - [Averaging kernels and potentials](#averaging-kernels-and-potentials)
 - [Geometry of the unit disc](#geometry-of-the-unit-disc)
+- [Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem](#bounded-interpolation-in-the-half-plane-blaschke-products-and-carlesons-theorem)
 - [Jones's bounded solution of d-bar in the half-plane](#joness-bounded-solution-of-d-bar-in-the-half-plane)
 - [Separated sequences, Carleson measures and densities](#separated-sequences-carleson-measures-and-densities)
 - [Locally doubling measures and the radius of mass one](#locally-doubling-measures-and-the-radius-of-mass-one)
@@ -632,6 +633,180 @@ The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbol
 - `TauCeti.sep_ball_pseudoHyperbolicExpr_lt_eq_ball`, `TauCeti.sep_ball_hyperbolicDist_lt_eq_ball`, `TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh`: hyperbolic discs are euclidean discs (`TauCeti.Analysis.Complex.Conformal.Poincare.Ball`)
 - `TauCeti.PoincareDisc`: the disc as a metric space (`TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace`)
 - `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: Laplacian of the composition with a holomorphic function (`TauCeti.Analysis.Complex.Conformal.Laplacian`)
+
+## Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem
+
+The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar.
+
+### `AnalysisToolkit.HalfPlane.PseudoHyperbolic`
+
+- `sub_conj_ne_zero_of_im_add_pos`: `z - w̄ ≠ 0` if `Im z + Im w > 0`; in particular if one of the two points is in the open upper half-plane and the other in the closed one.
+- `norm_sub_conj_comm`: `|z - w̄| = |w - z̄|`.
+- `norm_sub_conj_self`: `|z - z̄| = 2 |Im z|`.
+- `norm_sub_conj_sq_sub_norm_sub_sq`: `|z - w̄|² - |z - w|² = 4 Im z Im w`.
+- **`pseudoHyperbolicHalfPlane`**: The pseudohyperbolic distance `|(z - w) / (z - w̄)|` of the upper half-plane, for complex numbers.
+- `pseudoHyperbolicHalfPlane_eq_div`: `ρ(z, w) = |z - w| / |z - w̄|`.
+- `pseudoHyperbolicHalfPlane_nonneg`: The pseudohyperbolic distance is nonnegative.
+- `pseudoHyperbolicHalfPlane_self`: The pseudohyperbolic distance of a point to itself is `0`.
+- `pseudoHyperbolicHalfPlane_comm`: The pseudohyperbolic distance is symmetric.
+- `pseudoHyperbolicHalfPlane_conj`: The pseudohyperbolic distance is invariant under reflection of both points in the real line.
+- `one_sub_pseudoHyperbolicHalfPlane_sq`: `1 - ρ(z, w)² = 4 Im z Im w / |z - w̄|²` if `z ≠ w̄`.
+- `pseudoHyperbolicHalfPlane_eq_zero_iff`: `ρ(z, w) = 0` if and only if `z = w`, for two points with `z ≠ w̄`.
+- `pseudoHyperbolicHalfPlane_pos`: The pseudohyperbolic distance of two distinct points of the upper half-plane is positive.
+- `pseudoHyperbolicHalfPlane_le_one`: The pseudohyperbolic distance of two points of the closed upper half-plane is at most `1`.
+- `pseudoHyperbolicHalfPlane_lt_one`: The pseudohyperbolic distance of two points of the open upper half-plane is less than `1`.
+- `pseudoHyperbolicHalfPlane_ofReal_left`: The pseudohyperbolic distance of a point `x` of the real line to a point that is not real is `1`.
+- `pseudoHyperbolicHalfPlane_coe`: On Mathlib's upper half-plane `ℍ` the pseudohyperbolic distance is `tanh (d(z, w) / 2)`.
+- **`halfPlaneOfDisc`**: The conformal map `w ↦ (a - ā w) / (1 - w)` from the unit disc onto the upper half-plane that sends `0` to `a`, for `Im a > 0`.
+- `halfPlaneOfDisc_zero`: `halfPlaneOfDisc a` sends `0` to `a`.
+- `halfPlaneOfDisc_I`: `halfPlaneOfDisc i` is the inverse Cayley transform `w ↦ i (1 + w) / (1 - w)`.
+- `im_halfPlaneOfDisc_pos`: `halfPlaneOfDisc a` maps the unit disc into the upper half-plane if `Im a > 0`.
+- `differentiableOn_halfPlaneOfDisc`: `halfPlaneOfDisc a` is holomorphic in the unit disc.
+- `halfPlaneOfDisc_div`: `halfPlaneOfDisc a ((z - a) / (z - ā)) = z` in the upper half-plane.
+- `halfPlaneOfDisc_sub_div`: `(z - a) / (z - ā) = w` for `z = halfPlaneOfDisc a w`, in the unit disc.
+- `bijOn_halfPlaneOfDisc`: `halfPlaneOfDisc a` is a bijection of the unit disc onto the upper half-plane if `Im a > 0`.
+- `pseudoHyperbolicExpr_discCoordinate`: The conformal map `z ↦ (z - a) / (z - ā)` of the upper half-plane onto the unit disc carries the pseudohyperbolic distance to that of the disc.
+- `pseudoHyperbolicHalfPlane_halfPlaneOfDisc`: `halfPlaneOfDisc a` carries the pseudohyperbolic distance of the unit disc to that of the upper half-plane.
+- `pseudoHyperbolicHalfPlane_le_add_div`: The strong triangle inequality `ρ(z, v) ≤ (ρ(z, w) + ρ(w, v)) / (1 + ρ(z, w) ρ(w, v))` in the upper half-plane.
+- `pseudoHyperbolicHalfPlane_triangle`: The triangle inequality for the pseudohyperbolic distance in the upper half-plane.
+- `div_le_pseudoHyperbolicHalfPlane`: Euclidean separation gives pseudohyperbolic separation in a horizontal strip: if `|z - w| ≥ d` and `|Im w| ≤ A`, then `ρ(z, w) ≥ d / (d + 2A)`, unless `z = w̄`.
+
+### `AnalysisToolkit.HalfPlane.Blaschke`
+
+- **`halfPlaneBlaschkeFactor`**: The Blaschke factor `b_w(z) = c (z - w) / (z - w̄)` of the upper half-plane.
+- `norm_halfPlaneBlaschkeFactor`: The modulus of the Blaschke factor `b_w(z)` is the pseudohyperbolic distance of `z` and `w`.
+- `halfPlaneBlaschkeFactor_self`: `b_w(w) = 0`.
+- `halfPlaneBlaschkeFactor_eq_norm_div`: The formula `b_w(z) = |w² + 1| / (w² + 1) · (z - w) / (z - w̄)`, for `w² ≠ -1`.
+- `halfPlaneBlaschkeFactor_I`: The normalization of the Blaschke factor: `b_w(i) = |(i - w) / (i - w̄)|`.
+- `halfPlaneBlaschkeFactor_eq_zero_iff`: `b_w` vanishes only at `w`: `b_w(z) = 0` if and only if `z = w`, for `z ≠ w̄`.
+- `differentiableAt_halfPlaneBlaschkeFactor`: `b_w` is holomorphic away from `w̄`.
+- `halfPlaneBlaschkeFactor_conj`: Reflection in the real line: `b_{w̄}(z)` is the conjugate of `b_w(z̄)`.
+- `norm_halfPlaneBlaschkeFactor_sub_one_le`: The estimate for the convergence of Blaschke products: for `Im w > 0`, `Im z ≥ η > 0` and `|z - i| ≤ R`, `|b_w(z) - 1| ≤ (4 + 2R(R/η + 1)) Im w / (1 + |w|²)`.
+- `antitone_prod_pseudoHyperbolicHalfPlane`: The finite products of pseudohyperbolic distances decrease with the set of factors.
+- `multipliable_pseudoHyperbolicHalfPlane`: The product `∏ |(z - z_j) / (z - z̄_j)|` of pseudohyperbolic distances converges, for every family of points of the closed upper half-plane; the limit may be `0`.
+- `tprod_pseudoHyperbolicHalfPlane_le_prod`: `∏_j |(z - z_j) / (z - z̄_j)|` is at most each of its finite partial products.
+- `summable_im_div_of_tprod_ne_zero`: If the product of the pseudohyperbolic distances from one point `z` of the upper half-plane to the points `z_j` is not `0`, then the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞` holds.
+- `summable_norm_halfPlaneBlaschkeFactor_sub_one`: Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the sum `∑ |b_j(z) - 1|` converges at every point of the upper half-plane.
+- **`halfPlaneBlaschkeProd`**: The Blaschke product `B(z) = ∏_j b_{z_j}(z)` of a family `Z` of points of the upper half-plane, finite or infinite, with multiplicities.
+- `hasProd_halfPlaneBlaschkeFactor`: The Blaschke product converges at every point `z` of the upper half-plane, for every family of points of the upper half-plane.
+- `hasProd_pseudoHyperbolicHalfPlane`: `|B(z)| = ∏_j |(z - z_j) / (z - z̄_j)|` in the upper half-plane, as a convergent product.
+- `norm_halfPlaneBlaschkeProd`: The modulus of the Blaschke product is the product of the pseudohyperbolic distances: `|B(z)| = ∏_j |(z - z_j) / (z - z̄_j)|` in the upper half-plane.
+- `norm_halfPlaneBlaschkeProd_le_prod`: `|B(z)|` is at most each of the finite products `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)|`.
+- `norm_halfPlaneBlaschkeProd_le_one`: `|B| ≤ 1` in the upper half-plane.
+- `norm_halfPlaneBlaschkeProd_le`: `|B(z)| ≤ |(z - z_j) / (z - z̄_j)|` for each zero `z_j`.
+- `norm_halfPlaneBlaschkeProd_ofReal`: `|B| = 1` on the real line, for points `z_j` that are not real.
+- `halfPlaneBlaschkeProd_eq_zero_of_not_summable`: If the Blaschke condition fails, the Blaschke product is `0` in the upper half-plane.
+- `halfPlaneBlaschkeProd_apply_self`: The Blaschke product vanishes at the points `z_j`.
+- `halfPlaneBlaschkeProd_eq_zero_iff`: Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the zeros of the Blaschke product in the upper half-plane are the points `z_j`.
+- `hasSum_log_pseudoHyperbolicHalfPlane`: Under the Blaschke condition, `log |B(z)| = ∑_j log |(z - z_j) / (z - z̄_j)|` if `z` is none of the points `z_j`.
+- `hasProdLocallyUniformlyOn_halfPlaneBlaschkeFactor`: Under the Blaschke condition the product converges locally uniformly in the upper half-plane.
+- `differentiableOn_halfPlaneBlaschkeProd`: The Blaschke product is holomorphic in the upper half-plane, for every family of points of the upper half-plane.
+- `halfPlaneBlaschkeProd_conj`: Reflection in the real line: the product of the family `z̄_j` at `z` is the conjugate of the product of `Z` at `z̄`.
+- `halfPlaneBlaschkeProd_eq_mul`: Splitting off one factor: `B(z) = b_j(z) B_j(z)`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `hasDerivAt_halfPlaneBlaschkeProd`: The derivative of the Blaschke product at `z_j` is `b_j'(z_j) B_j(z_j)`, where `B_j` is the product of the points `z_k`, `k ≠ j`.
+- `two_mul_im_mul_norm_deriv_halfPlaneBlaschkeProd`: `2 Im z_j |B'(z_j)| = |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+
+### `AnalysisToolkit.HalfPlane.Division`
+
+- `exists_eq_mul_of_simple_zeros`: Division by a holomorphic function with simple zeros: if `f` and `s` are holomorphic in the open set `V`, all zeros of `s` in `V` are simple and `f` vanishes at each of them, then `f = h s` in `V` with `h` holomorphic.
+- `exists_eq_halfPlaneBlaschkeFactor_mul`: Division by one Blaschke factor (the Schwarz lemma in the upper half-plane): a holomorphic function with `|f| ≤ C` in the upper half-plane and `f(a) = 0` is `f = b_a h`, with `h` holomorphic and `|h| ≤ C`.
+- `norm_le_mul_prod_pseudoHyperbolicHalfPlane`: The Schwarz lemma for finitely many zeros: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j`, `j ∈ S`, satisfies `|f(z)| ≤ C ∏_{j ∈ S} |(z - z_j) / (z - z̄_j)|`.
+- `norm_le_mul_norm_halfPlaneBlaschkeProd`: The Schwarz lemma for the zeros `z_j`: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j` satisfies `|f| ≤ C |B|`, where `B` is their Blaschke product.
+- `summable_im_div_of_bounded`: The distinct zeros `z_j` of a bounded holomorphic function in the upper half-plane that is not identically `0` satisfy the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `deriv_halfPlaneBlaschkeProd_ne_zero`: Under the Blaschke condition, the Blaschke product of distinct points has simple zeros.
+- `exists_eq_halfPlaneBlaschkeProd_mul`: Division by a Blaschke product: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j` is `f = B h`, where `B` is the Blaschke product of the points and `h` is holomorphic with `|h| ≤ C`.
+
+### `AnalysisToolkit.HalfPlane.CarlesonDelta`
+
+- **`carlesonDelta`**: Carleson's characteristic `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` of a family of points of the upper half-plane.
+- `carlesonDelta_eq_iInf_enorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_le_ofReal_norm`: `δ(Z) ≤ |B_j(z_j)|` for each `j`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_le_one`: `δ(Z) ≤ 1` for a nonempty family.
+- `ofReal_le_carlesonDelta_iff`: `δ ≤ δ(Z)` if and only if `δ ≤ ∏_{k ∈ S} |(z_j - z_k) / (z_j - z̄_k)|` for every `j` and every finite set `S` of indices that does not contain `j`.
+- `carlesonDelta_le_pseudoHyperbolicHalfPlane`: `δ(Z) ≤ |(z_j - z_k) / (z_j - z̄_k)|` for `j ≠ k`: a uniformly separated family is separated for the pseudohyperbolic distance.
+- `injective_of_carlesonDelta_pos`: The points of a uniformly separated family are distinct.
+- `summable_im_div_of_tprod_compl_ne_zero`: If `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| ≠ 0` for one `j`, the family satisfies the Blaschke condition `∑ Im z_k / (1 + |z_k|²) < ∞`.
+- `countable_of_summable_im_div`: A family of points of the upper half-plane with the Blaschke condition is countable.
+- `summable_im_div_of_carlesonDelta_pos`: A uniformly separated family satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `countable_of_carlesonDelta_pos`: A uniformly separated family is countable.
+
+### `AnalysisToolkit.HalfPlane.BlaschkeCarleson`
+
+- `sum_smul_dirac_eq_withDensity`: For an injective family `Z`, the measure `∑_j c(z_j) δ_{z_j}` is the counting measure of the set of the points, with density `c`.
+- `sum_ofReal_im_smul_dirac_eq`: For an injective family of points of the closed upper half-plane, `∑_j Im z_j δ_{z_j}` is the measure `∑_{w} |Im w| δ_w` of the set of the points.
+- `IsCarlesonWith.tsum_im_mul_im_div_le`: The Poisson bound for a Carleson sequence: if `∑_{|z_j - x| < r} Im z_j ≤ K r` for all discs centred on the real line, then `∑_j Im z Im z_j / |z - z̄_j|² ≤ 2K` in the upper half-plane.
+- `IsCarlesonWith.sum_im_mul_im_div_le`: The Poisson bound for finite sums: `∑_{j ∈ S} Im z Im z_j / |z - z̄_j|² ≤ 2K`.
+- `IsCarlesonWith.summable_im_div`: A Carleson sequence satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `IsCarlesonWith.exp_neg_le_prod_pseudoHyperbolicHalfPlane`: Lower bound for finite products of a Carleson sequence: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for `j ∈ S`, then `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)| ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.exp_neg_le_norm_halfPlaneBlaschkeProd`: The Blaschke product of a Carleson sequence is bounded below away from its zeros: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for all `j`, then `|B(z)| ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.ofReal_exp_neg_le_carlesonDelta`: A Carleson sequence that is separated for the pseudohyperbolic distance is uniformly separated: if `|(z_j - z_k) / (z_j - z̄_k)| ≥ δ` for `j ≠ k`, then `δ(Z) ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.exp_neg_mul_iInf_le_norm_halfPlaneBlaschkeProd`: For a Carleson sequence that is `δ`-separated for the pseudohyperbolic distance, `|B(z)| ≥ exp(-16K/δ²) inf_j |(z - z_j) / (z - z̄_j)|` in the whole upper half-plane.
+
+### `AnalysisToolkit.HalfPlane.Interpolation`
+
+- **`IsHInftyInterpolating`**: `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane: for each bounded family `w` of complex numbers the problem `f(z_j) = w_j` has a bounded holomorphic solution `f`.
+- **`hInftyInterpConst`**: The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is no such `C`.
+- `IsHInftyInterpolating.injective`: The points of an interpolating family are distinct.
+- `hInftyInterpConst_le`: `M(Z) ≤ C` if every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane.
+- `one_le_hInftyInterpConst`: `1 ≤ M(Z)` for a nonempty family of points of the upper half-plane.
+- `exists_subseq_tendstoLocallyUniformlyOn_of_norm_le`: Montel's theorem for a uniformly bounded sequence: holomorphic functions `f n` on an open set with `|f n| ≤ C` have a subsequence that converges locally uniformly to a holomorphic function bounded by `C`.
+- `exists_interpolation_of_hInftyInterpConst_ne_top`: The constant of interpolation is attained: if `M(Z) < ∞`, every problem `f(z_j) = w_j` with `|w_j| ≤ K` has a holomorphic solution with `|f| ≤ M(Z) K` in the upper half-plane.
+- `hInftyInterpConst_lt_top_iff`: `M(Z) < ∞` if and only if `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane (open mapping theorem).
+
+### `AnalysisToolkit.HalfPlane.Jones.Interpolation`
+
+- **`halfPlaneToI`**: The affine map `z ↦ (z - Re a) / Im a`.
+- `im_halfPlaneToI`: `Im ((z - Re a) / Im a) = Im z / Im a`.
+- `im_halfPlaneToI_pos`: `z ↦ (z - Re a) / Im a` maps the upper half-plane into itself if `Im a > 0`.
+- `halfPlaneToI_self`: `z ↦ (z - Re a) / Im a` sends `a` to `i` if `Im a ≠ 0`.
+- `differentiable_halfPlaneToI`: `z ↦ (z - Re a) / Im a` is an entire function.
+- `harmonicOnNhd_comp_halfPlaneToI`: If `u` is harmonic in the upper half-plane, so is `z ↦ u((z - Re a) / Im a)`, for `Im a > 0`.
+- `sum_mul_exp_neg_sum_le_one`: The lower Riemann sum of `∫₀^∞ e^{-t} dt`: `∑_j t_j exp (-∑_{y_k ≤ y_j} t_k) ≤ 1`.
+- `exists_re_hasSum_of_harmonicOnNhd`: A series of nonnegative harmonic functions on a simply connected open set that converges at one point converges at every point, and its sum is the real part of a holomorphic function.
+- **`jonesConst`**: The constant `sup_n ∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` of Jones's formula, where `z_j = x_j + i y_j` and `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`.
+- `tprod_pos_of_jonesConst_ne_top`: If `jonesConst Z u < ∞` and `u(i) > 0`, all the products `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` are positive.
+- `summable_and_tsum_le_jonesConst`: If `jonesConst Z u < ∞`, the series `∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` converges for each `n`, with sum at most `jonesConst Z u`.
+- `one_le_jonesConst`: `1 ≤ jonesConst Z u` for a nonempty family, if `u(i) ≥ 1`.
+- `jones_interpolation_formula`: **P.
+- `hInftyInterpConst_le_exp_mul_jonesConst`: The bound of the constant of interpolation by Jones's formula: `M(Z) ≤ e jonesConst Z u`, if `u` is a harmonic majorant of `|g|`, with `g` holomorphic in the upper half-plane and `g(i) = 1`.
+
+### `AnalysisToolkit.HalfPlane.InterpolationTheorem`
+
+- **`havinConst`**: Havin's characteristic `c_H(Z) = sup_k ∑_j 4 y_k y_j / |z_k - z̄_j|² / |B_j(z_j)|` of a family of points `z_j = x_j + i y_j` of the upper half-plane, where `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`.
+- `norm_sum_div_blaschke_le`: The residue theorem for `f / B` in the unit disc, where `B(z) = ∏_{l ∈ S} (z - a_l) / (1 - ā_l z)` and `|f| ≤ C`: the sum of the residues `f(a_j) / B'(a_j)` has modulus at most `C`.
+- `sum_div_prod_le_hInftyInterpConst`: The inequality `c_H(Z) ≤ M(Z)` for finite sums and finite products: `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² / ∏_{l ∈ S, l ≠ j} |(z_j - z_l) / (z_j - z̄_l)| ≤ M(Z)`, for each index `k` and each finite set `S`.
+- `havinConst_le_hInftyInterpConst`: The lower bound of the constant of interpolation: `c_H(Z) ≤ M(Z)`.
+- `jonesConst_le_two_mul_havinConst`: The constant of Jones's formula for `g(z) = -4 / (z + i)²` and the harmonic majorant `4 (Im z + 1) / |z + i|²` of `|g|` is at most `2 c_H(Z)`.
+- `hInftyInterpConst_le_two_mul_exp_mul_havinConst`: The upper bound of the constant of interpolation: `M(Z) ≤ 2e c_H(Z)`.
+- `inv_carlesonDelta_le_havinConst`: The lower bound `1 / δ(Z) ≤ c_H(Z)`.
+- `sum_four_mul_im_mul_im_div_le`: For a uniformly separated family, `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² ≤ 1 + 2 log (1 / δ(Z))`, for each index `k` and each finite set `S` of indices.
+- `havinConst_le_log`: The upper bound `c_H(Z) ≤ (1 + 2 log (1 / δ(Z))) / δ(Z)`.
+- `hInftyInterpConst_le_log`: The explicit bound of the constant of interpolation by Carleson's characteristic: `M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`.
+- `isHInftyInterpolating_iff_carlesonDelta_pos`: **Carleson's interpolation theorem**: a family of points of the upper half-plane is interpolating for the bounded holomorphic functions if and only if it is uniformly separated, `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`.
+
+### `AnalysisToolkit.HalfPlane.CarlesonCharacterization`
+
+- `isCarlesonWith_of_sum_im_mul_im_div_le`: A criterion for Carleson measures: if the points `z_j = x_j + i y_j` of the upper half-plane satisfy `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² ≤ M` for each index `k` and each finite set `S`, then `∑_j y_j δ_{z_j}` is a Carleson measure on the real line with constant `5M`.
+- `isCarlesonWith_of_carlesonDelta_pos`: A uniformly separated family of points `z_j` of the upper half-plane gives a Carleson measure `∑_j Im z_j δ_{z_j}` on the real line, with constant `5 (1 + 2 log (1 / δ(Z)))`.
+- `isHInftyInterpolating_tfae`: **Carleson's interpolation theorem.** For a family of points `z_j` of the upper half-plane the following are equivalent: it is interpolating for the bounded holomorphic functions; it is uniformly separated, `inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`; it is separated for the pseudohyperbolic distance `|(z - w) / (z - w̄)|` and `∑_j Im z_j δ_{z_j}` is a Carleson measure on the real line.
+- `isHInftyInterpolating_coe_iff`: Carleson's interpolation theorem for a set `Λ` of points of the upper half-plane: `Λ` is interpolating for the bounded holomorphic functions if and only if it is separated for the pseudohyperbolic distance and `∑_{w ∈ Λ} Im w δ_w` is a Carleson measure on the real line.
+
+### `AnalysisToolkit.HalfPlane.Majorant`
+
+- **`IsLeastHarmonicMajorantOn`**: `u` is the least harmonic majorant of `φ` in the set `Ω`: it is harmonic in a neighbourhood of each point of `Ω`, `φ ≤ u` in `Ω`, and `u ≤ v` in `Ω` for every other harmonic majorant `v`.
+- `integrable_and_integral_poissonKernel_mul_le`: A nonnegative harmonic function `v` in the upper half-plane dominates the Poisson integral of its values on a horizontal line: `∫ P(z, t) v(t + iδ) dt ≤ v(z + iδ)`, and the integral converges.
+- `isLeastHarmonicMajorantOn_norm_of_bounded`: For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of `|g|` is the Poisson integral of the vertical boundary values `p` of `|g|`.
+
+### In Mathlib and Tau Ceti
+
+- `UpperHalfPlane.tanh_half_dist`: the hyperbolic distance of `ℍ`; the pseudohyperbolic one is `tanh (dist / 2)` (`Mathlib.Analysis.Complex.UpperHalfPlane.Metric`)
+- `UpperHalfPlane.discCoordinate`, `UpperHalfPlane.discCoordinateHomeomorph`: the map `(τ - z) / (τ - conj z)` of `ℍ` onto the disc; `halfPlaneOfDisc` is its inverse, as a map of complex numbers (`TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate`)
+- `TauCeti.pseudoHyperbolicExpr`: the pseudohyperbolic distance of the disc (`TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic`)
+- `TauCeti.blaschkeFactor`, `TauCeti.blaschkeProduct`: finite Blaschke products of the disc (`TauCeti.Analysis.Complex.Conformal.BlaschkeProduct`)
+- `TauCeti.boundedHolomorphicFunctions`: the Banach space of bounded holomorphic functions (`TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded`)
+- `TauCeti.montel`: Montel's theorem (`TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic`)
+- `TauCeti.upperHalfPlanePoissonIntegral`: Poisson integrals of measures (`TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic`)
+- `TauCeti.exists_eq_mul_im_add_upperHalfPlanePoissonIntegral`: the representation of the nonnegative harmonic functions of the half-plane (`TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic`)
 
 ## Jones's bounded solution of d-bar in the half-plane
 

@@ -94,7 +94,7 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 
 - The library has already the Carleson measures of the first family (`Sequences.{Carleson,CarlesonLine}`) and its layer cake lemma (`Measures.LayerCakeExp`): they are used, not ported.
 - **Definitions, one of each**: the pseudohyperbolic distance `‖(z-w)/(z-conj w)‖` for complex numbers, with bridges to Mathlib's distance of `ℍ` (`tanh (dist/2)`) and, by the Cayley map, to the one of the disc;
-  the Blaschke factor and the product over an indexed family `Z : ι → ℂ` (sets by `Subtype.val`, multiplicities allowed), modulus = product of distances; `carlesonDelta Z` (uniform separation) by that product; `IsHInftyInterpolating Z` and its constant.
+  the Blaschke factor and the product over an indexed family `Z : ι → ℂ` (sets by `Subtype.val`, multiplicities allowed), modulus = product of distances; `carlesonDelta Z` (uniform separation), the infimum of the products of the distances, with `carlesonDelta_eq_iInf_enorm` for `inf_j |B_j(z_j)|`; `IsHInftyInterpolating Z` and its constant.
   Carleson measures are `IsCarlesonWith`. No predicate `IsSequence`: `Injective Z` and `0 < (Z j).im` are hypotheses where they are needed.
 - **Main statements**: convergence, modulus `≤ 1`, modulus `1` on the line and zeros of the product; division of a bounded function by its zeros; Carleson and separated imply uniformly separated, with a constant, and the converse (MR2500512, `Necessity/SepCarleson.lean`); Carleson's interpolation theorem `IsHInftyInterpolating Z ↔ 0 < carlesonDelta Z`
   with the bound of the constant; the interpolation formula of Jones; the bounded solution of `∂̄u = ν` of Jones on a strip.
