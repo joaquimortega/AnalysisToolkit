@@ -252,6 +252,32 @@ theorem exists_forall_abs_integral_maDensity_sub_le_of_continuous {f : Cn n → 
   rw [abs_le]
   constructor <;> linarith [h3.1, h3.2, h4.1, h4.2, h5.1, h5.2]
 
+/-- A function close to `V` on the large ball is replaced by a global one without changing the
+integrand `f maDensity`. -/
+private lemma exists_glued_same_integrand {W : Set (Cn n)} {a : Cn n} {r R L M₀ : ℝ}
+    {V w f : Cn n → ℝ}
+    (H : ∀ w : Cn n → ℝ, IsSmoothPshOn w W → (∀ z ∈ closedBall a R, |w z| ≤ M₀ + 1) →
+      ∃ g : Cn n → ℝ, IsSmoothPsh g ∧ HasLogGrowth L g ∧ (∀ z ∈ closedBall a r, g z = w z) ∧
+        (∀ z ∈ closedBall a R, w z ≤ g z) ∧ ∀ z ∉ closedBall a R, M₀ + 1 ≤ g z)
+    (hM₀ : ∀ z ∈ closedBall a R, ‖V z‖ ≤ M₀) (hfs : tsupport f ⊆ ball a r)
+    (hw : IsSmoothPshOn w W) (hwV : ∀ z ∈ closedBall a R, dist (V z) (w z) < 1) :
+    ∃ g, IsSmoothPsh g ∧ HasLogGrowth L g ∧ (∀ z ∈ tsupport f, g z = w z) ∧
+      (fun z ↦ f z * maDensity w z) = fun z ↦ f z * maDensity g z := by
+  obtain ⟨g, hg, hgL, hgw, -, -⟩ := H w hw fun z hz ↦ by
+    have h1 := hwV z hz
+    have h2 := hM₀ z hz
+    rw [Real.dist_eq, abs_lt] at h1
+    rw [Real.norm_eq_abs, abs_le] at h2
+    rw [abs_le]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  refine ⟨g, hg, hgL, fun z hz ↦ hgw z (ball_subset_closedBall (hfs hz)), funext fun z ↦ ?_⟩
+  by_cases hz : z ∈ tsupport f
+  · have he : w =ᶠ[𝓝 z] g := by
+      filter_upwards [isOpen_ball.mem_nhds (hfs hz)] with y hy
+      exact (hgw y (ball_subset_closedBall hy)).symm
+    rw [maDensity, maDensity, complexHessian_congr he]
+  · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, zero_mul]
+
 /-- The difference of the integrals against the densities of two sequences which converge locally
 uniformly to the same limit tends to `0`, for test functions supported in a ball. -/
 private theorem tendsto_integral_maDensity_sub_of_ball {W : Set (Cn n)} (hW : IsOpen W) {a : Cn n}
@@ -275,24 +301,9 @@ private theorem tendsto_integral_maDensity_sub_of_ball {W : Set (Cn n)} (hW : Is
   have hsub : ball a r ⊆ closedBall a R :=
     ball_subset_closedBall.trans (closedBall_subset_closedBall hrR.le)
   -- the glued functions have the same integrals
-  have hrep (w : Cn n → ℝ) (hw : IsSmoothPshOn w W)
-      (hwV : ∀ z ∈ closedBall a R, dist (V z) (w z) < 1) :
-      ∃ g, IsSmoothPsh g ∧ HasLogGrowth L g ∧ (∀ z ∈ tsupport f, g z = w z) ∧
-        (fun z ↦ f z * maDensity w z) = fun z ↦ f z * maDensity g z := by
-    obtain ⟨g, hg, hgL, hgw, -, -⟩ := H a W hW hb w hw fun z hz ↦ by
-      have h1 := hwV z hz
-      have h2 := hM₀ z hz
-      rw [Real.dist_eq, abs_lt] at h1
-      rw [Real.norm_eq_abs, abs_le] at h2
-      rw [abs_le]
-      constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-    refine ⟨g, hg, hgL, fun z hz ↦ hgw z (ball_subset_closedBall (hfs hz)), funext fun z ↦ ?_⟩
-    by_cases hz : z ∈ tsupport f
-    · have he : w =ᶠ[𝓝 z] g := by
-        filter_upwards [isOpen_ball.mem_nhds (hfs hz)] with y hy
-        exact (hgw y (ball_subset_closedBall hy)).symm
-      rw [maDensity, maDensity, complexHessian_congr he]
-    · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, zero_mul]
+  have hrep := fun (w : Cn n → ℝ) (hw : IsSmoothPshOn w W)
+      (hwV : ∀ z ∈ closedBall a R, dist (V z) (w z) < 1) ↦
+    exists_glued_same_integrand (H a W hW hb) hM₀ hfs hw hwV
   have hU (w : ℕ → Cn n → ℝ) (hw : TendstoLocallyUniformlyOn w V atTop W) :
       TendstoUniformlyOn w V atTop (closedBall a R) :=
     (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hBc).1 (hw.mono hb)

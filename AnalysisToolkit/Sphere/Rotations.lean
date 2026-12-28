@@ -190,6 +190,27 @@ theorem measurable_chordalRotation (a b : ℂ) : Measurable (chordalRotation a b
   unfold chordalRotation
   fun_prop
 
+/-- The image of the domain of a chordal rotation misses only a null set. -/
+private lemma volume_compl_image_chordalRotation {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
+    volume (chordalRotation a b '' {z | -conj b * z + conj a ≠ 0})ᶜ = 0 := by
+  have hab := mul_conj_add h
+  set U : Set ℂ := {z | -conj b * z + conj a ≠ 0} with hU
+  refine measure_mono_null (t := {w | conj b * w + a = 0}) (fun w hw ↦ ?_)
+    (volume_zero_line (by simpa using ne_or_ne h))
+  by_contra h0
+  refine hw ⟨(conj a * w - b) / (conj b * w + a), ?_, ?_⟩
+  · have : -conj b * ((conj a * w - b) / (conj b * w + a)) + conj a = 1 / (conj b * w + a) := by
+      rw [eq_div_iff h0, add_mul, mul_assoc, div_mul_cancel₀ _ h0]
+      linear_combination hab
+    rw [hU, mem_ofPred_eq, this]
+    exact one_div_ne_zero h0
+  · have : -conj b * ((conj a * w - b) / (conj b * w + a)) + conj a = 1 / (conj b * w + a) := by
+      rw [eq_div_iff h0, add_mul, mul_assoc, div_mul_cancel₀ _ h0]
+      linear_combination hab
+    rw [chordalRotation, this, div_div_eq_mul_div, div_one, add_mul, mul_assoc,
+      div_mul_cancel₀ _ h0]
+    linear_combination w * hab
+
 /-- `chordalRotation a b`, `|a|² + |b|² = 1`, preserves `chordalMeasure`. -/
 theorem measurePreserving_chordalRotation {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
     MeasurePreserving (chordalRotation a b) chordalMeasure chordalMeasure := by
@@ -219,22 +240,7 @@ theorem measurePreserving_chordalRotation {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖
     have : Uᶜ = {z | -conj b * z + conj a = 0} := by ext z; simp [hU]
     rw [this]
     exact volume_zero_line (by simpa using ne_or_ne h)
-  have hTU : volume (chordalRotation a b '' U)ᶜ = 0 := by
-    refine measure_mono_null (t := {w | conj b * w + a = 0}) (fun w hw ↦ ?_)
-      (volume_zero_line (by simpa using ne_or_ne h))
-    by_contra h0
-    refine hw ⟨(conj a * w - b) / (conj b * w + a), ?_, ?_⟩
-    · have : -conj b * ((conj a * w - b) / (conj b * w + a)) + conj a = 1 / (conj b * w + a) := by
-        rw [eq_div_iff h0, add_mul, mul_assoc, div_mul_cancel₀ _ h0]
-        linear_combination hab
-      rw [hU, mem_ofPred_eq, this]
-      exact one_div_ne_zero h0
-    · have : -conj b * ((conj a * w - b) / (conj b * w + a)) + conj a = 1 / (conj b * w + a) := by
-        rw [eq_div_iff h0, add_mul, mul_assoc, div_mul_cancel₀ _ h0]
-        linear_combination hab
-      rw [chordalRotation, this, div_div_eq_mul_div, div_one, add_mul, mul_assoc,
-        div_mul_cancel₀ _ h0]
-      linear_combination w * hab
+  have hTU : volume (chordalRotation a b '' U)ᶜ = 0 := volume_compl_image_chordalRotation h
   have key := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hUo.measurableSet
     (fun z hz ↦ ((hd z hz).differentiableAt.restrictScalars ℝ).hasFDerivAt.hasFDerivWithinAt) hinj
     (fun w ↦ ENNReal.ofReal (1 / (Real.pi * (1 + ‖w‖ ^ 2) ^ 2)) * g w)
