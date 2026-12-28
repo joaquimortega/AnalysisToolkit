@@ -371,6 +371,7 @@ theorem norm_corrKernel_le_one (u : ℕ → X → ℂ) (z w : X) : ‖corrKernel
   · simp [corrKernel_of_not_summable h]
   -- the restriction of the `uₙ` to the points `z` and `w`
   have hu : ∀ b : Bool, Summable fun n ↦ ‖u n (bif b then z else w)‖ ^ 2 := by simp [h.1, h.2]
+  -- `corrKernel u z w` only sees the values at `z` and `w`: it is that of the restriction
   change ‖corrKernel (fun n b ↦ u n (bif b then z else w)) true false‖ ≤ 1
   rw [corrKernel, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
     re_covKernel_self hu, re_covKernel_self hu, covKernel_eq_inner hu, ← mul_pow,
