@@ -62,8 +62,9 @@ theorem complexHessian_apply_leviForm {u : Cn n → ℝ} {z : Cn n}
   rw [complexHessian_apply_conj]
   exact (LinearMap.isSymm_def.1 (TauCeti.isSymm_leviForm hu)) _ _
 
-/-- The Hermitian form of the complex Hessian is the diagonal of the Levi form. -/
-private theorem sum_mul_complexHessian_eq_leviForm {u : Cn n → ℝ} {z : Cn n}
+/-- The Hermitian form of the complex Hessian of a `C²` function is the diagonal of Tau Ceti's Levi
+form: `∑ vᵢ v̄ⱼ ∂²u/∂zᵢ∂z̄ⱼ = L_u(v, v)`. -/
+theorem sum_mul_complexHessian_eq_leviForm {u : Cn n → ℝ} {z : Cn n}
     (hu : ContDiffAt ℝ 2 u z) (v : Cn n) :
     ∑ i, ∑ j, v i * conj (v j) * complexHessian u z i j = TauCeti.leviForm u z v v := by
   have hv : ∑ i, v i • EuclideanSpace.single i (1 : ℂ) = v := by
@@ -119,6 +120,24 @@ theorem posSemidef_complexHessian_iff {u : Cn n → ℝ} {z : Cn n} (hu : ContDi
     linarith
   · rw [key, Complex.zero_le_real]
     exact div_nonneg (h _) (by norm_num)
+
+/-- If the complex Hessian of a `C²` function `u` at `z` is at least `c` times the identity, then
+the Levi form of `u` at `z` satisfies `c ‖v‖² ≤ L_u(v, v)`. This is the hypothesis on the weight in
+Hörmander's theorem (`AnalysisToolkit.exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`). -/
+theorem mul_sq_norm_le_re_leviForm_of_posSemidef {u : Cn n → ℝ} {z : Cn n}
+    (hu : ContDiffAt ℝ 2 u z) {c : ℝ}
+    (h : (complexHessian u z - (c : ℂ) • 1).PosSemidef) (v : Cn n) :
+    c * ‖v‖ ^ 2 ≤ (TauCeti.leviForm u z v v).re := by
+  have h1 := h.dotProduct_mulVec_nonneg (star v.ofLp)
+  have h2 : v.ofLp ⬝ᵥ star v.ofLp = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
+    rw [EuclideanSpace.norm_sq_eq]
+    push_cast
+    exact Finset.sum_congr rfl fun i _ ↦ Complex.mul_conj' _
+  rw [Matrix.sub_mulVec, dotProduct_sub, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul,
+    dotProduct_complexHessian_mulVec hu, star_star, WithLp.toLp_ofLp, h2, smul_eq_mul] at h1
+  have h3 := (Complex.le_def.1 h1).1
+  rw [Complex.zero_re, Complex.sub_re, ← Complex.ofReal_mul, Complex.ofReal_re] at h3
+  linarith
 
 /-- The complex Hessian of a sum of `C²` functions is the sum of the complex Hessians. -/
 theorem complexHessian_add {u v : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z)
