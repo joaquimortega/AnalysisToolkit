@@ -22,11 +22,17 @@ on `ℂᵈ` against the Fubini–Study probability measure.
 
 ## Main definitions and results
 
-* `affineChartSphere z`: the point `(1, z) / √(1 + ‖z‖²)` of the sphere.
+* `affineUnitVector z`: the point `(1, z) / √(1 + ‖z‖²)` of the sphere, with its coordinates.
 * `fubiniStudyMeasure d`: the measure `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`.
 * `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: the change of variables for
   functions on the sphere invariant under the circle.
 * `isProbabilityMeasure_fubiniStudyMeasure`: `fubiniStudyMeasure d` is a probability measure.
+* `integral_fubiniStudyMeasure`: integrals against it as integrals against the Lebesgue measure.
+
+In Tau Ceti's `TauCeti.Topology.ComplexProjectiveSpace.Charts` (not compiled in the package store)
+`affineChart k` is the chart of `ℂℙⁿ`, `affineParam k` its inverse and `affineUnitVector k z` the
+unit vector with `1` in place `k`; `affineUnitVector` here is the case `k = 0`, on
+`EuclideanSpace ℂ (Fin d)`.
 
 **Provenance.** arXiv 2603.14568, `{Sphere, Sphere/Polar, Defs}.lean` (there `affPoint`
 and `fsMeasure`).
@@ -55,16 +61,16 @@ private theorem norm_toLp_cons_one (z : EuclideanSpace ℂ (Fin d)) :
 
 /-- The point `(1, z) / √(1 + ‖z‖²)` of the unit sphere of `ℂ^{d+1}`: the unit vector with positive
 first coordinate on the complex line of `(1, z)`. -/
-def affineChartSphere (z : EuclideanSpace ℂ (Fin d)) :
+def affineUnitVector (z : EuclideanSpace ℂ (Fin d)) :
     sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 :=
   ⟨(√(1 + ‖z‖ ^ 2))⁻¹ • WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ), by
     have h0 : 0 < √(1 + ‖z‖ ^ 2) := by positivity
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_toLp_cons_one, norm_inv,
       Real.norm_of_nonneg h0.le, inv_mul_cancel₀ h0.ne']⟩
 
-/-- The vector of `affineChartSphere z` is `(1, z) / √(1 + ‖z‖²)`. -/
-theorem coe_affineChartSphere (z : EuclideanSpace ℂ (Fin d)) :
-    (affineChartSphere z : EuclideanSpace ℂ (Fin (d + 1))) =
+/-- The vector of `affineUnitVector z` is `(1, z) / √(1 + ‖z‖²)`. -/
+theorem coe_affineUnitVector (z : EuclideanSpace ℂ (Fin d)) :
+    (affineUnitVector z : EuclideanSpace ℂ (Fin (d + 1))) =
       (√(1 + ‖z‖ ^ 2))⁻¹ • WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ) :=
   rfl
 
@@ -76,10 +82,23 @@ private theorem continuous_toLp_cons {X : Type*} [TopologicalSpace X] {a : X →
   · simpa using ha
   · exact (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℂ) j).comp hz
 
-/-- The affine chart is continuous. -/
+/-- The coordinate `0` of `affineUnitVector z` is `1 / √(1 + ‖z‖²)`. -/
+@[simp]
+theorem affineUnitVector_zero (z : EuclideanSpace ℂ (Fin d)) :
+    (affineUnitVector z : EuclideanSpace ℂ (Fin (d + 1))) 0 = ((√(1 + ‖z‖ ^ 2))⁻¹ : ℝ) := by
+  simp [coe_affineUnitVector]
+
+/-- The coordinate `i + 1` of `affineUnitVector z` is `z i / √(1 + ‖z‖²)`. -/
+@[simp]
+theorem affineUnitVector_succ (z : EuclideanSpace ℂ (Fin d)) (i : Fin d) :
+    (affineUnitVector z : EuclideanSpace ℂ (Fin (d + 1))) i.succ =
+      ((√(1 + ‖z‖ ^ 2))⁻¹ : ℝ) * z i := by
+  simp [coe_affineUnitVector]
+
+/-- The map `affineUnitVector` is continuous. -/
 @[fun_prop]
-theorem continuous_affineChartSphere :
-    Continuous (affineChartSphere : EuclideanSpace ℂ (Fin d) → _) := by
+theorem continuous_affineUnitVector :
+    Continuous (affineUnitVector : EuclideanSpace ℂ (Fin d) → _) := by
   have h : ∀ z : EuclideanSpace ℂ (Fin d), √(1 + ‖z‖ ^ 2) ≠ 0 := fun z ↦ by positivity
   refine Continuous.subtype_mk (Continuous.smul (Continuous.inv₀ (by fun_prop) h) ?_) _
   exact continuous_toLp_cons continuous_const continuous_id
@@ -87,10 +106,22 @@ theorem continuous_affineChartSphere :
 /-- The **Fubini–Study measure** of the affine chart: the measure
 `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, where `dz` is the Lebesgue measure. It is normalized to be
 a probability measure; the volume of `ℂℙᵈ` for the Fubini–Study metric of holomorphic sectional
-curvature `4` is `πᵈ/d!`. -/
+curvature `4` is `πᵈ/d!`. For `d = 0` it is the Dirac mass at the only point. -/
 def fubiniStudyMeasure (d : ℕ) : Measure (EuclideanSpace ℂ (Fin d)) :=
   volume.withDensity fun z ↦ ENNReal.ofReal
     (d.factorial / Real.pi ^ d * ((1 + ‖z‖ ^ 2) ^ (d + 1))⁻¹)
+
+/-- Integrals against the Fubini–Study measure as integrals against the Lebesgue measure. -/
+theorem integral_fubiniStudyMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : EuclideanSpace ℂ (Fin d) → F) :
+    ∫ z, g z ∂fubiniStudyMeasure d =
+      ∫ z, (d.factorial / Real.pi ^ d * ((1 + ‖z‖ ^ 2) ^ (d + 1))⁻¹) • g z := by
+  rw [fubiniStudyMeasure, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  have := Real.pi_pos
+  simp only
+  rw [ENNReal.toReal_ofReal (by positivity)]
 
 /-- The map `(a, z) ↦ (a, z)` from `ℂ × ℂᵈ` to `ℂ^{d+1}` preserves the Lebesgue measure. -/
 private theorem measurePreserving_toLp_cons (d : ℕ) :
@@ -176,14 +207,14 @@ private theorem lintegral_chart_fiber (z : EuclideanSpace ℂ (Fin d)) :
   rw [mul_pow, pow_succ Real.pi d]
   field_simp
 
-/-- The direction of `(a, a z)` is on the circle through `affineChartSphere z`. -/
+/-- The direction of `(a, a z)` is on the circle through `affineUnitVector z`. -/
 private theorem apply_sphereDirection_toLp_cons
     {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞}
     (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ)
     (e : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) {a : ℂ} (ha : a ≠ 0)
     (z : EuclideanSpace ℂ (Fin d)) :
     f (sphereDirection e (WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ))) =
-      f (affineChartSphere z) := by
+      f (affineUnitVector z) := by
   have hr : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
   have h0 : √(1 + ‖z‖ ^ 2) ≠ 0 := by positivity
   have hsmul : WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ) =
@@ -198,7 +229,7 @@ private theorem apply_sphereDirection_toLp_cons
   have hc : ‖(‖a‖ : ℂ)⁻¹ * a‖ = 1 := by
     rw [norm_mul, norm_inv, Complex.norm_real, norm_norm, inv_mul_cancel₀ hr]
   let c : Circle := ⟨(‖a‖ : ℂ)⁻¹ * a, mem_sphere_zero_iff_norm.2 hc⟩
-  rw [← hinv c (affineChartSphere z)]
+  rw [← hinv c (affineUnitVector z)]
   congr 1
   apply Subtype.ext
   rw [coe_sphereDirection_of_ne_zero e hne]
@@ -217,8 +248,8 @@ theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
     {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f)
     (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
     ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
-      ∫⁻ z, f (affineChartSphere z) ∂fubiniStudyMeasure d := by
-  let e : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 := affineChartSphere (d := d) 0
+      ∫⁻ z, f (affineUnitVector z) ∂fubiniStudyMeasure d := by
+  let e : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 := affineUnitVector (d := d) 0
   set G : EuclideanSpace ℂ (Fin (d + 1)) → ℝ≥0∞ :=
     fun x ↦ ENNReal.ofReal (Real.exp (-Real.pi * ‖x‖ ^ 2))
   have hGm : Measurable G := by fun_prop
@@ -258,7 +289,7 @@ theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
     exact (continuous_toLp_cons continuous_fst (continuous_fst.smul continuous_snd)).measurable
   have h3 : ∀ᵐ a : ℂ, ∫⁻ z : EuclideanSpace ℂ (Fin d),
       H (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)) =
-      ∫⁻ z, f (affineChartSphere z) * K a z := by
+      ∫⁻ z, f (affineUnitVector z) * K a z := by
     filter_upwards [Measure.ae_ne volume (0 : ℂ)] with a ha
     have hm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦
         H (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)) :=
@@ -270,8 +301,8 @@ theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
     refine lintegral_congr fun z ↦ ?_
     simp only [hH, hK, apply_sphereDirection_toLp_cons hinv e ha]
     ring
-  have hfm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦ f (affineChartSphere z) :=
-    hf.comp continuous_affineChartSphere.measurable
+  have hfm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦ f (affineUnitVector z) :=
+    hf.comp continuous_affineUnitVector.measurable
   rw [← h1, h2, lintegral_congr_ae h3,
     lintegral_lintegral_swap ((hfm.comp measurable_snd).mul hKm).aemeasurable, fubiniStudyMeasure,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hfm]

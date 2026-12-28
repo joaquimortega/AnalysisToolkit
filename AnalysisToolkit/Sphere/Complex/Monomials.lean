@@ -24,6 +24,13 @@ unit sphere of `EuclideanSpace ℂ ι`, where `ι` is a finite type with `n` ele
   `∫ ∏ i, ‖ζ i‖^(2 α i) dσ = (n-1)! α! / (|α| + n - 1)!`.
 * `integral_uniformSphereMeasure_monomial_mul_conj_of_ne`: the monomials of different multidegrees
   are orthogonal.
+* `integral_uniformSphereMeasure_monomial_mul_conj`: both facts in one formula for
+  `∫ ζ^α conj ζ^β dσ`.
+
+The Gaussian moments of `ℂ` are the case `E = ℂ` of Tau Ceti's
+`TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq`
+(`TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments`, not compiled in the package store);
+here they are derived from Mathlib's `Complex.integral_rpow_mul_exp_neg_mul_rpow`.
 
 The first integrals are computed with Gaussian integrals, using that the direction and the norm of
 a vector are independent for a radial weight (`lintegral_comp_norm_mul_comp_direction`).
@@ -239,5 +246,30 @@ theorem integral_uniformSphereMeasure_monomial_mul_conj_of_ne {α β : ι → �
     rw [hPA, hPA, map_mul, mul_mul_mul_comm, hcc, neg_one_mul]
   simp_rw [heq, integral_neg] at hinv
   exact self_eq_neg.1 hinv.symm
+
+open scoped Classical in
+/-- **The integrals of the monomials** on the unit sphere of `ℂⁿ`: `∫ ζ^α conj ζ^β dσ` is
+`(n-1)! α! / (|α| + n - 1)!` if `α = β`, and `0` otherwise. -/
+theorem integral_uniformSphereMeasure_monomial_mul_conj [Nonempty ι] (α β : ι → ℕ) :
+    ∫ ζ : sphere (0 : EuclideanSpace ℂ ι) 1,
+        (∏ i, (ζ : EuclideanSpace ℂ ι) i ^ α i) *
+          conj (∏ i, (ζ : EuclideanSpace ℂ ι) i ^ β i)
+          ∂uniformSphereMeasure (EuclideanSpace ℂ ι) =
+      if α = β then ((Fintype.card ι - 1).factorial * ∏ i, (α i).factorial : ℂ) /
+        (∑ i, α i + (Fintype.card ι - 1)).factorial else 0 := by
+  split_ifs with h
+  · subst h
+    have h1 := congrArg ((↑) : ℝ → ℂ) (integral_uniformSphereMeasure_prod_norm_sq_pow α)
+    rw [← integral_complex_ofReal] at h1
+    push_cast at h1
+    push_cast
+    rw [← h1]
+    refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+    simp only [map_prod, ← Finset.prod_mul_distrib, Complex.mul_conj]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_pow, Complex.normSq_eq_norm_sq, ← pow_mul]
+    push_cast
+    ring
+  · exact integral_uniformSphereMeasure_monomial_mul_conj_of_ne h
 
 end AnalysisToolkit
