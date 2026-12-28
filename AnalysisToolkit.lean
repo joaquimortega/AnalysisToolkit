@@ -58,6 +58,9 @@ public import AnalysisToolkit.GaussianAnalytic.LogMoments
 public import AnalysisToolkit.GaussianAnalytic.MeanVariance
 public import AnalysisToolkit.GaussianAnalytic.SimpleZeros
 public import AnalysisToolkit.GaussianAnalytic.Zeros
+public import AnalysisToolkit.HalfPlane.Jones.Estimates
+public import AnalysisToolkit.HalfPlane.Jones.Kernel
+public import AnalysisToolkit.HalfPlane.Jones.Solution
 public import AnalysisToolkit.Kernels.Fekete
 public import AnalysisToolkit.Kernels.FiniteDimensional
 public import AnalysisToolkit.Kernels.Frames
