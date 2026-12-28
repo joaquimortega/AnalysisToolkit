@@ -30,7 +30,7 @@ spherical caps is new.
 public section
 
 open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology BoundedContinuousFunction
+open scoped ENNReal NNReal
 
 namespace AnalysisToolkit
 
@@ -46,10 +46,10 @@ private theorem sphereMeasure_geoDist_eq (hd : 1 ≤ d) (e : Sph d) {r : ℝ} (h
     exact le_self_add
   have hM0 : 0 < M := by positivity
   obtain ⟨t, h0, h1, h⟩ := exists_sphereMeasure_cap_diff_le hd (η := ε / M) (by positivity)
-  have hd : r < r / (1 - t) := by
+  have hrt : r < r / (1 - t) := by
     rw [lt_div_iff₀ (by linarith)]
     nlinarith
-  obtain ⟨δ, h2, h3⟩ := exists_between hd
+  obtain ⟨δ, h2, h3⟩ := exists_between hrt
   rw [lt_div_iff₀ (by linarith)] at h3
   calc _ ≤ sphereMeasure d (sphericalCap e δ \ sphericalCap e ((1 - t) * δ)) := by
         refine measure_mono fun x (hx : geoDist e x = r) ↦ ⟨?_, ?_⟩

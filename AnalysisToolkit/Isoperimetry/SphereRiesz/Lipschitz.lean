@@ -186,8 +186,8 @@ private theorem exists_lawClass_ae_eq (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sp
   simp only [hD, e1, e2]
 
 /-- The Riesz inequality for Lipschitz functions and a kernel with real values. -/
-theorem integral_mul_mul_le_of_lipschitzWith (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sph d → ℝ} {K :
-    NNReal}
+theorem integral_mul_mul_le_of_lipschitzWith (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sph d → ℝ}
+    {K : NNReal}
     (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (f' x))
     (hgs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (g x)) fun x ↦ ENNReal.ofReal (g' x))

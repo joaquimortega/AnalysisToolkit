@@ -77,8 +77,8 @@ private theorem integrable_sub_sq {a b : Sph d → ℝ} (ha : Measurable a) (hb 
 private theorem integral_two_sphereReflect (v : Sph d) {F : Sph d → ℝ}
     (hF : Integrable F (normSphereMeasure d)) :
     Integrable (fun x ↦ F x + F (sphereReflect v x)) (normSphereMeasure d) ∧
-      ∫ x, F x + F (sphereReflect v x) ∂normSphereMeasure d = 2 * ∫ x, F x ∂normSphereMeasure d :=
-          by
+      ∫ x, F x + F (sphereReflect v x) ∂normSphereMeasure d =
+        2 * ∫ x, F x ∂normSphereMeasure d := by
   have hR := measurePreserving_sphereReflect v
   have i1 : Integrable (fun x ↦ F (sphereReflect v x)) (normSphereMeasure d) :=
     hR.integrable_comp_of_integrable hF
@@ -101,13 +101,13 @@ private theorem two_point_sq {v e : Sph d}
     (hv : 0 ≤ inner ℝ (e : EuclideanSpace ℝ (Fin (d + 1))) (v : EuclideanSpace ℝ (Fin (d + 1))))
     (f : Sph d → ℝ) {f' : Sph d → ℝ} (hanti : ∀ x y, dist x e ≤ dist y e → f' y ≤ f' x)
     (x : Sph d) :
-    (spherePolarize v f x - f' x) ^ 2 + (spherePolarize v f (sphereReflect v x) - f'
-        (sphereReflect v x)) ^ 2 ≤
+    (spherePolarize v f x - f' x) ^ 2 +
+        (spherePolarize v f (sphereReflect v x) - f' (sphereReflect v x)) ^ 2 ≤
       (f x - f' x) ^ 2 + (f (sphereReflect v x) - f' (sphereReflect v x)) ^ 2 := by
   have key : ∀ z : Sph d, 0 ≤ inner ℝ (z : EuclideanSpace ℝ (Fin (d + 1)))
       (v : EuclideanSpace ℝ (Fin (d + 1))) →
-      (spherePolarize v f z - f' z) ^ 2 + (spherePolarize v f (sphereReflect v z) - f'
-          (sphereReflect v z)) ^ 2 ≤
+      (spherePolarize v f z - f' z) ^ 2 +
+          (spherePolarize v f (sphereReflect v z) - f' (sphereReflect v z)) ^ 2 ≤
         (f z - f' z) ^ 2 + (f (sphereReflect v z) - f' (sphereReflect v z)) ^ 2 := by
     intro z hz
     have h := anti_reflect_le hv hz hanti
@@ -291,8 +291,8 @@ theorem exists_integral_sub_sq_spherePolarize_lt (hd : 1 ≤ d) {e : Sph d} {f f
     (hf.bounded_above_of_compact_support (.of_compactSpace f)) hfsb)
   have h2 := integral_two_sphereReflect v (integrable_sub_sq hpm hfsm hpb hfsb)
   have hpos : 0 < ∫ x, (((f x - f' x) ^ 2 + (f (sphereReflect v x) - f' (sphereReflect v x)) ^ 2) -
-      ((spherePolarize v f x - f' x) ^ 2 + (spherePolarize v f (sphereReflect v x) - f'
-          (sphereReflect v x)) ^ 2))
+      ((spherePolarize v f x - f' x) ^ 2 +
+        (spherePolarize v f (sphereReflect v x) - f' (sphereReflect v x)) ^ 2))
         ∂normSphereMeasure d := by
     refine (integral_pos_iff_support_of_nonneg (fun x ↦ sub_nonneg.2 (two_point_sq hv f hanti x))
       (h1.1.sub h2.1)).2 ((pos_iff_ne_zero.2 hE0).trans_le (measure_mono fun x hx ↦ ?_))

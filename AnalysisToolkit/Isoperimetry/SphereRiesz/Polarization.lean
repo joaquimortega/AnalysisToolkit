@@ -46,8 +46,8 @@ noncomputable def spherePolarize (v : Sph d) (f : Sph d → ℝ) (x : Sph d) : �
     max (f x) (f (sphereReflect v x)) else min (f x) (f (sphereReflect v x))
 
 /-- Reflections are isometries. -/
-theorem dist_sphereReflect (v x y : Sph d) : dist (sphereReflect v x) (sphereReflect v y) = dist x
-    y := by
+theorem dist_sphereReflect (v x y : Sph d) :
+    dist (sphereReflect v x) (sphereReflect v y) = dist x y := by
   exact (ℝ ∙ (v : EuclideanSpace ℝ (Fin (d + 1))))ᗮ.reflection.dist_map _ _
 
 /-- Reflections are involutions. -/
@@ -123,8 +123,8 @@ theorem isReflection_sphereReflect (v : Sph d) :
 
 /-- The side function changes its sign under the reflection. -/
 theorem inner_sphereReflect (v x : Sph d) :
-    inner ℝ (sphereReflect v x : EuclideanSpace ℝ (Fin (d + 1))) (v : EuclideanSpace ℝ (Fin (d +
-        1))) =
+    inner ℝ (sphereReflect v x : EuclideanSpace ℝ (Fin (d + 1)))
+        (v : EuclideanSpace ℝ (Fin (d + 1))) =
       -inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1))) (v : EuclideanSpace ℝ (Fin (d + 1))) :=
   (isReflection_sphereReflect v).apply_reflection x
 
@@ -151,8 +151,8 @@ theorem measure_lt_spherePolarize (v : Sph d) {f : Sph d → ℝ} (hf : Measurab
   exact (isReflection_sphereReflect v).measure_polarization (measurableSet_lt measurable_const hf)
 
 /-- Polarization keeps the Lipschitz constant. -/
-theorem lipschitzWith_spherePolarize (v : Sph d) {f : Sph d → ℝ} {K : NNReal} (hf : LipschitzWith
-    K f) :
+theorem lipschitzWith_spherePolarize (v : Sph d) {f : Sph d → ℝ} {K : NNReal}
+    (hf : LipschitzWith K f) :
     LipschitzWith K (spherePolarize v f) := by
   have hR : ∀ x y, |f (sphereReflect v x) - f (sphereReflect v y)| ≤ K * dist x y := fun x y ↦ by
     rw [← Real.dist_eq, ← dist_sphereReflect v x y]
@@ -162,8 +162,8 @@ theorem lipschitzWith_spherePolarize (v : Sph d) {f : Sph d → ℝ} {K : NNReal
     exact hf.dist_le_mul _ _
   set s : Sph d → ℝ := fun x ↦ inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
     (v : EuclideanSpace ℝ (Fin (d + 1))) with hs
-  have hcross : ∀ x y, 0 ≤ s x → s y < 0 → |spherePolarize v f x - spherePolarize v f y| ≤ K *
-      dist x y := by
+  have hcross : ∀ x y, 0 ≤ s x → s y < 0 →
+      |spherePolarize v f x - spherePolarize v f y| ≤ K * dist x y := by
     intro x y hx hy
     have h1 : dist x (sphereReflect v y) ≤ dist x y := by
       have hRy : 0 ≤ s (sphereReflect v y) := by
@@ -236,13 +236,13 @@ private theorem two_point (v : Sph d) (f g : Sph d → ℝ) {ψ : ℝ → ℝ} (
     (x y : Sph d) :
     f x * g y * ψ (dist x y) + f (sphereReflect v x) * g y * ψ (dist (sphereReflect v x) y) +
         f x * g (sphereReflect v y) * ψ (dist x (sphereReflect v y)) +
-        f (sphereReflect v x) * g (sphereReflect v y) * ψ (dist (sphereReflect v x) (sphereReflect
-            v y)) ≤
+        f (sphereReflect v x) * g (sphereReflect v y) *
+          ψ (dist (sphereReflect v x) (sphereReflect v y)) ≤
       spherePolarize v f x * spherePolarize v g y * ψ (dist x y) +
-        spherePolarize v f (sphereReflect v x) * spherePolarize v g y * ψ (dist (sphereReflect v
-            x) y) +
-        spherePolarize v f x * spherePolarize v g (sphereReflect v y) * ψ (dist x (sphereReflect v
-            y)) +
+        spherePolarize v f (sphereReflect v x) * spherePolarize v g y *
+          ψ (dist (sphereReflect v x) y) +
+        spherePolarize v f x * spherePolarize v g (sphereReflect v y) *
+          ψ (dist x (sphereReflect v y)) +
         spherePolarize v f (sphereReflect v x) * spherePolarize v g (sphereReflect v y) *
           ψ (dist (sphereReflect v x) (sphereReflect v y)) := by
   have hd : dist (sphereReflect v x) y = dist x (sphereReflect v y) := by
@@ -285,8 +285,8 @@ private theorem two_point (v : Sph d) (f g : Sph d → ℝ) {ψ : ℝ → ℝ} (
   · have h1 := dist_le_dist_sphereReflect hx hy
     rw [sphereReflect_sphereReflect, dist_sphereReflect, hd] at h1
     have h := two_point_real (hψ h1) (f (sphereReflect v x)) (f x) (g (sphereReflect v y)) (g y)
-    rw [max_comm (f (sphereReflect v x)), min_comm (f (sphereReflect v x)), max_comm (g
-        (sphereReflect v y)),
+    rw [max_comm (f (sphereReflect v x)), min_comm (f (sphereReflect v x)),
+      max_comm (g (sphereReflect v y)),
       min_comm (g (sphereReflect v y))] at h
     linarith
 
@@ -302,10 +302,10 @@ theorem integral_comp_self {α : Type*} [MeasurableSpace α] {ν : Measure α} {
 private theorem integral_four_sphereReflect (v : Sph d) {F : Sph d × Sph d → ℝ}
     (hF : Integrable F ((normSphereMeasure d).prod (normSphereMeasure d))) :
     Integrable (fun p ↦ F p + F (sphereReflect v p.1, p.2) + F (p.1, sphereReflect v p.2) +
-        F (sphereReflect v p.1, sphereReflect v p.2)) ((normSphereMeasure d).prod
-            (normSphereMeasure d)) ∧
-      ∫ p, F p + F (sphereReflect v p.1, p.2) + F (p.1, sphereReflect v p.2) + F (sphereReflect v
-          p.1, sphereReflect v p.2)
+        F (sphereReflect v p.1, sphereReflect v p.2))
+        ((normSphereMeasure d).prod (normSphereMeasure d)) ∧
+      ∫ p, F p + F (sphereReflect v p.1, p.2) + F (p.1, sphereReflect v p.2) +
+          F (sphereReflect v p.1, sphereReflect v p.2)
           ∂(normSphereMeasure d).prod (normSphereMeasure d) =
         4 * ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
   have hR := measurePreserving_sphereReflect v

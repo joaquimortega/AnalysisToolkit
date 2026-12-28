@@ -7,7 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Sphere.Euclidean.Geodesic
-import AnalysisToolkit.Isoperimetry.SphereRiesz.Radius
+public import AnalysisToolkit.Isoperimetry.SphereRiesz.Radius
 
 /-!
 # Symmetric decreasing rearrangements on the sphere

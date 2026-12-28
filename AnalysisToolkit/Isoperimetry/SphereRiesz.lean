@@ -278,8 +278,8 @@ private theorem integral_indicator_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Se
   obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc hd e k1
   have hsm := measurable_of_ofReal hhs.measurable fun x ↦ (s1 x).1
   have ksm := measurable_of_ofReal hks.measurable fun x ↦ (t1 x).1
-  have hR := integral_mul_mul_le_of_lipschitzWith hd (hL.weaken (le_max_left K K')) (hL'.weaken
-      (le_max_right K K'))
+  have hR := integral_mul_mul_le_of_lipschitzWith hd (hL.weaken (le_max_left K K'))
+    (hL'.weaken (le_max_right K K'))
     (fun x ↦ (h1 x).1) (fun x ↦ (k1 x).1) hhs hks (fun x ↦ (s1 x).1) (fun x ↦ (t1 x).1) hφ
   rw [hW _ _ hm km (hbd _ h1) (hbd _ k1), hW _ _ hsm ksm (hbd _ s1) (hbd _ t1)] at hR
   have p1 := pairing_sub_le hWm hWb (him A hAm) (him B hBm) hm km (hi A) (hi B) h1 k1
@@ -440,8 +440,8 @@ private theorem lintegral_layerCake {f g : Sph d → ℝ≥0∞} (hf : Measurabl
 /-- **Riesz's rearrangement inequality** on the sphere `𝕊^d`, `d ≥ 1`: the functional
 `∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced
 by their symmetric decreasing rearrangements with the same pole. -/
-theorem lintegral_mul_mul_le_of_isSymmRearrangement (hd : 1 ≤ d) {e : Sph d} {f g f' g' : Sph d →
-    ℝ≥0∞} (hf : Measurable f)
+theorem lintegral_mul_mul_le_of_isSymmRearrangement (hd : 1 ≤ d) {e : Sph d}
+    {f g f' g' : Sph d → ℝ≥0∞} (hf : Measurable f)
     (hg : Measurable g) (hf' : IsSymmRearrangement e f f') (hg' : IsSymmRearrangement e g g')
     {φ : ℝ → ℝ≥0∞} (hφ : AntitoneOn φ (Ici 0)) :
     ∫⁻ x, ∫⁻ y, f x * g y * φ (dist x y) ∂normSphereMeasure d ∂normSphereMeasure d ≤
