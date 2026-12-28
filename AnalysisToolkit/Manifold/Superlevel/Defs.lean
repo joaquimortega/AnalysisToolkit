@@ -12,7 +12,22 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 /-!
-# Isoperimetric inequalities and superlevel sets: definitions
+# Superlevel sets of a function with `Δu ≥ -c`: definitions
+
+## Main definitions
+
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible I u U τ c`: `u` is `C²` on the open set
+  `U`, its superlevel sets above the level `τ` are compact, and `Δu ≥ -c` above `τ`.
+* `AnalysisToolkit.RiemannianManifold.IsMorseC2On I u U`: the critical points of `u` in `U` are
+  nondegenerate.
+* `AnalysisToolkit.RiemannianManifold.superlevelVolume V u U t`: the distribution function
+  `V {x ∈ U | t ≤ u x}`.
+
+The Laplacian is Tau Ceti's `TauCeti.Manifold.laplaceBeltrami`.
+
+**Provenance.** MR4929479, `Monotonicity/Defs.lean`. The measure in `superlevelVolume` is now a
+parameter; the isoperimetric definitions are in `AnalysisToolkit.Manifold.Boundary` and
+`AnalysisToolkit.Manifold.Superlevel.ODE`.
 -/
 
 @[expose] public section
@@ -24,14 +39,12 @@ namespace AnalysisToolkit.RiemannianManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-variable {M}
-
-/-- **The assumptions on `u`**, on an open set `U` and above a level `τ ∈ [-∞, ∞]`: `u` is of class
-`C²` on `U`, the sets `{x ∈ U | u(x) ≥ t}` are compact for `t > τ`, and `Δu ≥ -c` where `u > τ`.
-In Theorems 1.1, 1.2 and 1.3 of the paper `U = M` and `τ = -∞`. Remark 1.4 is the case
-`U = {u > -∞}`, and Remark 2.1 the case of a finite `τ`. -/
+/-- **The assumptions on `u`** in the comparison theorems for its superlevel sets, on an open set
+`U` and above a level `τ ∈ [-∞, ∞]`: `u` is of class `C²` on `U`, the sets `{x ∈ U | t ≤ u x}` are
+compact for `t > τ`, and `-c ≤ Δu` at the points of `U` where `u > τ`. For a function on the whole
+of a compact manifold take `U = univ` and `τ = ⊥`. -/
 structure IsSuperlevelAdmissible [IsManifold I 2 M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -41,27 +54,16 @@ structure IsSuperlevelAdmissible [IsManifold I 2 M]
   isCompact : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x}
   le_laplacian : ∀ x ∈ U, τ < u x → -c ≤ laplaceBeltrami I u x
 
-/-- `u` is a Morse function on `U`: its critical points in `U` are nondegenerate. The function is
-only of class `C²`, as in the paper. -/
+/-- `u` is a Morse function on `U`: every critical point of `u` in `U` is nondegenerate
+(`TauCeti.Manifold.IsManifoldNondegenerateCriticalPoint`). Differentiability of `u` is not part of
+this predicate; it is used for functions of class `C²`. -/
 def IsMorseC2On (u : M → ℝ) (U : Set M) : Prop :=
   ∀ x ∈ U, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x
 
-/-- **The distribution function** `μ(t) = V {x ∈ U | t ≤ u x}`, as a real number (it is `0` where the
-measure is infinite). -/
+/-- **The distribution function** `μ(t) = V {x ∈ U | t ≤ u x}` of `u` on `U` for the measure `V`, as
+a real number: it is `0` where this measure is infinite. -/
 noncomputable def superlevelVolume {X : Type*} [MeasurableSpace X] (V : Measure X) (u : X → ℝ)
     (U : Set X) (t : ℝ) : ℝ :=
   (V {x ∈ U | t ≤ u x}).toReal
-
-/-- A Riemannian structure on a vector bundle is determined by its inner products. -/
-theorem riemannianBundle_ext {B : Type*} {V : B → Type*} [∀ b, TopologicalSpace (V b)]
-    [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)] (g g' : RiemannianBundle V)
-    (h : ∀ b (v w : V b), g.g.inner b v w = g'.g.inner b v w) : g = g' := by
-  obtain ⟨⟨i, _, _, _⟩⟩ := g
-  obtain ⟨⟨i', _, _, _⟩⟩ := g'
-  obtain rfl : i = i' := by
-    funext b
-    ext v w
-    exact h b v w
-  rfl
 
 end AnalysisToolkit.RiemannianManifold

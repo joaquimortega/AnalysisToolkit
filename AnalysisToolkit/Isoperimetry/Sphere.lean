@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import AnalysisToolkit.Isoperimetry.Model
 public import AnalysisToolkit.Manifold.Basic
 public import AnalysisToolkit.Isoperimetry.SphereArea
@@ -282,7 +283,7 @@ theorem isoperimetricInequality_sphere
     {V : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)} (hV : IsRiemannianVolume 2 V) :
     IsoperimetricInequality (𝓡 2) V fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   obtain rfl : g = instRiemannianBundleSphere :=
-    riemannianBundle_ext _ _ fun x v w ↦ (hg x v w).trans (sphereRoundMetric_inner x v w).symm
+    Bundle.RiemannianBundle.ext fun x v w ↦ (hg x v w).trans (sphereRoundMetric_inner x v w).symm
   rw [hV.eq_riemannianVolume]
   exact isoperimetricInequality_sphere_roundMetric
 

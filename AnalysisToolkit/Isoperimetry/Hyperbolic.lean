@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import AnalysisToolkit.Isoperimetry.Model
 public import AnalysisToolkit.Isoperimetry.HyperbolicArea
 import AnalysisToolkit.Isoperimetry.Thickening
@@ -305,7 +306,7 @@ theorem isoperimetricInequality_upperHalfPlane
         (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z w) / z.im ^ 2) :
     IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane) fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   obtain rfl : g = UpperHalfPlane.instRiemannianBundle :=
-    riemannianBundle_ext _ _ fun z v w ↦ (hg z v w).trans <| by
+    Bundle.RiemannianBundle.ext fun z v w ↦ (hg z v w).trans <| by
       rw [mvfderiv_upperHalfPlane_coe, mvfderiv_upperHalfPlane_coe]
       exact (UpperHalfPlane.inner_tangentSpace z v w).symm
   exact isoperimetricInequality_upperHalfPlane_poincare
