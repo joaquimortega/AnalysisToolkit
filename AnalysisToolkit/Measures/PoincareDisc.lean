@@ -79,32 +79,6 @@ private theorem norm_moveToZero_of_eq_mul {w m' : PoincareDisc} {t : ℝ}
     _root_.Complex.norm_real, Real.norm_of_nonneg htr1.le,
     Real.norm_of_nonneg (div_nonneg (by linarith) hr0), ← hr, div_mul_cancel₀ _ h0.ne']
 
-/-- The subtraction formula of `artanh`, as an identity of logarithms. -/
-private theorem artanh_sub_div_one_sub_mul {r t : ℝ} (ht0 : 0 ≤ t) (htr : t ≤ r) (hr1 : r < 1) :
-    Real.artanh ((r - t) / (1 - t * r)) = Real.artanh r - Real.artanh t := by
-  have hr0 : 0 ≤ r := ht0.trans htr
-  have ht1 : t < 1 := htr.trans_lt hr1
-  have htr1 : 0 < 1 - t * r := by nlinarith
-  have hrI : r ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hr1⟩
-  have hqI : (r - t) / (1 - t * r) ∈ Icc (-1 : ℝ) 1 := by
-    refine ⟨le_trans (by norm_num) (div_nonneg (by linarith) htr1.le), ?_⟩
-    rw [div_le_one htr1]
-    nlinarith
-  rw [Real.artanh_eq_half_log hqI, Real.artanh_eq_half_log (Ioo_subset_Icc_self hrI),
-    Real.artanh_eq_half_log ⟨by linarith, ht1.le⟩, ← mul_sub, ← Real.log_div]
-  · refine congrArg (fun a ↦ 1 / 2 * Real.log a) ?_
-    have h1 : (1 : ℝ) - r ≠ 0 := by linarith
-    have h2 : (1 : ℝ) - t ≠ 0 := by linarith
-    have h3 : (1 : ℝ) + t ≠ 0 := by linarith
-    have h4 : 1 - t * r - (r - t) = (1 - r) * (1 + t) := by ring
-    have h5 : 1 - t * r + (r - t) = (1 + r) * (1 - t) := by ring
-    have h6 := htr1.ne'
-    rw [one_add_div h6, one_sub_div h6, h4, h5]
-    field_simp
-    exact div_self (by rwa [mul_comm] at h6)
-  · exact (div_pos (by linarith) (by linarith)).ne'
-  · exact (div_pos (by linarith) (by linarith)).ne'
-
 /-- Points between `0` and `w` on the radius. -/
 private theorem exists_between_zero (w : PoincareDisc) {s : ℝ} (hs : 0 ≤ s)
     (hsw : s ≤ dist (UnitDisc.toPoincare 0) w) :
@@ -140,7 +114,7 @@ private theorem exists_between_zero (w : PoincareDisc) {s : ℝ} (hs : 0 ≤ s)
   have hdist : dist m' w = Real.artanh ((r - t) / (1 - t * r)) := by
     rw [← (moveToZero m').dist_eq, moveToZero_self, dist_zero_left, hq]
   rw [hdist, show s = Real.artanh t from (Real.artanh_tanh s).symm]
-  exact le_of_eq (artanh_sub_div_one_sub_mul ht0 htr hr1)
+  rw [mul_comm t r, ← Real.artanh_sub hrI ⟨by linarith, ht1⟩]
 
 /-- Compact Euclidean discs are compact for the hyperbolic distance. -/
 private theorem totallyBounded_ball_zero (R ε : ℝ) (hε : 0 < ε) :
