@@ -47,11 +47,16 @@ public section
 
 namespace AnalysisToolkit
 
+/-- A standard proper complex Gaussian has a density. -/
+theorem properComplexGaussianScalar_absolutelyContinuous :
+    properComplexGaussianScalar ≪ volume := by
+  rw [properComplexGaussianScalar_eq_withDensity]
+  exact withDensity_absolutelyContinuous _ _
+
 /-- A standard proper complex Gaussian is almost surely not zero. -/
 theorem ae_ne_zero_properComplexGaussianScalar :
-    ∀ᵐ x ∂properComplexGaussianScalar, x ≠ 0 := by
-  rw [properComplexGaussianScalar_eq_withDensity]
-  exact (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_ne volume 0)
+    ∀ᵐ x ∂properComplexGaussianScalar, x ≠ 0 :=
+  properComplexGaussianScalar_absolutelyContinuous.ae_le (Measure.ae_ne volume 0)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
 
