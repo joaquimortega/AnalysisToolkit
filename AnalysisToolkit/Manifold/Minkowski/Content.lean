@@ -80,13 +80,25 @@ private lemma tendsto_sum_const_mul_measure_thickening {X ι : Type*} [MetricSpa
 
 /-- **The upper Minkowski content of a smooth boundary is at most its area**:
 `|A_ε| ≤ |A| + ε r` for small `ε > 0`, for every `r > |∂A|`. -/
-theorem HasSmoothBoundary.eventually_riemannianVolume_thickening_le [Nontrivial E] {A : Set M}
+theorem HasSmoothBoundary.eventually_riemannianVolume_thickening_le {A : Set M}
     (hA : IsOpen A) (hAc : IsCompact (closure A)) (hsm : HasSmoothBoundary I A) {r : ℝ≥0∞}
     (hr : hypersurfaceMeasure I M (frontier A) < r) :
     letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
     ∀ᶠ ε : ℝ in 𝓝[>] 0, riemannianVolume I M (Metric.thickening ε (closure A)) ≤
       riemannianVolume I M A + ENNReal.ofReal ε * r := by
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  rcases (frontier A).eq_empty_or_nonempty with hfr | ⟨p, hp⟩
+  · -- without boundary the neighbourhoods of `A` are `A`
+    refine Eventually.of_forall fun ε ↦ (measure_mono fun x hx ↦ ?_).trans le_self_add
+    by_contra hxA
+    obtain ⟨a, ha, hxa⟩ := (Metric.mem_thickening_iff_exists_edist_lt _ _).1 hx
+    obtain ⟨q, hq, -⟩ := exists_mem_frontier_edist_lt (I := I) hA hxA ha hxa
+    simp [hfr] at hq
+  have : Nontrivial E := by
+    obtain ⟨W, -, -, ρ, -, -, hρ, -⟩ := hsm p hp
+    by_contra hE
+    have : Subsingleton (TangentSpace I p) := not_nontrivial_iff_subsingleton.1 hE
+    exact hρ (Subsingleton.elim _ _)
   set ℋ := hypersurfaceMeasure I M
   have htop : ℋ (frontier A) ≠ ⊤ := hr.ne_top
   set n := finrank ℝ E

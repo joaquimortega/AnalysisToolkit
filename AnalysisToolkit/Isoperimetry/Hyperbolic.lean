@@ -76,12 +76,6 @@ private theorem norm_coe_inversion_smul (z : UpperHalfPlane) :
     ‖((inversion • z : UpperHalfPlane) : ℂ)‖ = ‖(z : ℂ)‖⁻¹ := by
   rw [coe_inversion_smul, norm_inv, Complex.norm_conj]
 
-/-- The inversion is a hyperbolic isometry. -/
-private theorem isometry_inversion_smul :
-    Isometry (inversion • · : UpperHalfPlane → UpperHalfPlane) := by
-  simp only [inversion_smul]
-  exact TauCeti.UpperHalfPlane.isometry_J_smul.comp (isometry_smul UpperHalfPlane ModularGroup.S)
-
 /-- Two points of the closed half-disc are nearer to each other than to their mirror images. -/
 private theorem dist_le_dist_inversion_smul (a b : UpperHalfPlane) (ha : ‖(a : ℂ)‖ ≤ 1)
     (hb : ‖(b : ℂ)‖ ≤ 1) : dist a b ≤ dist a (inversion • b) := by
@@ -134,17 +128,7 @@ private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy :
     rw [UpperHalfPlane.coe_smul_of_det_pos hdet, UpperHalfPlane.coe_pos_real_smul]
     simp [D, UpperHalfPlane.num, UpperHalfPlane.denom, Matrix.GeneralLinearGroup.mkOfDetNeZero]
   set h : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ g * D with hh
-  have hiso : Isometry (h • · : UpperHalfPlane → UpperHalfPlane) := by
-    have h1 : (h • · : UpperHalfPlane → UpperHalfPlane) =
-        (g • ·) ∘ ((⟨a, ha0⟩ : {t : ℝ // 0 < t}) • ·) := by
-      funext z
-      simp only [hh, mul_smul, hD, Function.comp_apply, MulAction.compHom_smul_def]
-    rw [h1]
-    exact (isometry_smul UpperHalfPlane g).comp (UpperHalfPlane.isometry_pos_mul _)
-  have hiso' : Isometry (h⁻¹ • · : UpperHalfPlane → UpperHalfPlane) :=
-    Isometry.of_dist_eq fun z w ↦ by
-      have := hiso.dist_eq (h⁻¹ • z) (h⁻¹ • w)
-      simpa only [smul_inv_smul] using this.symm
+  have hiso' : Isometry (h⁻¹ • · : UpperHalfPlane → UpperHalfPlane) := isometry_smul _ h⁻¹
   set p : UpperHalfPlane := UpperHalfPlane.mk ⟨0, a⁻¹⟩ (inv_pos.2 ha0) with hp
   have hpc : (p : ℂ) = (a⁻¹ : ℝ) * Complex.I := by
     apply Complex.ext <;> simp [hp]
@@ -180,7 +164,7 @@ private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy :
       nlinarith [h2.2, sq_nonneg ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖]
     exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by linarith [h1.1])
   refine ⟨σ, s, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · exact hiso.comp (isometry_inversion_smul.comp hiso')
+  · exact (isometry_smul _ h).comp ((isometry_smul _ inversion).comp hiso')
   · intro z
     simp only [hσ, inv_smul_smul, inversion_smul_inversion_smul, smul_inv_smul]
   · exact (measurePreserving_smul h volume).comp

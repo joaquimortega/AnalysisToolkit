@@ -51,11 +51,11 @@ noncomputable def levelGrad (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ≥0∞ :
   ∫⁻ x in regularSet I u U ∩ u ⁻¹' {r}, ‖mgradient I u x‖ₑ ∂hypersurfaceMeasure I M
 
 /-- `r ↦ ∫_{u = r} |∇u| dℋ` is a.e.-measurable. -/
-private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     AEMeasurable (levelGrad I u U) volume := by
   have hV := isOpen_regularSet (I := I) hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2)
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2)
     (measurable_indicator_enorm_mgradient hUo hu)
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
@@ -63,7 +63,7 @@ private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(�
 
 /-- The coarea formula for `∫_U ψ(u) |∇u|²`: it is `∫ ψ(r) (∫_{u = r} |∇u| dℋⁿ⁻¹) dr`. -/
 lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
-    (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
     ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
       ∫⁻ r, ENNReal.ofReal (ψ r) * levelGrad I u U r := by
   have hV := isOpen_regularSet (I := I) hUo hu
@@ -75,7 +75,7 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
     (hψ.comp (measurable_indicator_self hUo hu)).ennreal_ofReal.mul
       (measurable_indicator_enorm_mgradient hUo hu)
   have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2) hfm
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M := by
     have h1 : ∀ x ∈ U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 =
@@ -299,7 +299,7 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
       exact mem_Ioi.2 (by linarith)
     have h1 := setLIntegral_comp_mul_sq_le hu hc hr₀ b.contDiff b.hasCompactSupport
       (fun _ ↦ b.nonneg) hbs
-    rw [lintegral_comp_mul_sq_enorm_mgradient hu.isOpen hu.contMDiffOn
+    rw [lintegral_comp_mul_sq_enorm_mgradient hu.isOpen (hu.contMDiffOn.of_le one_le_two)
       b.continuous.measurable] at h1
     have h2 : ∫ r, b r ≤ q - p + 2 * δ := by
       have h3 : ∫ r, b r ≤ volume.real (Metric.closedBall ((p + q) / 2) b.rOut) := by
@@ -353,7 +353,8 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c
     have hfin : ∫⁻ r in Icc a b, levelGrad I u U r ≠ ⊤ :=
       ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWt)
         (setLIntegral_levelGrad_le hu hc hr₀ hp hpq)
-    have hm := (aemeasurable_levelGrad (I := I) hu.isOpen hu.contMDiffOn).restrict
+    have hm := (aemeasurable_levelGrad (I := I) hu.isOpen
+      (hu.contMDiffOn.of_le one_le_two)).restrict
       (s := Icc a b)
     have htop := (ae_restrict_iff' measurableSet_Icc).1 (ae_lt_top' hm hfin)
     have hi : IntervalIntegrable (fun r ↦ (levelGrad I u U r).toReal) volume a b :=
@@ -369,7 +370,8 @@ lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c
       have hsub : ∫⁻ t in Icc r y, levelGrad I u U t ≠ ⊤ :=
         ne_top_of_le_ne_top hfin (lintegral_mono_set (Icc_subset_Icc hmem.1.le hy.2.le))
       have h1 : ∫ t in r..y, (levelGrad I u U t).toReal ≤ c * W.toReal * (y - r) := by
-        have hm' := (aemeasurable_levelGrad (I := I) hu.isOpen hu.contMDiffOn).restrict
+        have hm' := (aemeasurable_levelGrad (I := I) hu.isOpen
+      (hu.contMDiffOn.of_le one_le_two)).restrict
           (s := Icc r y)
         rw [intervalIntegral.integral_of_le hy.1.le, ← integral_Icc_eq_integral_Ioc,
           integral_toReal hm' (ae_lt_top' hm' hsub)]

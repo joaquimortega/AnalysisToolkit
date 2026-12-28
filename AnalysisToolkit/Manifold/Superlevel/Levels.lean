@@ -92,29 +92,26 @@ lemma regularSet_subset : regularSet I u U ⊆ U := fun _ hx ↦ hx.1
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- The set of points of `U` with `∇u ≠ 0` is open. -/
-lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
-    IsOpen (regularSet I u U) := by
-  have h : regularSet I u U = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
-    ext x; simp [regularSet]
-  rw [h]
-  exact (continuousOn_norm_mgradient hUo (hu.of_le one_le_two)).isOpen_inter_preimage hUo isOpen_Ioi
+lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
+    IsOpen (regularSet I u U) :=
+  isOpen_setOf_mgradient_ne_zero hUo hu
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in
 /-- `|∇u|`, extended by `0` outside the regular set, is measurable. -/
 lemma measurable_indicator_enorm_mgradient (hUo : IsOpen U)
-    (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     Measurable ((regularSet I u U).indicator fun x ↦ ‖mgradient I u x‖ₑ) := by
   classical
   have hV := isOpen_regularSet hUo hu
   have h : ContinuousOn (fun x ↦ ‖mgradient I u x‖ₑ) (regularSet I u U) := by
     simp_rw [← ofReal_norm]
     exact ENNReal.continuous_ofReal.comp_continuousOn
-      ((continuousOn_norm_mgradient hUo (hu.of_le one_le_two)).mono regularSet_subset)
+      ((continuousOn_norm_mgradient hUo hu).mono regularSet_subset)
   exact h.measurable_piecewise continuousOn_const hV.measurableSet
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in
 /-- `u`, extended by `0` outside the regular set, is measurable. -/
-lemma measurable_indicator_self (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+lemma measurable_indicator_self (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     Measurable ((regularSet I u U).indicator u) := by
   classical
   exact (hu.continuousOn.mono regularSet_subset).measurable_piecewise continuousOn_const
@@ -123,7 +120,7 @@ lemma measurable_indicator_self (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in
 /-- The regular points where `u` takes values in a measurable set form a measurable set. -/
 lemma measurableSet_regularSet_inter_preimage (hUo : IsOpen U)
-    (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {s : Set ℝ} (hs : MeasurableSet s) :
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {s : Set ℝ} (hs : MeasurableSet s) :
     MeasurableSet (regularSet I u U ∩ u ⁻¹' s) := by
   have : regularSet I u U ∩ u ⁻¹' s =
       regularSet I u U ∩ (regularSet I u U).indicator u ⁻¹' s := by
@@ -164,11 +161,11 @@ lemma hasSmoothBoundary_superlevel [T2Space M] (hUo : IsOpen U)
     exact ⟨fun h ↦ ⟨h.2, sub_neg.2 h.1.2⟩, fun h ↦ ⟨⟨h.1, sub_neg.1 h.2⟩, h.1⟩⟩
 
 /-- `r ↦ ∫_{u = r} |∇u|⁻¹ dℋ` is a.e.-measurable. -/
-private lemma aemeasurable_levelInvGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+private lemma aemeasurable_levelInvGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) :
     AEMeasurable (levelInvGrad I u U) volume := by
   have hV := isOpen_regularSet hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2)
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2)
     (measurable_indicator_enorm_mgradient hUo hu).inv
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
@@ -188,7 +185,7 @@ private lemma volume_diff_regularSet [Nontrivial E] (hm : HasNondegenerateCritic
 /-- **Volume of a slice.** For a Morse function, the volume of `{x ∈ U | s ≤ u x < t}` is the
 integral over `[s, t)` of `∫_{u = r} |∇u|⁻¹ dℋⁿ⁻¹`. -/
 theorem riemannianVolume_inter_preimage_Ico [Nontrivial E] (hUo : IsOpen U)
-    (hu : ContMDiffOn I 𝓘(ℝ) 2 u U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U)
     (hm : HasNondegenerateCriticalPointsOn I u U) (s t : ℝ) :
     riemannianVolume I M (U ∩ u ⁻¹' Ico s t) = ∫⁻ r in Ico s t, levelInvGrad I u U r := by
   have hV := isOpen_regularSet hUo hu
@@ -198,7 +195,7 @@ theorem riemannianVolume_inter_preimage_Ico [Nontrivial E] (hUo : IsOpen U)
   have hfm : Measurable f := (measurable_indicator_enorm_mgradient hUo hu).inv.indicator
     (measurableSet_regularSet_inter_preimage hUo hu measurableSet_Ico)
   have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2) hfm
+    (hu.mono regularSet_subset) (fun x hx ↦ hx.2) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       riemannianVolume I M (V ∩ u ⁻¹' Ico s t) := by
     have h1 : ∀ x ∈ V, f x * ‖mgradient I u x‖ₑ = (V ∩ u ⁻¹' Ico s t).indicator 1 x := by
@@ -250,10 +247,10 @@ private lemma superlevelVolume_eq_sub_integral [Nontrivial E]
           ∫ r in a..s, (levelInvGrad I u U r).toReal := by
   have hcpt := hu.isCompact a ha
   have hfin : riemannianVolume I M {x ∈ U | a ≤ u x} ≠ ⊤ := hcpt.measure_lt_top.ne
-  have hslice := riemannianVolume_inter_preimage_Ico hu.isOpen hu.contMDiffOn hm
+  have hslice := riemannianVolume_inter_preimage_Ico hu.isOpen (hu.contMDiffOn.of_le one_le_two) hm
   have hab : a ≤ b := hs.1.trans hs.2
   have hJ : AEMeasurable (levelInvGrad I u U) volume :=
-    aemeasurable_levelInvGrad hu.isOpen hu.contMDiffOn
+    aemeasurable_levelInvGrad hu.isOpen (hu.contMDiffOn.of_le one_le_two)
   have hfin' : ∀ t, ∫⁻ r in Ico a t, levelInvGrad I u U r ≠ ⊤ := fun t ↦ by
     rw [← hslice]
     exact ne_top_of_le_ne_top hfin (measure_mono fun x hx ↦ ⟨hx.1, hx.2.1⟩)
@@ -322,11 +319,12 @@ theorem IsSuperlevelAdmissible.ae_hasDerivAt_superlevelVolume [Nontrivial E]
     have h := fun s (hs : s ∈ Icc (q.1 : ℝ) q.2) ↦ superlevelVolume_eq_sub_integral hu hm hτ hs
     have hi := (h _ (left_mem_Icc.2 hab)).1
     have hfin : ∫⁻ r in Ico (q.1 : ℝ) q.2, levelInvGrad I u U r ≠ ⊤ := by
-      rw [← riemannianVolume_inter_preimage_Ico hu.isOpen hu.contMDiffOn hm]
+      rw [← riemannianVolume_inter_preimage_Ico hu.isOpen (hu.contMDiffOn.of_le one_le_two) hm]
       exact ne_top_of_le_ne_top (hu.isCompact _ hτ).measure_lt_top.ne
         (measure_mono fun x hx ↦ ⟨hx.1, hx.2.1⟩)
     have htop := (ae_restrict_iff' measurableSet_Ico).1
-      (ae_lt_top' (aemeasurable_levelInvGrad hu.isOpen hu.contMDiffOn).restrict hfin)
+      (ae_lt_top' (aemeasurable_levelInvGrad hu.isOpen
+        (hu.contMDiffOn.of_le one_le_two)).restrict hfin)
     filter_upwards [hi.ae_hasDerivAt_integral, htop] with t ht ht' _ hmem
     have hmem' : t ∈ uIcc (q.1 : ℝ) q.2 := by
       rw [uIcc_of_le hab]; exact Ioo_subset_Icc_self hmem
