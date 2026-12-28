@@ -153,7 +153,7 @@ private theorem normSphereMeasure_eq_uniform (d : ℕ) :
   rfl
 
 /-- The rotations preserve the measure of the sphere. -/
-theorem measurePreserving_normSphereMeasure_smul (g : Rot d) :
+theorem measurePreserving_normSphereMeasure_unitary_smul (g : Rot d) :
     MeasurePreserving (fun x : Sph d ↦ g • x) (normSphereMeasure d) (normSphereMeasure d) := by
   rw [normSphereMeasure_eq_uniform]
   exact MeasureTheory.measurePreserving_smul g _
@@ -217,7 +217,7 @@ theorem lintegral_lintegral_normSphereMeasure (hd : 1 ≤ d) {F : Sph d → Sph 
     rw [← lintegral_haarRot_greatCirclePoint 0 hG, hΦ,
       ← lintegral_lintegral_swap (f := fun g y ↦ F (g • e) (g • y)) hm.aemeasurable]
     refine lintegral_congr fun g ↦ ?_
-    exact ((measurePreserving_normSphereMeasure_smul g).lintegral_comp
+    exact ((measurePreserving_normSphereMeasure_unitary_smul g).lintegral_comp
       (hF.comp (measurable_prodMk_left (x := g • e)))).symm
   have h2 (y : Sph d) : Φ y = Φ (greatCirclePoint d (geoDist y e)) := by
     set y' := greatCirclePoint d (geoDist y e) with hy'
