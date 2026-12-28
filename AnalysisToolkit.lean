@@ -28,6 +28,13 @@ public import AnalysisToolkit.Complex.Wirtinger.Laplacian
 public import AnalysisToolkit.Dbar.Approximation
 public import AnalysisToolkit.Dbar.Duality
 public import AnalysisToolkit.Dbar.Hormander
+public import AnalysisToolkit.Dbar.Several.BasicEstimate
+public import AnalysisToolkit.Dbar.Several.Duality
+public import AnalysisToolkit.Dbar.Several.Estimate
+public import AnalysisToolkit.Dbar.Several.Hormander
+public import AnalysisToolkit.Dbar.Several.Levi
+public import AnalysisToolkit.Dbar.Several.Mollify
+public import AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
 public import AnalysisToolkit.Determinantal.Concentration
 public import AnalysisToolkit.Determinantal.LinearStatistic
 public import AnalysisToolkit.Determinantal.Process
