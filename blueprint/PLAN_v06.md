@@ -15,6 +15,7 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 | 8 | `HalfPlane/` | MR2500512, MR2036925 | `halfplane` |
 | 9 | `Sphere/Jacobi/`, `Sphere/Euclidean/{Zonal,Peak,ReproducingKernel}` | MR3550366, MR2726443 | `jacobi` |
 | 7, 10 | manifolds: written by their maintainer; definitions of `Manifold/` | | `spectral`, `coarea` |
+| 11 | the isoperimetric inequality on the sphere: `Isoperimetry/`, spherical part of `FinitePerimeter/` | MR4895872, MR4805837 | `isosphere` |
 
 ## 1. Hörmander's L² theorem for ∂̄ in ℂⁿ
 
@@ -56,7 +57,7 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Main statements**: the limits of Bourgain–Brezis–Mironescu (`1 < p`) and Dávila (`p = 1`) with the constants, for integrable, weak and asymptotically radial mollifiers; the upper bounds of the interaction; lower semicontinuity under regularization;
   the formula `∫ |⟨v, ξ⟩|^p` on the sphere; the perimeter as the Hausdorff measure of the essential boundary for every measurable set, in every dimension `≥ 1` and with the value `∞` allowed; measurability of the essential boundary, interior and exterior.
 - **In Tau Ceti**: De Giorgi's and Federer's theorems for `n ≥ 2` and locally finite perimeter. They go to the index.
-- **Out**: signed kernels (one user), spherical versions, jump formulas, `sphereArea`.
+- **Out**: signed kernels (one user), jump formulas, `sphereArea`. The spherical versions come with group 11.
 
 ## 5. Gaussian analytic functions
 
@@ -94,4 +95,16 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
   on `[c/n, π - c/n]` (exponents as in the source) and `|P_n(cos θ)| (1 + nθ) ≤ C P_n(1)`; the law of one coordinate and integrals of zonal functions; zonal peak functions with any polynomial decay; the weighted sub-mean value property for a doubling measure;
   the zonal reproducing kernels of the harmonics of one degree and of the polynomials.
 - Source of the maximum theorems: the short version of MR2726443; the rest from MR3550366. For kernels first compare with `Kernels.FiniteDimensional` and `Kernels.Projection`; for doubling with `Measures/`.
+- **Order**: `Sphere/Euclidean/Zonal` first and alone, because group 11 uses `lintegral_geoDist`; then the bounds; then peaks and kernels.
 - **Out**: the sharp asymptotics (`JacobiMean`, `JacobiBounds`, `JacobiU`, `JacobiIntegral`), constants for one paper.
+
+## 11. The isoperimetric inequality on the sphere and on `ℂℙ¹`
+
+Written and ported by its maintainer, who completes this section; merged at the end like groups 7 and 10. The limits with the other groups:
+
+- **Statement**: for `A ⊆ 𝕊^d` measurable, `d ≥ 1`, and a geodesic ball `C` of the same `normSphereMeasure`, the perimeter of `C` is at most that of `A` (De Giorgi's perimeter, tangent fields, value `∞` allowed). Proof: Dávila's theorem on the sphere and
+  Riesz's inequality. Consequences: the value for balls, the form for `𝕊²`, and the one for circle-invariant subsets of `𝕊³` (`ℂℙ¹`).
+- **From group 4** (merged): `bbmConst` and the names of `FinitePerimeter/`; the spherical versions agree with them (total variation, interaction, mollifiers, with `Sphere` in the name).
+- **From group 9**: `Sphere/Euclidean/Zonal`, with `lintegral_geoDist` and `sphereArea_pos`. Not ported in group 11.
+- **From group 10**: `Isoperimetry/Polarization`. Not ported twice.
+- **From group 3**: the measure of the unit sphere of `ℂ²`, the uniqueness of the invariant measure and the measure of `ℂℙⁿ`. The Hopf map to `𝕊²` and the lift of tangent fields belong to group 11.
