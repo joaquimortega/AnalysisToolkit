@@ -251,7 +251,8 @@ private theorem ball_add_subset_thickening (o : UpperHalfPlane) {r ε : ℝ} (hr
     rw [hgx, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 ht.2)] at h
     exact h.le
 
-/-- `4πx + x²` is a regular profile on `(0, ∞)`. -/
+/-- `4πx + x²` is a regular profile on `(0, ∞)`; the total area of the hyperbolic plane is infinite
+(`volume_univ_upperHalfPlane`). -/
 theorem isRegularProfile_upperHalfPlane :
     IsRegularProfile ⊤ fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   refine ⟨by fun_prop, fun x hx ↦ ?_, fun h ↦ absurd rfl h⟩
@@ -312,9 +313,9 @@ private theorem mvfderiv_upperHalfPlane_coe (z : UpperHalfPlane) (v : TangentSpa
 Riemannian structure `g` is that of the upper half-plane, `⟪v, w⟫ = ⟪dι(v), dι(w)⟫ / (Im z)²` for
 the inclusion `ι` in `ℂ`.
 
-The assumption that the upper half-plane is a real `C¹` manifold always holds (Tau Ceti has the
-instance). It is there so that the statement can be read with Mathlib alone, which only has the
-complex structure. -/
+The assumption that the upper half-plane is a real `C¹` manifold always holds: it follows from the
+instance `TauCeti.UpperHalfPlane.instIsManifoldReal`. It is there so that the statement can be read
+with Mathlib alone, which only has the complex structure. -/
 theorem isoperimetricInequality_upperHalfPlane (_ : IsManifold 𝓘(ℝ, ℂ) 1 UpperHalfPlane)
     (g : RiemannianBundle fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
     (_ : IsContinuousRiemannianBundle ℂ fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
