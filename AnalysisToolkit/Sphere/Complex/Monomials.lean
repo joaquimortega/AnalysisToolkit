@@ -7,7 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Sphere.Complex.Measure
-import AnalysisToolkit.FinitePerimeter.Constants
+import AnalysisToolkit.Sphere.Euclidean.Polar
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!

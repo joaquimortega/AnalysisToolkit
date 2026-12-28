@@ -132,6 +132,7 @@ public import AnalysisToolkit.Sphere.Euclidean.Geodesic
 public import AnalysisToolkit.Sphere.Euclidean.Harmonics
 public import AnalysisToolkit.Sphere.Euclidean.Plane
 public import AnalysisToolkit.Sphere.Euclidean.PlaneRotations
+public import AnalysisToolkit.Sphere.Euclidean.Polar
 public import AnalysisToolkit.Sphere.Euclidean.Polynomials
 public import AnalysisToolkit.Sphere.Euclidean.Surface
 public import AnalysisToolkit.Sphere.Euclidean.Zonal
