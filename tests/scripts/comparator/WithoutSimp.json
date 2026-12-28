@@ -1,0 +1,19 @@
+{
+ "root": "Cases.WithoutSimp",
+ "challenge": "WithoutSimpChallenge",
+ "solution": "WithoutSimpSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/WithoutSimp.config.json",
+ "theorems": [
+  "Cases.withoutSimp_main"
+ ],
+ "without": {
+  "Cases.PartOfMathlibSimp": [
+   "instCommCStarAlgebraComplex",
+   "CommCStarAlgebra.toNormedCommRing",
+   "simp Real.ringHom_apply"
+  ]
+ }
+}

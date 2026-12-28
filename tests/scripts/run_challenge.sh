@@ -2,7 +2,8 @@
 # Tests of make_challenge.py, ChallengeDeps.lean and check_constants.sh: one module of `Cases/` for each fault that a
 # paper found. For each one the challenge file is generated and built, and its constants are compared.
 #   tests/scripts/run_challenge.sh [SCRIPTS [CASE…]]     (default: the folder consumer/ and all the cases)
-# With the scripts of v0.5.0 the cases HidingLines, HidingNothing, HidingSame, HidingIn and NotationVariable fail.
+# With the scripts of v0.5.0 the cases HidingLines, HidingNothing, HidingSame, HidingIn, NotationVariable
+# and WithoutSimp fail.
 # With the scripts of v0.4.0 also the cases Also, NonModule, Without and WithoutPlain fail.
 # With the scripts of v0.3.0 all the cases fail except LocalInstance: they dropped the attribute of a private local
 # instance, and versions of some projects kept it without the instance. It works in scratch/, with the packages of

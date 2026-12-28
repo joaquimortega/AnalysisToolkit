@@ -11,7 +11,8 @@ whose body is not exposed and that make the heights of others different: `check_
 `kind or height`; for the Hardy spaces of Tau Ceti, `["TauCeti.hardySubmodule"]`), "also" (declarations to
 copy although no constant mentions them: coercions, which Lean unfolds), "without" (`{module: [instances]}`:
 instances of Mathlib that the module does not import and that Lean would find in the challenge file, where
-the whole of Mathlib is imported: they are switched off in the part of that module).
+the whole of Mathlib is imported: they are switched off in the part of that module; an entry
+"simp NAME" or "push_cast NAME" switches off a lemma that a proof inside a definition would use).
 
 Run from the root of the paper, after building it (packages may be read-only).  The challenge file
 imports only Mathlib; it contains, in the order of the imports, the definitions of the paper, of
@@ -135,7 +136,11 @@ def skeleton(mod, keep, decls, sorry=()):
     # In a file that is not a `module` everything is public and exposed; the challenge file is a `module`.
     head = "section" if re.search(r"^module[ ]*$", "\n".join(code), re.M) else "@[expose] public section"
     if off := cfg.get("without", {}).get(mod):
-        head += "\n\nattribute [-instance] " + " ".join(off)
+        by_attr = {}
+        for entry in off:
+            attr, name = entry.split() if " " in entry else ("instance", entry)
+            by_attr.setdefault(attr, []).append(name)
+        head += "\n" + "".join(f"\nattribute [-{a}] {' '.join(names)}" for a, names in by_attr.items())
     return f"{RESET % mod}\n\n{head}\n\n{text}\nend\n"
 
 

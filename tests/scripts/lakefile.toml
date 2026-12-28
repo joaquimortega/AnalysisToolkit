@@ -131,3 +131,9 @@ name = "HidingInChallenge"
 
 [[lean_lib]]
 name = "HidingInSolution"
+
+[[lean_lib]]
+name = "WithoutSimpChallenge"
+
+[[lean_lib]]
+name = "WithoutSimpSolution"
