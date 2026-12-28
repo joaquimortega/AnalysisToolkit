@@ -161,7 +161,7 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
     exact ⟨by simpa [φ.left_inv hx'] using h3.1.2, h3.2⟩
   refine ⟨⟨ψ, g, (T (φ p)).fst, a, ha, hg, ?_, ?_, ?_, ?_, ?_⟩, hpφ, rfl, hg0.symm⟩
   · intro x hx y hy
-    change edist (T (φ x)) (T (φ y)) ≤ _
+    change edist (T (φ x)) (T (φ y)) ≤ _ -- `ψ = T ∘ φ`
     rw [T.edist_map]
     exact hφL hx hy
   · intro w hw w' hw'

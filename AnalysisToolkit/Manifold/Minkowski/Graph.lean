@@ -118,9 +118,12 @@ private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
     have h3 := h1.trans_lt h2
     rw [abs_lt] at h3
     rcases (abs_eq ha.le).1 hσ with hσa | hσa <;> rw [hσa] at h3 ⊢
-    · exact mul_pos (by change 0 < h (P y (w₀.snd + a)); simp only [P]; linarith [h3.1]) ha
+    · refine mul_pos ?_ ha
+      change 0 < h (P y (w₀.snd + a)) -- the beta-reduced form
+      simp only [P]
+      linarith [h3.1]
     · refine mul_pos_of_neg_of_neg ?_ (neg_lt_zero.2 ha)
-      change h (P y (w₀.snd + -a)) < 0
+      change h (P y (w₀.snd + -a)) < 0 -- the beta-reduced form
       simp only [P]
       linarith [h3.2]
   have h1 := hend (-a) (by rw [abs_neg, abs_of_pos ha])
