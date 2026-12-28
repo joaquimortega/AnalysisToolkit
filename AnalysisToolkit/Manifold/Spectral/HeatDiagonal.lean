@@ -133,8 +133,6 @@ private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ 
   set C₁ : ℝ := √Ch * C₀ + √C₀ * √((2 : ℝ) ^ (m / 2))
   set Tm : ℝ := T ^ (-m / 4)
   have hTm0 : 0 < Tm := Real.rpow_pos_of_pos hT _
-  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   set u : ℝ → M → ℝ := heatSum S F c with hu
   set u' : ℝ → M → ℝ := heatSumDeriv S F c
   have hsm : ∀ t, ContMDiff I 𝓘(ℝ) ∞ (u t) := contMDiff_heatSum h F c
@@ -150,7 +148,6 @@ private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ 
   have hu2 : ContMDiff I 𝓘(ℝ) 2 (u t) := (hsm t).of_le (by
     exact WithTop.coe_le_coe.2 le_top)
   set e : M → ℝ := fun x ↦ g' y (T - t) x - laplaceBeltrami I (g y (T - t)) x
-  have hec : Continuous e := hg'c.sub (continuous_laplaceBeltrami hg2)
   have hJe : ∫ x, (u' t x * g y (T - t) x - u t x * g' y (T - t) x) ∂riemannianVolume I M =
       -∫ x, u t x * e x ∂riemannianVolume I M := by
     have h0 := integral_laplaceBeltrami_add_mul_sub 0 hu2 hg2 hg'c
@@ -159,17 +156,7 @@ private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ 
   rcases le_total (T / 2) t with ht | ht
   · have hub : ∀ x, |u t x| ≤ √Ch * Tm := fun x ↦
       abs_sum_exp_mul_le hCh hheat hT hT2 ht h2.le hc x
-    have h8 : ‖∫ x, u t x * e x ∂riemannianVolume I M‖ ≤
-        ∫ x, √Ch * Tm * |e x| ∂riemannianVolume I M := by
-      refine norm_integral_le_of_norm_le ((hi _ hec.abs).const_mul _)
-        (Eventually.of_forall fun x ↦ ?_)
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul_of_nonneg_right (hub x) (abs_nonneg _)
-    rw [integral_const_mul] at h8
-    have h9 : ∫ x, |e x| ∂riemannianVolume I M ≤ C₀ * (√(T - t))⁻¹ := by
-      refine (hg.integral_error y _ hs0 hs).trans_eq ?_
-      rw [neg_div, Real.rpow_neg hs0.le, ← Real.sqrt_eq_rpow]
-    refine h8.trans ((mul_le_mul_of_nonneg_left h9 (by positivity)).trans ?_)
+    refine (hg.abs_integral_mul_error_le_of_abs_le y hub hs0 hs).trans ?_
     have h10 : √Ch * C₀ ≤ C₁ := le_add_of_nonneg_right (by positivity)
     refine le_trans (le_of_eq (by ring : _ = √Ch * C₀ * Tm * (√(T - t))⁻¹)) ?_
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
@@ -185,6 +172,24 @@ private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ 
     have h10 : √C₀ * √((2 : ℝ) ^ (m / 2)) ≤ C₁ := le_add_of_nonneg_left (by positivity)
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
       (inv_nonneg.2 hsq.le)
+
+omit [T2Space M] [I.Boundaryless] in
+/-- At the time `0` the pairing of the heat flow with `v` is the pairing of the coefficients. -/
+private theorem integral_heatSum_zero_mul (F : Finset S.ι) (c : S.ι → ℝ) {v : M → ℝ}
+    (hv : Continuous v) :
+    ∫ x, heatSum S F c 0 x * v x ∂riemannianVolume I M = ∑ i ∈ F, c i * S.coef v i := by
+  have e : ∀ x, heatSum S F c 0 x * v x = ∑ i ∈ F, c i * (v x * S.φ i x) := by
+    intro x
+    simp only [heatSum, neg_zero, zero_mul, Real.exp_zero, mul_one]
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  simp only [e]
+  rw [integral_finsetSum (f := fun i x ↦ c i * (v x * S.φ i x)) F fun i _ ↦
+    ((hv.mul (S.continuous_φ i)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)).const_mul _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_const_mul]
+  rfl
 
 /-- Duhamel's formula paired with a unit vector of coefficients. -/
 private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hCh : 0 < Ch)
@@ -204,10 +209,8 @@ private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hC
   set Tm : ℝ := T ^ (-m / 4)
   set R : ℝ := 2 * C₁ * Tm * √T with hR
   have : 0 ≤ R := by positivity
-  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hgT := hg.continuous y hT hTs
-  set u : ℝ → M → ℝ := heatSum S F c with hu
+  set u : ℝ → M → ℝ := heatSum S F c
   set u' : ℝ → M → ℝ := heatSumDeriv S F c
   have hcu : Continuous (fun p : ℝ × M ↦ u p.1 p.2) := (continuous_heatSum F c).1
   have hcu' : Continuous (fun p : ℝ × M ↦ u' p.1 p.2) := (continuous_heatSum F c).2
@@ -219,55 +222,21 @@ private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hC
     hg.hasDerivAt_integral_mul y hcu hcu' hdu h2 (by linarith)
   have hbound : ∀ t, 0 ≤ t → t < T → |J' t| ≤ C₁ * Tm * (√(T - t))⁻¹ := fun t h1 h2 ↦
     abs_integral_heatSum_error_le h hCh hheat hg y hT hT2 hTs h1 h2 hc
-  -- monotonicity
-  have hd' : ∀ (σ t : ℝ), 0 ≤ t → t < T →
-      HasDerivAt (fun t ↦ σ * J t + 2 * (C₁ * Tm) * √(T - t))
-        (σ * J' t - C₁ * Tm * (√(T - t))⁻¹) t := by
-    intro σ t h1 h2
-    have h0 : T - t ≠ 0 := (sub_pos.2 h2).ne'
-    have h3 := (((hasDerivAt_id t).const_sub T).sqrt h0).const_mul (2 * (C₁ * Tm))
-    refine (((hderiv t h1 h2).const_mul σ).add h3).congr_deriv ?_
-    simp only [id]
-    ring
-  have hmono : ∀ σ : ℝ, |σ| = 1 → ∀ t ∈ Set.Ico 0 T, σ * J t - σ * J 0 ≤ R := by
-    intro σ hσ t ht
-    have hanti : AntitoneOn (fun t ↦ σ * J t + 2 * (C₁ * Tm) * √(T - t)) (Set.Ico 0 T) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ico _ _)
-        (f' := fun t ↦ σ * J' t - C₁ * Tm * (√(T - t))⁻¹)
-        (fun t ht ↦ (hd' σ t ht.1 ht.2).continuousAt.continuousWithinAt)
-        (fun t ht ↦ (hd' σ t (interior_subset ht).1 (interior_subset ht).2).hasDerivWithinAt)
-        fun t ht ↦ ?_
-      have ht' := interior_subset ht
-      refine sub_nonpos.2 ((le_abs_self _).trans ?_)
-      rw [abs_mul, hσ, one_mul]
-      exact hbound t ht'.1 ht'.2
-    have h1 := hanti ⟨le_rfl, hT⟩ ht ht.1
-    have h2 : 0 ≤ 2 * (C₁ * Tm) * √(T - t) := by positivity
-    have : 2 * (C₁ * Tm) * √T = R := by
-      rw [hR]
-      ring
-    simp only [sub_zero] at h1
-    linarith
+  -- integrate the bound of the derivative from `0` to `T`, on both sides
   have hlim : |u T y - J 0| ≤ R := by
-    refine le_of_tendsto (((hg.tendsto_integral_mul y hcu T).sub_const (J 0)).abs) ?_
-    filter_upwards [Ioo_mem_nhdsLT hT] with t ht
-    have h1 := hmono 1 abs_one t ⟨ht.1.le, ht.2⟩
-    have h2 := hmono (-1) (by rw [abs_neg, abs_one]) t ⟨ht.1.le, ht.2⟩
-    change |J t - J 0| ≤ R
+    have hF := hg.tendsto_integral_mul y hcu T
+    have h1 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm) (by positivity) hderiv
+      (fun t h1 h2 ↦ (le_abs_self _).trans (hbound t h1 h2)) hF
+    have h2 := le_add_sqrt_of_deriv_le hT (A := C₁ * Tm) (by positivity)
+      (fun t h1 h2 ↦ (hderiv t h1 h2).neg) (fun t h1 h2 ↦ (neg_le_abs _).trans (hbound t h1 h2))
+      hF.neg
+    rw [sub_zero, show 2 * (C₁ * Tm) * √T = R by rw [hR]; ring] at h1 h2
+    simp only [Pi.neg_apply] at h2
     rw [abs_le]
     constructor <;> linarith
   have hJ0 : J 0 = ∑ i ∈ F, c i * S.coef (g y T) i := by
-    have e : ∀ x, u 0 x * g y (T - 0) x = ∑ i ∈ F, c i * (g y T x * S.φ i x) := by
-      intro x
-      simp only [hu, heatSum, sub_zero, neg_zero, zero_mul, Real.exp_zero, mul_one]
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    simp only [hJ, e]
-    rw [integral_finsetSum (f := fun i x ↦ c i * (g y T x * S.φ i x)) F
-      fun i _ ↦ (hi _ (hgT.mul (S.continuous_φ i))).const_mul _]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_const_mul]
-    rfl
+    simp only [hJ, sub_zero]
+    exact integral_heatSum_zero_mul F c hgT
   have huT : u T y = ∑ i ∈ F, c i * (S.φ i y * Real.exp (-T * S.freq i ^ 2)) :=
     Finset.sum_congr rfl fun i _ ↦ by ring
   refine le_trans (le_of_eq ?_) ((le_abs_self _).trans hlim)
@@ -371,6 +340,56 @@ private theorem abs_sqrt_heat_sub_le (h : S.IsLaplace I) {C₀ s₀ C t : ℝ} {
   have h1 := abs_sqrt_tsum_sq_sub_le hR0 hsa hsb.summable hcoef
   rwa [hsb.tsum_eq, tsum_congr hasq] at h1
 
+/-- The numerical step of the diagonal asymptotics: if `√X` is close to `√G` and
+`(8πT)^{m/2} G` is close to `1`, where `t = 2T`, then `t^{m/2} X` is close to `(4π)^{-m/2}`. -/
+private theorem abs_rpow_mul_sub_le {m C δ η t X G : ℝ} (hC : 0 < C) (ht : 0 < t) (hX : 0 ≤ X)
+    (hG : 0 ≤ G) (hXG : |√X - √G| ≤ C * (t / 2) ^ (-m / 4) * √(t / 2))
+    (hG1 : |(8 * Real.pi * (t / 2)) ^ (m / 2) * G - 1| ≤ δ) (hδ2 : δ ≤ 1 / 2)
+    (hδη : δ ≤ η * (4 * Real.pi) ^ (m / 2) / 8)
+    (htδ : √(t / 2) ≤ δ / ((8 * Real.pi) ^ (m / 4) * C)) :
+    |t ^ (m / 2) * X - (4 * Real.pi) ^ (-m / 2)| ≤ η := by
+  set T : ℝ := t / 2 with hTdef
+  have hT : 0 < T := by positivity
+  have hπ : (0 : ℝ) < 8 * Real.pi := by positivity
+  set P : ℝ := (4 * Real.pi) ^ (m / 2) with hP
+  have hP0 : 0 < P := Real.rpow_pos_of_pos (by positivity) _
+  set D : ℝ := (8 * Real.pi) ^ (m / 4) * C with hD
+  have hD0 : 0 < D := mul_pos (Real.rpow_pos_of_pos hπ _) hC
+  set Q : ℝ := (8 * Real.pi * T) ^ (m / 4) with hQ
+  have hQ0 : 0 < Q := Real.rpow_pos_of_pos (by positivity) _
+  have hQ2 : Q ^ 2 = (8 * Real.pi * T) ^ (m / 2) := by
+    rw [hQ, ← Real.rpow_mul_natCast (by positivity)]
+    congr 1
+    push_cast
+    ring
+  have hXY : |Q * √X - Q * √G| ≤ δ := by
+    rw [← mul_sub, abs_mul, abs_of_pos hQ0]
+    refine (mul_le_mul_of_nonneg_left hXG hQ0.le).trans ?_
+    have h2 : Q * (C * T ^ (-m / 4) * √T) = D * √T := by
+      have h3 : T ^ (m / 4) * T ^ (-m / 4) = 1 := by
+        rw [← Real.rpow_add hT, show m / 4 + -m / 4 = 0 by ring, Real.rpow_zero]
+      rw [hQ, hD, Real.mul_rpow hπ.le hT.le]
+      linear_combination ((8 * Real.pi) ^ (m / 4) * C * √T) * h3
+    rw [h2]
+    rw [le_div_iff₀ hD0, mul_comm] at htδ
+    exact htδ
+  have hY2 : |(Q * √G) ^ 2 - 1| ≤ δ := by
+    rwa [mul_pow, hQ2, Real.sq_sqrt hG]
+  have hX2 : |(Q * √X) ^ 2 - 1| ≤ 8 * δ :=
+    abs_sq_sub_one_le (mul_nonneg hQ0.le (Real.sqrt_nonneg _))
+      (mul_nonneg hQ0.le (Real.sqrt_nonneg _)) hδ2 hXY hY2
+  have hfinal : t ^ (m / 2) * X = (Q * √X) ^ 2 / P := by
+    have h2 : (8 * Real.pi * T) ^ (m / 2) = P * t ^ (m / 2) := by
+      rw [hP, ← Real.mul_rpow (by positivity) ht.le, hTdef]
+      congr 1
+      ring
+    rw [mul_pow, hQ2, Real.sq_sqrt hX, h2]
+    field_simp
+  have hPinv : (4 * Real.pi) ^ (-m / 2) = 1 / P := by
+    rw [hP, neg_div, Real.rpow_neg (by positivity), one_div]
+  rw [hfinal, hPinv, ← sub_div, abs_div, abs_of_pos hP0, div_le_iff₀ hP0]
+  linarith
+
 /-- The heat kernel on the diagonal is asymptotic to `(4πt)^{-m/2}`, uniformly: for every `η > 0`
 there is `t₀` with `|t^{m/2} ∑ e^{-t λ_i²} φ_i(y)² - (4π)^{-m/2}| ≤ η` for all `0 < t < t₀` and all
 `y`, where `m` is the dimension. -/
@@ -382,74 +401,26 @@ theorem SpectralSystem.IsLaplace.heat_diagonal (h : S.IsLaplace I) {η : ℝ} (h
   obtain ⟨C, hC, hcoef⟩ := exists_coef_sub_le h hg
   set m : ℝ := (finrank ℝ E : ℝ)
   have hπ : (0 : ℝ) < 8 * Real.pi := by positivity
-  set P : ℝ := (4 * Real.pi) ^ (m / 2) with hP
-  have hP0 : 0 < P := Real.rpow_pos_of_pos (by positivity) _
-  set D : ℝ := (8 * Real.pi) ^ (m / 4) * C with hD
-  have hD0 : 0 < D := mul_pos (Real.rpow_pos_of_pos hπ _) hC
-  -- the elementary step: `X` close to `Y` and `Y²` close to `1`
-  set δ : ℝ := min (1 / 2) (η * P / 8)
+  set D : ℝ := (8 * Real.pi) ^ (m / 4) * C
+  have : 0 < D := mul_pos (Real.rpow_pos_of_pos hπ _) hC
+  set δ : ℝ := min (1 / 2) (η * (4 * Real.pi) ^ (m / 2) / 8)
   have hδ0 : 0 < δ := lt_min (by norm_num) (by positivity)
   obtain ⟨s₁, hs₁, hsq⟩ := hg.integral_sq δ hδ0
   set T₀ : ℝ := min (min s₁ (min s₀ (1 / 2))) ((δ / D) ^ 2)
   have hT₀0 : 0 < T₀ :=
     lt_min (lt_min hs₁ (lt_min hg.s₀_pos (by norm_num))) (by positivity)
   refine ⟨2 * T₀, by positivity, fun t ht htt y ↦ ?_⟩
-  set T : ℝ := t / 2 with hTdef
-  have hT : 0 < T := by positivity
-  have hTT₀ : T < T₀ := by linarith
-  have hT1 : T < s₁ := hTT₀.trans_le ((min_le_left _ _).trans (min_le_left _ _))
-  have hT2 : T < s₀ :=
+  have hTT₀ : t / 2 < T₀ := by linarith
+  have hT1 : t / 2 < s₁ := hTT₀.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+  have hT2 : t / 2 < s₀ :=
     hTT₀.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
-  have hT3 : T ≤ 1 / 2 :=
+  have hT3 : t / 2 ≤ 1 / 2 :=
     hTT₀.le.trans ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
-  have hT4 : T ≤ (δ / D) ^ 2 := hTT₀.le.trans (min_le_right _ _)
-  set a : S.ι → ℝ := fun i ↦ S.φ i y * Real.exp (-T * S.freq i ^ 2) with ha
-  have hasq : ∀ i, a i ^ 2 = S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2) := fun i ↦ by
-    rw [ha, hTdef, sq_mul_exp_half]
-  set R : ℝ := C * T ^ (-m / 4) * √T with hR
-  have h1 : |√(∑' i, a i ^ 2) - √(∫ x, g y T x ^ 2 ∂riemannianVolume I M)| ≤ R := by
-    simp only [hasq, hTdef, hR]
-    exact abs_sqrt_heat_sub_le h hg hC.le ht hT2 y (hcoef T hT hT2 hT3 y)
-  set Q : ℝ := (8 * Real.pi * T) ^ (m / 4) with hQ
-  have hQ0 : 0 < Q := Real.rpow_pos_of_pos (by positivity) _
-  set X : ℝ := Q * √(∑' i, a i ^ 2) with hX
-  set Y : ℝ := Q * √(∫ x, g y T x ^ 2 ∂riemannianVolume I M) with hY
-  have hQ2 : Q ^ 2 = (8 * Real.pi * T) ^ (m / 2) := by
-    rw [hQ, ← Real.rpow_mul_natCast (by positivity)]
-    congr 1
-    push_cast
-    ring
-  have hXY : |X - Y| ≤ δ := by
-    rw [hX, hY, ← mul_sub, abs_mul, abs_of_pos hQ0]
-    refine (mul_le_mul_of_nonneg_left h1 hQ0.le).trans ?_
-    have h2 : Q * R = D * √T := by
-      have h3 : T ^ (m / 4) * T ^ (-m / 4) = 1 := by
-        rw [← Real.rpow_add hT, show m / 4 + -m / 4 = 0 by ring, Real.rpow_zero]
-      rw [hQ, hR, hD, Real.mul_rpow hπ.le hT.le]
-      linear_combination ((8 * Real.pi) ^ (m / 4) * C * √T) * h3
-    rw [h2]
-    have h4 : √T ≤ δ / D := (Real.sqrt_le_left (by positivity)).2 hT4
-    rw [le_div_iff₀ hD0, mul_comm] at h4
-    exact h4
-  have hY2 : |Y ^ 2 - 1| ≤ δ := by
-    rw [hY, mul_pow, hQ2, Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _)]
-    exact hsq T hT hT1 y
-  have hX2 : |X ^ 2 - 1| ≤ 8 * δ :=
-    abs_sq_sub_one_le (mul_nonneg hQ0.le (Real.sqrt_nonneg _))
-      (mul_nonneg hQ0.le (Real.sqrt_nonneg _)) (min_le_left _ _) hXY hY2
-  have hfinal : t ^ (m / 2) * ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2)
-      = X ^ 2 / P := by
-    have h2 : (8 * Real.pi * T) ^ (m / 2) = P * t ^ (m / 2) := by
-      rw [hP, ← Real.mul_rpow (by positivity) ht.le, hTdef]
-      congr 1
-      ring
-    rw [hX, mul_pow, hQ2, Real.sq_sqrt (tsum_nonneg fun i ↦ sq_nonneg _), h2]
-    simp only [hasq]
-    field_simp
-  have hPinv : (4 * Real.pi) ^ (-m / 2) = 1 / P := by
-    rw [hP, neg_div, Real.rpow_neg (by positivity), one_div]
-  rw [hfinal, hPinv, ← sub_div, abs_div, abs_of_pos hP0, div_le_iff₀ hP0]
-  have h5 : δ ≤ η * P / 8 := min_le_right _ _
-  linarith
+  have hT4 : t / 2 ≤ (δ / D) ^ 2 := hTT₀.le.trans (min_le_right _ _)
+  exact abs_rpow_mul_sub_le hC ht (tsum_nonneg fun i ↦ by positivity)
+    (integral_nonneg fun x ↦ sq_nonneg _)
+    (abs_sqrt_heat_sub_le h hg hC.le ht hT2 y (hcoef _ (half_pos ht) hT2 hT3 y))
+    (hsq _ (half_pos ht) hT1 y) (min_le_left _ _) (min_le_right _ _)
+    ((Real.sqrt_le_left (by positivity)).2 hT4)
 
 end AnalysisToolkit.Spectral
