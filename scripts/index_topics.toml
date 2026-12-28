@@ -3,6 +3,7 @@ title = "Wirtinger calculus"
 intro = "`dz`, `dbar` for `ℂ → ℂ`, `ddbar = ∂∂̄ = ¼ Δ` for real functions. `cplx φ` is the real function `φ` with complex values."
 modules = ["Complex.Wirtinger.Defs", "Complex.Wirtinger.Basic", "Complex.Wirtinger.Laplacian", "Complex.Wirtinger.IntegrationByParts", "Complex.HarmonicComp"]
 related = [
+  { names = ["TauCeti.laplacian_comp_eq_norm_deriv_sq_smul"], module = "TauCeti.Analysis.Complex.Conformal.Laplacian", text = "the Laplacian of `f ∘ g` for `g` holomorphic, behind `HarmonicAt.comp_analyticAt`" },
   { names = ["InnerProductSpace.HarmonicAt.comp_CLM"], module = "Mathlib.Analysis.InnerProductSpace.Harmonic.Basic", text = "composition on the other side, with a continuous linear map" },
   { names = ["TauCeti.wirtingerDeriv", "TauCeti.conjWirtingerDeriv"], module = "TauCeti.Analysis.Complex.Wirtinger.Basic", text = "the same operators for functions between complex normed spaces, as continuous linear maps, with their calculus" },
   { names = ["InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane"], module = "Mathlib.Analysis.InnerProductSpace.Laplacian", text = "the Laplacian `Laplacian.laplacian` (notation `Δ`), without the factor `¼`" },
@@ -122,6 +123,8 @@ title = "Separated sequences, Carleson measures and densities"
 intro = "The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases."
 modules = ["Sequences.Separated", "Sequences.Carleson", "Sequences.CarlesonLine", "Sequences.Density", "Sequences.Variants", "Sequences.SeparatedReal"]
 related = [
+  { names = ["Metric.exists_finite_isCover_of_totallyBounded"], module = "Mathlib.Topology.MetricSpace.Cover", text = "finite covers of totally bounded sets, without separation" },
+  { names = ["ProbabilityTheory.integral_cauchyPDFReal_eq_one", "ProbabilityTheory.integrable_cauchyPDFReal"], module = "Mathlib.Probability.Distributions.Cauchy", text = "the Cauchy distribution: `integral_univ_inv_sub_sq_add_sq` without the normalization" },
   { names = ["Metric.isCover_maximalSeparatedSet"], module = "Mathlib.Topology.MetricSpace.CoveringNumbers", text = "maximal separated sets when the packing number is finite, with `ε < edist` and covering radius `≤ ε`" },
   { names = ["Metric.IsSeparated"], module = "Mathlib.Topology.MetricSpace.MetricSeparated", text = "separated sets in a metric space, with strict inequality" },
   { names = ["Delone.DeloneSet"], module = "Mathlib.Analysis.AperiodicOrder.Delone.Basic", text = "sets that are uniformly discrete and relatively dense, with their radii" },
@@ -269,6 +272,8 @@ related = [
   { names = ["MvPolynomial.harmonicSubmodule"], module = "TauCeti.RingTheory.MvPolynomial.Harmonic", text = "homogeneous harmonic polynomials" },
   { names = ["TauCeti.Probability.map_inner_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate", text = "the law of the scalar product with a point, for the uniform probability on a sphere" },
   { names = ["TauCeti.IsDoubling"], module = "TauCeti.MeasureTheory.Measure.Doubling", text = "doubling measures, the hypothesis of `exists_peak_mul_le`" },
+  { names = ["TauCeti.roundSphereVolume"], module = "TauCeti.Geometry.Euclidean.Volume.Sphere", text = "the area of the unit sphere, equal to `sphereArea`" },
+  { names = ["Polynomial.jacobiMeasure"], module = "TauCeti.Analysis.SpecialFunctions.Jacobi.Measure", text = "the weight of the law of the scalar product with a point" },
 ]
 
 [[topic]]
@@ -292,6 +297,8 @@ related = [
   { names = ["TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "integration in polar coordinates" },
   { names = ["TauCeti.ComplexProjectiveSpace"], module = "TauCeti.Topology.ComplexProjectiveSpace.Basic", text = "complex projective space as the sphere modulo the circle" },
   { names = ["Projectivization"], module = "Mathlib.LinearAlgebra.Projectivization.Basic", text = "the projectivization of a vector space, another model of `ℂℙⁿ`" },
+  { names = ["TauCeti.ComplexProjectiveSpace.affineChart", "TauCeti.ComplexProjectiveSpace.affineParam", "TauCeti.ComplexProjectiveSpace.affineUnitVector"], module = "TauCeti.Topology.ComplexProjectiveSpace.Charts", text = "the affine charts of `ℂℙⁿ`; `affineUnitVector` of this library is the case of the coordinate `0` (not compiled in the package store)" },
+  { names = ["TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq"], module = "TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments", text = "Gaussian radial moments in any dimension (not compiled in the package store)" },
 ]
 
 [[topic]]
@@ -365,9 +372,11 @@ related = [
 
 [[topic]]
 title = "Smooth cut-off functions"
-intro = "Cut-offs on real inner product spaces with bounds of the first two derivatives. The constants do not depend on the space, the centre or the radii."
+intro = "Cut-offs on real inner product spaces with bounds of the first two derivatives, and the bound `‖∇χ‖² ≤ C χ / (R - r)²`. The constants do not depend on the space, the centre or the radii, and the space need not be complete."
 modules = ["Analysis.Cutoff"]
 related = [
+  { names = ["TauCeti.exists_forall_contDiff_cutoff_closedBall", "TauCeti.exists_forall_contDiff_cutoff_ball", "TauCeti.exists_cutoff_fderiv_bound", "TauCeti.exists_expanding_cutoff"], module = "TauCeti.Analysis.Calculus.BumpFunction.Cutoff", text = "cut-offs with bounds of the derivatives, with a constant for each space and without `‖∇χ‖² ≤ C χ / (R - r)²`" },
+  { names = ["TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith"], module = "TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff", text = "cut-offs with Lipschitz constant as close to `1 / (R - r)` as desired" },
   { names = ["ContDiffBump"], module = "Mathlib.Analysis.Calculus.BumpFunction.Basic", text = "smooth bump functions, without bounds of the derivatives at scale" },
   { names = ["exists_contDiff_support_eq_eq_one_iff"], module = "Mathlib.Geometry.Manifold.PartitionOfUnity", text = "a smooth function that is positive exactly on an open set and equal to one exactly on a closed subset" },
   { names = ["Real.smoothTransition"], module = "Mathlib.Analysis.SpecialFunctions.SmoothTransition", text = "the smooth step behind `smoothCutoff`" },
