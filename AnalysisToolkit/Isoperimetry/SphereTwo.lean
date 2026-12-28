@@ -67,7 +67,8 @@ theorem normSphereMeasure_real_sphericalCap (e : Sph 2) {r : ℝ} (hr : r ∈ Ic
       (Iio r).indicator Real.sin := by
     ext θ
     by_cases h : θ < r <;> simp [h]
-  rw [h1, integral_geoDist one_le_two e (stronglyMeasurable_one.indicator measurableSet_Iio), h3,
+  rw [h1, integral_geoDist one_le_two e
+    (stronglyMeasurable_one.indicator measurableSet_Iio).aestronglyMeasurable, h3,
     setIntegral_indicator measurableSet_Iio, h2, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le hr.1, integral_sin, Real.cos_zero, sphereArea_one_div_two,
     smul_eq_mul]

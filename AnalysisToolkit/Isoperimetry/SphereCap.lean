@@ -248,7 +248,7 @@ private lemma le_spherePerimeter_sphericalCap (hd : 1 ≤ d) (e : Sph d) {r : �
       · simp [sphericalCap, h]
       · simp [sphericalCap, h]
     simp only [h1]
-    rw [integral_geoDist hd e (hcont.measurable.indicator measurableSet_Iio).stronglyMeasurable,
+    rw [integral_geoDist hd e (hcont.measurable.indicator measurableSet_Iio).aestronglyMeasurable,
       smul_eq_mul]
     simp only [smul_eq_mul, mul_comm (Real.sin _ ^ (d - 1))]
     congr 1
@@ -402,7 +402,7 @@ private lemma integral_deriv_capStep_le (hd : 1 ≤ d) (e : Sph d) {c : ℝ} {n 
   have hc : Continuous fun θ ↦ deriv (capStep c n) (Real.cos θ) * Real.sin θ :=
     (hd'.comp Real.continuous_cos).mul Real.continuous_sin
   rw [integral_geoDist hd e (f := fun θ ↦ deriv (capStep c n) (Real.cos θ) * Real.sin θ)
-    hc.stronglyMeasurable, smul_eq_mul]
+    hc.aestronglyMeasurable, smul_eq_mul]
   simp only [smul_eq_mul, mul_comm (Real.sin _ ^ (d - 1))]
   refine mul_le_mul_of_nonneg_left ?_ (div_pos (sphereArea_pos _) (sphereArea_pos _)).le
   have hcs : Continuous fun θ ↦ Real.sin θ ^ (d - 1) := Real.continuous_sin.pow _

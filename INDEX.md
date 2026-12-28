@@ -34,6 +34,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Jacobi and Gegenbauer polynomials on [-1, 1]](#jacobi-and-gegenbauer-polynomials-on--1-1)
 - [The unit sphere of ℂⁿ and the projective space ℂℙⁿ](#the-unit-sphere-of--and-the-projective-space-)
 - [Sets of finite perimeter and norm representations](#sets-of-finite-perimeter-and-norm-representations)
+- [Isoperimetric inequality on the sphere](#isoperimetric-inequality-on-the-sphere)
 - [Pluripotential theory in ℂⁿ and Bergman measures](#pluripotential-theory-in--and-bergman-measures)
 - [Volume, Laplacian and eigenfunctions on Riemannian manifolds](#volume-laplacian-and-eigenfunctions-on-riemannian-manifolds)
 - [Fourier analysis on the torus](#fourier-analysis-on-the-torus)
@@ -2117,6 +2118,247 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `TauCeti.Probability.map_sq_inner_uniformSphereMeasure`: the law of `⟨v, ξ⟩²` on the sphere, for a unit vector `v`, is a Beta law, in dimension at least 2; `bbmConst d p` is its moment of order `p/2` (`TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate`)
 - `Besicovitch.ae_tendsto_measure_inter_div`: Lebesgue's density theorem (`Mathlib.MeasureTheory.Covering.Besicovitch`)
 - `eVariationOn`: variation of functions of one ordered variable, a different notion (`Mathlib.Topology.EMetricSpace.BoundedVariation`)
+
+## Isoperimetric inequality on the sphere
+
+`spherePerimeter A` is the total variation of the indicator of `A ⊆ 𝕊^d`, tested with smooth tangent fields, for the normalized measure; nothing is assumed on the boundary of `A`. The value for a ball of radius `r` is `ω_{d-1} / ω_d · sin^{d-1} r`, with `ω_d = sphereArea d`. Subsets of the complex projective line are treated as circle invariant subsets of the unit sphere of `ℂ²`. That balls are the only minimizers is not proved here.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Defs`
+
+- **`IsSphereTangent`**: The vector field `φ` of `E` is tangent to the unit sphere at the points of the sphere.
+- **`sphereDiv`**: The divergence on the unit sphere of a tangent vector field: the trace of the derivative on the tangent space, `tr Dφ(x) - ⟨Dφ(x) x, x⟩`.
+- **`sphereTotalVariation`**: The **total variation** of a function on the unit sphere, with respect to the normalized surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`.
+- **`spherePerimeter`**: **De Giorgi's perimeter** of a subset of the unit sphere, with respect to the normalized surface measure.
+- `sphereTotalVariation_eq`: The total variation on `𝕊^d`, with `normSphereMeasure d`.
+- **`IsSphereWeakGradient`**: `G` is the weak gradient of `f` on the sphere: a tangent field with `∫ f div φ = -∫ ⟨G, φ⟩` for every smooth tangent field `φ`.
+- **`sphereGradEnergy`**: The energy `∫ |∇f|^p` on the sphere, with the weak gradient; it is `∞` if `f` has none.
+- **`sphereInteraction`**: The double integral `∬ |f x - f y|^p / θ(x, y)^p ϱ (θ(x, y))`, where `θ` is the geodesic distance.
+- **`IsSphereMollifier`**: A family of **radial mollifiers** on `𝕊^d`: measurable functions `ϱ i` of the geodesic distance `θ` with `∫ ϱ i (θ(x, y)) dσ(x) → 1` and `∫_{θ(x, y) ≥ δ} ϱ i (θ(x, y)) dσ(x) → 0` for every `δ > 0`.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Rotations`
+
+- `SphereRotation.isTopologicalGroup_unitary_euclidean`: The orthogonal group is a topological group.
+- **`SphereRotation.greatCirclePoint`**: The point `γ(r) = cos r e₀ + sin r e₁` of the sphere.
+- **`SphereRotation.greatCircleTangent`**: The velocity `γ'(r) = -sin r e₀ + cos r e₁` of the geodesic `γ`.
+- `SphereRotation.coe_greatCirclePoint`: The formula for `γ(r)`, for `d ≥ 1`.
+- `SphereRotation.continuous_greatCirclePoint`: The geodesic `γ` is continuous.
+- `SphereRotation.continuous_geoDist_prod`: The geodesic distance is continuous on pairs of points.
+- `SphereRotation.inner_greatCirclePoint`: The scalar product of two points of the geodesic `γ`.
+- `SphereRotation.geoDist_smul_greatCirclePoint`: `d(g γ(s), g γ(r)) = |s - r|` for `|s - r| ≤ π`.
+- `SphereRotation.measurePreserving_normSphereMeasure_unitary_smul`: The rotations preserve the measure of the sphere.
+- `SphereRotation.lintegral_haarRot_greatCirclePoint`: The law of `g γ(r)` is the normalized surface measure.
+- `SphereRotation.lintegral_haarRot_flow`: The geodesic flow is a right multiplication: the law of `(g γ(t), g γ(t+r), g γ'(t))` does not depend on `t`.
+- `SphereRotation.lintegral_lintegral_normSphereMeasure`: The integral over pairs of points: `∬ F dσ dσ = (ω_{d-1}/ω_d) ∫₀^π sin^{d-1} r 𝔼 F(g γ(0), g γ(r)) dr`.
+- `SphereRotation.lintegral_haarRot_inner`: Given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent space at `x`.
+- `SphereRotation.le_liminf_lintegral_haarRot_inner`: The truncated version of `lintegral_haarRot_inner`, for the lower bound.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Calculus`
+
+- **`sphereHomExt`**: The extension `f(z/|z|)` of a function on the sphere, homogeneous of degree `0`; it is `0` at the origin.
+- **`IsSphereC1`**: The function `f` is of class `C¹` on the sphere.
+- **`sphereGrad`**: The gradient of a function on the sphere: the gradient of `f(z/|z|)`.
+- `sphereHomExt_coe`: On the sphere the extension is the function.
+- `sphereHomExt_smul`: The extension is homogeneous of degree `0`.
+- `IsSphereC1.differentiableAt`: A `C¹` function has a differentiable extension.
+- `continuous_sphereDiv`: The divergence on the sphere of a `C¹` field is continuous.
+- `contDiffAt_normalize`: The radial projection `NormedSpace.normalize` is smooth away from the origin.
+- `inner_sphereGrad_self`: The gradient is tangent.
+- `IsSphereC1.continuous`: A `C¹` function is continuous.
+- `IsSphereC1.continuous_sphereGrad`: The gradient of a `C¹` function is continuous.
+- `IsSphereC1.hasDerivAt_geodesic`: The derivative along the geodesic `t ↦ g γ(t)`.
+- `IsSphereC1.isSphereWeakGradient`: The gradient of a `C¹` function is its weak gradient.
+- `integral_sphereDiv_eq_zero`: The integral over the sphere of the divergence of a smooth tangent field vanishes.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.WeakGradient`
+
+- **`sphereTangentPart`**: The tangent part `|z|² v - ⟨v, z⟩ z` of a vector.
+- `contDiff_sphereTangentPart`: The tangent part of a smooth field is smooth.
+- `sphereTangentPart_coe`: The tangent part at a point of the sphere.
+- `isSphereTangent_sphereTangentPart`: The tangent part is tangent.
+- `inner_sphereTangentPart`: A tangent vector does not see the normal part.
+- `norm_sphereTangentPart_le`: The tangent part does not increase the norm.
+- `IsSphereWeakGradient.ae_eq`: Weak gradients are unique.
+- `IsSphereWeakGradient.sphereGradEnergy_eq`: The energy of a function with weak gradient `G` is `∫ |G|^p`.
+- `ofReal_neg_integral_inner_le`: `-∫ ⟨G, φ⟩ ≤ ∫ |G|` if `|φ| ≤ 1` on the sphere.
+- `IsSphereWeakGradient.sphereTotalVariation_eq`: If `f` has a weak gradient, then `[f]_{BV} = ∫ |∇f|`.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Averages`
+
+- **`SphereRotation.rotationBump`**: A smooth weight on the rotations, supported in the ball of radius `1/(n+1)` about the identity.
+- **`SphereRotation.sphereRegularize`**: The regularization `f_n(x) = ∫ w_n(ν) f(ν⁻¹ x) dν / ∫ w_n(ν) dν`.
+- **`SphereRotation.rotationWeight`**: The weight `w_n(ν) / ∫ w_n`.
+- **`SphereRotation.rotationLaw`**: The law with density `rotationWeight` with respect to the Haar measure.
+- `SphereRotation.continuous_rotationBump_coe`: The weight is continuous on the rotations.
+- `SphereRotation.integrable_rotationBump`: The weight is integrable.
+- `SphereRotation.integral_rotationBump_pos`: The integral of the weight is positive.
+- `SphereRotation.continuous_rotationWeight`: The normalized weight is continuous.
+- `SphereRotation.rotationWeight_nonneg`: The normalized weight is nonnegative.
+- `SphereRotation.isProbabilityMeasure_rotationLaw`: The law of the random rotation is a probability measure.
+- `SphereRotation.integral_rotationLaw`: Integrals against the law of the random rotation.
+- `SphereRotation.integrable_rotationLaw`: Haar integrable functions are integrable for the law.
+- `SphereRotation.sphereRegularize_eq`: The regularization as an integral against the law.
+- `SphereRotation.inv_smul_smul_rot`: A rotation is undone by its inverse.
+- `SphereRotation.smul_inv_smul_rot`: The inverse of a rotation is undone by the rotation.
+- `SphereRotation.continuous_inv_smul`: The action of the inverse is jointly continuous.
+- `SphereRotation.map_inv_smul_haarRot`: The law of `ν⁻¹ x` is the surface measure.
+- `SphereRotation.integrable_inv_smul`: An integrable function of `ν⁻¹ x` is integrable in `ν`.
+- `SphereRotation.ae_eq_inv_smul`: Functions equal a.e. on the sphere give functions equal a.e. on the rotations.
+- `SphereRotation.sphereRegularize_congr`: The regularization depends only on the class of the function.
+- `SphereRotation.norm_coe_rot_le`: The orthogonal map as a map of the ambient space has norm at most one.
+- `SphereRotation.contDiff_integral_rotationBump`: The average of the smooth weight composed on the right with rotations is `C¹`.
+- **`SphereRotation.lineReflection`**: The reflection in the line of `p`, as a continuous linear map.
+- `SphereRotation.lineReflection_eq`: The formula is the reflection in the line.
+- `SphereRotation.lineReflection_add`: The reflection in the line of `x + y` sends `y` to `x`.
+- `SphereRotation.contDiffAt_lineReflection`: The reflection depends smoothly on the line.
+- `SphereRotation.lintegral_comp_rot`: Invariance of the lower integral under rotations.
+- `SphereRotation.integral_comp_rot`: Invariance of the integral under rotations.
+- `SphereRotation.dist_inv_smul_le`: A rotation close to the identity moves the points of the sphere little.
+- `SphereRotation.ae_rotationLaw_norm_sub_one_lt`: The random rotation is close to the identity.
+- `SphereRotation.exists_forall_lintegral_inv_smul_sub_le`: Rotations are continuous in `L¹`.
+- **`SphereRotation.conjField`**: The field `ν⁻¹ φ (ν z)`.
+- `SphereRotation.contDiff_conjField`: The conjugate of a smooth field is smooth.
+- `SphereRotation.coe_smul_rot`: The action of a rotation on the sphere.
+- `SphereRotation.inner_conjField`: The inner product with the conjugate field.
+- `SphereRotation.isSphereTangent_conjField`: The conjugate of a tangent field is tangent.
+- `SphereRotation.norm_conjField_le`: The conjugation preserves the bound of the norm.
+- `SphereRotation.sphereDiv_conjField`: The divergence commutes with the conjugation.
+- `SphereRotation.measurable_inv_smul_comp`: Joint measurability of `g(ν⁻¹ x)`.
+- `SphereRotation.integrable_prod_inv_smul`: Joint integrability of `g(ν⁻¹ x)`.
+- `SphereRotation.integrable_prod_mul_sphereDiv`: Joint integrability of `g(ν⁻¹ x) div φ(x)`.
+- `SphereRotation.integral_sphereRegularize_mul_sphereDiv`: The integral of the regularization against a divergence.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Regularization`
+
+- `eNorm_integral_rpow_le`: Jensen's inequality for the norm of an integral against a probability measure.
+- `isSphereC1_sphereRegularize`: The regularizations are of class `C¹`.
+- `tendsto_lintegral_sphereRegularize_sub`: The regularizations converge in `L¹`.
+- `lintegral_sphereGrad_sphereRegularize_le`: The regularization does not increase the energy.
+- `lintegral_sphereGrad_sphereRegularize_le_sphereTotalVariation`: The regularization does not increase the total variation.
+- `sphereTotalVariation_le_liminf_sphereRegularize`: Lower semicontinuity of the total variation.
+- `sphereGradEnergy_le_liminf_sphereRegularize`: Lower semicontinuity of the energy, for `p > 1`.
+
+### `AnalysisToolkit.FinitePerimeter.Sphere.Representation`
+
+- **`sphereRadialMass`**: The mass `(ω_{d-1}/ω_d) ∫₀^π ϱ(r) sin^{d-1}(r) dr` of a radial weight on `𝕊^d`: its integral over the sphere as a function of the geodesic distance to a point.
+- `sphereInteraction_sphereRegularize_le`: The regularization does not increase the interaction.
+- `sphereInteraction_le_of_sphereRegularize`: If all the regularizations satisfy a bound for the interaction, the function satisfies it.
+- `sphereInteraction_le`: The upper bound: the interaction is at most `K_{d,p} Q(ϱ) ∫ |∇f|^p`, where `Q(ϱ)` is `sphereRadialMass d ϱ`.
+- `sphereInteraction_one_le`: The upper bound for `p = 1`: the interaction is at most `K_{d,1} Q(ϱ)` times the total variation.
+- `lintegral_sphereGrad_le_liminf_sphereInteraction`: The lower bound for a `C¹` function.
+- `tendsto_sphereInteraction`: **Bourgain–Brezis–Mironescu** on the sphere, `1 < p < ∞`: the interaction tends to `K_{d,p} ∫ |∇f|^p`; the limit is `∞` if `f` is not in `W^{1,p}`.
+- `tendsto_sphereInteraction_one`: **Dávila** on the sphere: for `p = 1` the interaction tends to `K_{d,1}` times the total variation of `f`.
+- `tendsto_sphereInteraction_one_of_isSphereWeakGradient`: For `p = 1` and `f` with a weak gradient the limit is `K_{d,1} ∫ |∇f|`.
+
+### `AnalysisToolkit.Isoperimetry.Polarization`
+
+- `Isoperimetry.inner_reflection_orthogonal_singleton`: The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`.
+- `Isoperimetry.inner_reflection_orthogonal_singleton_le`: If `z` and `w` are on the same side of the hyperplane orthogonal to `e`, then `z` has a smaller product with the mirror image of `w` than with `w`.
+- `Isoperimetry.ball_add_subset_thickening_of_segments`: If every point `x` of the ball of radius `r + ε` is joined to the centre by points at all intermediate distances, then this ball lies in the `ε`-neighbourhood of the ball of radius `r`.
+- `Isoperimetry.isUnifLocDoublingMeasure_of_ball_three_mul`: A measure for which tripling the radius of a small ball multiplies the measure at most by a constant is uniformly locally doubling.
+- **`Isoperimetry.IsReflection`**: `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is positive on one side of its mirror and negative on the other.
+- **`Isoperimetry.polarization`**: The polarization (two-point symmetrization) of the set `A` for the reflection `σ` with side function `s`: the points `x` with `x` and `σ x` in `A`, and those with `0 ≤ s x` and `x` or `σ x` in `A`.
+- `Isoperimetry.IsReflection.apply_eq_self`: A reflection fixes the points of its mirror.
+- `Isoperimetry.IsReflection.measure_polarization`: Polarization preserves the measure.
+- `Isoperimetry.IsReflection.thickening_polarization_subset`: The `ε`-neighbourhood of the polarization is contained in the polarization of the `ε`-neighbourhood.
+- `Isoperimetry.IsReflection.isCompact_polarization`: The polarization of a compact set is compact.
+- `Isoperimetry.measure_thickening_ball_le`: **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are exchanged by a reflection, the `ε`-neighbourhood of a compact set `A` has at least the measure of the `ε`-neighbourhood of a ball of measure at most `m A`.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Defs`
+
+- **`IsSymmRearrangement`**: `g` is a symmetric decreasing rearrangement of `f` on the sphere `𝕊^d`, with pole `e`: it is measurable, it does not increase with the (chordal) distance to `e`, and its superlevel sets `{g > t}` have the same `normSphereMeasure` as those of `f`.
+- `exists_isSymmRearrangement`: Every function has a symmetric decreasing rearrangement.
+- `IsSymmRearrangement.superlevel_indicator`: The superlevel sets of a rearrangement are rearrangements of the superlevel sets.
+- `IsSymmRearrangement.of_indicator`: If the indicator of `A'` is a symmetric decreasing rearrangement of the indicator of `A`, then `A'` is measurable, has the measure of `A`, and contains every point that is nearer to the pole than one of its points.
+- `isSymmRearrangement_indicator_sphericalCap`: The indicator of the spherical cap with centre `e` that has the measure of `A` is a symmetric decreasing rearrangement of the indicator of `A`.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Radius`
+
+- `normSphereMeasure_metricSphere`: The chordal spheres of `𝕊^d`, `d ≥ 1`, are null sets.
+- `exists_normSphereMeasure_ball_eq`: Every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that reaches it.
+- `exists_sphericalCap_measure_eq`: Every measure of a set of `𝕊^d`, `d ≥ 1`, is the measure of a spherical cap with any given centre.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Compactness`
+
+- **`SphereRiesz.pairing`**: The integral of `a(x) b(y) W(x, y)` over the product of two spheres.
+- `SphereRiesz.integrable_pairing`: The integrand of `pairing` is integrable for bounded data.
+- `SphereRiesz.continuous_pairing`: `pairing` is continuous for the uniform norm.
+- `SphereRiesz.continuous_integral_sub_sq`: The square of the distance to a bounded measurable function is continuous for the uniform norm.
+- `SphereRiesz.map_eq_of_integral_comp`: Two functions with the same integrals of all bounded continuous functions of them have the same law.
+- `SphereRiesz.map_eq_iff_superlevel`: The law of a function is given by the areas of its superlevel sets.
+- **`SphereRiesz.lawClass`**: The `K`-Lipschitz functions with values between `0` and `‖f‖` and with the law of `f`.
+- `SphereRiesz.isCompact_lawClass`: The class of the equimeasurable Lipschitz functions is compact.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Polarization`
+
+- **`SphereRiesz.sphereReflect`**: The reflection of the sphere in the hyperplane orthogonal to the unit vector `v`.
+- **`SphereRiesz.spherePolarize`**: The two-point symmetrization of `f`.
+- `SphereRiesz.dist_sphereReflect`: Reflections are isometries.
+- `SphereRiesz.sphereReflect_sphereReflect`: Reflections are involutions.
+- `SphereRiesz.measurePreserving_sphereReflect`: Reflections preserve the area.
+- `SphereRiesz.dist_le_dist_sphereReflect`: Points on the same side are closer than a point and the reflection of the other.
+- `SphereRiesz.exists_sphereReflect_eq`: Two different points are exchanged by a reflection.
+- `SphereRiesz.isReflection_sphereReflect`: `sphereReflect v` is a reflection in the sense of `Isoperimetry.IsReflection`.
+- `SphereRiesz.inner_sphereReflect`: The side function changes its sign under the reflection.
+- `SphereRiesz.measure_lt_spherePolarize`: Polarization keeps the distribution function.
+- `SphereRiesz.lipschitzWith_spherePolarize`: Polarization keeps the Lipschitz constant.
+- `SphereRiesz.measurable_spherePolarize`: The polarization of a continuous function is measurable and bounded.
+- `SphereRiesz.spherePolarize_of_nonneg`: On the side `⟨x, v⟩ ≥ 0` the polarization takes the maximum, and at the mirror image of `x` the minimum.
+- `SphereRiesz.integral_comp_self`: A measure preserving map does not change the integral of an integrable function.
+- `SphereRiesz.integral_le_integral_spherePolarize`: Two-point inequality for the Riesz functional.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Density`
+
+- `SphereRiesz.measurable_and_bounded_of_anti`: A function that decreases with the distance to `e` is measurable and bounded.
+- `SphereRiesz.integral_sub_sq_spherePolarize_le`: Polarization does not increase the distance to a function that decreases with the distance to `e`, if `⟨e, v⟩ ≥ 0`.
+- `SphereRiesz.exists_integral_sub_sq_spherePolarize_lt`: If `f` is not equal to its rearrangement `f'`, some polarization is strictly closer to `f'`.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz.Lipschitz`
+
+- `SphereRiesz.anti_of_isSymmRearrangement`: A rearrangement with nonnegative real values decreases with the distance to the pole.
+- `SphereRiesz.measurable_of_ofReal`: A nonnegative function is measurable if its values in `ℝ≥0∞` are.
+- `SphereRiesz.superlevel_of_ofReal`: The superlevel sets of two nonnegative real functions, from those of the functions with values in `ℝ≥0∞`.
+- `SphereRiesz.exists_kernel`: An antitone kernel of the distance is a bounded measurable function of the two points.
+- `SphereRiesz.integral_mul_mul_le_of_lipschitzWith`: The Riesz inequality for Lipschitz functions and a kernel with real values.
+
+### `AnalysisToolkit.Isoperimetry.SphereRiesz`
+
+- `lintegral_mul_mul_le_of_isSymmRearrangement`: **Riesz's rearrangement inequality** on the sphere `𝕊^d`, `d ≥ 1`: the functional `∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced by their symmetric decreasing rearrangements with the same pole.
+
+### `AnalysisToolkit.Isoperimetry.SpherePerimeter`
+
+- `exists_isSphereMollifier`: There are mollifiers on `𝕊^d`, `d ≥ 1`.
+- `spherePerimeter_congr`: The perimeter does not change if the set is modified on a set of measure zero.
+- `spherePerimeter_sphericalCap_le`: **The isoperimetric inequality on the sphere** `𝕊^d`, `d ≥ 1`: among the measurable sets of given measure the geodesic balls have the smallest perimeter.
+
+### `AnalysisToolkit.Isoperimetry.SphereCap`
+
+- `sphereDiv_fun_smul`: `div (g W) = g div W + Dg(W)` on the sphere, for a tangent field `W`.
+- `spherePerimeter_sphericalCap`: **The perimeter of a ball** of radius `r ∈ (0, π)` in `𝕊^d`, `d ≥ 1`: the area of the sphere `𝕊^{d-1}` of radius `sin r`, divided by the area of `𝕊^d`.
+
+### `AnalysisToolkit.Isoperimetry.SphereTwo`
+
+- `normSphereMeasure_real_sphericalCap`: The measure of a ball of `𝕊²` is `(1 - cos r)/2`.
+- `sqrt_le_spherePerimeter`: **The isoperimetric inequality of `𝕊²`**: the perimeter of a measurable set of normalized measure `a` is at least `√(a (1 - a))`.
+
+### `AnalysisToolkit.Isoperimetry.Hopf`
+
+- **`hopfQuadMap`**: The quadratic map `ℂ² → ℝ³`, `(z, w) ↦ (2 Re(z̄ w), 2 Im(z̄ w), |z|² - |w|²)`, whose restriction to the unit sphere is the Hopf map `hopfSphere`.
+- `norm_hopfQuadMap`: `|π(ζ)| = |ζ|²`, for `π = hopfQuadMap`.
+- `hopfQuadMap_smul`: `π(c ζ) = |c|² π(ζ)`, for `π = hopfQuadMap`.
+- **`hopfSphere`**: **The Hopf map** `(z, w) ↦ (2 Re(z̄ w), 2 Im(z̄ w), |z|² - |w|²)` from the unit sphere of `ℂ²` to `𝕊²`.
+- `hopfSphere_eq_hopfSphere_iff`: **The fibres of the Hopf map** are the circles `{c ζ : |c| = 1}`.
+- `continuous_hopfSphere`: The Hopf map is continuous.
+- `map_hopfSphere`: The Hopf map sends the uniform measure of `𝕊³` to the one of `𝕊²`.
+- `hopfSphere_surjective`: The Hopf map is onto.
+- `two_mul_spherePerimeter_le_preimage_hopfSphere`: The perimeter of the preimage of `B ⊆ 𝕊²` by the Hopf map is at least twice the one of `B`.
+- `two_mul_sqrt_le_spherePerimeter_of_circle`: **The isoperimetric inequality of the complex projective line**: if `A ⊆ 𝕊³ ⊆ ℂ²` is measurable and invariant under the multiplication by complex numbers of modulus one, and `a` is its normalized measure, then its perimeter is at least `2 √(a (1 - a))`.
+
+### In Mathlib and Tau Ceti
+
+- `TauCeti.perimeter`: the perimeter of a subset of a Euclidean space (`TauCeti.Analysis.BoundedVariation.Perimeter`)
+- `TauCeti.Probability.uniformSphereMeasure`: the uniform measure of the unit sphere of a real inner product space (`TauCeti.Probability.Distributions.Uniform.Sphere.Basic`)
+- `TauCeti.hopfMap`: the Hopf map as a smooth map between manifolds, with its fibres (not compiled in the package store) (`TauCeti.Geometry.Manifold.Instances.Sphere.Hopf`)
+- `TauCeti.Probability.eq_measure_univ_smul_uniformSphereMeasure`: it is the only rotation invariant probability measure (`TauCeti.Probability.Distributions.Uniform.Sphere.Rotation`)
 
 ## Pluripotential theory in ℂⁿ and Bergman measures
 

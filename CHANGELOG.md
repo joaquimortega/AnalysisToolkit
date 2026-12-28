@@ -17,6 +17,9 @@ Only additions in the library; the names of v0.5.0 do not change.
   essential boundary for every null measurable set, in every open set and dimension; the weak derivative of Tau Ceti as a weak gradient tested against vector fields.
   For papers that replace their own copies: `interaction` has any normed group as codomain, so for the indicator of a set write `A.indicator (1 : E → ℝ)`; `IsAsympRadialMollifier` does not ask that the radial profiles are nonnegative
   (one component less); statement files need both `FinitePerimeter.Defs` and `FinitePerimeter.Constants`.
+- **Isoperimetric inequality on the sphere** (`Isoperimetry/`, `FinitePerimeter/Sphere/`): among the subsets of `𝕊^d` with a given measure, balls have the least perimeter, `d ≥ 1`, for De Giorgi's perimeter and without hypotheses on the
+  boundary; the perimeter of a ball; `√(a(1-a)) ≤ P(A)` on `𝕊²`, and `2√(a(1-a)) ≤ P(A)` for the circle invariant subsets of the sphere of `ℂ²`, that is, on `ℂℙ¹`. Also Riesz's rearrangement inequality and the theorems of Bourgain,
+  Brezis and Mironescu and of Dávila on `𝕊^d`, polarization in metric spaces with a reflection, and the image of the uniform measure under the Hopf map.
 - **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
 - **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
 - **Small additions**: cut-off functions with bounds of the first two derivatives and `‖∇χ‖² ≤ C χ / (R - r)²` (`Analysis/Cutoff`; `smoothCutoff` is now there, and `Weights/AveragingKernel` still gives it), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
