@@ -8,12 +8,34 @@ module
 public import Mathlib
 
 /-!
-# The differential equation (1.3)
+# The separable equation `g' = -h(g) / (c g)`
 
-The equation `g' = -h(g) / (c g)` is separable: `∫ y / h(y) dy` between two values of a solution is
-the time between them, divided by `c`. Since this primitive increases strictly, a solution
-decreases, it is determined by one value, and it is obtained by inverting the primitive. A solution
-on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0, V)`.
+It is the equation satisfied by the smallest possible distribution function in a comparison theorem
+for functions with `Δu ≥ -c`, `h` being an isoperimetric profile. The equation is separable: `∫ y /
+h(y) dy` between two values of a solution is the time between them, divided by `c`. Since this
+primitive increases strictly, a solution decreases, it is determined by one value, and it is
+obtained by inverting the primitive.
+
+## Main definitions
+
+* `AnalysisToolkit.RiemannianManifold.massInterval v`: the real numbers `x` with `0 < x < v`, for
+  `v ∈ [0, ∞]`.
+* `AnalysisToolkit.RiemannianManifold.IsRegularProfile v h`: `h` is `C¹` and positive on
+  `massInterval v`, and `h(v) = 0` if `v` is finite.
+* `AnalysisToolkit.RiemannianManifold.IsODESolution h c g s`: `g' = -h(g) / (c g)` on `s`.
+
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.IsODESolution.integral_eq`, `.strictAntiOn`, `.eqOn`,
+  `.surjOn`.
+* `AnalysisToolkit.RiemannianManifold.exists_isODESolution`: existence of the solution of the
+  backward problem on `[s, t]`.
+* `AnalysisToolkit.RiemannianManifold.IsRegularProfile.exists_le_integral_div`: if
+  `h x ≤ C (v - x)` near `v`, the integral of `y / h(y)` diverges at `v`.
+
+**Provenance.** MR4929479, `Monotonicity/ODE.lean`. The regularity of `h` is now the predicate
+`IsRegularProfile`, the two lemmas on the primitive are renamed, and a lemma on the derivative of an
+inverse function is separated from the existence proof.
 -/
 
 @[expose] public section
@@ -23,56 +45,57 @@ open scoped ContDiff ENNReal Topology Manifold
 
 namespace AnalysisToolkit.RiemannianManifold
 
-/-- The values `x` with `0 < x < V`, for a total volume `V ∈ [0, ∞]`. -/
+/-- The real numbers `x` with `0 < x < V`, for `V ∈ [0, ∞]` (in the applications the total volume).
+-/
 def massInterval (V : ℝ≥0∞) : Set ℝ := {x | 0 < x ∧ ENNReal.ofReal x < V}
 
-/-- `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]` the total volume: it is of class `C¹` and
-positive there, and `h(v) = 0` if `v` is finite. -/
+/-- `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]`: it is of class `C¹` and positive there, and
+`h v.toReal = 0` if `v` is finite. These are the hypotheses on an isoperimetric profile, `v` being
+the total volume. -/
 structure IsRegularProfile (v : ℝ≥0∞) (h : ℝ → ℝ) : Prop where
   contDiffOn : ContDiffOn ℝ 1 h (massInterval v)
   pos : ∀ x ∈ massInterval v, 0 < h x
   eq_zero : v ≠ ⊤ → h v.toReal = 0
 
-/-! ### The differential equation (1.3) -/
+/-! ### The differential equation -/
 
-/-- `g` solves on `s` the differential equation (1.3), `g' = -h(g) / (c g)`. At the end points of an
-interval the derivative is one-sided. -/
+/-- `g` solves on `s` the differential equation `g' = -h(g) / (c g)`: at every `t ∈ s` it has this
+derivative within `s`, so that at the end points of an interval the derivative is one-sided. -/
 def IsODESolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ t ∈ s, HasDerivWithinAt g (-(h (g t) / (c * g t))) s t
 
-
 variable {h : ℝ → ℝ} {c : ℝ} {V : ℝ≥0∞}
 
-/-- The interval `(0, V)` of masses is order connected. -/
+/-- The interval `(0, V)` is order connected. -/
 lemma ordConnected_massInterval (V : ℝ≥0∞) : (massInterval V).OrdConnected := by
   refine ⟨fun x hx y hy z hz ↦ ⟨hx.1.trans_le hz.1, ?_⟩⟩
   exact (ENNReal.ofReal_le_ofReal hz.2).trans_lt hy.2
 
-/-- The interval `(0, V)` of masses is open. -/
+/-- The interval `(0, V)` is open. -/
 lemma isOpen_massInterval (V : ℝ≥0∞) : IsOpen (massInterval V) :=
   (isOpen_lt continuous_const continuous_id).inter
     (isOpen_lt ENNReal.continuous_ofReal continuous_const)
 
 /-- The weight `y / h(y)` is continuous on `(0, V)`. -/
-lemma continuousOn_weight (hh : ContinuousOn h (massInterval V))
+lemma continuousOn_id_div (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) :
     ContinuousOn (fun y ↦ y / h y) (massInterval V) :=
   continuousOn_id.div hh fun x hx ↦ (hpos x hx).ne'
 
 /-- The weight `y / h(y)` is integrable between two points of `(0, V)`. -/
-lemma intervalIntegrable_weight (hh : ContinuousOn h (massInterval V))
+private lemma intervalIntegrable_id_div (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) : IntervalIntegrable (fun y ↦ y / h y) volume a b :=
-  ((continuousOn_weight hh hpos).mono
+  ((continuousOn_id_div hh hpos).mono
     ((ordConnected_massInterval _).uIcc_subset ha hb)).intervalIntegrable
 
 /-- The derivative of `z ↦ ∫_a^z y / h(y) dy` is the weight. -/
-lemma hasDerivAt_primitive (hh : ContinuousOn h (massInterval V))
+lemma hasDerivAt_integral_id_div (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a x : ℝ} (ha : a ∈ massInterval V)
     (hx : x ∈ massInterval V) : HasDerivAt (fun z ↦ ∫ y in a..z, y / h y) (x / h x) x :=
-  intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_weight hh hpos ha hx)
-    ((continuousOn_weight hh hpos).stronglyMeasurableAtFilter (isOpen_massInterval _) x hx)
-    ((continuousOn_weight hh hpos).continuousAt ((isOpen_massInterval _).mem_nhds hx))
+  intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_id_div hh hpos ha hx)
+    ((continuousOn_id_div hh hpos).stronglyMeasurableAtFilter (isOpen_massInterval _) x hx)
+    ((continuousOn_id_div hh hpos).continuousAt ((isOpen_massInterval _).mem_nhds hx))
 
 /-- The primitive of the weight `y / h(y)` increases strictly on `(0, V)`. -/
 private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
@@ -80,19 +103,19 @@ private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
     StrictMonoOn (fun z ↦ ∫ y in a..z, y / h y) (massInterval V) := by
   intro x hx z hz hxz
   have hsub : Icc x z ⊆ massInterval V := (ordConnected_massInterval _).out hx hz
-  have hint := intervalIntegrable_weight hh hpos hx hz
+  have hint := intervalIntegrable_id_div hh hpos hx hz
   have h1 : 0 < ∫ y in x..z, y / h y :=
     intervalIntegral.intervalIntegral_pos_of_pos_on hint
       (fun y hy ↦ by
         have hy' := hsub (Ioo_subset_Icc_self hy)
         exact div_pos hy'.1 (hpos y hy')) hxz
   have h2 := intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_weight hh hpos ha hx) hint
+    (intervalIntegrable_id_div hh hpos ha hx) hint
   dsimp only
   linarith
 
-/-- The integral `∫ y / h(y) dy` between two values of a solution of (1.3) is the time between them,
-divided by `c`. -/
+/-- The integral `∫ y / h(y) dy` between two values of a solution of the equation is the time
+between them, divided by `c`. -/
 theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) {s t : ℝ} (hs : s ∈ S)
@@ -102,7 +125,7 @@ theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterva
       (fun r ↦ (∫ y in (g t)..(g r), y / h y) + r / c) 0 (uIcc s t) r := by
     intro r hr
     have hgr := hgV r (hsub hr)
-    have h1 := (hasDerivAt_primitive hh hpos (hgV t ht) hgr).comp_hasDerivWithinAt r
+    have h1 := (hasDerivAt_integral_id_div hh hpos (hgV t ht) hgr).comp_hasDerivWithinAt r
       ((hg r (hsub hr)).mono hsub)
     refine (h1.add ((hasDerivWithinAt_id r _).div_const c)).congr_deriv ?_
     have := (hpos _ hgr).ne'
@@ -116,7 +139,7 @@ theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterva
   rw [sub_div]
   linarith
 
-/-- A solution of (1.3) is strictly decreasing. -/
+/-- A solution of the equation is strictly decreasing. -/
 theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) : StrictAntiOn g S := by
@@ -132,7 +155,7 @@ theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterv
   rw [intervalIntegral.integral_symm] at h1
   linarith
 
-/-- **Uniqueness** of the solution of (1.3) with a given value at one point. -/
+/-- **Uniqueness** of the solution with a given value at one point. -/
 theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g₁ g₂ : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg₁ : IsODESolution h c g₁ S) (hg₂ : IsODESolution h c g₂ S)
@@ -144,8 +167,43 @@ theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
   rw [← h2, ← h12] at h1
   exact (strictMonoOn_primitive hh hpos (hV₁ t ht)).injOn (hV₁ r hr) (hV₂ r hr) h1
 
-/-- **Existence** of the solution of the backward problem (1.3) on `[s, t]` with `g(t) = a`, if the
-values up to some `b < V` are enough for the time `t - s`. -/
+/-- A strictly increasing function on `[a, b]` with nonzero derivative has on `(Φ a, Φ b)` an
+inverse with the inverse derivative. -/
+private lemma exists_inverse_hasDerivAt {Φ Φ' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hmono : StrictMonoOn Φ (Icc a b)) (hder : ∀ x ∈ Icc a b, HasDerivAt Φ (Φ' x) x)
+    (hne : ∀ x ∈ Icc a b, Φ' x ≠ 0) :
+    ∃ Ψ : ℝ → ℝ, (∀ x ∈ Icc a b, Ψ (Φ x) = x) ∧
+      ∀ y ∈ Ioo (Φ a) (Φ b), Ψ y ∈ Icc a b ∧ Φ (Ψ y) = y ∧ HasDerivAt Ψ (Φ' (Ψ y))⁻¹ y := by
+  have hcont : ContinuousOn Φ (Icc a b) := fun x hx ↦
+    (hder x hx).continuousAt.continuousWithinAt
+  set Ψ : ℝ → ℝ := Function.invFunOn Φ (Icc a b)
+  set W : Set ℝ := Ioo (Φ a) (Φ b)
+  have himg : ∀ y ∈ W, y ∈ Φ '' Icc a b := fun y hy ↦
+    intermediate_value_Icc hab hcont (Ioo_subset_Icc_self hy)
+  have hΨmem : ∀ y ∈ W, Ψ y ∈ Icc a b := fun y hy ↦ Function.invFunOn_mem (himg y hy)
+  have hΦΨ : ∀ y ∈ W, Φ (Ψ y) = y := fun y hy ↦ Function.invFunOn_eq (himg y hy)
+  have hΨΦ : ∀ x ∈ Icc a b, Ψ (Φ x) = x := fun x hx ↦ hmono.injOn.leftInvOn_invFunOn hx
+  have hΨmono : StrictMonoOn Ψ W := fun y hy z hz hyz ↦ by
+    refine (hmono.lt_iff_lt (hΨmem y hy) (hΨmem z hz)).1 ?_
+    rwa [hΦΨ y hy, hΦΨ z hz]
+  refine ⟨Ψ, hΨΦ, fun y hy ↦ ⟨hΨmem y hy, hΦΨ y hy, ?_⟩⟩
+  have hy1 : Ψ y ∈ Ioo a b := by
+    refine ⟨(hmono.lt_iff_lt (left_mem_Icc.2 hab) (hΨmem y hy)).1 ?_,
+      (hmono.lt_iff_lt (hΨmem y hy) (right_mem_Icc.2 hab)).1 ?_⟩
+    · rw [hΦΨ y hy]; exact hy.1
+    · rw [hΦΨ y hy]; exact hy.2
+  have hym := Ioo_subset_Icc_self hy1
+  have hWn : W ∈ 𝓝 y := isOpen_Ioo.mem_nhds hy
+  have hΨc : ContinuousAt Ψ y := by
+    refine hΨmono.continuousAt_of_image_mem_nhds hWn ?_
+    refine mem_of_superset (isOpen_Ioo.mem_nhds hy1) fun x hx ↦ ?_
+    have hxI := Ioo_subset_Icc_self hx
+    exact ⟨Φ x, ⟨hmono (left_mem_Icc.2 hab) hxI hx.1, hmono hxI (right_mem_Icc.2 hab) hx.2⟩,
+      hΨΦ x hxI⟩
+  exact (hder _ hym).of_local_left_inverse hΨc (hne _ hym) (mem_of_superset hWn hΦΨ)
+
+/-- **Existence** of the solution of the backward problem on `[s, t]` with `g(t) = a`, if the values
+up to some `b < V` are enough for the time `t - s`. -/
 theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b s t : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) (hab : a ≤ b)
@@ -160,40 +218,17 @@ theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
   set Φ : ℝ → ℝ := fun z ↦ ∫ y in a..z, y / h y
   have hsub : Icc a' b' ⊆ massInterval V := (ordConnected_massInterval _).out ha' hb'
   have hmono : StrictMonoOn Φ (Icc a' b') := (strictMonoOn_primitive hh hpos ha).mono hsub
-  have hcont : ContinuousOn Φ (Icc a' b') := fun x hx ↦
-    (hasDerivAt_primitive hh hpos ha (hsub hx)).continuousAt.continuousWithinAt
   have hab' : a' ≤ b' := by linarith
   have haI : a ∈ Icc a' b' := ⟨ha'a.le, by linarith⟩
   have hbI : b ∈ Icc a' b' := ⟨by linarith, hbb'.le⟩
   have hΦa : Φ a = 0 := intervalIntegral.integral_same
-  set Ψ : ℝ → ℝ := Function.invFunOn Φ (Icc a' b')
+  obtain ⟨Ψ, hΨΦ, hΨ⟩ := exists_inverse_hasDerivAt (Φ' := fun x ↦ x / h x) hab' hmono
+    (fun x hx ↦ hasDerivAt_integral_id_div hh hpos ha (hsub hx))
+    (fun x hx ↦ (div_pos (hsub hx).1 (hpos _ (hsub hx))).ne')
   set W : Set ℝ := Ioo (Φ a') (Φ b')
-  have himg : ∀ y ∈ W, y ∈ Φ '' Icc a' b' := fun y hy ↦
-    intermediate_value_Icc hab' hcont (Ioo_subset_Icc_self hy)
-  have hΨmem : ∀ y ∈ W, Ψ y ∈ Icc a' b' := fun y hy ↦ Function.invFunOn_mem (himg y hy)
-  have hΦΨ : ∀ y ∈ W, Φ (Ψ y) = y := fun y hy ↦ Function.invFunOn_eq (himg y hy)
-  have hΨΦ : ∀ x ∈ Icc a' b', Ψ (Φ x) = x := fun x hx ↦
-    hmono.injOn.leftInvOn_invFunOn hx
-  have hΨmono : StrictMonoOn Ψ W := fun y hy z hz hyz ↦ by
-    refine (hmono.lt_iff_lt (hΨmem y hy) (hΨmem z hz)).1 ?_
-    rwa [hΦΨ y hy, hΦΨ z hz]
-  have hΨderiv : ∀ y ∈ W, HasDerivAt Ψ (Ψ y / h (Ψ y))⁻¹ y := by
-    intro y hy
-    have hy1 : Ψ y ∈ Ioo a' b' := by
-      refine ⟨(hmono.lt_iff_lt (left_mem_Icc.2 hab') (hΨmem y hy)).1 ?_,
-        (hmono.lt_iff_lt (hΨmem y hy) (right_mem_Icc.2 hab')).1 ?_⟩
-      · rw [hΦΨ y hy]; exact hy.1
-      · rw [hΦΨ y hy]; exact hy.2
-    have hym := hsub (Ioo_subset_Icc_self hy1)
-    have hWn : W ∈ 𝓝 y := isOpen_Ioo.mem_nhds hy
-    have hΨc : ContinuousAt Ψ y := by
-      refine hΨmono.continuousAt_of_image_mem_nhds hWn ?_
-      refine mem_of_superset (isOpen_Ioo.mem_nhds hy1) fun x hx ↦ ?_
-      have hxI := Ioo_subset_Icc_self hx
-      exact ⟨Φ x, ⟨hmono (left_mem_Icc.2 hab') hxI hx.1,
-        hmono hxI (right_mem_Icc.2 hab') hx.2⟩, hΨΦ x hxI⟩
-    exact (hasDerivAt_primitive hh hpos ha hym).of_local_left_inverse hΨc
-      (div_pos hym.1 (hpos _ hym)).ne' (mem_of_superset hWn hΦΨ)
+  have hΨmem : ∀ y ∈ W, Ψ y ∈ Icc a' b' := fun y hy ↦ (hΨ y hy).1
+  have hΦΨ : ∀ y ∈ W, Φ (Ψ y) = y := fun y hy ↦ (hΨ y hy).2.1
+  have hΨderiv : ∀ y ∈ W, HasDerivAt Ψ (Ψ y / h (Ψ y))⁻¹ y := fun y hy ↦ (hΨ y hy).2.2
   have hrange : ∀ r ∈ Icc s t, (t - r) / c ∈ Icc 0 (Φ b) := fun r hr ↦
     ⟨div_nonneg (by linarith [hr.2]) hc.le,
       (div_le_div_of_nonneg_right (by linarith [hr.1]) hc.le).trans htime⟩
@@ -225,7 +260,8 @@ theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
       rw [hΦΨ _ hyW]
       exact (hrange r hr).2
 
-/-- A solution of (1.3) on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0, V)`. -/
+/-- A solution of the equation on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0,
+V)`. -/
 theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {t₀ : ℝ}
     (hg : IsODESolution h c g (Iio t₀)) (hgV : ∀ t < t₀, g t ∈ massInterval V)
@@ -266,29 +302,29 @@ theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
 
 variable {v : ℝ≥0∞}
 
-/-- The function `y / H(y)` is integrable between two values of `(0, |M|)`. -/
+/-- The function `y / h(y)` is integrable between two points of `(0, v)`. -/
 theorem IsRegularProfile.intervalIntegrable_div
     (hh : IsRegularProfile v h) {x y : ℝ}
-    (hx : x ∈ massInterval (v))
-    (hy : y ∈ massInterval (v)) :
+    (hx : x ∈ massInterval v)
+    (hy : y ∈ massInterval v) :
     IntervalIntegrable (fun y ↦ y / h y) volume x y :=
-  intervalIntegrable_weight hh.contDiffOn.continuousOn hh.pos hx hy
+  intervalIntegrable_id_div hh.contDiffOn.continuousOn hh.pos hx hy
 
-/-- The integral of `y / H(y)` over an interval of `(0, |M|)` is not negative. -/
+/-- The integral of `y / h(y)` over an interval of `(0, v)` is not negative. -/
 theorem IsRegularProfile.integral_div_nonneg (hh : IsRegularProfile v h) {x y : ℝ}
-    (hx : x ∈ massInterval (v))
-    (hy : y ∈ massInterval (v)) (hxy : x ≤ y) :
+    (hx : x ∈ massInterval v)
+    (hy : y ∈ massInterval v) (hxy : x ≤ y) :
     0 ≤ ∫ z in x..y, z / h z := by
   refine intervalIntegral.integral_nonneg hxy fun z hz ↦ ?_
   have hz' := (ordConnected_massInterval _).out hx hy hz
   exact (div_pos hz'.1 (hh.pos z hz')).le
 
-/-- The primitive of `y / H(y)` is strictly increasing on `(0, |M|)`: an inequality between its
-values gives one between the points. -/
+/-- The primitive of `y / h(y)` is strictly increasing on `(0, v)`: an inequality between its values
+gives one between the points. -/
 theorem IsRegularProfile.le_of_integral_div_le (hh : IsRegularProfile v h) {a x y : ℝ}
-    (ha : a ∈ massInterval (v))
-    (hx : x ∈ massInterval (v))
-    (hy : y ∈ massInterval (v))
+    (ha : a ∈ massInterval v)
+    (hx : x ∈ massInterval v)
+    (hy : y ∈ massInterval v)
     (hle : ∫ z in a..x, z / h z ≤ ∫ z in a..y, z / h z) : x ≤ y := by
   by_contra hlt
   push Not at hlt
@@ -301,17 +337,18 @@ theorem IsRegularProfile.le_of_integral_div_le (hh : IsRegularProfile v h) {a x 
     (hh.intervalIntegrable_div ha hy)
   linarith
 
-/-- A solution of (1.3) reaches no value near `|M|` in finite time: the integral of `y / H(y)`
-diverges at `|M|`. -/
+/-- If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)`
+diverges at `V`: it exceeds any `K ≥ 0` between `a` and some `b < V`. So a solution of the equation
+reaches no value near `V` in finite time. -/
 theorem IsRegularProfile.exists_le_integral_div {V a C δ : ℝ}
     (hh : IsRegularProfile v h) (hV : v = ENNReal.ofReal V)
-    (ha : a ∈ massInterval (v)) (haV : a < V) (hC : 0 < C) (hδ : 0 < δ)
-    (hH : ∀ x ∈ massInterval (v), V - δ < x → h x ≤ C * (V - x))
+    (ha : a ∈ massInterval v) (haV : a < V) (hC : 0 < C) (hδ : 0 < δ)
+    (hH : ∀ x ∈ massInterval v, V - δ < x → h x ≤ C * (V - x))
     {K : ℝ} (hK : 0 ≤ K) :
-    ∃ b ∈ massInterval (v), a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
+    ∃ b ∈ massInterval v, a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
   have hapos := ha.1
   have hVpos : 0 < V := hapos.trans haV
-  have hmass : ∀ y, 0 < y → y < V → y ∈ massInterval (v) :=
+  have hmass : ∀ y, 0 < y → y < V → y ∈ massInterval v :=
     fun y hy hyV ↦ ⟨hy, hV ▸ (ENNReal.ofReal_lt_ofReal_iff hVpos).2 hyV⟩
   obtain ⟨x₀, hx₀⟩ : ∃ x₀, x₀ = max (max a (V - δ / 2)) (V / 2) := ⟨_, rfl⟩
   have hax : a ≤ x₀ := hx₀ ▸ (le_max_left _ _).trans (le_max_left _ _)

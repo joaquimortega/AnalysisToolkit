@@ -188,9 +188,9 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
   have hIcc : Icc (μ t) (μ s) ⊆ massInterval (riemannianVolume I M univ) :=
     (ordConnected_massInterval _).out hμt hV
   have hΦd : ∀ x ∈ Icc (μ t) (μ s), HasDerivAt Φ (x / h x) x := fun x hx ↦
-    hasDerivAt_primitive hreg.contDiffOn.continuousOn hreg.pos hμt (hIcc hx)
+    hasDerivAt_integral_id_div hreg.contDiffOn.continuousOn hreg.pos hμt (hIcc hx)
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    ((continuousOn_weight hreg.contDiffOn.continuousOn hreg.pos).mono hIcc)
+    ((continuousOn_id_div hreg.contDiffOn.continuousOn hreg.pos).mono hIcc)
   have hΦL : LipschitzOnWith C.toNNReal Φ (Icc (μ t) (μ s)) := by
     refine (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
       (fun x hx ↦ (hΦd x hx).hasDerivWithinAt) fun x hx ↦ ?_
@@ -432,7 +432,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I (ri
   have htmass := superlevelVolume_mem_massInterval hu ht hpos hlt
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
   have hΦd : HasDerivAt (Φ ∘ μ) (μ t / h (μ t) * deriv μ t) t :=
-    (hasDerivAt_primitive hreg.contDiffOn.continuousOn hreg.pos htmass htmass).comp t hd.hasDerivAt
+    (hasDerivAt_integral_id_div hreg.contDiffOn.continuousOn hreg.pos htmass htmass).comp t hd.hasDerivAt
   have hslope : μ t / h (μ t) * deriv μ t ≤ -(1 / c) := by
     refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
     have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) :=
