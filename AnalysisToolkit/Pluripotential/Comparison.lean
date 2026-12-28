@@ -513,6 +513,20 @@ private theorem exists_isGoodWeight_add_mul_near {V h : Cn n → ℝ} {ε t B M 
     (by simp) (hVφ' z) (hφ'V z)
   simpa using this
 
+/-- The envelope of a weight with growth bound, once it is continuous: uniformly continuous,
+sub-mean, and at bounded distance from `logWeight`. -/
+private theorem exists_polyEnvelope_bounds (hK : IsCompact K) (hφ : Continuous φ)
+    (hbdd : BddBelow (φ '' K)) (hgr : HasGrowthBound K φ)
+    (hV : Continuous (polyEnvelope K φ)) :
+    UniformContinuous (polyEnvelope K φ) ∧ IsSubmean (polyEnvelope K φ) ∧
+      ∃ C₁ C₂ : ℝ, (∀ z, logWeight z - C₁ ≤ polyEnvelope K φ z) ∧
+        ∀ z, polyEnvelope K φ z ≤ logWeight z + C₂ := by
+  obtain ⟨C₁, hC₁⟩ := exists_logWeight_sub_le_polyEnvelope hK.isBounded hbdd hgr
+  obtain ⟨C₂, hC₂⟩ := hgr.hasLogGrowth
+  simp only [one_mul] at hC₂ hC₁
+  exact ⟨uniformContinuous_polyEnvelope hK hφ.continuousOn hgr hV,
+    isSubmean_polyEnvelope hgr hbdd hV, C₁, C₂, hC₁, hC₂⟩
+
 /-- **The lower bound**: for all large `k` and `i`, `∫ χ (h + M) maDensity (u i) - M - δ ≤ N_k⁻¹ ∫ h
 B_k dμ`, where `B_k` is the Bergman function of `(μ, φ)` and `N_k` the dimension. Here `h` is
 smooth, plurisubharmonic, of logarithmic growth, and at least `-M`; `χ` is a smooth function of
@@ -536,12 +550,8 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
     hlim.continuous (Eventually.of_forall fun i ↦ (hu i).contDiff.continuous).frequently
   obtain ⟨B, hB, hhB⟩ : ∃ B, 0 ≤ B ∧ HasLogGrowth B h :=
     ⟨max B 0, le_max_right _ _, hhB.mono (le_max_left _ _)⟩
-  set V := polyEnvelope K φ with hVdef
-  have hVu : UniformContinuous V := uniformContinuous_polyEnvelope hK hφ.continuousOn hgr hV
-  have hVs : IsSubmean V := isSubmean_polyEnvelope hgr hbdd hV
-  obtain ⟨C₁, hC₁⟩ := exists_logWeight_sub_le_polyEnvelope hK.isBounded hbdd hgr
-  obtain ⟨C₂, hC₂⟩ := hgr.hasLogGrowth
-  simp only [one_mul, ← hVdef] at hC₂ hC₁
+  set V := polyEnvelope K φ
+  obtain ⟨hVu, hVs, C₁, C₂, hC₁, hC₂⟩ := exists_polyEnvelope_bounds hK hφ hbdd hgr hV
   -- the cut-off function and the constants that do not depend on `ε`, `t`
   set f : Cn n → ℝ := fun z ↦ χ z * (h z + M) with _hfdef
   obtain ⟨hf, hfc, hf0, hfh⟩ : ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ (∀ z, 0 ≤ f z) ∧
@@ -563,10 +573,8 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
   obtain ⟨φ', hφ', hVφ', hφ'V, hψ, hψg, hψV⟩ := exists_isGoodWeight_add_mul_near hVs hVu hε hε1
     hC₁ hC₂ hh hB hhB hM ht.le ht1.le hκ' hH
   set ψ : Cn n → ℝ := fun z ↦ φ' z + t * h z
-  have hE : 0 ≤ ε * (1 + κ') + t * H := by
-    have := mul_nonneg hε.le (show 0 ≤ 1 + κ' by linarith)
-    have := mul_nonneg ht.le hH0
-    positivity
+  have hE : 0 ≤ ε * (1 + κ') + t * H :=
+    add_nonneg (mul_nonneg hε.le (by linarith)) (mul_nonneg ht.le hH0)
   -- the choice of `i₀`
   have hunif : TendstoUniformlyOn u V atTop (tsupport f) :=
     (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hfc.isCompact).1
@@ -587,9 +595,8 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
     have : ε * (2 + κ) / t = t * (2 + κ) := by
       rw [hεdef]; field_simp
     linarith
-  have htarget : (∫ z, χ z * (h z + M) * maDensity (u i) z) =
-      ∫ z, f z * maDensity (u i) z := rfl
-  rw [htarget]
+  -- fold the cut-off function `f = χ (h + M)` in the goal
+  change (∫ z, f z * maDensity (u i) z) - M - δ ≤ _
   have : Cw * (ε * (1 + κ') + t * H) = Cw * (t ^ 2 * (1 + κ') + t * H) := by rw [hεdef]
   linarith
 

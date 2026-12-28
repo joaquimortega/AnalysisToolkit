@@ -145,6 +145,11 @@ private theorem exists_solution_of_norm_le (ha : ContinuousOn a Ω) (hb : Contin
   congr 1 with z
   ring
 
+private theorem enorm_inv_sqrt_mul_sq {v : ℝ} (hv : 0 < v) (x : ℂ) :
+    ‖(((√v)⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
+    mul_pow, sq_abs, inv_pow, Real.sq_sqrt hv.le, div_eq_inv_mul]
+
 private theorem memLp_two_of_lintegral_enorm_sq_lt_top {f : ℂ → ℂ} {ν : Measure ℂ}
     (hf : AEStronglyMeasurable f ν) (h : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂ν < ∞) : MemLp f 2 ν := by
   rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two]
@@ -192,10 +197,6 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
   have hb : ContinuousOn b Ω := hcont hK hK0
   have hb0 : ∀ z ∈ Ω, b z ≠ 0 := fun z hz ↦
     ofReal_ne_zero.2 (inv_ne_zero (Real.sqrt_pos.2 (hK0 z hz)).ne')
-  have hsq (v : ℂ → ℝ) {z : ℂ} (hz : 0 < v z) (x : ℂ) :
-      ‖(((√(v z))⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v z) := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
-      mul_pow, sq_abs, inv_pow, Real.sq_sqrt hz.le, div_eq_inv_mul]
   set f : ℂ → ℂ := fun z ↦ (b z)⁻¹ * g z
   have hfm : AEStronglyMeasurable f (volume.restrict Ω) :=
     ((hb.inv₀ hb0).aestronglyMeasurable hm).mul hg
@@ -210,8 +211,8 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
     have h₂ := memLp_two_mul_test hb γ
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, TauCeti.eLpNorm_two_sq_eq_lintegral
       h₂.aestronglyMeasurable, TauCeti.eLpNorm_two_sq_eq_lintegral h₁.aestronglyMeasurable,
-      setLIntegral_congr_fun hm fun z hz ↦ hsq K (hK0 z hz) (γ z),
-      setLIntegral_congr_fun hm fun z hz ↦ hsq w (hw0 z hz) (dbar γ z)]
+      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hK0 z hz) (γ z),
+      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hw0 z hz) (dbar γ z)]
     exact hAP γ γ.contDiff γ.hasCompactSupport γ.tsupport_subset) hf
   have hloc {c v : ℂ → ℂ} (hc : ContinuousOn c Ω) (hv : MemLp v 2 (volume.restrict Ω)) :
       LocallyIntegrableOn (fun z ↦ c z * v z) Ω :=
