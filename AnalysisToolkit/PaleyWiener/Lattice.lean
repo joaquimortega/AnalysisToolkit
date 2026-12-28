@@ -111,6 +111,80 @@ theorem ofReal_mul_tsum_enorm_sq_lattice_of_mem_paleyWienerLp_two (hf : f ∈ pa
     ← ENNReal.ofReal_mul h0.le, mul_inv_cancel_left₀ h0.ne',
     ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
 
+/-- The inner product with a normalized exponential is a value of the Paley–Wiener transform. -/
+private theorem inner_toLp_const_mul_cexp (ht : 0 ≤ t) {c : ℂ} (hc : conj c = c) {x : ℝ}
+    (hmem : MemLp (fun s : ℝ ↦ c * exp (I * s * (-x : ℝ))) 2 (volume.restrict (Ioc (-t) t)))
+    (φ : Lp ℂ 2 (volume.restrict (Ioc (-t) t))) :
+    ⟪hmem.toLp _, φ⟫_ℂ = c * paleyWienerFunction t φ (x : ℂ) := by
+  rw [L2.inner_def, paleyWienerFunction_def, intervalIntegral.integral_of_le (neg_le_self ht),
+    ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hmem.coeFn_toLp] with s hs
+  have hconj : conj (I * s * (-x : ℝ)) = I * s * (x : ℂ) := by
+    simp only [map_mul, map_neg, conj_I, conj_ofReal, ofReal_neg]
+    ring
+  rw [hs, RCLike.inner_apply, map_mul, hc, ← exp_conj, hconj]
+  ring
+
+/-- The normalized exponentials of the lattice `a + (π/t)ℤ` are orthonormal in `L²(-t, t)`. -/
+private theorem orthonormal_toLp_lattice (ht : 0 < t) (a : ℝ)
+    (hmem : ∀ k : ℤ, MemLp (fun s : ℝ ↦
+      (√(2 * t) : ℂ)⁻¹ * exp (I * s * (-(a + k * (π / t)) : ℝ))) 2
+      (volume.restrict (Ioc (-t) t)))
+    (hinner : ∀ (k : ℤ) (φ : Lp ℂ 2 (volume.restrict (Ioc (-t) t))), ⟪(hmem k).toLp _, φ⟫_ℂ =
+      (√(2 * t) : ℂ)⁻¹ * paleyWienerFunction t φ ((a + k * (π / t) : ℝ) : ℂ)) :
+    Orthonormal ℂ fun k ↦ (hmem k).toLp _ := by
+  set c : ℂ := (√(2 * t) : ℂ)⁻¹ with hc
+  set x : ℤ → ℝ := fun k ↦ a + k * (π / t) with hx
+  set v : ℤ → Lp ℂ 2 (volume.restrict (Ioc (-t) t)) := fun k ↦ (hmem k).toLp _
+  have hc2 : c * c * (2 * t : ℝ) = 1 := by
+    rw [hc, ← mul_inv, ← ofReal_mul, Real.mul_self_sqrt (by positivity)]
+    exact inv_mul_cancel₀ (ofReal_ne_zero.2 (by positivity))
+  have hpw (j k : ℤ) : paleyWienerFunction t (v k) (x j : ℂ)
+      = c * paleyWienerFunction t (fun s : ℝ ↦ exp (I * s * (-x k : ℝ))) (x j : ℂ) := by
+    rw [show paleyWienerFunction t (v k)
+        = paleyWienerFunction t (c • fun s : ℝ ↦ exp (I * s * (-x k : ℝ))) from
+      paleyWienerFunction_congr_ae_restrict ht.le (hmem k).coeFn_toLp,
+      paleyWienerFunction_smul, Pi.smul_apply, smul_eq_mul]
+  rw [orthonormal_iff_ite]
+  intro j k
+  rw [hinner, hpw, ← mul_assoc]
+  split_ifs with hjk
+  · subst hjk
+    have h1 : paleyWienerFunction t (fun s : ℝ ↦ exp (I * s * (-x j : ℝ))) (x j : ℂ)
+        = (2 * t : ℝ) := by
+      have h2 (s : ℝ) : exp (I * s * (-x j : ℝ)) * exp (I * s * (x j : ℂ)) = 1 := by
+        rw [← Complex.exp_add, ofReal_neg, mul_neg, neg_add_cancel, Complex.exp_zero]
+      rw [paleyWienerFunction_def]
+      simp only [h2, intervalIntegral.integral_const, sub_neg_eq_add, ← two_mul]
+      rw [Complex.real_smul, mul_one]
+    rw [h1, hc2]
+  · have hjk' : ((j - k : ℤ) : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.2 hjk
+    have h1 : (x j : ℂ) + (-x k : ℝ) = (((j - k : ℤ) : ℝ) * (π / t) : ℝ) := by
+      rw [← ofReal_add]
+      congr 1
+      simp only [hx]
+      push_cast
+      ring
+    have h2 : (x j : ℂ) + (-x k : ℝ) ≠ 0 := by
+      rw [h1, ofReal_ne_zero]
+      exact mul_ne_zero hjk' (by positivity)
+    have h3 : t * (((j - k : ℤ) : ℝ) * (π / t)) = ((j - k : ℤ) : ℝ) * π := by
+      field_simp
+    rw [paleyWienerFunction_cexp_mul _ h2, h1, ← ofReal_mul, h3, ← ofReal_sin,
+      Real.sin_int_mul_pi, ofReal_zero, mul_zero, zero_div, mul_zero]
+
+/-- A density of `L²(-t, t)` whose Paley–Wiener transform vanishes on the lattice is zero. -/
+private theorem eq_zero_of_forall_paleyWienerFunction_lattice (ht : 0 < t) (a : ℝ)
+    (φ : Lp ℂ 2 (volume.restrict (Ioc (-t) t)))
+    (h0 : ∀ k : ℤ, paleyWienerFunction t φ ((a + k * (π / t) : ℝ) : ℂ) = 0) : φ = 0 := by
+  have hsum := hasSum_norm_sq_paleyWienerFunction_lattice ht a (Lp.memLp φ)
+  simp only [h0, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at hsum
+  have h2 := hsum.unique hasSum_zero
+  rw [intervalIntegral.integral_of_le (neg_le_self ht.le), Lp.integral_norm_sq_eq_norm_sq] at h2
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    ((mul_eq_zero.1 h2).resolve_left (by positivity)))
+
 /-- There is a Hilbert basis of `L²(-t, t)` in which the coordinates of a density are the normalized
 values of its Paley–Wiener transform on the lattice `a + (π/t)ℤ`. Its vectors are the exponentials
 `s ↦ (2t)^{-1/2} e^{-is(a + kπ/t)}`, `k ∈ ℤ`; the statement gives only the coordinates, which
@@ -119,78 +193,26 @@ theorem exists_hilbertBasis_paleyWienerFunction (ht : 0 < t) (a : ℝ) :
     ∃ e : HilbertBasis ℤ ℂ (Lp ℂ 2 (volume.restrict (Ioc (-t) t))),
       ∀ (φ : Lp ℂ 2 (volume.restrict (Ioc (-t) t))) (k : ℤ),
         e.repr φ k = (√(2 * t) : ℂ)⁻¹ * paleyWienerFunction t φ ((a + k * (π / t) : ℝ) : ℂ) := by
-  have htt : -t ≤ t := neg_le_self ht.le
   set c : ℂ := (√(2 * t) : ℂ)⁻¹ with hc
-  set x : ℤ → ℝ := fun k ↦ a + k * (π / t) with hx
+  set x : ℤ → ℝ := fun k ↦ a + k * (π / t)
   have hcc : conj c = c := by rw [hc, map_inv₀, conj_ofReal]
-  have hc0 : c ≠ 0 := inv_ne_zero (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by positivity)))
-  have hc2 : c * c * (2 * t : ℝ) = 1 := by
-    rw [hc, ← mul_inv, ← ofReal_mul, Real.mul_self_sqrt (by positivity)]
-    exact inv_mul_cancel₀ (ofReal_ne_zero.2 (by positivity))
   have hmem (k : ℤ) : MemLp (fun s : ℝ ↦ c * exp (I * s * (-x k : ℝ))) 2
       (volume.restrict (Ioc (-t) t)) :=
     MemLp.of_bound (by fun_prop) ‖c‖ (.of_forall fun s ↦ by simp [norm_exp])
   set v : ℤ → Lp ℂ 2 (volume.restrict (Ioc (-t) t)) := fun k ↦ (hmem k).toLp _
   have hinner (k : ℤ) (φ : Lp ℂ 2 (volume.restrict (Ioc (-t) t))) :
-      ⟪v k, φ⟫_ℂ = c * paleyWienerFunction t φ (x k : ℂ) := by
-    rw [L2.inner_def, paleyWienerFunction_def, intervalIntegral.integral_of_le htt,
-      ← integral_const_mul]
-    refine integral_congr_ae ?_
-    filter_upwards [(hmem k).coeFn_toLp] with s hs
-    have hconj : conj (I * s * (-x k : ℝ)) = I * s * (x k : ℂ) := by
-      simp only [map_mul, map_neg, conj_I, conj_ofReal, ofReal_neg]
-      ring
-    rw [show v k s = _ from hs, RCLike.inner_apply, map_mul, hcc, ← exp_conj, hconj]
-    ring
-  have hpw (j k : ℤ) : paleyWienerFunction t (v k) (x j : ℂ)
-      = c * paleyWienerFunction t (fun s : ℝ ↦ exp (I * s * (-x k : ℝ))) (x j : ℂ) := by
-    rw [show paleyWienerFunction t (v k)
-        = paleyWienerFunction t (c • fun s : ℝ ↦ exp (I * s * (-x k : ℝ))) from
-      paleyWienerFunction_congr_ae_restrict ht.le (hmem k).coeFn_toLp,
-      paleyWienerFunction_smul, Pi.smul_apply, smul_eq_mul]
-  have hon : Orthonormal ℂ v := by
-    rw [orthonormal_iff_ite]
-    intro j k
-    rw [hinner, hpw, ← mul_assoc]
-    split_ifs with hjk
-    · subst hjk
-      have h1 : paleyWienerFunction t (fun s : ℝ ↦ exp (I * s * (-x j : ℝ))) (x j : ℂ)
-          = (2 * t : ℝ) := by
-        have h2 (s : ℝ) : exp (I * s * (-x j : ℝ)) * exp (I * s * (x j : ℂ)) = 1 := by
-          rw [← Complex.exp_add, ofReal_neg, mul_neg, neg_add_cancel, Complex.exp_zero]
-        rw [paleyWienerFunction_def]
-        simp only [h2, intervalIntegral.integral_const, sub_neg_eq_add, ← two_mul]
-        rw [Complex.real_smul, mul_one]
-      rw [h1, hc2]
-    · have hjk' : ((j - k : ℤ) : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.2 hjk
-      have h1 : (x j : ℂ) + (-x k : ℝ) = (((j - k : ℤ) : ℝ) * (π / t) : ℝ) := by
-        rw [← ofReal_add]
-        congr 1
-        simp only [hx]
-        push_cast
-        ring
-      have h2 : (x j : ℂ) + (-x k : ℝ) ≠ 0 := by
-        rw [h1, ofReal_ne_zero]
-        exact mul_ne_zero hjk' (by positivity)
-      have h3 : t * (((j - k : ℤ) : ℝ) * (π / t)) = ((j - k : ℤ) : ℝ) * π := by
-        field_simp
-      rw [paleyWienerFunction_cexp_mul _ h2, h1, ← ofReal_mul, h3, ← ofReal_sin,
-        Real.sin_int_mul_pi, ofReal_zero, mul_zero, zero_div, mul_zero]
+      ⟪v k, φ⟫_ℂ = c * paleyWienerFunction t φ (x k : ℂ) :=
+    inner_toLp_const_mul_cexp ht.le hcc (hmem k) φ
+  have hon : Orthonormal ℂ v := orthonormal_toLp_lattice ht a hmem hinner
+  have hc0 : c ≠ 0 := inv_ne_zero (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by positivity)))
   have hbot : (Submodule.span ℂ (range v))ᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro φ hφ
-    have h0 (k : ℤ) : paleyWienerFunction t φ (x k : ℂ) = 0 := by
-      have h1 : ⟪v k, φ⟫_ℂ = 0 :=
-        Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (mem_range_self k)) hφ
-      rw [hinner] at h1
-      exact (mul_eq_zero.1 h1).resolve_left hc0
-    have hsum := hasSum_norm_sq_paleyWienerFunction_lattice ht a (Lp.memLp φ)
-    simp only [hx] at h0
-    simp only [h0, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at hsum
-    have h2 := hsum.unique hasSum_zero
-    rw [intervalIntegral.integral_of_le htt, Lp.integral_norm_sq_eq_norm_sq] at h2
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-      ((mul_eq_zero.1 h2).resolve_left (by positivity)))
+    refine eq_zero_of_forall_paleyWienerFunction_lattice ht a φ fun k ↦ ?_
+    have h1 : ⟪v k, φ⟫_ℂ = 0 :=
+      Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (mem_range_self k)) hφ
+    rw [hinner] at h1
+    exact (mul_eq_zero.1 h1).resolve_left hc0
   refine ⟨HilbertBasis.mkOfOrthogonalEqBot hon hbot, fun φ k ↦ ?_⟩
   rw [HilbertBasis.repr_apply_apply, HilbertBasis.coe_mkOfOrthogonalEqBot, hinner]
 
