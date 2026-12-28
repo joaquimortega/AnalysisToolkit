@@ -221,7 +221,7 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
   have hts : μ t ≤ μ s := hu.superlevelVolume_anti hs hst.le
   have hμt : μ t ∈ massInterval (riemannianVolume I M univ) :=
     ⟨ht, (ENNReal.ofReal_le_ofReal hts).trans_lt hV.2⟩
-  set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
+  set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y
   have hIcc : Icc (μ t) (μ s) ⊆ massInterval (riemannianVolume I M univ) :=
     (ordConnected_massInterval _).out hμt hV
   obtain ⟨hΦd, C, hΦL⟩ := hasDerivAt_and_lipschitzOnWith_integral_div hreg hμt hV
