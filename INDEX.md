@@ -765,7 +765,7 @@ The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and fun
 - `hInftyInterpConst_le`: `M(Z) ≤ C` if every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane.
 - `hInftyInterpConst_of_isEmpty`: `M(Z) = 0` for the empty family.
 - `IsHInftyInterpolating.comp`: A subfamily of an interpolating family is interpolating.
-- `hInftyInterpConst_comp_le`: `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is smaller.
+- `hInftyInterpConst_comp_le`: `M(Z ∘ e) ≤ M(Z)`: the constant of interpolation of a subfamily is at most that of the family.
 - `memUpperHalfPlaneHardy_top_iff`: A function belongs to Tau Ceti's Hardy space `H^∞` of the upper half-plane if and only if it is holomorphic and bounded there.
 - `isHInftyInterpolating_iff_memUpperHalfPlaneHardy`: `Z` is interpolating for the bounded holomorphic functions if and only if it is interpolating for Tau Ceti's Hardy space `H^∞` of the upper half-plane.
 - `one_le_hInftyInterpConst`: `1 ≤ M(Z)` for a nonempty family of points of the upper half-plane.
@@ -1745,7 +1745,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - **`gaf`**: The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the series need not converge absolutely).
 - **`normGaf`**: The normalized function `f̂(z) = f(z) / K(z, z)^{1/2}`, where `f = gaf u a ω`.
 - `exists_isStdComplexGaussianSeq`: There is a sequence of independent standard complex Gaussians, on the countable product of the law of one of them.
-- `IsGAFSystem.summable`: For a system of this kind `∑ |uₙ(z)|²` converges at every point.
+- `IsGAFSystem.summable`: For a system `u` as in `IsGAFSystem` the series `∑ |uₙ(z)|²` converges at every point.
 - `covKernel_self`: `K(z, z) = ∑ ‖uₙ(z)‖²`.
 - `conj_covKernel`: The covariance kernel is Hermitian.
 - `hasSum_covKernel`: If `∑ ‖uₙ‖²` converges at `z` and at `w`, the series of the covariance kernel converges to `K(z, w)`.
@@ -1768,7 +1768,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 - `IsStdComplexGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
 - `ae_tendstoLocallyUniformly_gaf`: Almost surely the series `∑ aₙ uₙ` converges locally uniformly.
 - `ae_differentiable_gaf`: Almost surely `∑ aₙ uₙ` is entire.
-- `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ` and `aₙ`.
+- `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ` and a.e. measurable `aₙ`.
 - `ae_tendsto_gaf`: If `∑ ‖uₙ(z)‖²` converges at the point `z`, then `∑ aₙ uₙ(z)` converges almost surely.
 - `hasLaw_gaf`: **The finite-dimensional distributions** of `f = ∑ aₙ uₙ`: `(f(zᵢ))ᵢ` is a proper complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`.
 - `integral_gaf_mul_conj_gaf`: **The covariance** of `f = ∑ aₙ uₙ`: `E f(z) conj f(w) = K(z, w)` if `∑ ‖uₙ‖²` converges at `z` and at `w`.
@@ -2365,7 +2365,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - **`sphereTotalVariation`**: The **total variation** of a function on the unit sphere, with respect to the normalized surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`.
 - **`spherePerimeter`**: **De Giorgi's perimeter** of a subset of the unit sphere, with respect to the normalized surface measure.
 - `sphereTotalVariation_congr_ae`: The total variation depends only on the almost everywhere class of the function.
-- `spherePerimeter_congr`: The perimeter does not change if the set is modified on a set of measure zero.
+- `spherePerimeter_congr_ae`: The perimeter does not change if the set is modified on a set of measure zero.
 - `sphereTotalVariation_eq`: The total variation on `𝕊^d`, with `normSphereMeasure d`.
 - **`IsSphereWeakGradient`**: `G` is the weak gradient of `f` on the sphere: a tangent field with `∫ f div φ = -∫ ⟨G, φ⟩` for every smooth tangent field `φ`.
 - **`sphereGradEnergy`**: The energy `∫ |∇f|^p` on the sphere, with the weak gradient; it is `∞` if `f` has none.
@@ -2376,7 +2376,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 - `SphereRotation.isTopologicalGroup_unitary_euclidean`: The orthogonal group is a topological group.
 - **`SphereRotation.greatCirclePoint`**: The point `γ(r) = cos r e₀ + sin r e₁` of the sphere.
-- **`SphereRotation.greatCircleTangent`**: The velocity `γ'(r) = -sin r e₀ + cos r e₁` of the geodesic `γ`.
+- **`SphereRotation.greatCircleTangent`**: The vector `-sin r e₀ + cos r e₁`.
 - `SphereRotation.eq_zero_of_inner_eq_zero_of_dim_zero`: In dimension one a vector orthogonal to a nonzero vector is zero: the sphere `𝕊^0` has no tangent vectors.
 - `SphereRotation.coe_greatCirclePoint`: The formula for `γ(r)`, for `d ≥ 1`.
 - `SphereRotation.continuous_greatCirclePoint`: The geodesic `γ` is continuous.
@@ -2387,7 +2387,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRotation.lintegral_haarRot_greatCirclePoint`: The law of `g γ(r)` is the normalized surface measure.
 - `SphereRotation.lintegral_haarRot_flow`: The geodesic flow is a right multiplication: the law of `(g γ(t), g γ(t+r), g γ'(t))` does not depend on `t`.
 - `SphereRotation.lintegral_lintegral_normSphereMeasure`: The integral over pairs of points: `∬ F dσ dσ = (ω_{d-1}/ω_d) ∫₀^π sin^{d-1} r 𝔼 F(g γ(0), g γ(r)) dr`.
-- `SphereRotation.lintegral_haarRot_inner`: Given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent space at `x`.
+- `SphereRotation.lintegral_haarRot_inner`: For `d ≥ 1`, given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent space at `x`.
 - `SphereRotation.le_liminf_lintegral_haarRot_inner`: The truncated version of `lintegral_haarRot_inner`, for the lower bound.
 
 ### `AnalysisToolkit.FinitePerimeter.Sphere.Calculus`
@@ -2449,7 +2449,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - **`SphereRotation.lineReflection`**: The reflection in the line of `p`, as a continuous linear map.
 - `SphereRotation.lineReflection_eq`: The formula is the reflection in the line.
 - `SphereRotation.lineReflection_add`: The reflection in the line of `x + y` sends `y` to `x`, for vectors of the same norm.
-- `SphereRotation.contDiffAt_lineReflection`: The reflection depends smoothly on the line.
+- `SphereRotation.contDiffAt_lineReflection`: The reflection in the line of `p(z)` is of class `Cⁿ` in `z` where `p` is and `p(z) ≠ 0`.
 - `SphereRotation.lintegral_comp_rot`: Invariance of the lower integral under rotations.
 - `SphereRotation.integral_comp_rot`: Invariance of the integral under rotations.
 - `SphereRotation.dist_inv_smul_le`: A rotation close to the identity moves the points of the sphere little.
@@ -2502,7 +2502,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 - `normSphereMeasure_metricSphere`: The chordal spheres of `𝕊^d`, `d ≥ 1`, are null sets.
 - `exists_normSphereMeasure_ball_eq`: On `𝕊^d`, `d ≥ 1`, every number in `(0, 1]` is the measure of the first open chordal ball with centre `e` that reaches it.
-- `normSphereMeasure_zero_apply`: The sphere `𝕊^0` has the two points `e`, `-e`, of measure `1/2`.
+- `normSphereMeasure_zero_apply`: The sphere `𝕊^0` has the two points `e`, `-e`, each of measure `1/2`.
 - `exists_sphericalCap_measure_eq`: Every measure of a set of `𝕊^d` is the measure of a spherical cap with any given centre.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Compactness`
@@ -2531,7 +2531,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `SphereRiesz.lipschitzWith_spherePolarize`: Polarization keeps the Lipschitz constant.
 - `SphereRiesz.measurable_spherePolarize`: The polarization of a continuous function is measurable and bounded.
 - `SphereRiesz.spherePolarize_of_nonneg`: On the side `⟨x, v⟩ ≥ 0` the polarization takes the maximum, and at the mirror image of `x` the minimum.
-- `SphereRiesz.integral_comp_self`: A measure preserving map does not change the integral of an almost everywhere strongly measurable function; the map need not be an embedding, as in `MeasurePreserving.integral_comp`.
+- `SphereRiesz.integral_comp_self`: A measure preserving map does not change the integral of an almost everywhere strongly measurable function.
 - `SphereRiesz.integral_le_integral_spherePolarize`: Two-point inequality for the Riesz functional.
 
 ### `AnalysisToolkit.Isoperimetry.SphereRiesz.Density`
@@ -2563,8 +2563,8 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ### `AnalysisToolkit.Isoperimetry.SphereTwo`
 
-- `normSphereMeasure_real_sphericalCap`: The measure of a ball of `𝕊²` is `(1 - cos r)/2`.
-- `sqrt_le_spherePerimeter`: **The isoperimetric inequality of `𝕊²`**: the perimeter of a measurable set of normalized measure `a` is at least `√(a (1 - a))`.
+- `normSphereMeasure_two_real_sphericalCap`: The measure of a ball of `𝕊²` is `(1 - cos r)/2`.
+- `sqrt_le_spherePerimeter_two`: **The isoperimetric inequality of `𝕊²`**: the perimeter of a measurable set of normalized measure `a` is at least `√(a (1 - a))`.
 
 ### `AnalysisToolkit.Isoperimetry.Hopf`
 
