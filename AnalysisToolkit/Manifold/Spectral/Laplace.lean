@@ -95,7 +95,8 @@ universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type u} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type u} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -290,6 +291,7 @@ theorem contMDiff_of_mem_bandlimited (h : S.IsLaplace I) {L : ℝ} {f : M → �
     ContMDiff I 𝓘(ℝ) ∞ f :=
   contMDiff_of_mem_laplaceEigenspan (h.bandlimited_eq L ▸ hf)
 
+omit [T2Space M] in
 /-- The Laplacian of a finite combination of the eigenfunctions. -/
 theorem laplaceBeltrami_sum_mul (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ) (x : M) :
     laplaceBeltrami I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x =

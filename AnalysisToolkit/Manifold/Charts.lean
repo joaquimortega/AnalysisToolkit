@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 public import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # The Laplacian, the distance and the gradient in charts
@@ -156,14 +157,6 @@ end Sum
 
 /-! ### The Laplacian in divergence form -/
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- A point of the chart at `p` is in the base set of the trivialization of the tangent bundle at
-`p`. -/
-theorem extChartAt_symm_mem_baseSet (p : M) {x : E} (hx : x ∈ (extChartAt I p).target) :
-    (extChartAt I p).symm x ∈ (trivializationAt E (TangentSpace I) p).baseSet := by
-  rw [TangentBundle.trivializationAt_baseSet]
-  exact extChartAt_symm_mem_chart_source hx
-
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
@@ -185,7 +178,7 @@ theorem contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (p : M) (k j : Fin 
     Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p k j
   have hbase : Set.MapsTo (extChartAt I p).symm (extChartAt I p).target
       (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   exact ((hρ.comp hsymm hbase).contDiffOn).mul (hg.comp hsymm hbase).contDiffOn
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -221,7 +214,7 @@ private theorem chartFlux_mgradient (p : M) (f : M → ℝ) {z : E}
     exact this.symm
   have hcoeff : (trivializationAt E (TangentSpace I) p).localFrameCoeff I bs k (φ.symm z)
       (mgradient I f (φ.symm z)) = ∑ j, g (φ.symm z) k j * D j z := by
-    have hmem := extChartAt_symm_mem_baseSet (I := I) p hz
+    have hmem := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet (I := I) hz
     rw [mgradient_def, Riemannian.Tensor.rieszDual_eq_sum_chartLocalFrame (I := I) p hsrc,
       map_sum]
     simp only [map_smul, smul_eq_mul, hfr]
@@ -297,7 +290,7 @@ theorem exists_laplaceBeltrami_chart (p : M) :
     fun k j z ↦ ρ (φ.symm z) * g (φ.symm z) k j
   have hopen : IsOpen φ.target := isOpen_extChartAt_target p
   have hbase : Set.MapsTo φ.symm φ.target (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   have hA (k j) : ContDiffOn ℝ ∞ (A k j) φ.target :=
     contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix p k j
   refine ⟨fun x j ↦ (ρ (φ.symm x))⁻¹ * ∑ k, fderiv ℝ (A k j) x (bs k), ?_, ?_⟩

@@ -49,7 +49,8 @@ attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -221,7 +222,7 @@ section Lift
 
 variable {p : M} {y : E} {a : ℝ} {h : E → ℝ}
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
+omit [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [I.Boundaryless] in
@@ -231,7 +232,7 @@ lemma chartLift_symm {x : E} (hx : x ∈ (extChartAt I p).target) :
   rw [chartLift, Set.indicator_of_mem ((extChartAt I p).map_target hx),
     (extChartAt I p).right_inv hx]
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
+omit [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M] in
 /-- Near a point of the target, `chartLift` read in the chart is `h (· - y)`. -/
@@ -240,7 +241,7 @@ lemma chartLift_comp_eventuallyEq {x : E} (hx : x ∈ (extChartAt I p).target) :
   filter_upwards [(isOpen_extChartAt_target p).mem_nhds hx] with u hu
   exact chartLift_symm hu
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
+omit [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [I.Boundaryless] in
@@ -263,7 +264,7 @@ lemma isClosed_image_closedBall (hya : Metric.closedBall y a ⊆ (extChartAt I p
   ((isCompact_closedBall y a).image_of_continuousOn
     ((continuousOn_extChartAt_symm p).mono hya)).isClosed
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [RiemannianBundle
+omit [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [RiemannianBundle
   (fun x : M ↦ TangentSpace I x)] [IsContMDiffRiemannianBundle I ∞ E
   (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M] [I.Boundaryless]
   [FiniteDimensional ℝ E] in
@@ -333,7 +334,7 @@ lemma continuousOn_chartLift (hya : Metric.closedBall y a ⊆ (extChartAt I p).t
     obtain ⟨h1, h2⟩ := mem_of_chartLift_ne_zero (hh u.1) (Ne.symm h0)
     exact hu ⟨_, h2, (extChartAt I p).left_inv h1⟩
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- Integration of a function that is supported in the chart preimage of a set `U`. -/
 lemma integral_eq_setIntegral_chart {U : Set E} (hUt : U ⊆ (extChartAt I p).target)
     {F : M → ℝ} (hF : ∀ z, F z ≠ 0 → z ∈ (extChartAt I p).source ∧ extChartAt I p z ∈ U) :
@@ -389,23 +390,26 @@ section Chart
 
 variable {p : M}
 
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The Gram matrix of the metric is positive definite in the chart. -/
 lemma posDef_chartGram {x : E} (hx : x ∈ (extChartAt I p).target) :
     (chartGram I p x).PosDef :=
-  Riemannian.Tensor.posDef_chartGramMatrix (I := I) p (extChartAt_symm_mem_baseSet p hx)
+  Riemannian.Tensor.posDef_chartGramMatrix (I := I) p
+    (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hx)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
   [MeasurableSpace M] [BorelSpace M] in
 /-- A function that is `C¹` near a point of `M` is `C¹` when read in the chart. -/
 private lemma contDiffOn_comp_chart {F : M → ℝ}
     (hF : ContMDiffOn I 𝓘(ℝ) 1 F (trivializationAt E (TangentSpace I) p).baseSet) :
     ContDiffOn ℝ 1 (fun x ↦ F ((extChartAt I p).symm x)) (extChartAt I p).target :=
-  (hF.comp (contMDiffOn_extChartAt_symm p) fun _ hx ↦ extChartAt_symm_mem_baseSet p hx).contDiffOn
+  (hF.comp (contMDiffOn_extChartAt_symm p) fun _ hx ↦
+    TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hx).contDiffOn
 
-omit [I.Boundaryless]
+omit [T2Space M] [I.Boundaryless]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The Gram matrix of the metric is `C¹` in the chart. -/
 lemma contDiffOn_chartGram (i j : Fin (finrank ℝ E)) :
@@ -416,7 +420,7 @@ lemma contDiffOn_chartGram (i j : Fin (finrank ℝ E)) :
   exact contDiffOn_comp_chart
     (Riemannian.Tensor.contMDiffOn_chartGramMatrix_entry (I := I) (n := 1) p i j)
 
-omit [I.Boundaryless]
+omit [T2Space M] [I.Boundaryless]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The volume density is `C¹` in the chart. -/
 lemma contDiffOn_chartDensity : ContDiffOn ℝ 1 (chartDensity I p) (extChartAt I p).target := by
@@ -425,12 +429,12 @@ lemma contDiffOn_chartDensity : ContDiffOn ℝ 1 (chartDensity I p) (extChartAt 
     infer_instance
   exact contDiffOn_comp_chart (contMDiffOn_chartVolumeDensity (I := I) (n := 1) p)
 
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The volume density is nonnegative. -/
 lemma chartDensity_nonneg (x : E) : 0 ≤ chartDensity I p x := chartVolumeDensity_nonneg p _
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+omit [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- Bounds for the volume density near the centre of the chart. -/
 lemma exists_chartDensity_bounds {r : ℝ} (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target) :
@@ -451,7 +455,8 @@ lemma exists_chartDensity_bounds {r : ℝ} (hr : 0 < r)
   have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR c (Metric.mem_closedBall_self (by positivity)))
   obtain ⟨m, hm0, hm⟩ := (isCompact_closedBall c r).exists_forall_le' (a := (0 : ℝ))
     (hρc.mono hKU) fun x hx ↦
-      chartVolumeDensity_pos p (extChartAt_symm_mem_baseSet p (hUt (hKU hx)))
+      chartVolumeDensity_pos p
+        (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet (hUt (hKU hx)))
   obtain ⟨L, hL⟩ := hUc.exists_bound_of_continuousOn
     ((hρs.continuousOn_fderiv_of_isOpen (isOpen_extChartAt_target p) le_rfl).mono hUt)
   refine ⟨R, m, max L 0, hR0, hm0, le_max_right _ _,
@@ -461,7 +466,7 @@ lemma exists_chartDensity_bounds {r : ℝ} (hr : 0 < r)
     (fun z hz ↦ (hρs.contDiffAt ((isOpen_extChartAt_target p).mem_nhds (hUt hz))).differentiableAt
       one_ne_zero) (fun z hz ↦ (hL z hz).trans (le_max_left _ _)) hy hx
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- Integrals of functions of `chartLift` are coordinate integrals. -/
 lemma integral_mul_chartLift {U : Set E} (hUm : MeasurableSet U)
     (hUt : U ⊆ (extChartAt I p).target) {y : E} {a : ℝ} (hball : Metric.closedBall y a ⊆ U)

@@ -43,13 +43,15 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
 variable {S : SpectralSystem M (riemannianVolume I M)}
 
+omit [T2Space M] in
 /-- The error term of an approximate heat kernel against a function of `L²` norm at most one. -/
 private theorem abs_integral_mul_error_le {C₀ s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
     (hg : IsApproxHeatKernel I C₀ s₀ g g') (y : M) {u : M → ℝ} (hu : Continuous u)

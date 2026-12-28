@@ -41,7 +41,8 @@ attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -86,7 +87,7 @@ lemma continuousOn_chartGaussian (hχ : IsChartCutoff r χ)
   exact ⟨continuousOn_chartLift hballt (fun s ↦ hχ.mul_eq_zero _) (hχj.mul h.1),
     continuousOn_chartLift hballt (fun s ↦ hχ.mul_eq_zero _) (hχj.mul h.2)⟩
 
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- `chartGaussianDeriv` is the time derivative of `chartGaussian`. -/
 lemma hasDerivAt_chartGaussian {s : ℝ} (hs : 0 < s) (x : M) :
@@ -97,7 +98,7 @@ lemma hasDerivAt_chartGaussian {s : ℝ} (hs : 0 < s) (x : M) :
   · simp only [chartGaussian, chartGaussianDeriv, chartLift, Set.indicator_of_notMem hx]
     exact hasDerivAt_const _ _
 
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- `chartGaussian` is nonnegative. -/
 lemma chartGaussian_nonneg (hχ : IsChartCutoff r χ) {s : ℝ} (hs : 0 < s) (x : M) :
@@ -107,7 +108,7 @@ lemma chartGaussian_nonneg (hχ : IsChartCutoff r χ) {s : ℝ} (hs : 0 < s) (x 
     exact mul_nonneg (hχ.nonneg _) (gaussian_nonneg _ hs _)
   · simp only [chartGaussian, chartLift, Set.indicator_of_notMem hx, le_refl]
 
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+omit [T2Space M] [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The bound `chartGaussian ≤ C s^{-n/2}`. -/
 lemma chartGaussian_le (hχ : IsChartCutoff r χ)
@@ -127,7 +128,7 @@ lemma chartGaussian_le (hχ : IsChartCutoff r χ)
   rw [neg_mul, neg_div]
   exact neg_nonpos.2 (by positivity)
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The integral of `chartGaussian` is bounded uniformly in `s`. -/
 lemma integral_chartGaussian_le (hχ : IsChartCutoff r χ) {U : Set E} (hUm : MeasurableSet U)
     (hUt : U ⊆ (extChartAt I p).target) (hball : Metric.closedBall y (2 * r) ⊆ U)
@@ -288,7 +289,7 @@ lemma integral_sq_chartHeatError_le (hχ : IsChartCutoff r χ) {U : Set E} (hUm 
       (fun v : E ↦ s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-(2 * cE) * ‖v‖ ^ 2 / s)) y, hv]
     ring
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The integral of `f` against `chartGaussian` is an integral against the Gaussian function. -/
 lemma integral_mul_chartGaussian (hχ : IsChartCutoff r χ) {U : Set E} (hUm : MeasurableSet U)
     (hUt : U ⊆ (extChartAt I p).target) (hball : Metric.closedBall y (2 * r) ⊆ U) (f : M → ℝ)
@@ -327,7 +328,7 @@ private lemma exists_abs_sub_le_add_mul_norm {Φ : E → ℝ} {M : ℝ} (hM : �
     have h2 := (abs_sub _ _).trans (add_le_add (hM x) (hM y))
     linarith
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
 /-- The weight `ρ χ f` of `integral_mul_chartGaussian` differs from its value `ρ(y) f(φ⁻¹ y)` at
 `y` by at most `ε + B |x - y|`. -/
 private lemma exists_abs_indicator_sub_le_add_mul_norm (hχ : IsChartCutoff r χ) (hr : 0 < r)
@@ -380,6 +381,7 @@ private lemma exists_abs_indicator_sub_le_add_mul_norm (hχ : IsChartCutoff r χ
   rw [hΦy] at hpt
   exact ⟨B, hB0, hpt⟩
 
+omit [T2Space M] in
 /-- `chartGaussian` is an approximate identity at the point `φ⁻¹ y` as `s → 0`. -/
 lemma tendsto_integral_mul_chartGaussian (hχ : IsChartCutoff r χ) (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
@@ -454,7 +456,7 @@ lemma tendsto_integral_mul_chartGaussian (hχ : IsChartCutoff r χ) (hr : 0 < r)
   have h5 := mul_le_mul_of_nonneg_left hmv hB0
   linarith
 
-omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+omit [T2Space M] [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The density `ρ χ²` of the square of the cut-off Gaussian differs from `ρ (y)` by `O(|x - y|)`.
 -/
@@ -498,7 +500,7 @@ private lemma abs_indicator_chartDensity_mul_sq_sub_le (hχ : IsChartCutoff r χ
     have := hρR y hyU
     linarith
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The square of the `L²` norm of `chartGaussian` is `(8πs)^{-n/2} (1 + O(√s))`. -/
 lemma abs_integral_sq_chartGaussian_sub_le (hχ : IsChartCutoff r χ) (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)

@@ -37,7 +37,8 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -76,7 +77,7 @@ theorem SpectralSystem.IsLaplace.exists_tsum_heat_le (h : S.IsLaplace I) :
       ≤ C * A * B * t ^ (-(m : ℝ) / 2) := by
     intro F
     have h1 := hsum S.freq (fun i ↦ S.φ i y ^ 2) A B (fun s ↦ Real.exp (-s ^ 2)) S.freq_nonneg
-      (fun i ↦ sq_nonneg _) (Real.exp_pos _).le hB.le (fun Λ hΛ G hG ↦ ?_) hW L hL 0 le_rfl F
+      (fun i ↦ sq_nonneg _) (Real.exp_pos _).le (fun Λ hΛ G hG ↦ ?_) hW L hL 0 le_rfl F
       (fun i _ ↦ by rw [zero_mul]; exact S.freq_nonneg i)
     · rw [add_zero, div_one, hLm] at h1
       refine le_trans (le_of_eq (Finset.sum_congr rfl fun i _ ↦ ?_)) h1
@@ -112,7 +113,7 @@ noncomputable def heatSumDeriv (S : SpectralSystem M (riemannianVolume I M))
     (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) (x : M) : ℝ :=
   ∑ i ∈ F, c i * Real.exp (-t * S.freq i ^ 2) * (-S.freq i ^ 2 * S.φ i x)
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- `heatSum` and its derivative are jointly continuous. -/
 theorem continuous_heatSum (F : Finset S.ι) (c : S.ι → ℝ) :
     Continuous (fun p : ℝ × M ↦ heatSum S F c p.1 p.2) ∧
@@ -123,7 +124,7 @@ theorem continuous_heatSum (F : Finset S.ι) (c : S.ι → ℝ) :
     continuous_finsetSum _ fun i _ ↦ ((hac i).comp continuous_fst).mul
       (continuous_const.mul ((S.continuous_φ i).comp continuous_snd))⟩
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- `heatSumDeriv` is the time derivative of `heatSum`. -/
 theorem hasDerivAt_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) (x : M) :
     HasDerivAt (fun t ↦ heatSum S F c t x) (heatSumDeriv S F c t x) t := by
@@ -136,12 +137,13 @@ theorem hasDerivAt_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) (x : M
   refine (HasDerivAt.fun_sum fun i _ ↦ (h1 i).mul_const (S.φ i x)).congr_deriv ?_
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
+omit [T2Space M] in
 /-- `heatSum` is smooth in the space variable. -/
 theorem contMDiff_heatSum (h : S.IsLaplace I) (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
     ContMDiff I 𝓘(ℝ) ∞ (heatSum S F c t) :=
   contMDiff_finsetSum fun i _ ↦ contMDiff_const.mul (h.contMDiff i)
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The square of the `L²` norm of `heatSum`. -/
 theorem integral_sq_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
     ∫ x, heatSum S F c t x ^ 2 ∂riemannianVolume I M =
@@ -171,7 +173,7 @@ theorem integral_sq_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
     fun j _ ↦ (hi _ ((S.continuous_φ j).mul (S.continuous_φ i))).const_mul _]
   simp [integral_const_mul, S.integral_mul, hiF]
 
-omit [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless] in
 /-- The pointwise bound of the heat flow of a unit vector of coefficients. -/
 theorem abs_sum_exp_mul_le {Ch : ℝ} (hCh : 0 < Ch)
     (hheat : ∀ y : M, ∀ t : ℝ, 0 < t → t ≤ 1 →
