@@ -132,7 +132,6 @@ theorem IsCarlesonWith.add (h : IsCarlesonWith S r₀ ν K) (h' : IsCarlesonWith
 theorem IsCarlesonWith.of_le_smul (h : IsCarlesonWith S r₀ ν K) {c : ℝ≥0} (hν : ν' ≤ c • ν) :
     IsCarlesonWith S r₀ ν' (c * K) := fun x hx r hr0 hr1 ↦ by
   refine (hν _).trans ?_
-  change (c : ℝ≥0∞) * ν (ball x r) ≤ _
   rw [ENNReal.coe_mul, mul_assoc]
   exact mul_le_mul_right (h x hx r hr0 hr1) _
 

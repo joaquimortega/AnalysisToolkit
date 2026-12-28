@@ -324,7 +324,6 @@ theorem upperDensity_add_lowerDensity_le [l.NeBot] (hS : S.Nonempty) :
       (continuous_id.add continuous_const).continuousAt).symm
   refine (add_le_add_left ha.le b).trans (h1 ▸ limsup_le_limsup ?_)
   refine (eventually_lt_of_lt_lowerDensity hb).mono fun r hr ↦ ?_
-  change (⨆ z ∈ S, q r z) + b ≤ ⨆ z ∈ S, (q + q') r z
   rw [ENNReal.biSup_add hS]
   exact iSup₂_le fun z hz ↦ (add_le_add_right (hr z hz).le _).trans
     (le_iSup₂ (f := fun z (_ : z ∈ S) ↦ (q + q') r z) z hz)

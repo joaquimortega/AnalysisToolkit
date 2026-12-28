@@ -200,8 +200,7 @@ theorem exists_isCarlesonWith_one_add_abs_im {Λ : Set ℂ} (hsep : IsSeparatedF
   have hcount2 : ((Λ ∩ {z : ℂ | x - r < z.re ∧ z.re < x - r + 2 * r ∧ |z.im| < 1}).encard : ℝ≥0∞)
       ≤ C.toNNReal * ENNReal.ofReal r := by
     refine (encard_inter_rect_le hδ hΛ _ _ _).trans ?_
-    change _ ≤ ENNReal.ofReal C * ENNReal.ofReal r
-    rw [← ENNReal.ofReal_mul (by positivity)]
+    rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     rw [hCdef, div_mul_eq_mul_div]
     apply div_le_div_of_nonneg_right _ (by positivity)
