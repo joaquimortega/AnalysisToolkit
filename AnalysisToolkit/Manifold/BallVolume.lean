@@ -29,6 +29,10 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 ## Implementation notes
 
+Tau Ceti has both bounds of the volume of small balls at a fixed centre,
+`eventually_riemannianVolume_ball_bounds`, and the lower bound uniformly in the centre
+(`TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls`). Here both are uniform.
+
 The bounds on small balls follow from the norm bounds on the differential of the exponential map
 near each centre and `IsLocalDiffeomorphOn.riemannianVolume_eball_bounds_of_norm_mfderiv`. For the
 annuli no orthonormal frame is used: the exponential map is read in the trivialization of the
