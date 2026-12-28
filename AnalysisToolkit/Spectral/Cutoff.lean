@@ -17,7 +17,7 @@ by `H(√(-Δ) / L)` in the case of the Laplacian.
 
 ## Main results
 
-* `exists_isCutoff`: cut-off functions exist for `0 < ε < 1`.
+* `exists_isCutoff`: cut-off functions exist for every `ε > 0`.
 * `SpectralSystem.transform_eq_sum`: the transform multiplies the `i`-th coefficient by
   `H(freq i / L)`.
 * `SpectralSystem.transform_two_mul`: the transform of a cut-off of parameter `1/2` at level `2 L`
@@ -28,10 +28,10 @@ by `H(√(-Δ) / L)` in the case of the Laplacian.
 
 ## Implementation notes
 
-The cut-off is `β(x) = smoothTransition ((1 - x²) / (1 - (1 - ε)²))`.
+For `ε < 1` the cut-off is `β(x) = smoothTransition ((1 - x²) / (1 - (1 - ε)²))`.
 
 **Provenance.** MR2956935, `BeurlingLandau/Basics.lean` (same author, Apache-2.0). Changes: names of
-the library, weaker assumptions on the space.
+the library, no assumption on the space or the measure.
 -/
 
 @[expose] public section
@@ -53,8 +53,11 @@ structure IsCutoff (ε : ℝ) (β : ℝ → ℝ) : Prop extends IsMultiplier β 
   /-- The function decreases on `[0, ∞)`. -/
   antitone : AntitoneOn β (Set.Ici 0)
 
-/-- Cut-off functions exist for `0 < ε < 1`. -/
-theorem exists_isCutoff {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) : ∃ β, IsCutoff ε β := by
+/-- Cut-off functions exist for every `ε > 0`. -/
+theorem exists_isCutoff {ε : ℝ} (h0 : 0 < ε) : ∃ β, IsCutoff ε β := by
+  wlog h1 : ε < 1 generalizing ε
+  · obtain ⟨β, hβ⟩ := this (ε := 1 / 2) (by norm_num) (by norm_num)
+    exact ⟨β, { hβ with eq_one := fun x hx ↦ hβ.eq_one x (by linarith) }⟩
   have hd : 0 < 1 - (1 - ε) ^ 2 := by nlinarith
   refine ⟨fun x ↦ Real.smoothTransition ((1 - x ^ 2) / (1 - (1 - ε) ^ 2)),
     { contDiff := Real.smoothTransition.contDiff.comp
@@ -109,23 +112,26 @@ theorem IsCutoff.abs_le_one {ε : ℝ} {β : ℝ → ℝ} (h : IsCutoff ε β) (
 
 namespace SpectralSystem
 
-variable {M : Type*} [TopologicalSpace M] [CompactSpace M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasure μ] (S : SpectralSystem M μ)
+variable {M : Type*} [TopologicalSpace M] [MeasurableSpace M] {μ : Measure M}
+  (S : SpectralSystem M μ)
 
 /-- The transform with kernel `S.multiplierKernel H L`. -/
 noncomputable def transform (H : ℝ → ℝ) (L : ℝ) (f : M → ℝ) (z : M) : ℝ :=
   ∫ w, S.multiplierKernel H L z w * f w ∂μ
 
-omit [IsFiniteMeasure μ] in
-/-- The transform multiplies the `i`-th coefficient by `H(freq i / L)`. -/
-theorem transform_eq_sum (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ} (hf : Integrable f μ) (z : M) :
+/-- The transform multiplies the `i`-th coefficient by `H(freq i / L)`. The products `f φ_i` are
+integrable if `f` is in `L²(μ)` (`integrable_mul_φ`), or if it is integrable and the space is
+compact (`integrable_mul_φ_of_integrable`). -/
+theorem transform_eq_sum (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ}
+    (hf : ∀ i, Integrable (fun x ↦ f x * S.φ i x) μ) (z : M) :
     S.transform H L f z = ∑ i ∈ S.idx L, H (S.freq i / L) * S.coef f i * S.φ i z := by
-  refine (S.integral_sum_mul_eq_sum_coef (S.idx L) (fun i ↦ H (S.freq i / L) * S.φ i z) hf).trans ?_
+  refine (S.integral_sum_mul_eq_sum_coef (S.idx L) (fun i ↦ H (S.freq i / L) * S.φ i z)
+    fun i _ ↦ hf i).trans ?_
   exact Finset.sum_congr rfl fun i _ ↦ by rw [coef]; ring
 
-omit [IsFiniteMeasure μ] in
 /-- The transforms take values in `bandlimited L`. -/
-theorem transform_mem_bandlimited (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ} (hf : Integrable f μ) :
+theorem transform_mem_bandlimited (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ}
+    (hf : ∀ i, Integrable (fun x ↦ f x * S.φ i x) μ) :
     S.transform H L f ∈ S.bandlimited L := by
   have e : S.transform H L f =
       fun z ↦ ∑ i ∈ S.idx L, H (S.freq i / L) * S.coef f i * S.φ i z :=
@@ -135,39 +141,36 @@ theorem transform_mem_bandlimited (H : ℝ → ℝ) (L : ℝ) {f : M → ℝ} (h
 
 /-- The transform of a cut-off function of parameter `1/2` at level `2 L` is the identity on
 `bandlimited L`. -/
-theorem transform_two_mul {β : ℝ → ℝ} (hβ : IsCutoff (1 / 2) β) {L : ℝ} (hL : 0 < L) {f : M → ℝ}
-    (hf : f ∈ S.bandlimited L) (z : M) : S.transform β (2 * L) f z = f z := by
-  have hi : Integrable f μ := (S.continuous_of_mem_bandlimited hf).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+theorem transform_two_mul [OpensMeasurableSpace M] {β : ℝ → ℝ} (hβ : IsCutoff (1 / 2) β) {L : ℝ}
+    {f : M → ℝ} (hf : f ∈ S.bandlimited L) (z : M) : S.transform β (2 * L) f z = f z := by
+  have hi := integrable_mul_φ (S := S) (S.memLp_of_mem_bandlimited hf)
   have hsub : S.idx L ⊆ S.idx (2 * L) := fun i h ↦
-    S.mem_idx.2 (le_trans (S.mem_idx.1 h) (by linarith))
+    S.mem_idx.2 (by linarith [S.mem_idx.1 h, S.freq_nonneg i])
   refine Eq.symm ?_
   rw [S.transform_eq_sum β (2 * L) hi z, S.eq_sum_coef hf z, ← Finset.sum_subset hsub]
   · refine Finset.sum_congr rfl fun i h ↦ ?_
     have h1 : β (S.freq i / (2 * L)) = 1 := by
+      have hL0 : 0 ≤ L := (S.freq_nonneg i).trans (S.mem_idx.1 h)
       refine hβ.eq_one _ ?_
-      rw [abs_of_nonneg (div_nonneg (S.freq_nonneg i) (by linarith)),
-        div_le_iff₀ (by linarith)]
-      linarith [S.mem_idx.1 h]
+      rw [abs_of_nonneg (div_nonneg (S.freq_nonneg i) (by linarith))]
+      exact div_le_of_le_mul₀ (by linarith) (by norm_num) (by linarith [S.mem_idx.1 h])
     rw [h1, one_mul]
   · intro i _ h
     rw [S.coef_eq_zero_of_mem_bandlimited hf (fun h' ↦ h (S.mem_idx.2 h')), mul_zero, zero_mul]
 
 /-- A transform with `|H| ≤ 1` does not increase the norm on `bandlimited L`. -/
-theorem integral_transform_sq_le {H : ℝ → ℝ} (h : ∀ x, |H x| ≤ 1) (L : ℝ) {f : M → ℝ}
-    (hf : f ∈ S.bandlimited L) : ∫ x, S.transform H L f x ^ 2 ∂μ ≤ ∫ x, f x ^ 2 ∂μ := by
-  have hi : Integrable f μ := (S.continuous_of_mem_bandlimited hf).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+theorem integral_transform_sq_le [OpensMeasurableSpace M] {H : ℝ → ℝ} (h : ∀ x, |H x| ≤ 1) (L : ℝ)
+    {f : M → ℝ} (hf : f ∈ S.bandlimited L) : ∫ x, S.transform H L f x ^ 2 ∂μ ≤ ∫ x, f x ^ 2 ∂μ := by
+  have hi := integrable_mul_φ (S := S) (S.memLp_of_mem_bandlimited hf)
   have e : S.transform H L f =
       fun z ↦ ∑ i ∈ S.idx L, H (S.freq i / L) * S.coef f i * S.φ i z :=
     funext fun z ↦ S.transform_eq_sum H L hi z
-  rw [e, S.integral_sq_sum L fun i ↦ H (S.freq i / L) * S.coef f i, S.integral_sq_eq_sum hf]
+  rw [e, S.integral_sq_sum (S.idx L) fun i ↦ H (S.freq i / L) * S.coef f i, S.integral_sq_eq_sum hf]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [mul_pow]
   refine mul_le_of_le_one_left (sq_nonneg _) ?_
   exact (sq_le_one_iff_abs_le_one _).2 (h _)
 
-omit [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasure μ] in
 /-- `reproducingKernel (L (1 - ε)) z z` is at most the diagonal of the kernel of a cut-off of
 parameter `ε` at level `L`. -/
 theorem reproducingKernel_le_multiplierKernel {ε L : ℝ} (hL : 0 < L) {β : ℝ → ℝ}
@@ -189,7 +192,6 @@ theorem reproducingKernel_le_multiplierKernel {ε L : ℝ} (hL : 0 < L) {β : �
   rw [mul_assoc]
   exact mul_nonneg (hβ.nonneg _) (mul_self_nonneg _)
 
-omit [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasure μ] in
 /-- The diagonal of the kernel of a cut-off is at most `reproducingKernel L z z`. -/
 theorem multiplierKernel_le_reproducingKernel {ε L : ℝ} {β : ℝ → ℝ} (hβ : IsCutoff ε β) (z : M) :
     S.multiplierKernel β L z z ≤ S.reproducingKernel L z z := by

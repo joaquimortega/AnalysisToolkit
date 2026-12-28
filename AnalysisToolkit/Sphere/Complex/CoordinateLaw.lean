@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Sphere.Complex.Measure
+import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet
 
 /-!
@@ -99,41 +100,6 @@ theorem map_norm_inner_sq_uniformSphereMeasure (η : sphere (0 : E) 1)
   funext ζ
   simp [OrthonormalBasis.repr_apply_apply, hb i₀ rfl]
 
-/-- The mass of `(r, ∞)` for the Beta distribution of parameters `1` and `m`. -/
-private theorem betaMeasure_one_Ioi {m : ℕ} (hm : 1 ≤ m) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
-    betaMeasure 1 m (Ioi r) = ENNReal.ofReal ((1 - r) ^ m) := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-  have hbeta : beta 1 (k + 1 : ℕ) = ((k : ℝ) + 1)⁻¹ := by
-    have := Real.Gamma_pos_of_pos (s := (k : ℝ) + 1) (by positivity)
-    have h2 : (k : ℝ) + 1 ≠ 0 := by positivity
-    rw [beta, Real.Gamma_one, Nat.cast_add_one, add_comm (1 : ℝ),
-      Real.Gamma_add_one (s := (k : ℝ) + 1) h2]
-    field_simp
-  have hpdf : ∀ x ∈ Ioi r, betaPDF 1 (k + 1 : ℕ) x =
-      (Ioo r 1).indicator (fun x ↦ ENNReal.ofReal (((k : ℝ) + 1) * (1 - x) ^ k)) x := by
-    intro x (hx : r < x)
-    by_cases h1 : x < 1
-    · rw [indicator_of_mem (show x ∈ Ioo r 1 from ⟨hx, h1⟩),
-        betaPDF_of_pos_lt_one (hr.1.trans_lt hx) h1, hbeta, sub_self, Real.rpow_zero,
-        Nat.cast_add_one, add_sub_cancel_right, Real.rpow_natCast]
-      congr 1
-      field_simp
-    · rw [indicator_of_notMem (s := Ioo r 1) fun h ↦ h1 h.2,
-        betaPDF_eq_zero_of_one_le (not_lt.1 h1)]
-  have hc : Continuous fun x : ℝ ↦ ((k : ℝ) + 1) * (1 - x) ^ k := by fun_prop
-  rw [betaMeasure, withDensity_apply _ measurableSet_Ioi,
-    setLIntegral_congr_fun measurableSet_Ioi hpdf, setLIntegral_indicator measurableSet_Ioo,
-    inter_eq_left.2 (Ioo_subset_Ioi_self), Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal hc.integrableOn_Ioc
-      ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun x hx ↦ by
-        have : 0 ≤ 1 - x := sub_nonneg.2 hx.2
-        positivity)),
-    ← intervalIntegral.integral_of_le hr.2, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x ^ k), sub_self, integral_pow,
-    zero_pow k.succ_ne_zero, sub_zero]
-  congr 1
-  field_simp
-
 /-- **The measure of a cap**: in complex dimension `n`, for a unit vector `η` and `0 ≤ r < 1`,
 `σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`. -/
 theorem uniformSphereMeasure_real_setOf_lt_norm_inner_sq (η : sphere (0 : E) 1) {r : ℝ}
@@ -145,11 +111,12 @@ theorem uniformSphereMeasure_real_setOf_lt_norm_inner_sq (η : sphere (0 : E) 1)
   have : Nontrivial E := ⟨⟨η, 0, hη0⟩⟩
   rcases le_or_gt 2 (Module.finrank ℂ E) with hE | hE
   · have hm : Measurable fun ζ : sphere (0 : E) 1 ↦ ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2 := by fun_prop
-    have h := Measure.map_apply (μ := uniformSphereMeasure E) hm (measurableSet_Ioi (a := r))
-    rw [map_norm_inner_sq_uniformSphereMeasure η hE,
-      betaMeasure_one_Ioi (by omega) ⟨hr₀, hr₁.le⟩] at h
-    change _ = uniformSphereMeasure E {ζ | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} at h
-    rw [measureReal_def, ← h, ENNReal.toReal_ofReal (pow_nonneg (sub_nonneg.2 hr₁.le) _)]
+    have hn : (0 : ℝ) < (Module.finrank ℂ E - 1 : ℕ) := by exact_mod_cast (by omega)
+    have h := map_measureReal_apply (μ := uniformSphereMeasure E) hm (measurableSet_Ioi (a := r))
+    rw [map_norm_inner_sq_uniformSphereMeasure η hE, measureReal_Ioi_betaMeasure one_pos hn,
+      TauCeti.regularizedIncompleteBeta_one_left hn hr₀ hr₁.le, sub_sub_cancel,
+      Real.rpow_natCast] at h
+    exact h.symm
   -- on a line every point of the sphere is a multiple of `η`
   have hpos : 0 < Module.finrank ℂ E := Module.finrank_pos
   have h1 : Module.finrank ℂ E = 1 := by omega

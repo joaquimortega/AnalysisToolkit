@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.GaussianAnalytic.Basic
+import all AnalysisToolkit.GaussianAnalytic.Basic
 import AnalysisToolkit.Complex.LocalEstimates
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Continuity
@@ -25,6 +26,7 @@ the finite-dimensional distributions of the sum are the proper complex Gaussian 
 ## Main results
 
 * `AnalysisToolkit.ae_tendstoLocallyUniformly_gaf`, `AnalysisToolkit.ae_differentiable_gaf`.
+* `AnalysisToolkit.ae_tendsto_gaf`: convergence at a point, for functions on any type.
 * `AnalysisToolkit.hasLaw_gaf`, `AnalysisToolkit.hasLaw_normGaf`: the joint law of the values.
 * `AnalysisToolkit.integral_gaf_mul_conj_gaf`: `E f(z) conj f(w) = K(z, w)`.
 * `AnalysisToolkit.exists_measurable_gaf`: joint measurability in `(ω, z)`, up to a null set.
@@ -36,6 +38,8 @@ The partial sums are regarded as sums of independent variables with values in
 the tail of `∑ |uₙ|²` over a larger disc, and the Lévy–Ottaviani inequality of Tau Ceti gives that
 the partial sums are almost surely Cauchy.  The finite-dimensional distributions are limits of those
 of the partial sums, by the continuity of the proper complex Gaussian measures in their covariance.
+A private lemma on the points where `∑ ‖uₙ‖²` diverges is read from
+`AnalysisToolkit.GaussianAnalytic.Basic` with `import all`.
 
 **Provenance.** MR3254523, `RandomZeros/GAF/Law.lean` (same author, Apache-2.0); the source's own
 standard complex Gaussian is replaced by that of Tau Ceti.
@@ -154,6 +158,47 @@ private theorem measure_exists_two_mul_lt_norm_sum_le {E : Type*} [NormedAddComm
   rw [ENNReal.toReal_ofNat]
   linarith
 
+/-- If `P(‖∑_{i ∈ t} Yᵢ‖ > s) ≤ b ≤ 1/2` for all finite sets `t` of indices `≥ m`, then the
+partial sums of the independent series starting at `m` exceed `2 s` with probability `≤ 2 b`. -/
+private theorem measure_exists_two_mul_lt_norm_tail_le {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {Y : ℕ → Ω → E}
+    (hind : iIndepFun Y P) (hY : ∀ i, Measurable (Y i)) {s : ℝ} (hs : 0 ≤ s) {m : ℕ}
+    {b : ℝ≥0∞} (hb : b ≤ 2⁻¹)
+    (hbd : ∀ (t : Finset ℕ), (∀ i ∈ t, m ≤ i) → P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ b) :
+    P {ω | ∃ k, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} ≤ 2 * b := by
+  have := hind.isProbabilityMeasure
+  have hshift : ∀ (k n : ℕ) ω, ∑ i ∈ Finset.Ico k n, Y (m + i) ω =
+      ∑ i ∈ Finset.Ico (m + k) (m + n), Y i ω := fun k n ω ↦
+    by rw [Finset.sum_Ico_add (fun i ↦ Y i ω) k n m, add_comm k, add_comm n]
+  have hfin : ∀ n, P {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} ≤ 2 * b := by
+    intro n
+    have hind' : iIndepFun (fun i ↦ Y (m + i)) P := hind.precomp (add_right_injective m)
+    refine (measure_exists_two_mul_lt_norm_sum_le hind' (fun i ↦ hY _) (n := n) hs
+      fun k _ ↦ ?_).trans ?_
+    · have hmeas : MeasurableSet {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s} :=
+        measurableSet_le (Finset.measurable_sum _ fun i _ ↦ hY _).norm measurable_const
+      have hcompl : P {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s}ᶜ ≤ 2⁻¹ := by
+        simp only [compl_ofPred, not_le, hshift]
+        refine (hbd _ fun i hi ↦ ?_).trans hb
+        exact (Nat.le_add_right m k).trans (Finset.mem_Ico.1 hi).1
+      rw [prob_compl_eq_one_sub hmeas, tsub_le_iff_left] at hcompl
+      rw [← ENNReal.one_sub_inv_two, tsub_le_iff_right]
+      exact hcompl
+    · gcongr
+      have h := hbd (Finset.Ico (m + 0) (m + n)) fun i hi ↦
+        (Nat.le_add_right m 0).trans (Finset.mem_Ico.1 hi).1
+      simpa only [← hshift, ← Finset.range_eq_Ico] using h
+  have hU : {ω | ∃ k, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} =
+      ⋃ n, {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩, fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩⟩
+  have hmono : Monotone fun n ↦
+      {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} :=
+    fun _ _ h _ ⟨k, hk, hk'⟩ ↦ ⟨k, hk.trans h, hk'⟩
+  rw [hU, hmono.measure_iUnion]
+  exact iSup_le hfin
+
 /-- If `Y` is an independent sequence with `P(‖∑_{i ∈ t} Yᵢ‖ > s) ≤ τ m / s²` for all finite
 sets `t` of indices `≥ m`, where `τ → 0`, then for every `s > 0`, almost surely the partial sums
 of some tail of the series are bounded by `2 s`. -/
@@ -173,41 +218,9 @@ private theorem ae_exists_forall_norm_sum_le {E : Type*} [NormedAddCommGroup E]
     simpa using ENNReal.Tendsto.const_mul hτ (Or.inr hcfin)
   have hE : ∀ᶠ m in atTop, P (E' m) ≤ 2 * (c * τ m) := by
     filter_upwards [hcτ.eventually_le_const (u := 2⁻¹) (by simp)] with m hmc
-    have hbd : ∀ (t : Finset ℕ), (∀ i ∈ t, m ≤ i) → P {ω | s < ‖∑ i ∈ t, Y i ω‖} ≤ c * τ m := by
-      intro t ht
-      refine (hcheb t m s hs ht).trans_eq ?_
-      rw [hc, ENNReal.div_eq_inv_mul]
-    have hshift : ∀ (k n : ℕ) ω, ∑ i ∈ Finset.Ico k n, Y (m + i) ω =
-        ∑ i ∈ Finset.Ico (m + k) (m + n), Y i ω := fun k n ω ↦
-      by rw [Finset.sum_Ico_add (fun i ↦ Y i ω) k n m, add_comm k, add_comm n]
-    have hfin : ∀ n, P {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} ≤
-        2 * (c * τ m) := by
-      intro n
-      have hind' : iIndepFun (fun i ↦ Y (m + i)) P := hind.precomp (add_right_injective m)
-      refine (measure_exists_two_mul_lt_norm_sum_le hind' (fun i ↦ hY _) (n := n) hs.le
-        fun k _ ↦ ?_).trans ?_
-      · have hmeas : MeasurableSet {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s} :=
-          measurableSet_le (Finset.measurable_sum _ fun i _ ↦ hY _).norm measurable_const
-        have hcompl : P {ω | ‖∑ i ∈ Finset.Ico k n, Y (m + i) ω‖ ≤ s}ᶜ ≤ 2⁻¹ := by
-          simp only [compl_ofPred, not_le, hshift]
-          refine (hbd _ fun i hi ↦ ?_).trans hmc
-          exact (Nat.le_add_right m k).trans (Finset.mem_Ico.1 hi).1
-        rw [prob_compl_eq_one_sub hmeas, tsub_le_iff_left] at hcompl
-        rw [← ENNReal.one_sub_inv_two, tsub_le_iff_right]
-        exact hcompl
-      · gcongr
-        have h := hbd (Finset.Ico (m + 0) (m + n)) fun i hi ↦
-          (Nat.le_add_right m 0).trans (Finset.mem_Ico.1 hi).1
-        simpa only [← hshift, ← Finset.range_eq_Ico] using h
-    have hU : E' m = ⋃ n, {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} := by
-      ext ω
-      simp only [E', mem_ofPred_eq, mem_iUnion]
-      exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩, fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩⟩
-    have hmono : Monotone fun n ↦
-        {ω | ∃ k ≤ n, 2 * s < ‖∑ i ∈ Finset.range k, Y (m + i) ω‖} :=
-      fun _ _ h _ ⟨k, hk, hk'⟩ ↦ ⟨k, hk.trans h, hk'⟩
-    rw [hU, hmono.measure_iUnion]
-    exact iSup_le hfin
+    refine measure_exists_two_mul_lt_norm_tail_le hind hY hs.le hmc fun t ht ↦ ?_
+    refine (hcheb t m s hs ht).trans_eq ?_
+    rw [hc, ENNReal.div_eq_inv_mul]
   have h0 : P (⋂ m, E' m) = 0 := by
     refine le_antisymm ?_ zero_le
     have h2 : Tendsto (fun m ↦ 2 * (c * τ m)) atTop (𝓝 0) := by
@@ -284,6 +297,37 @@ private theorem tendsto_setLIntegral_tail (hu : IsGAFSystem u) (r : ℝ) :
   · rw [setLIntegral_const]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
 
+/-- Mean value inequality for a holomorphic function: on `|z| ≤ R` the supremum of `|h|²` is at
+most `π⁻¹` times the integral of `|h|²` over `|z| < R + 1`. -/
+private theorem ofReal_norm_sq_le_setLIntegral {R : ℝ} {h : ℂ → ℂ} (hh : Differentiable ℂ h)
+    (f : C(closedBall (0 : ℂ) R, ℂ)) (hf : ∀ z, f z = h z) :
+    ENNReal.ofReal (‖f‖ ^ 2) ≤ ENNReal.ofReal Real.pi⁻¹ *
+      ∫⁻ z in ball (0 : ℂ) (R + 1), ENNReal.ofReal (‖h z‖ ^ 2) := by
+  set D : Set ℂ := ball 0 (R + 1)
+  set I := ∫⁻ z in D, ENNReal.ofReal (‖h z‖ ^ 2)
+  have hIfin : I ≠ ∞ :=
+    ((((hh.continuous.norm.pow 2).continuousOn.integrableOn_compact
+      (isCompact_closedBall 0 (R + 1))).mono_set ball_subset_closedBall).lintegral_lt_top).ne
+  have hpt : ∀ z : closedBall (0 : ℂ) R, ‖h z‖ ^ 2 ≤ Real.pi⁻¹ * I.toReal := by
+    intro z
+    have h1 := ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball (g := h) (a := (z : ℂ))
+      one_pos hh.differentiableOn
+    have h2 : ball (z : ℂ) 1 ⊆ D := by
+      refine ball_subset_ball' ?_
+      rw [add_comm R]
+      gcongr
+      exact mem_closedBall.1 z.property
+    have h3 := ENNReal.toReal_mono hIfin (h1.trans (lintegral_mono_set h2))
+    rw [ENNReal.toReal_ofReal (by positivity), one_pow, mul_one] at h3
+    rwa [le_inv_mul_iff₀ Real.pi_pos]
+  have hsup : ‖f‖ ≤ √(Real.pi⁻¹ * I.toReal) := by
+    refine (ContinuousMap.norm_le _ (Real.sqrt_nonneg _)).2 fun z ↦ ?_
+    rw [hf]
+    exact Real.le_sqrt_of_sq_le (hpt z)
+  refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) hsup 2)).trans_eq ?_
+  rw [Real.sq_sqrt (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_toReal hIfin]
+
 /-- The second moment of the supremum on `|z| ≤ R` of a block of the series: it is at most
 `π⁻¹` times the integral of the tail of `∑ |u_j|²` over `|z| < R + 1`. -/
 private theorem lintegral_norm_sq_block_le (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
@@ -296,35 +340,10 @@ private theorem lintegral_norm_sq_block_le (hu : IsGAFSystem u) (ha : IsStdCompl
   set D : Set ℂ := ball 0 (R + 1)
   have hpt : ∀ ω, ENNReal.ofReal (‖∑ i ∈ t, a i ω • g i‖ ^ 2) ≤
       ENNReal.ofReal Real.pi⁻¹ *
-        ∫⁻ z in D, ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2) := by
-    intro ω
-    set h : ℂ → ℂ := fun z ↦ ∑ i ∈ t, a i ω * u i z
-    have hhd : Differentiable ℂ h :=
-      Differentiable.fun_sum fun i _ ↦ (hu.differentiable i).const_mul _
-    set I := ∫⁻ z in D, ENNReal.ofReal (‖h z‖ ^ 2)
-    have hIfin : I ≠ ∞ :=
-      ((((hhd.continuous.norm.pow 2).continuousOn.integrableOn_compact
-        (isCompact_closedBall 0 (R + 1))).mono_set ball_subset_closedBall).lintegral_lt_top).ne
-    have hpt' : ∀ z : closedBall (0 : ℂ) R, ‖h z‖ ^ 2 ≤ Real.pi⁻¹ * I.toReal := by
-      intro z
-      have h1 := ofReal_pi_mul_sq_mul_norm_sq_le_setLIntegral_ball (g := h) (a := (z : ℂ))
-        one_pos hhd.differentiableOn
-      have h2 : ball (z : ℂ) 1 ⊆ D := by
-        refine ball_subset_ball' ?_
-        rw [add_comm R]
-        gcongr
-        exact mem_closedBall.1 z.property
-      have h3 := ENNReal.toReal_mono hIfin (h1.trans (lintegral_mono_set h2))
-      rw [ENNReal.toReal_ofReal (by positivity), one_pow, mul_one] at h3
-      rwa [le_inv_mul_iff₀ Real.pi_pos]
-    have hsup : ‖∑ i ∈ t, a i ω • g i‖ ≤ √(Real.pi⁻¹ * I.toReal) := by
-      refine (ContinuousMap.norm_le _ (Real.sqrt_nonneg _)).2 fun z ↦ ?_
-      have happ : (∑ i ∈ t, a i ω • g i) z = h z := by simp [h, hg]
-      rw [happ]
-      exact Real.le_sqrt_of_sq_le (hpt' z)
-    refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) hsup 2)).trans_eq ?_
-    rw [Real.sq_sqrt (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_toReal hIfin]
+        ∫⁻ z in D, ENNReal.ofReal (‖∑ i ∈ t, a i ω * u i z‖ ^ 2) := fun ω ↦
+    ofReal_norm_sq_le_setLIntegral
+      (Differentiable.fun_sum fun i _ ↦ (hu.differentiable i).const_mul _) _
+      fun z ↦ by simp [hg]
   refine (lintegral_mono hpt).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr
@@ -405,77 +424,81 @@ theorem ae_differentiable_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq
     (.of_forall fun N ↦ (Differentiable.fun_sum fun n _ ↦
       (hu.differentiable n).const_mul _).differentiableOn) isOpen_univ
 
-/-- Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`. -/
-theorem exists_measurable_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
-    ∃ F : Ω → ℂ → ℂ, Measurable (Function.uncurry F) ∧ ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = F ω z := by
-  obtain ⟨a', hm, -, hae⟩ := ha.exists_measurable
-  refine ⟨gaf u a', ?_, ?_⟩
-  · refine (StronglyMeasurable.limUnder (l := atTop) (f := fun (N : ℕ) (p : Ω × ℂ) ↦
-      ∑ n ∈ Finset.range N, a' n p.1 * u n p.2) fun N ↦ ?_).measurable
-    exact (Finset.measurable_sum _ fun n _ ↦ ((hm n).comp measurable_fst).mul
-      ((hu.differentiable n).continuous.measurable.comp measurable_snd)).stronglyMeasurable
-  · filter_upwards [hae] with ω hω z
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
+/-- Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`, for measurable `uₙ`
+and `aₙ`. -/
+theorem exists_measurable_gaf [MeasurableSpace X] (hu : ∀ n, Measurable (u n))
+    (ha : ∀ n, AEMeasurable (a n) P) :
+    ∃ F : Ω → X → ℂ, Measurable (Function.uncurry F) ∧ ∀ᵐ ω ∂P, ∀ z, gaf u a ω z = F ω z := by
+  refine ⟨gaf u fun n ↦ (ha n).mk (a n), ?_, ?_⟩
+  · refine (StronglyMeasurable.limUnder (l := atTop) (f := fun (N : ℕ) (p : Ω × X) ↦
+      ∑ n ∈ Finset.range N, (ha n).mk (a n) p.1 * u n p.2) fun N ↦ ?_).measurable
+    exact (Finset.measurable_sum _ fun n _ ↦ ((ha n).measurable_mk.comp measurable_fst).mul
+      ((hu n).comp measurable_snd)).stronglyMeasurable
+  · filter_upwards [ae_all_iff.2 fun n ↦ (ha n).ae_eq_mk] with ω hω z
     simp only [gaf, hω]
 
-/-- The finite-dimensional distributions of a Gaussian analytic function: `(f(zᵢ))ᵢ` is a proper
-complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`. -/
-theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (z : ι → ℂ) :
-    HasLaw (fun ω i ↦ gaf u a ω (z i))
-      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ covKernel u (z i) (z j))) P := by
+/-- If `∑ ‖uₙ(z)‖²` converges at the point `z`, then `∑ aₙ uₙ(z)` converges almost surely. -/
+theorem ae_tendsto_gaf (ha : IsStdComplexGaussianSeq a P) {z : X}
+    (hz : Summable fun n ↦ ‖u n z‖ ^ 2) :
+    ∀ᵐ ω ∂P, Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, a n ω * u n z) atTop
+      (𝓝 (gaf u a ω z)) := by
+  -- the constants `uₙ(z)` are a system of entire functions
+  have h : IsGAFSystem fun n (_ : ℂ) ↦ u n z :=
+    ⟨fun _ ↦ differentiable_const _, fun _ ↦ ⟨_, fun _ _ s ↦ hz.sum_le_tsum s fun _ _ ↦
+      by positivity⟩⟩
+  filter_upwards [ae_tendstoLocallyUniformly_gaf h ha] with ω hω
+  exact (tendstoLocallyUniformlyOn_univ.2 hω).tendsto_at (mem_univ 0)
+
+/-- The law of the values at the points `zᵢ` of a partial sum of the series. -/
+private theorem hasLaw_partialSum_gaf (ha : IsStdComplexGaussianSeq a P)
+    (hm : ∀ n, Measurable (a n)) {ι : Type*} [Fintype ι] [DecidableEq ι] (z : ι → X) {N : ℕ}
+    (L : Matrix ι (Fin N) ℂ) (hL : ∀ i n, L i n = u n (z i)) :
+    HasLaw (fun ω i ↦ ∑ n ∈ Finset.range N, a n ω * u n (z i))
+      (properComplexGaussianMeasure 0 (L * Lᴴ)) P := by
   have := ha.isProbabilityMeasure
-  obtain ⟨a', hm, ha', hae⟩ := ha.exists_measurable
-  set L : (N : ℕ) → Matrix ι (Fin N) ℂ := fun N ↦ Matrix.of fun i n ↦ u n (z i) with hL
-  set S : ℕ → Ω → ι → ℂ := fun N ω i ↦ ∑ n ∈ Finset.range N, a' n ω * u n (z i) with hS
-  have hSm : ∀ N, Measurable (S N) := fun N ↦ Measurable.of_eval fun i ↦
-    Finset.measurable_sum _ fun n _ ↦ (hm n).mul_const _
-  -- the law of the partial sums
-  have hlawS : ∀ N, HasLaw (S N) (properComplexGaussianMeasure 0 (L N * (L N)ᴴ)) P := by
-    intro N
-    have hvec : HasLaw (fun ω (n : Fin N) ↦ a' n ω) (properComplexGaussianMeasure 0 1) P := by
-      refine ⟨(Measurable.of_eval fun n : Fin N ↦ hm n).aemeasurable, ?_⟩
-      rw [properComplexGaussianMeasure_zero_one_eq_pi,
-        (iIndepFun_iff_map_fun_eq_pi_map fun n : Fin N ↦ (hm n).aemeasurable).1
-          (ha'.iIndepFun.precomp Fin.val_injective)]
-      congr 1
-      funext n
-      exact (ha'.hasLaw n).map_eq
-    have h := HasLaw.affine_properComplexGaussianMeasure hvec Matrix.PosSemidef.one (L N) 0
-    rw [Matrix.mulVec_zero, add_zero, Matrix.mul_one] at h
-    refine h.congr (.of_forall fun ω ↦ funext fun i ↦ ?_)
-    simp only [hS, hL, Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec, dotProduct,
-      Matrix.of_apply]
-    rw [← Fin.sum_univ_eq_sum_range fun n ↦ a' n ω * u n (z i)]
-    exact Finset.sum_congr rfl fun n _ ↦ mul_comm _ _
-  set C : Matrix ι ι ℂ := Matrix.of fun i j ↦ covKernel u (z i) (z j)
-  have hPSD : ∀ N, (L N * (L N)ᴴ).PosSemidef := fun N ↦
-    Matrix.posSemidef_self_mul_conjTranspose _
-  have hcov : Tendsto (fun N ↦ L N * (L N)ᴴ) atTop (𝓝 C) := by
-    refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
-    have h := (hasSum_covKernel hu.summable (z i) (z j)).tendsto_sum_nat
-    refine h.congr fun N ↦ ?_
-    rw [← Fin.sum_univ_eq_sum_range fun n ↦ u n (z i) * conj (u n (z j))]
-    simp [hL, Matrix.mul_apply]
-  have hCPSD : C.PosSemidef := posSemidef_covKernel hu.summable z
-  -- convergence of the laws, from the covariances and from the almost sure convergence
-  set F : Ω → ι → ℂ := fun ω i ↦ gaf u a' ω (z i) with hF
-  have hconv : ∀ᵐ ω ∂P, Tendsto (fun N ↦ S N ω) atTop (𝓝 (F ω)) := by
-    filter_upwards [ae_tendstoLocallyUniformly_gaf hu ha'] with ω hω
-    refine tendsto_pi_nhds.2 fun i ↦ ?_
-    exact (tendstoLocallyUniformlyOn_univ.2 hω).tendsto_at (mem_univ _)
+  have hvec : HasLaw (fun ω (n : Fin N) ↦ a n ω) (properComplexGaussianMeasure 0 1) P := by
+    refine ⟨(Measurable.of_eval fun n : Fin N ↦ hm n).aemeasurable, ?_⟩
+    rw [properComplexGaussianMeasure_zero_one_eq_pi,
+      (iIndepFun_iff_map_fun_eq_pi_map fun n : Fin N ↦ (hm n).aemeasurable).1
+        (ha.iIndepFun.precomp Fin.val_injective)]
+    congr 1
+    funext n
+    exact (ha.hasLaw n).map_eq
+  have h := HasLaw.affine_properComplexGaussianMeasure hvec Matrix.PosSemidef.one L 0
+  rw [Matrix.mulVec_zero, add_zero, Matrix.mul_one] at h
+  refine h.congr (.of_forall fun ω ↦ funext fun i ↦ ?_)
+  simp only [Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec, dotProduct, hL]
+  rw [← Fin.sum_univ_eq_sum_range fun n ↦ a n ω * u n (z i)]
+  exact Finset.sum_congr rfl fun n _ ↦ mul_comm _ _
+
+end AnyType
+
+/-- An almost sure limit of proper complex Gaussian vectors with mean `0` whose covariance matrices
+converge is a proper complex Gaussian vector with the limit covariance. -/
+private theorem hasLaw_properComplexGaussianMeasure_of_tendsto [IsProbabilityMeasure P]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {S : ℕ → Ω → ι → ℂ} {F : Ω → ι → ℂ}
+    {M : ℕ → Matrix ι ι ℂ} {C : Matrix ι ι ℂ} (hSm : ∀ N, Measurable (S N))
+    (hlaw : ∀ N, HasLaw (S N) (properComplexGaussianMeasure 0 (M N)) P)
+    (hM : ∀ N, (M N).PosSemidef) (hC : C.PosSemidef) (hcov : Tendsto M atTop (𝓝 C))
+    (hconv : ∀ᵐ ω ∂P, Tendsto (fun N ↦ S N ω) atTop (𝓝 (F ω))) :
+    HasLaw F (properComplexGaussianMeasure 0 C) P := by
   have hFm : AEMeasurable F P :=
     aemeasurable_of_tendsto_metrizable_ae' (fun N ↦ (hSm N).aemeasurable) hconv
   have : IsProbabilityMeasure (P.map F) := (Measure.isProbabilityMeasure_map_iff hFm).2 ‹_›
-  have h1 : Tendsto (fun N ↦ (properComplexGaussianMeasure 0 (L N * (L N)ᴴ)).toProbabilityMeasure)
+  have h1 : Tendsto (fun N ↦ (properComplexGaussianMeasure 0 (M N)).toProbabilityMeasure)
       atTop (𝓝 (properComplexGaussianMeasure 0 C).toProbabilityMeasure) := by
-    have hsub : Tendsto (fun N ↦ (⟨L N * (L N)ᴴ, hPSD N⟩ : {M : Matrix ι ι ℂ // M.PosSemidef}))
-        atTop (𝓝 ⟨C, hCPSD⟩) := tendsto_subtype_rng.2 hcov
-    exact ((continuous_properComplexGaussianMeasure (ι := ι)).tendsto (0, ⟨C, hCPSD⟩)).comp
+    have hsub : Tendsto (fun N ↦ (⟨M N, hM N⟩ : {M : Matrix ι ι ℂ // M.PosSemidef}))
+        atTop (𝓝 ⟨C, hC⟩) := tendsto_subtype_rng.2 hcov
+    exact ((continuous_properComplexGaussianMeasure (ι := ι)).tendsto (0, ⟨C, hC⟩)).comp
       (tendsto_const_nhds.prodMk_nhds hsub)
-  have h2 : Tendsto (fun N ↦ (properComplexGaussianMeasure 0 (L N * (L N)ᴴ)).toProbabilityMeasure)
+  have h2 : Tendsto (fun N ↦ (properComplexGaussianMeasure 0 (M N)).toProbabilityMeasure)
       atTop (𝓝 (P.map F).toProbabilityMeasure) := by
     refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f ↦ ?_
-    simp only [Measure.coe_toProbabilityMeasure, ← (hlawS _).map_eq]
+    simp only [Measure.coe_toProbabilityMeasure, ← (hlaw _).map_eq]
     simp_rw [integral_map (hSm _).aemeasurable f.continuous.aestronglyMeasurable,
       integral_map hFm f.continuous.aestronglyMeasurable]
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
@@ -483,34 +506,73 @@ theorem hasLaw_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι :
       (integrable_const _) (fun N ↦ .of_forall fun ω ↦ f.norm_coe_le_norm _) ?_
     filter_upwards [hconv] with ω hω
     exact (f.continuous.tendsto _).comp hω
+  exact ⟨hFm, congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique h2 h1)⟩
+
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
+/-- **The finite-dimensional distributions** of `f = ∑ aₙ uₙ`: `(f(zᵢ))ᵢ` is a proper complex
+Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`. The `uₙ` are functions on any type, and
+`∑ ‖uₙ‖²` converges at the points `zᵢ`; for a Gaussian analytic function this is
+`IsGAFSystem.summable`. -/
+theorem hasLaw_gaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
+    HasLaw (fun ω i ↦ gaf u a ω (z i))
+      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ covKernel u (z i) (z j))) P := by
+  have := ha.isProbabilityMeasure
+  obtain ⟨a', hm, ha', hae⟩ := ha.exists_measurable
+  set L : (N : ℕ) → Matrix ι (Fin N) ℂ := fun N ↦ Matrix.of fun i n ↦ u n (z i) with hL
+  set S : ℕ → Ω → ι → ℂ := fun N ω i ↦ ∑ n ∈ Finset.range N, a' n ω * u n (z i)
+  have hSm : ∀ N, Measurable (S N) := fun N ↦ Measurable.of_eval fun i ↦
+    Finset.measurable_sum _ fun n _ ↦ (hm n).mul_const _
+  -- the law of the partial sums
+  have hlawS : ∀ N, HasLaw (S N) (properComplexGaussianMeasure 0 (L N * (L N)ᴴ)) P := fun N ↦
+    hasLaw_partialSum_gaf ha' hm z (L N) fun _ _ ↦ rfl
+  set C : Matrix ι ι ℂ := Matrix.of fun i j ↦ covKernel u (z i) (z j)
+  have hPSD : ∀ N, (L N * (L N)ᴴ).PosSemidef := fun N ↦
+    Matrix.posSemidef_self_mul_conjTranspose _
+  have hcov : Tendsto (fun N ↦ L N * (L N)ᴴ) atTop (𝓝 C) := by
+    refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
+    have h := (hasSum_covKernel (hu i) (hu j)).tendsto_sum_nat
+    refine h.congr fun N ↦ ?_
+    rw [← Fin.sum_univ_eq_sum_range fun n ↦ u n (z i) * conj (u n (z j))]
+    simp [hL, Matrix.mul_apply]
+  have hCPSD : C.PosSemidef := posSemidef_covKernel z hu
+  -- convergence of the laws, from the covariances and from the almost sure convergence
+  set F : Ω → ι → ℂ := fun ω i ↦ gaf u a' ω (z i) with hF
+  have hconv : ∀ᵐ ω ∂P, Tendsto (fun N ↦ S N ω) atTop (𝓝 (F ω)) := by
+    filter_upwards [ae_all_iff.2 fun i ↦ ae_tendsto_gaf ha' (hu i)] with ω hω
+    exact tendsto_pi_nhds.2 hω
   have hlaw : HasLaw F (properComplexGaussianMeasure 0 C) P :=
-    ⟨hFm, congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique h2 h1)⟩
+    hasLaw_properComplexGaussianMeasure_of_tendsto hSm hlawS hPSD hCPSD hcov hconv
   refine hlaw.congr ?_
   filter_upwards [hae] with ω hω
   funext i
   simp only [hF, gaf, hω]
 
-/-- **The covariance of a Gaussian analytic function**: `E f(z) conj f(w) = K(z, w)`. -/
-theorem integral_gaf_mul_conj_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    (z w : ℂ) : ∫ ω, gaf u a ω z * conj (gaf u a ω w) ∂P = covKernel u z w := by
-  have h := hasLaw_gaf hu ha (![z, w])
+/-- **The covariance** of `f = ∑ aₙ uₙ`: `E f(z) conj f(w) = K(z, w)` if `∑ ‖uₙ‖²` converges at
+`z` and at `w`. -/
+theorem integral_gaf_mul_conj_gaf (ha : IsStdComplexGaussianSeq a P) {z w : X}
+    (hz : Summable fun n ↦ ‖u n z‖ ^ 2) (hw : Summable fun n ↦ ‖u n w‖ ^ 2) :
+    ∫ ω, gaf u a ω z * conj (gaf u a ω w) ∂P = covKernel u z w := by
+  have hu : ∀ i, Summable fun n ↦ ‖u n (![z, w] i)‖ ^ 2 := Fin.forall_fin_two.2 ⟨hz, hw⟩
+  have h := hasLaw_gaf ha (![z, w]) hu
   have h1 := h.integral_comp (f := fun x : Fin 2 → ℂ ↦ x 0 * conj (x 1))
     (by fun_prop : Continuous fun x : Fin 2 → ℂ ↦ x 0 * conj (x 1)).aestronglyMeasurable
   have h2 := integral_mul_conj_sub_properComplexGaussianMeasure (0 : Fin 2 → ℂ)
-    (posSemidef_covKernel hu.summable (![z, w])) 0 1
+    (posSemidef_covKernel (![z, w]) hu) 0 1
   simp only [Pi.zero_apply, sub_zero, ← starRingEnd_apply] at h2
   rw [h2] at h1
   simpa [Function.comp_def] using h1
 
-/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
-the correlation `θ(zᵢ, zⱼ)`. -/
-theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (z : ι → ℂ) :
+private theorem hasLaw_normGaf_of_summable (ha : IsStdComplexGaussianSeq a P) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
     HasLaw (fun ω i ↦ normGaf u a ω (z i))
       (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
   set d : ι → ℂ := fun i ↦ (√(covKernel u (z i) (z i)).re : ℂ)⁻¹ with hd
-  have hK := posSemidef_covKernel hu.summable z
-  have h := HasLaw.affine_properComplexGaussianMeasure (hasLaw_gaf hu ha z) hK
+  have hK := posSemidef_covKernel z hu
+  have h := HasLaw.affine_properComplexGaussianMeasure (hasLaw_gaf ha z hu) hK
     (Matrix.diagonal d) 0
   rw [Matrix.mulVec_zero, add_zero] at h
   have hcov : Matrix.diagonal d * (Matrix.of fun i j ↦ covKernel u (z i) (z j)) *
@@ -529,11 +591,24 @@ theorem hasLaw_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {
   simp only [normGaf, Pi.add_apply, Pi.zero_apply, add_zero, Matrix.mulVec_diagonal, hd]
   rw [div_eq_inv_mul]
 
+/-- The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is
+the correlation `θ(zᵢ, zⱼ)`. Where `K(zᵢ, zᵢ) = 0`, in particular where `∑ ‖uₙ(zᵢ)‖²` diverges, the
+value of `f̂` is `0` in Lean. -/
+theorem hasLaw_normGaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ℕ → X → ℂ) (z : ι → X) :
+    HasLaw (fun ω i ↦ normGaf u a ω (z i))
+      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ corrKernel u (z i) (z j))) P := by
+  obtain ⟨v, hv, he, hn⟩ := exists_summable_corrKernel_eq u z
+  have hn' : (fun ω i ↦ normGaf u a ω (z i)) = fun ω i ↦ normGaf v a ω i :=
+    funext fun ω ↦ funext fun i ↦ hn a ω i
+  simp_rw [he, hn']
+  exact hasLaw_normGaf_of_summable ha (fun i ↦ i) hv
+
 /-- If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian. -/
-theorem hasLaw_normGaf_apply (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {z : ℂ}
+theorem hasLaw_normGaf_apply (ha : IsStdComplexGaussianSeq a P) {z : X}
     (hz : 0 < (covKernel u z z).re) :
     HasLaw (fun ω ↦ normGaf u a ω z) properComplexGaussianScalar P := by
-  have h := hasLaw_normGaf hu ha fun _ : Unit ↦ z
+  have h := hasLaw_normGaf ha u fun _ : Unit ↦ z
   have h1 : (Matrix.of fun _ _ : Unit ↦ corrKernel u z z) = 1 := by
     ext i j
     simp [corrKernel_self hz]
@@ -544,5 +619,7 @@ theorem hasLaw_normGaf_apply (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq 
     rw [properComplexGaussianScalar_def]
     rfl
   exact h2.comp h
+
+end AnyType
 
 end AnalysisToolkit

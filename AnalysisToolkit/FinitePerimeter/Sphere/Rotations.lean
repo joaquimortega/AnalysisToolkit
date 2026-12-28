@@ -9,6 +9,7 @@ public import Mathlib
 public import AnalysisToolkit.FinitePerimeter.Constants
 public import AnalysisToolkit.FinitePerimeter.Sphere.Defs
 public import AnalysisToolkit.Sphere.Euclidean.Zonal
+public import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Rotation
 public import TauCeti.RepresentationTheory.Compact.Haar
 import AnalysisToolkit.Sphere.Euclidean.PlaneRotations
@@ -58,26 +59,27 @@ scoped instance isTopologicalGroup_unitary_euclidean (d : ℕ) : IsTopologicalGr
   exact h _
 
 /-- The point `γ(r) = cos r e₀ + sin r e₁` of the sphere. For `d ≥ 1` it is a geodesic with unit
-speed. -/
+speed, the curve `TauCeti.sphereGreatCircle` of Tau Ceti for the first two vectors of the standard
+basis. For `d = 0` it is the point `e₀`. -/
 def greatCirclePoint (d : ℕ) (r : ℝ) : Sph d :=
   if h : (0 : Fin (d + 1)) = 1 then ⟨EuclideanSpace.single 0 1, by simp⟩ else
-    ⟨Real.cos r • EuclideanSpace.single 0 1 + Real.sin r • EuclideanSpace.single 1 1, by
-      have ho : ⟪Real.cos r • EuclideanSpace.single (0 : Fin (d + 1)) (1 : ℝ),
-          Real.sin r • EuclideanSpace.single (1 : Fin (d + 1)) (1 : ℝ)⟫_ℝ = 0 := by
-        simp [inner_smul_left, inner_smul_right, EuclideanSpace.inner_single_left, h]
-      have h2 := norm_add_sq_real (Real.cos r • EuclideanSpace.single (0 : Fin (d + 1)) (1 : ℝ))
-        (Real.sin r • EuclideanSpace.single (1 : Fin (d + 1)) (1 : ℝ))
-      rw [ho, norm_smul, norm_smul, PiLp.norm_single, PiLp.norm_single] at h2
-      simp only [norm_one, mul_one, mul_zero, add_zero, Real.norm_eq_abs, sq_abs,
-        Real.cos_sq_add_sin_sq] at h2
-      rw [mem_sphere_zero_iff_norm, ← pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero, h2,
-        one_pow]⟩
+    ⟨Real.cos r • EuclideanSpace.single 0 1 + Real.sin r • EuclideanSpace.single 1 1,
+      mem_sphere_zero_iff_norm.2 (TauCeti.norm_cos_smul_add_sin_smul
+        ⟨EuclideanSpace.single 0 1, by simp⟩ ⟨EuclideanSpace.single 1 1, by simp⟩
+        (by simp [EuclideanSpace.inner_single_left, h]) r)⟩
 
 /-- The velocity `γ'(r) = -sin r e₀ + cos r e₁` of the geodesic `γ`. -/
 def greatCircleTangent (d : ℕ) (r : ℝ) : Amb d :=
   -Real.sin r • EuclideanSpace.single 0 1 + Real.cos r • EuclideanSpace.single 1 1
 
-variable {d : ℕ}
+/-- In dimension one a vector orthogonal to a nonzero vector is zero: the sphere `𝕊^0` has no
+tangent vectors. -/
+theorem eq_zero_of_inner_eq_zero_of_dim_zero {z v : Amb 0} (hz : z ≠ 0) (h : ⟪v, z⟫_ℝ = 0) :
+    v = 0 := by
+  have h0 : z 0 ≠ 0 := fun h0 ↦ hz (by ext i; rw [Fin.eq_zero i, h0]; rfl)
+  ext i
+  rw [Fin.eq_zero i]
+  simpa [PiLp.inner_apply, h0] using h
 
 private theorem zero_ne_one_fin (hd : 1 ≤ d) : (0 : Fin (d + 1)) ≠ 1 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hd
@@ -98,7 +100,9 @@ theorem coe_greatCirclePoint (hd : 1 ≤ d) (r : ℝ) :
   rw [greatCirclePoint, dite_eq_right (zero_ne_one_fin hd)]
 
 /-- The geodesic `γ` is continuous. -/
-theorem continuous_greatCirclePoint (hd : 1 ≤ d) : Continuous (greatCirclePoint d) := by
+theorem continuous_greatCirclePoint (d : ℕ) : Continuous (greatCirclePoint d) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exact continuous_const (y := greatCirclePoint 0 0)
   refine continuous_induced_rng.2 ?_
   simp only [Function.comp_def, coe_greatCirclePoint hd]
   fun_prop
@@ -149,21 +153,16 @@ theorem geoDist_smul_greatCirclePoint (hd : 1 ≤ d) (g : Rot d) {s r : ℝ} (h 
   rw [geoDist, coe_rot_smul, coe_rot_smul, inner_rot, inner_greatCirclePoint hd, ← Real.cos_abs,
     Real.arccos_cos (abs_nonneg _) h]
 
-private theorem normSphereMeasure_eq_uniform (d : ℕ) :
-    normSphereMeasure d = uniformSphereMeasure (Amb d) := by
-  rw [uniformSphereMeasure_def]
-  rfl
-
 /-- The rotations preserve the measure of the sphere. -/
 theorem measurePreserving_normSphereMeasure_unitary_smul (g : Rot d) :
     MeasurePreserving (fun x : Sph d ↦ g • x) (normSphereMeasure d) (normSphereMeasure d) := by
-  rw [normSphereMeasure_eq_uniform]
+  rw [normSphereMeasure_eq_uniformSphereMeasure]
   exact MeasureTheory.measurePreserving_smul g _
 
 /-- The law of `g γ(r)` is the normalized surface measure. -/
 theorem lintegral_haarRot_greatCirclePoint (r : ℝ) {F : Sph d → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ g, F (g • greatCirclePoint d r) ∂haarRot d = ∫⁻ x, F x ∂normSphereMeasure d := by
-  rw [normSphereMeasure_eq_uniform, ← map_smul_haarProb (greatCirclePoint d r),
+  rw [normSphereMeasure_eq_uniformSphereMeasure, ← map_smul_haarProb (greatCirclePoint d r),
     lintegral_map hF (continuous_rot_smul _).measurable]
 
 /-- The geodesic flow is a right multiplication: the law of `(g γ(t), g γ(t+r), g γ'(t))` does not
@@ -238,22 +237,85 @@ theorem lintegral_lintegral_normSphereMeasure (hd : 1 ≤ d) {F : Sph d → Sph 
   rw [h1, lintegral_congr h2,
     lintegral_congr fun y ↦ congrArg (fun r ↦ Φ (greatCirclePoint d r)) (geoDist_comm y e),
     lintegral_geoDist hd e (f := fun r ↦ Φ (greatCirclePoint d r))
-      (hΦm.comp (continuous_greatCirclePoint hd).measurable)]
+      (hΦm.comp (continuous_greatCirclePoint d).measurable)]
   congr 1
   exact lintegral_congr fun r ↦ mul_comm _ _
 
+/-- The mean of `|⟨V(g e₀), g u⟩|^p` over the rotations is the same for all the unit vectors `u`
+orthogonal to `e₀`. -/
+private theorem lintegral_haarRot_inner_unit_eq (hd : 1 ≤ d) (p : ℝ) (V : Sph d → Amb d)
+    {u : Amb d} (hu : ‖u‖ = 1)
+    (h : ⟪u, (EuclideanSpace.single 0 1 : Amb d)⟫_ℝ = 0) :
+    ∫⁻ g, ‖⟪V (g • greatCirclePoint d 0), (g : Amb d →L[ℝ] Amb d) u⟫_ℝ‖ₑ ^ p ∂haarRot d =
+      ∫⁻ g, ‖⟪V (g • greatCirclePoint d 0),
+        (g : Amb d →L[ℝ] Amb d) (EuclideanSpace.single 1 1)⟫_ℝ‖ₑ ^ p ∂haarRot d := by
+  set e := greatCirclePoint d 0 with he
+  set e₀ : Amb d := EuclideanSpace.single 0 1 with he₀
+  set e₁ : Amb d := EuclideanSpace.single 1 1 with he₁
+  have h0 := zero_ne_one_fin hd
+  have hee : (e : Amb d) = e₀ := by simp [he, coe_greatCirclePoint hd, he₀]
+  obtain ⟨k, hk, hfix⟩ := exists_rot_eq (u := e₁) (v := u) (by rw [hu, he₁, PiLp.norm_single,
+    norm_one])
+  have hke : k • e = e := by
+    refine Subtype.ext ?_
+    rw [coe_rot_smul, hee]
+    refine hfix _ ?_
+    have h1 : ⟪e₁, e₀⟫_ℝ = 0 := by
+      simp [he₀, he₁, EuclideanSpace.inner_single_left, h0.symm]
+    rw [h1, h]
+  rw [← lintegral_haarRot_mul_right k
+    (fun g ↦ ‖⟪V (g • e), (g : Amb d →L[ℝ] Amb d) e₁⟫_ℝ‖ₑ ^ p)]
+  refine lintegral_congr fun g ↦ ?_
+  simp only [mul_smul, hke, ← hk]
+  rfl
+
+/-- For `v` tangent at `g e₀`, the mean of `|⟨v, g u⟩|^p` over the unit vectors `u` orthogonal to
+`e₀` is `K_{d,p} |v|^p`. -/
+private theorem lintegral_uniformSphereMeasure_orthogonal_inner_rot {p : ℝ}
+    (hp : -1 < p) (g : Rot d) {v : Amb d}
+    (hv : ⟪v, (g : Amb d →L[ℝ] Amb d) (EuclideanSpace.single 0 1)⟫_ℝ = 0) :
+    ∫⁻ u : Metric.sphere (0 : (ℝ ∙ (EuclideanSpace.single 0 1 : Amb d))ᗮ) 1,
+        ‖⟪v, (g : Amb d →L[ℝ] Amb d) ((u : (ℝ ∙ (EuclideanSpace.single 0 1 : Amb d))ᗮ) :
+          Amb d)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure (ℝ ∙ (EuclideanSpace.single 0 1 : Amb d))ᗮ =
+      ENNReal.ofReal (bbmConst d p) * ‖v‖ₑ ^ p := by
+  set e₀ : Amb d := EuclideanSpace.single 0 1 with he₀
+  set W : Submodule ℝ (Amb d) := (ℝ ∙ e₀)ᗮ with hW
+  have hrank : Module.finrank ℝ W = d := by
+    have h := (ℝ ∙ e₀).finrank_add_finrank_orthogonal
+    rw [finrank_span_singleton (by simp [he₀]), finrank_euclideanSpace_fin, ← hW] at h
+    omega
+  set w : Amb d := ((star g : Rot d) : Amb d →L[ℝ] Amb d) v
+  have hgw : (g : Amb d →L[ℝ] Amb d) w = v := by
+    change ((g * star g : Rot d) : Amb d →L[ℝ] Amb d) v = _ -- composition is multiplication
+    rw [Unitary.mul_star_self]
+    rfl
+  have hwW : w ∈ W := by
+    rw [hW, Submodule.mem_orthogonal_singleton_iff_inner_left, ← inner_rot g, hgw]
+    exact hv
+  have hnorm : ‖(⟨w, hwW⟩ : W)‖ₑ = ‖v‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, ← hgw,
+      ContinuousLinearMap.norm_map_of_mem_unitary g.property]
+  have h := lintegral_eNorm_inner_rpow hp (⟨w, hwW⟩ : W)
+  rw [hrank, hnorm] at h
+  rw [← h]
+  refine lintegral_congr fun u ↦ ?_
+  simp only [← hgw, inner_rot, Submodule.coe_inner]
+
 /-- Given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent space at `x`.
 So `𝔼 |⟨V(g e₀), g e₁⟩|^p = K_{d,p} ∫ |V|^p dσ` for a tangent field `V`. -/
-theorem lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
+theorem lintegral_haarRot_inner {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
     (hV : Measurable V) (ht : ∀ x, ⟪V x, (x : Amb d)⟫_ℝ = 0) :
     ∫⁻ g, ‖⟪V (g • greatCirclePoint d 0), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d 0)⟫_ℝ‖ₑ ^ p
         ∂haarRot d =
       ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖V x‖ₑ ^ p ∂normSphereMeasure d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · have h0 (x : Sph 0) : V x = 0 :=
+      eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere x) (ht x)
+    simp [h0, ENNReal.zero_rpow_of_pos hp]
   set e := greatCirclePoint d 0 with he
   set e₀ : Amb d := EuclideanSpace.single 0 1 with he₀
   set e₁ : Amb d := EuclideanSpace.single 1 1 with he₁
   set W : Submodule ℝ (Amb d) := (ℝ ∙ e₀)ᗮ with hW
-  have h0 := zero_ne_one_fin hd
   have hee : (e : Amb d) = e₀ := by simp [he, coe_greatCirclePoint hd, he₀]
   have htan : greatCircleTangent d 0 = e₁ := by simp [greatCircleTangent, he₁]
   have hrank : Module.finrank ℝ W = d := by
@@ -263,7 +325,7 @@ theorem lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d
   have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   set τ := uniformSphereMeasure W
   set J : Rot d → Amb d → ℝ≥0∞ := fun g u ↦
-    ‖⟪V (g • e), (g : Amb d →L[ℝ] Amb d) u⟫_ℝ‖ₑ ^ p with hJ
+    ‖⟪V (g • e), (g : Amb d →L[ℝ] Amb d) u⟫_ℝ‖ₑ ^ p
   have hm : Measurable fun q : Rot d × Metric.sphere (0 : W) 1 ↦ J q.1 ((q.2 : W) : Amb d) := by
     have h1 : Measurable fun q : Rot d × Metric.sphere (0 : W) 1 ↦ V (q.1 • e) :=
       hV.comp ((continuous_rot_smul e).comp continuous_fst).measurable
@@ -274,42 +336,15 @@ theorem lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d
   -- the integral does not depend on the unit vector orthogonal to `e₀`
   have hind (u : Metric.sphere (0 : W) 1) :
       ∫⁻ g, J g ((u : W) : Amb d) ∂haarRot d = ∫⁻ g, J g e₁ ∂haarRot d := by
-    have hu : ‖((u : W) : Amb d)‖ = 1 := by
-      rw [Submodule.norm_coe]
-      exact mem_sphere_zero_iff_norm.1 u.property
-    obtain ⟨k, hk, hfix⟩ := exists_rot_eq (u := e₁) (v := ((u : W) : Amb d))
-      (by rw [hu, he₁, PiLp.norm_single, norm_one])
-    have hke : k • e = e := by
-      refine Subtype.ext ?_
-      rw [coe_rot_smul, hee]
-      refine hfix _ ?_
-      have h1 : ⟪e₁, e₀⟫_ℝ = 0 := by
-        simp [he₀, he₁, EuclideanSpace.inner_single_left, h0.symm]
-      rw [h1, real_inner_comm]
-      exact (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (u : W).property).symm
-    rw [← lintegral_haarRot_mul_right k (fun g ↦ J g e₁)]
-    refine lintegral_congr fun g ↦ ?_
-    simp only [hJ, mul_smul, hke, ← hk]
-    rfl
+    refine lintegral_haarRot_inner_unit_eq hd p V ?_
+      (Submodule.mem_orthogonal_singleton_iff_inner_left.1 (u : W).property)
+    rw [Submodule.norm_coe]
+    exact mem_sphere_zero_iff_norm.1 u.property
   have hinner (g : Rot d) : ∫⁻ u, J g ((u : W) : Amb d) ∂τ =
       ENNReal.ofReal (bbmConst d p) * ‖V (g • e)‖ₑ ^ p := by
-    set w : Amb d := ((star g : Rot d) : Amb d →L[ℝ] Amb d) (V (g • e))
-    have hgw : (g : Amb d →L[ℝ] Amb d) w = V (g • e) := by
-      change ((g * star g : Rot d) : Amb d →L[ℝ] Amb d) (V (g • e)) = _
-      rw [Unitary.mul_star_self]
-      rfl
-    have hwW : w ∈ W := by
-      rw [hW, Submodule.mem_orthogonal_singleton_iff_inner_left, ← inner_rot g, hgw, ← hee,
-        ← coe_rot_smul]
-      exact ht _
-    have hnorm : ‖(⟨w, hwW⟩ : W)‖ₑ = ‖V (g • e)‖ₑ := by
-      rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, ← hgw,
-        ContinuousLinearMap.norm_map_of_mem_unitary g.property]
-    have h := lintegral_eNorm_inner_rpow hp.le (⟨w, hwW⟩ : W)
-    rw [hrank, hnorm] at h
-    rw [← h]
-    refine lintegral_congr fun u ↦ ?_
-    simp only [hJ, ← hgw, inner_rot, Submodule.coe_inner]
+    refine lintegral_uniformSphereMeasure_orthogonal_inner_rot (by linarith) g ?_
+    rw [← he₀, ← hee, ← coe_rot_smul]
+    exact ht _
   have hVm : Measurable fun x : Sph d ↦ ‖V x‖ₑ ^ p := hV.eNorm.pow_const p
   calc ∫⁻ g, ‖⟪V (g • e), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d 0)⟫_ℝ‖ₑ ^ p ∂haarRot d
       = ∫⁻ _ : Metric.sphere (0 : W) 1, (∫⁻ g, J g e₁ ∂haarRot d) ∂τ := by
@@ -325,7 +360,7 @@ theorem lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d
           he, lintegral_haarRot_greatCirclePoint 0 hVm]
 
 /-- The truncated version of `lintegral_haarRot_inner`, for the lower bound. -/
-theorem le_liminf_lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
+theorem le_liminf_lintegral_haarRot_inner {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
     (hV : Measurable V) (ht : ∀ x, ⟪V x, (x : Amb d)⟫_ℝ = 0) :
     ENNReal.ofReal (bbmConst d p) * ∫⁻ x, ‖V x‖ₑ ^ p ∂normSphereMeasure d ≤
       liminf (fun η : ℝ ↦ ∫⁻ g, ENNReal.ofReal (|⟪V (g • greatCirclePoint d 0),
@@ -349,7 +384,7 @@ theorem le_liminf_lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) 
     refine ENNReal.tendsto_ofReal ?_
     simpa using (tendsto_const_nhds (x := |a g|)).sub
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  rw [← lintegral_haarRot_inner hd hp hV ht]
+  rw [← lintegral_haarRot_inner hp hV ht]
   change ∫⁻ g, ‖a g‖ₑ ^ p ∂haarRot d ≤ _
   simp_rw [← hsup]
   rw [lintegral_iSup (fun n ↦ by fun_prop) hmono]
@@ -358,6 +393,5 @@ theorem le_liminf_lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) 
   filter_upwards [Ioo_mem_nhdsGT hpos] with η hη
   refine lintegral_mono fun g ↦ ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hp.le
   exact sub_le_sub_left hη.2.le _
-
 
 end AnalysisToolkit.SphereRotation

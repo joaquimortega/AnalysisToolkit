@@ -176,12 +176,10 @@ private theorem lintegral_eq_lintegral_sphPt {F : EuclideanSpace ℝ (Fin 3) →
   simp only [hpt]
   rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
 
-/-- **Integration in spherical coordinates**: `∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ`.
--/
-theorem lintegral_toSphere_sphPt {g : Sphere2 → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ u, g u ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere =
-      ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ θ in Ioo 0 Real.pi,
-        g (sphPt φ θ) * ENNReal.ofReal (Real.sin θ) := by
+/-- The radial integral `∫₀¹ R² dR` is positive and finite. -/
+private theorem lintegral_Ioo_sq_ne_zero_and_ne_top :
+    ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2) ≠ 0 ∧
+      ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2) ≠ ∞ := by
   set c : ℝ≥0∞ := ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2)
   have hc0 : c ≠ 0 := by
     refine ((setLIntegral_pos_iff (by fun_prop)).2 ?_).ne'
@@ -193,6 +191,16 @@ theorem lintegral_toSphere_sphPt {g : Sphere2 → ℝ≥0∞} (hg : Measurable g
     refine (setLIntegral_lt_top_of_le_nnreal (by simp) ⟨1, fun R hR ↦ ?_⟩).ne
     rw [ENNReal.coe_one, ENNReal.ofReal_le_one]
     exact pow_le_one₀ hR.1.le hR.2.le
+  exact ⟨hc0, hctop⟩
+
+/-- **Integration in spherical coordinates**: `∫ g dσ = ∫_{-π}^{π} ∫_0^π g(φ, θ) sin θ dθ dφ`.
+-/
+theorem lintegral_toSphere_sphPt {g : Sphere2 → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ u, g u ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere =
+      ∫⁻ φ in Ioo (-Real.pi) Real.pi, ∫⁻ θ in Ioo 0 Real.pi,
+        g (sphPt φ θ) * ENNReal.ofReal (Real.sin θ) := by
+  set c : ℝ≥0∞ := ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2)
+  obtain ⟨hc0, hctop⟩ : c ≠ 0 ∧ c ≠ ∞ := lintegral_Ioo_sq_ne_zero_and_ne_top
   set G : EuclideanSpace ℝ (Fin 3) → ℝ≥0∞ := Function.extend Subtype.val g 0
   have hGm : Measurable G :=
     (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).measurable_extend hg

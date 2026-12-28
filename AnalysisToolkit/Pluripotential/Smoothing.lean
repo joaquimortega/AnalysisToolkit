@@ -127,15 +127,11 @@ private theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hP
   simpa only [h3, setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero,
     smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne'] using h2
 
-/-- A uniformly continuous function with the sub-mean value property is within `ε` of a smooth
-plurisubharmonic function which lies above it. The proof follows `IsLelong.exists_smoothing` of
-MR3805019, `RealSampling/Extremal/LeviForm.lean`. -/
-theorem IsSubmean.exists_isSmoothPsh_near {P : Cn n → ℝ} (hP : IsSubmean P)
-    (hc : UniformContinuous P) {ε : ℝ} (hε : 0 < ε) :
-    ∃ u : Cn n → ℝ, IsSmoothPsh u ∧ ∀ z, P z ≤ u z ∧ u z ≤ P z + ε := by
-  obtain ⟨δ, hδ, hPδ⟩ := Metric.uniformContinuous_iff.1 hc ε hε
-  set r : ℝ := δ / 2
-  have hr0 : 0 < r := half_pos hδ
+/-- A smooth nonnegative kernel of positive integral, supported in the ball of radius `r` and
+invariant under the rotations `ζ ↦ e^{iθ} ζ`. -/
+private lemma exists_circular_bump {r : ℝ} (hr0 : 0 < r) :
+    ∃ k : Cn n → ℝ, ContDiff ℝ ∞ k ∧ (∀ ζ, 0 ≤ k ζ) ∧ (∀ ζ, k ζ ≠ 0 → ‖ζ‖ ≤ r) ∧
+      HasCompactSupport k ∧ (∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ) ∧ 0 < ∫ ζ, k ζ := by
   set k : Cn n → ℝ := fun ζ ↦ Real.smoothTransition (r ^ 2 - ‖ζ‖ ^ 2) with hk
   have hks' : ContDiff ℝ ∞ k :=
     Real.smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_norm_sq ℝ))
@@ -155,6 +151,19 @@ theorem IsSubmean.exists_isSmoothPsh_near {P : Cn n → ℝ} (hP : IsSubmean P)
   have hkI : 0 < ∫ ζ, k ζ :=
     hkc.integral_pos_of_hasCompactSupport_nonneg_ne_zero hks hk0 (x := 0)
       (Real.smoothTransition.pos_of_pos (by simpa using pow_pos hr0 2)).ne'
+  exact ⟨k, hks', hk0, hkr, hks, hcirc, hkI⟩
+
+/-- A uniformly continuous function with the sub-mean value property is within `ε` of a smooth
+plurisubharmonic function which lies above it. The proof follows `IsLelong.exists_smoothing` of
+MR3805019, `RealSampling/Extremal/LeviForm.lean`. -/
+theorem IsSubmean.exists_isSmoothPsh_near {P : Cn n → ℝ} (hP : IsSubmean P)
+    (hc : UniformContinuous P) {ε : ℝ} (hε : 0 < ε) :
+    ∃ u : Cn n → ℝ, IsSmoothPsh u ∧ ∀ z, P z ≤ u z ∧ u z ≤ P z + ε := by
+  obtain ⟨δ, hδ, hPδ⟩ := Metric.uniformContinuous_iff.1 hc ε hε
+  set r : ℝ := δ / 2
+  have hr0 : 0 < r := half_pos hδ
+  obtain ⟨k, hks', hk0, hkr, hks, hcirc, hkI⟩ := exists_circular_bump (n := n) hr0
+  have hkc : Continuous k := hks'.continuous
   have hPc : Continuous P := hc.continuous
   have hki : Integrable k := hkc.integrable_of_hasCompactSupport hks
   have hint : ∀ z : Cn n, Integrable fun ζ ↦ k ζ * P (z + ζ) := fun z ↦

@@ -8,6 +8,7 @@ module
 public import Mathlib
 public import TauCeti.Analysis.Complex.LeviForm.Basic
 public import AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
+import AnalysisToolkit.Analysis.Cutoff
 import all AnalysisToolkit.Dbar.Several.BasicEstimate
 import all AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
 import all AnalysisToolkit.Dbar.Several.Mollify
@@ -116,41 +117,22 @@ private theorem exists_cutoff_seq (ι : Type*) [Fintype ι] [DecidableEq ι] :
       (∀ (k : ℕ) z, ‖z‖ ≤ k + 1 → χ k z = 1) ∧
       (∀ (k : ℕ) z j, ‖wirtingerDeriv (χ k) z (EuclideanSpace.single j 1)‖ ≤ C / (k + 1)) ∧
       ∀ (k : ℕ) z j, ‖conjWirtingerDeriv (χ k) z (EuclideanSpace.single j 1)‖ ≤ C / (k + 1) := by
-  let f : ContDiffBump (0 : EuclideanSpace ℂ ι) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hf : ContDiff ℝ 2 f := f.contDiff
-  obtain ⟨C, hC⟩ := (hf.continuous_fderiv (by simp)).bounded_above_of_compact_support
-    (f.hasCompactSupport.fderiv ℝ)
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  set χ : ℕ → EuclideanSpace ℂ ι → ℂ := fun k z ↦ (f (((k : ℝ) + 1)⁻¹ • z) : ℂ) with hχ
-  have hk : ∀ k : ℕ, (0 : ℝ) < k + 1 := fun k ↦ by positivity
-  have hD : ∀ (k : ℕ) z w, ‖w‖ = 1 → ‖fderiv ℝ (χ k) z w‖ ≤ C / (k + 1) := by
-    intro k z w hw
-    have h1 : HasFDerivAt (fun z : EuclideanSpace ℂ ι ↦ ((k : ℝ) + 1)⁻¹ • z)
-        (((k : ℝ) + 1)⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℂ ι)) z :=
-      (hasFDerivAt_id z).const_smul (((k : ℝ) + 1)⁻¹)
-    have h : HasFDerivAt (χ k) (ofRealCLM.comp ((fderiv ℝ f (((k : ℝ) + 1)⁻¹ • z)).comp
-        (((k : ℝ) + 1)⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℂ ι)))) z :=
-      ofRealCLM.hasFDerivAt.comp z
-        ((hf.differentiable (by simp) _).hasFDerivAt.comp z h1)
-    rw [h.fderiv]
-    simp only [ContinuousLinearMap.comp_apply, smul_apply,
-      ContinuousLinearMap.id_apply, map_smul, ofRealCLM_apply, norm_smul, norm_real]
-    rw [Real.norm_of_nonneg (inv_nonneg.2 (hk k).le), inv_mul_eq_div]
-    gcongr
-    exact ((fderiv ℝ f _).le_opNorm w).trans (by rw [hw, mul_one]; exact hC _)
-  refine ⟨C, hC0, χ, fun k ↦ ?_, fun k ↦ ?_, fun k z ↦ ?_, fun k z hz ↦ ?_,
-    fun k z j ↦ ?_, fun k z j ↦ ?_⟩
-  · exact ofRealCLM.contDiff.comp (hf.comp (contDiff_const_smul _))
-  · exact (f.hasCompactSupport.comp_smul (inv_ne_zero (hk k).ne')).comp_left ofReal_zero
-  · rw [hχ, norm_real, Real.norm_of_nonneg f.nonneg]; exact f.le_one
-  · rw [hχ]
-    dsimp only
-    rw [f.one_of_mem_closedBall, ofReal_one]
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (hk k).le),
-      inv_mul_le_iff₀ (hk k)]
-    simpa [f] using hz
-  · exact (norm_wirtingerDeriv_single_le (hD k z) j).1
-  · exact (norm_wirtingerDeriv_single_le (hD k z) j).2
+  obtain ⟨C, hC, h⟩ := exists_contDiff_cutoff_seq
+  obtain ⟨χ, hs, hsupp, h01, h1, hb⟩ := h (E := EuclideanSpace ℂ ι)
+  have hD (k : ℕ) (z w : EuclideanSpace ℂ ι) (hw : ‖w‖ = 1) :
+      ‖fderiv ℝ (fun y ↦ (χ k y : ℂ)) z w‖ ≤ C / (k + 1) := by
+    have h2 : HasFDerivAt (fun y ↦ (χ k y : ℂ)) (ofRealCLM.comp (fderiv ℝ (χ k) z)) z :=
+      ofRealCLM.hasFDerivAt.comp z ((hs k).differentiable (by simp) z).hasFDerivAt
+    rw [h2.fderiv, ContinuousLinearMap.comp_apply, ofRealCLM_apply, norm_real]
+    exact ((fderiv ℝ (χ k) z).le_opNorm w).trans (by rw [hw, mul_one]; exact (hb k z).1)
+  refine ⟨C, hC, fun k z ↦ (χ k z : ℂ), fun k ↦ ofRealCLM.contDiff.comp ((hs k).of_le (by simp)),
+    fun k ↦ HasCompactSupport.comp_left (g := ofReal) ((isCompact_closedBall _ _).of_isClosed_subset
+      (isClosed_tsupport _) (hsupp k)) ofReal_zero, fun k z ↦ ?_, fun k z hz ↦ ?_,
+    fun k z j ↦ (norm_wirtingerDeriv_single_le (hD k z) j).1,
+    fun k z j ↦ (norm_wirtingerDeriv_single_le (hD k z) j).2⟩
+  · rw [norm_real, Real.norm_of_nonneg (h01 k z).1]
+    exact (h01 k z).2
+  · simp [h1 k (mem_closedBall_zero_iff.2 hz)]
 
 /-- `∂̄ⱼ (e^{φ} v̄) = e^{φ} conj (∂ⱼv + v ∂ⱼφ)`. -/
 private theorem conjWirtingerDeriv_exp_mul_conj {φ : EuclideanSpace ℂ ι → ℝ}
@@ -262,16 +244,6 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
           (χ z * β j z)) :=
           by
   have h := weak_dbarAdj_unweighted hφ hβ hb hδ (v := fun z ↦ χ z * v z) (hχ.mul hv) hχc.mul_right
-  have hmul (z : EuclideanSpace ℂ ι) (j : ι) :
-      wirtingerDeriv (fun z ↦ χ z * v z) z (EuclideanSpace.single j 1) =
-        χ z * wirtingerDeriv v z (EuclideanSpace.single j 1) +
-          v z * wirtingerDeriv χ z (EuclideanSpace.single j 1) := by
-    have h1 := (hχ.differentiable (by simp) z).hasFDerivAt.mul
-      (hv.differentiable (by simp) z).hasFDerivAt
-    rw [wirtingerDeriv_apply, wirtingerDeriv_apply, wirtingerDeriv_apply,
-      HasFDerivAt.fderiv (f := fun z ↦ χ z * v z) h1]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    ring
   have hint (j : ι) :
       Integrable fun z ↦ v z * (wirtingerDeriv χ z (EuclideanSpace.single j 1) * β j z) := by
     simpa only [smul_eq_mul, mul_assoc, Pi.mul_apply] using
@@ -290,8 +262,11 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
       ∑ j, wirtingerDeriv (fun z ↦ χ z * v z) z (EuclideanSpace.single j 1) * β j z =
         (∑ j, wirtingerDeriv v z (EuclideanSpace.single j 1) * (χ z * β j z)) +
           ∑ j, v z * (wirtingerDeriv χ z (EuclideanSpace.single j 1) * β j z) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hmul]; ring
+    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans Finset.sum_add_distrib
+    have h1 := wirtingerDeriv_smul_apply (hχ.differentiable (by simp) z)
+      (hv.differentiable (by simp) z) (EuclideanSpace.single j 1)
+    simp only [smul_eq_mul] at h1
+    rw [h1]; ring
   simp only [hsplit] at h
   rw [integral_add (integrable_finsetSum _ fun j _ ↦ hint' j)
     (integrable_finsetSum _ fun j _ ↦ hint j)] at h
@@ -312,10 +287,9 @@ private theorem weak_delta_cutoff {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
     ring
   simp only [hrhs]
   have hA : Integrable fun z ↦ χ z * v z * (b z - ∑ j,
-      wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z) := by
-    have h1 := locallyIntegrable_sub_sum_wirtingerDeriv_mul hφ hβ hb
-    exact h1.integrable_smul_left_of_hasCompactSupport (hχ.continuous.mul hv.continuous)
-      hχc.mul_right
+      wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z) :=
+    (locallyIntegrable_sub_sum_wirtingerDeriv_mul hφ hβ hb)
+      |>.integrable_smul_left_of_hasCompactSupport (hχ.continuous.mul hv.continuous) hχc.mul_right
   rw [integral_sub hA (integrable_finsetSum _ fun j _ ↦ hint j)]
 
 /-- The curl of `χβ`, for a weakly closed `β`. -/
@@ -537,12 +511,14 @@ private theorem weak_estimate_wMeas {φ : EuclideanSpace ℂ ι → ℝ}
 `L²(e^{-φ})` which is `∂̄`-closed in the sense of distributions, and let `b ∈ L²(e^{-φ})` be its
 weak adjoint, `∫ ⟨∂̄w, β⟩ e^{-φ} = ∫ w b̄ e^{-φ}`. Both equations are asked only for smooth
 compactly supported test functions (they then hold for `C¹` ones). Then
-`c ∫ |β|² e^{-φ} ≤ ∫ |b|² e^{-φ}`. -/
+`c ∫ |β|² e^{-φ} ≤ ∫ |b|² e^{-φ}`.
+
+The integrability of `|β|² e^{-φ}` is not a hypothesis, but without it the left side is `0` in
+Lean and the theorem says nothing. -/
 theorem mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ}
     (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
     {β : ι → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
     (hβm : ∀ j, AEStronglyMeasurable (β j) volume)
-    (hβ : ∀ j, Integrable fun z ↦ ‖β j z‖ ^ 2 * Real.exp (-φ z))
     (hbm : AEStronglyMeasurable b volume) (hb : Integrable fun z ↦ ‖b z‖ ^ 2 * Real.exp (-φ z))
     (hcl : ∀ i j, ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
       ∫ z, (β j z * conjWirtingerDeriv χ z (EuclideanSpace.single i 1) -
@@ -552,6 +528,17 @@ theorem mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj {φ : Euclidean
           Real.exp (-φ z) =
         ∫ z, w z * conj (b z) * Real.exp (-φ z)) :
     c * ∫ z, (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) ≤ ∫ z, ‖b z‖ ^ 2 * Real.exp (-φ z) := by
+  by_cases hβi : Integrable fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z)
+  swap
+  · rw [integral_undef hβi, mul_zero]
+    exact integral_nonneg fun z ↦ by positivity
+  have hβ (j : ι) : Integrable fun z ↦ ‖β j z‖ ^ 2 * Real.exp (-φ z) := by
+    refine hβi.mono' (((hβm j).norm.pow 2).mul
+      (hφ.continuous.neg.rexp).aestronglyMeasurable) (.of_forall fun z ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    gcongr
+    exact Finset.single_le_sum (f := fun j ↦ ‖β j z‖ ^ 2) (fun _ _ ↦ sq_nonneg _)
+      (Finset.mem_univ j)
   have hβL (j : ι) := (memLp_two_wMeas_iff hφ.continuous (hβm j)).2 (hβ j)
   have hbL := (memLp_two_wMeas_iff hφ.continuous hbm).2 hb
   have hβl (j : ι) := locallyIntegrable_of_wMeas hφ.continuous (hβL j)

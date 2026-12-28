@@ -57,6 +57,58 @@ theorem IsPorous.closure {E : Set X} (hE : IsPorous E) : IsPorous (closure E) :=
   calc κ / 2 * s = κ * (s / 2) := by ring
     _ ≤ dist y' e := this he
 
+/-- A porous set leaves a fixed proportion of each small ball centred on it uncovered. -/
+private theorem one_add_inv_scalingConstant_mul_measure_le [MeasurableSpace X] [BorelSpace X]
+    {μ : Measure X} [IsUnifLocDoublingMeasure μ] {F : Set X} {κ s₀ δ : ℝ} {x : X} (hκ : 0 < κ)
+    (hpor : ∀ y ∈ F, ∀ s : ℝ, 0 < s → s ≤ s₀ → ∃ y', dist y y' ≤ s ∧ ∀ e ∈ F, κ * s ≤ dist y' e)
+    (hxF : x ∈ F) (hδ : 0 < δ) (hδs₀ : δ ≤ s₀)
+    (hδμ : δ ≤ IsUnifLocDoublingMeasure.scalingScaleOf μ (16 / min κ 1)) :
+    (1 + (IsUnifLocDoublingMeasure.scalingConstantOf μ (16 / min κ 1) : ℝ≥0∞)⁻¹) *
+      μ (F ∩ closedBall x δ) ≤ μ (closedBall x δ) := by
+  set κ' := min κ 1
+  have hκ' : 0 < κ' := lt_min hκ one_pos
+  set K : ℝ := 16 / κ' with hKdef
+  set S : ℝ≥0 := IsUnifLocDoublingMeasure.scalingConstantOf μ K
+  have hS : S ≠ 0 :=
+    (zero_lt_one.trans_le (IsUnifLocDoublingMeasure.one_le_scalingConstantOf μ K)).ne'
+  obtain ⟨y, hxy, hy⟩ := hpor x hxF (δ / 2) (by positivity) (by linarith)
+  set r := κ' * δ / 8 with hrdef
+  have hr : 0 < r := by positivity
+  have hrδ : r ≤ δ / 8 := by
+    have : κ' * δ ≤ 1 * δ := mul_le_mul_of_nonneg_right (min_le_right _ _) hδ.le
+    simp only [hrdef]; linarith
+  have hsub : closedBall y r ⊆ closedBall x δ := by
+    refine closedBall_subset_closedBall' ?_
+    rw [dist_comm]; linarith
+  have hdisj : Disjoint (F ∩ closedBall x δ) (closedBall y r) := by
+    refine disjoint_left.2 fun z hz hzy ↦ ?_
+    have h1 := hy z hz.1
+    have h2 : κ' * (δ / 2) ≤ κ * (δ / 2) :=
+      mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)
+    rw [mem_closedBall, dist_comm] at hzy
+    have : 0 < κ' * δ := by positivity
+    simp only [hrdef] at hzy
+    linarith
+  have hD : μ (closedBall x δ) ≤ S * μ (closedBall y r) := by
+    have hKr : K * r = 2 * δ := by simp only [hKdef, hrdef]; field_simp; ring
+    have hK : 0 < K := by positivity
+    have hrs : r ≤ IsUnifLocDoublingMeasure.scalingScaleOf μ K := by linarith
+    have := IsUnifLocDoublingMeasure.measure_mul_le_scalingConstantOf_mul μ (x := y)
+      ⟨hK, le_rfl⟩ hrs
+    rw [hKr] at this
+    refine (measure_mono (closedBall_subset_closedBall' ?_)).trans this
+    linarith
+  have h1 : (S : ℝ≥0∞)⁻¹ * μ (F ∩ closedBall x δ) ≤ μ (closedBall y r) := by
+    rw [ENNReal.inv_mul_le_iff (ENNReal.coe_ne_zero.2 hS) ENNReal.coe_ne_top]
+    exact (measure_mono inter_subset_right).trans hD
+  calc (1 + (S : ℝ≥0∞)⁻¹) * μ (F ∩ closedBall x δ)
+      = μ (F ∩ closedBall x δ) + (S : ℝ≥0∞)⁻¹ * μ (F ∩ closedBall x δ) := by
+        rw [add_mul, one_mul]
+    _ ≤ μ (F ∩ closedBall x δ) + μ (closedBall y r) := by gcongr
+    _ = μ (F ∩ closedBall x δ ∪ closedBall y r) :=
+        (measure_union hdisj measurableSet_closedBall).symm
+    _ ≤ μ (closedBall x δ) := measure_mono (union_subset inter_subset_right hsub)
+
 /-- **Porous sets are null** for a locally finite, uniformly locally doubling measure. -/
 theorem IsPorous.measure_eq_zero [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
     {μ : Measure X} [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ] {E : Set X}
@@ -67,7 +119,7 @@ theorem IsPorous.measure_eq_zero [MeasurableSpace X] [BorelSpace X] [SecondCount
   generalize _root_.closure E = F at hclosed hE' ⊢
   obtain ⟨κ, s₀, hκ, hs₀, hpor⟩ := hE'
   set κ' := min κ 1
-  have hκ' : 0 < κ' := lt_min hκ one_pos
+  have : 0 < κ' := lt_min hκ one_pos
   set K : ℝ := 16 / κ'
   set S : ℝ≥0 := IsUnifLocDoublingMeasure.scalingConstantOf μ K
   have hS : S ≠ 0 :=
@@ -87,46 +139,9 @@ theorem IsPorous.measure_eq_zero [MeasurableSpace X] [BorelSpace X] [SecondCount
     ((htend.eventually (lt_mem_nhds hq)).and (hsmall.and self_mem_nhdsWithin)).exists
   simp only [id] at hbig
   refine absurd hbig (not_lt.2 (ENNReal.div_le_of_le_mul ?_))
-  obtain ⟨y, hxy, hy⟩ := hpor x hxE (δ / 2) (by positivity)
-    (by linarith [hδs.trans (min_le_left _ _)])
-  set r := κ' * δ / 8
-  have hr : 0 < r := by positivity
-  have hrδ : r ≤ δ / 8 := by
-    have : κ' * δ ≤ 1 * δ := mul_le_mul_of_nonneg_right (min_le_right _ _) hδ.le
-    simp only [r]; linarith
-  have hsub : closedBall y r ⊆ closedBall x δ := by
-    refine closedBall_subset_closedBall' ?_
-    rw [dist_comm]; linarith
-  have hdisj : Disjoint (F ∩ closedBall x δ) (closedBall y r) := by
-    refine disjoint_left.2 fun z hz hzy ↦ ?_
-    have h1 := hy z hz.1
-    have h2 : κ' * (δ / 2) ≤ κ * (δ / 2) :=
-      mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)
-    rw [mem_closedBall, dist_comm] at hzy
-    have h3 : 0 < κ' * δ := by positivity
-    simp only [r] at hzy
-    linarith
-  have hD : μ (closedBall x δ) ≤ S * μ (closedBall y r) := by
-    have hKr : K * r = 2 * δ := by simp only [K, r]; field_simp; ring
-    have hK : 0 < K := by positivity
-    have hrs : r ≤ IsUnifLocDoublingMeasure.scalingScaleOf μ K := by
-      linarith [hδs.trans (min_le_right _ _)]
-    have := IsUnifLocDoublingMeasure.measure_mul_le_scalingConstantOf_mul μ (x := y)
-      ⟨hK, le_rfl⟩ hrs
-    rw [hKr] at this
-    refine (measure_mono (closedBall_subset_closedBall' ?_)).trans this
-    linarith
-  have hsum : q * μ (F ∩ closedBall x δ) ≤ μ (closedBall x δ) := by
-    have h1 : (S : ℝ≥0∞)⁻¹ * μ (F ∩ closedBall x δ) ≤ μ (closedBall y r) := by
-      rw [ENNReal.inv_mul_le_iff (ENNReal.coe_ne_zero.2 hS) ENNReal.coe_ne_top]
-      exact (measure_mono inter_subset_right).trans hD
-    calc q * μ (F ∩ closedBall x δ)
-        = μ (F ∩ closedBall x δ) + (S : ℝ≥0∞)⁻¹ * μ (F ∩ closedBall x δ) := by
-          rw [add_mul, one_mul]
-      _ ≤ μ (F ∩ closedBall x δ) + μ (closedBall y r) := by gcongr
-      _ = μ (F ∩ closedBall x δ ∪ closedBall y r) :=
-          (measure_union hdisj measurableSet_closedBall).symm
-      _ ≤ μ (closedBall x δ) := measure_mono (union_subset inter_subset_right hsub)
+  have hsum : q * μ (F ∩ closedBall x δ) ≤ μ (closedBall x δ) :=
+    one_add_inv_scalingConstant_mul_measure_le hκ hpor hxE hδ
+      (hδs.trans (min_le_left _ _)) (hδs.trans (min_le_right _ _))
   rw [mul_comm q⁻¹, ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le
     (Or.inl (ne_of_gt (lt_of_lt_of_le one_pos le_self_add)))
     (Or.inl (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,

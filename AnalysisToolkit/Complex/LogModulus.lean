@@ -116,27 +116,33 @@ private theorem integrable_mul_laplacian {w χ : ℂ → ℝ} (hw : LocallyInteg
   exact h.integrable_of_forall_notMem_eq_zero fun z hz ↦ by
     simp [image_eq_zero_of_notMem_tsupport hz]
 
+/-- `log ‖f‖` is locally integrable for `f` holomorphic on `Ω` with zeros of order `n`. -/
+private theorem locallyIntegrableOn_log_norm (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω)
+    (hn : ∀ z ∈ Ω, analyticOrderAt f z = n z) :
+    LocallyIntegrableOn (fun z ↦ Real.log ‖f z‖) Ω := by
+  refine (locallyIntegrableOn_iff hΩ.isLocallyClosed).2 fun K hKΩ hK ↦ ?_
+  obtain ⟨U, F, u, -, hKU, -, hu, -, hae⟩ := exists_log_norm_ae_eq hΩ hf hn hK hKΩ
+  have hsum : LocallyIntegrable fun z : ℂ ↦ ∑ a ∈ F, (n a : ℝ) * Real.log ‖z - a‖ :=
+    locallyIntegrable_finsetSum F fun a _ ↦ by
+      simp_rw [norm_sub_rev _ a]
+      exact (TauCeti.locallyIntegrable_log_norm_sub a).smul (n a : ℝ)
+  have hu' : ContinuousOn u K := fun z hz ↦
+    (hu z (hKU hz)).1.continuousAt.continuousWithinAt
+  refine ((hsum.integrableOn_isCompact hK).add (hu'.integrableOn_compact hK)).congr_fun_ae ?_
+  exact (ae_restrict_of_ae_restrict_of_subset hKU hae).mono fun _ h ↦ h.symm
+
 /-- For `f` holomorphic on the open set `Ω` with zeros of order `n`, `Δ log ‖f‖ = 2π Σ n(a) δ_a`
 in the sense of distributions on `Ω`. -/
 theorem isWeakLogModulus_log_norm (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω)
     (hn : ∀ z ∈ Ω, analyticOrderAt f z = n z) :
     IsWeakLogModulus Ω (fun z ↦ Real.log ‖f z‖) n := by
-  have hloc : LocallyIntegrableOn (fun z ↦ Real.log ‖f z‖) Ω := by
-    refine (locallyIntegrableOn_iff hΩ.isLocallyClosed).2 fun K hKΩ hK ↦ ?_
-    obtain ⟨U, F, u, -, hKU, -, hu, -, hae⟩ := exists_log_norm_ae_eq hΩ hf hn hK hKΩ
-    have hsum : LocallyIntegrable fun z : ℂ ↦ ∑ a ∈ F, (n a : ℝ) * Real.log ‖z - a‖ :=
-      locallyIntegrable_finsetSum F fun a _ ↦ by
-        simp_rw [norm_sub_rev _ a]
-        exact (TauCeti.locallyIntegrable_log_norm_sub a).smul (n a : ℝ)
-    have hu' : ContinuousOn u K := fun z hz ↦
-      (hu z (hKU hz)).1.continuousAt.continuousWithinAt
-    refine ((hsum.integrableOn_isCompact hK).add (hu'.integrableOn_compact hK)).congr_fun_ae ?_
-    exact (ae_restrict_of_ae_restrict_of_subset hKU hae).mono fun _ h ↦ h.symm
+  have hloc := locallyIntegrableOn_log_norm hΩ hf hn
   refine ⟨fun K hKΩ hK ↦ ?_, hloc, fun z hz ↦ ?_, fun χ hχ hc hs ↦ ?_⟩
   · have hfK : AnalyticOnNhd ℂ f K := hf.mono hKΩ
     refine ((MeromorphicOn.divisor f K).finiteSupport hK).subset fun a ha ↦ ?_
     rw [Function.mem_support, MeromorphicOn.divisor_apply hfK.meromorphicOn ha.1,
       (hfK a ha.1).meromorphicOrderAt_eq, hn a (hKΩ ha.1)]
+    -- The multiplicity `n a`, cast to the integers of the divisor.
     change ((n a : ℕ) : ℤ) ≠ 0
     exact_mod_cast ha.2
   · have hfz : f z ≠ 0 := by

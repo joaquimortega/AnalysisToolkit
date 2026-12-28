@@ -58,7 +58,7 @@ private lemma exists_isMorseOn_abs_sub_lt [T2Space M] [SigmaCompactSpace M] {L :
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   -- a global function of class `C²` which is equal to `u` near `L`
-  obtain ⟨v₀, hv₀, hvu⟩ := exists_contMDiff_eventuallyEq hUo hu hL hLU
+  obtain ⟨v₀, hv₀, hvu⟩ := exists_contMDiff_eventuallyEq hUo hu hL.isClosed hLU
   set v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨v₀, hv₀⟩
   -- the neighbourhood of `v` given by the Laplacian, and a smooth Morse function in it
   set N : Set C^2⟮I, M; 𝓘(ℝ), ℝ⟯ :=

@@ -30,12 +30,54 @@ namespace AnalysisToolkit.Pluripotential
 
 variable {n : ℕ}
 
+/-- The average of `smoothTransition ((t + 1) / 2)` on `[-1, 1]`, by symmetry. -/
+private lemma integral_smoothTransition_add_one_div_two :
+    ∫ t in (-1 : ℝ)..1, Real.smoothTransition ((t + 1) / 2) = 1 := by
+  set d : ℝ → ℝ := fun t ↦ Real.smoothTransition ((t + 1) / 2) with hd
+  have hdc : Continuous d := Real.smoothTransition.continuous.comp (by fun_prop)
+  have hsym (t : ℝ) : d t + d (-t) = 1 := by
+    have h (x : ℝ) : Real.smoothTransition x + Real.smoothTransition (1 - x) = 1 := by
+      have := (Real.smoothTransition.pos_denom x).ne'
+      simp only [Real.smoothTransition, sub_sub_cancel]
+      rw [add_comm (expNegInvGlue (1 - x)), ← add_div, div_self this]
+    have e : (-t + 1) / 2 = 1 - (t + 1) / 2 := by ring
+    simp only [hd, e]
+    exact h _
+  have hn : ∫ t in (-1 : ℝ)..1, d (-t) = ∫ t in (-1 : ℝ)..1, d t := by
+    rw [intervalIntegral.integral_comp_neg, neg_neg]
+  have : (∫ t in (-1 : ℝ)..1, d t) + ∫ t in (-1 : ℝ)..1, d (-t) = 2 := by
+    rw [← intervalIntegral.integral_add (hdc.intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun t ↦ d (-t)).intervalIntegrable _ _)]
+    simp only [hsym, intervalIntegral.integral_const, smul_eq_mul]
+    norm_num
+  rw [hn] at this
+  linarith
+
+/-- A function with slope in `[0, 1]` which is `0` below `-1` and the identity above `1` lies above
+the positive part. -/
+private lemma max_le_of_deriv_mem_unit {θ : ℝ → ℝ} (hdiff : Differentiable ℝ θ)
+    (h0 : ∀ s, 0 ≤ deriv θ s) (h1 : ∀ s, deriv θ s ≤ 1) (hl : ∀ s ≤ -1, θ s = 0)
+    (hr : ∀ s, 1 ≤ s → θ s = s) (s : ℝ) : max s 0 ≤ θ s := by
+  have hm : Monotone θ := monotone_of_deriv_nonneg hdiff h0
+  have hm2 : Monotone fun t ↦ t - θ t := by
+    refine monotone_of_deriv_nonneg (differentiable_id.sub hdiff) fun t ↦ ?_
+    have : HasDerivAt (fun t ↦ t - θ t) (1 - deriv θ t) t :=
+      (hasDerivAt_id t).sub (hdiff t).hasDerivAt
+    rw [this.deriv]
+    linarith [h1 t]
+  refine max_le ?_ ?_
+  · have := hm2 (le_max_left s 1)
+    simp only [hr _ (le_max_right s 1)] at this
+    linarith
+  · have := hm (min_le_left s (-1))
+    rwa [hl _ (min_le_right s (-1))] at this
+
 /-- There is a smooth convex function `θ ≥ max(·, 0)` with `0 ≤ θ' ≤ 1` which is `0` on `(-∞, -1]`
 and the identity on `[1, ∞)`. -/
 theorem exists_smooth_convex_pos_part : ∃ θ : ℝ → ℝ, ContDiff ℝ ∞ θ ∧ (∀ s, 0 ≤ deriv θ s) ∧
     (∀ s, deriv θ s ≤ 1) ∧ (∀ s, 0 ≤ deriv (deriv θ) s) ∧ (∀ s ≤ -1, θ s = 0) ∧
     (∀ s, 1 ≤ s → θ s = s) ∧ ∀ s, max s 0 ≤ θ s := by
-  set d : ℝ → ℝ := fun t ↦ Real.smoothTransition ((t + 1) / 2) with hd
+  set d : ℝ → ℝ := fun t ↦ Real.smoothTransition ((t + 1) / 2)
   have hds : ContDiff ℝ ∞ d :=
     Real.smoothTransition.contDiff.comp ((contDiff_id.add contDiff_const).div_const 2)
   have hdc : Continuous d := hds.continuous
@@ -62,25 +104,7 @@ theorem exists_smooth_convex_pos_part : ∃ θ : ℝ → ℝ, ContDiff ℝ ∞ �
       exact Real.smoothTransition.zero_of_nonpos (by linarith [ht.2])
     simp only [hθ]
     rw [intervalIntegral.integral_congr this, intervalIntegral.integral_zero]
-  have hsym (t : ℝ) : d t + d (-t) = 1 := by
-    have h (x : ℝ) : Real.smoothTransition x + Real.smoothTransition (1 - x) = 1 := by
-      have := (Real.smoothTransition.pos_denom x).ne'
-      simp only [Real.smoothTransition, sub_sub_cancel]
-      rw [add_comm (expNegInvGlue (1 - x)), ← add_div, div_self this]
-    have e : (-t + 1) / 2 = 1 - (t + 1) / 2 := by ring
-    simp only [hd, e]
-    exact h _
-  have hone : θ 1 = 1 := by
-    have hn : ∫ t in (-1 : ℝ)..1, d (-t) = ∫ t in (-1 : ℝ)..1, d t := by
-      rw [intervalIntegral.integral_comp_neg, neg_neg]
-    have : (∫ t in (-1 : ℝ)..1, d t) + ∫ t in (-1 : ℝ)..1, d (-t) = 2 := by
-      rw [← intervalIntegral.integral_add (hdc.intervalIntegrable _ _)
-        ((by fun_prop : Continuous fun t ↦ d (-t)).intervalIntegrable _ _)]
-      simp only [hsym, intervalIntegral.integral_const, smul_eq_mul]
-      norm_num
-    rw [hn] at this
-    simp only [hθ]
-    linarith
+  have hone : θ 1 = 1 := integral_smoothTransition_add_one_div_two
   have hr (s : ℝ) (hs : 1 ≤ s) : θ s = s := by
     have : EqOn d (fun _ ↦ 1) (uIcc 1 s) := fun t ht ↦ by
       rw [uIcc_of_le hs] at ht
@@ -91,21 +115,8 @@ theorem exists_smooth_convex_pos_part : ∃ θ : ℝ → ℝ, ContDiff ℝ ∞ �
     simp only [hθ] at hone ⊢
     rw [← hadd, hone]
     simp
-  refine ⟨θ, hsmooth, h0, h1, h2, hl, hr, fun s ↦ ?_⟩
-  have hdiff : Differentiable ℝ θ := fun s ↦ (hder s).differentiableAt
-  have hm : Monotone θ := monotone_of_deriv_nonneg hdiff h0
-  have hm2 : Monotone fun t ↦ t - θ t := by
-    refine monotone_of_deriv_nonneg (differentiable_id.sub hdiff) fun t ↦ ?_
-    have : HasDerivAt (fun t ↦ t - θ t) (1 - deriv θ t) t :=
-      (hasDerivAt_id t).sub (hdiff t).hasDerivAt
-    rw [this.deriv]
-    linarith [h1 t]
-  refine max_le ?_ ?_
-  · have := hm2 (le_max_left s 1)
-    simp only [hr _ (le_max_right s 1)] at this
-    linarith
-  · have := hm (min_le_left s (-1))
-    rwa [hl _ (min_le_right s (-1))] at this
+  refine ⟨θ, hsmooth, h0, h1, h2, hl, hr,
+    max_le_of_deriv_mem_unit (fun s ↦ (hder s).differentiableAt) h0 h1 hl hr⟩
 
 /-- **Gluing**: there is a smooth plurisubharmonic function equal to `w` on the ball of radius `r`
 and to `v` outside the ball of radius `R > r`, and at least `max v w` in the ball of radius `R`, if

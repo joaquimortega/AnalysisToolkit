@@ -10,25 +10,26 @@ public import AnalysisToolkit.Measures.LayerCakeExp
 public import AnalysisToolkit.Sequences.CarlesonLine
 
 /-!
-# Bounds of P. Jones's solution of `∂̄u = θρ` in the half-plane
+# Bounds of Jones's solution of `∂̄u = θρ` in the half-plane
 
 Let `h > 0` and let `ρ` be a finite measure carried by `{h ≤ Im w}`, and `‖θ‖ ≤ 1`.
 
 ## Main results
 
 * `norm_jonesDbarSol_le_of_isCarlesonWith`: if `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, then
-  `‖u z‖ ≤ (3/π) e^{6K}` on the strip `0 ≤ Im z ≤ h/5`.  The bound does not depend on `h`.
+  `‖u z‖ ≤ (2/π) (1 + s)/(1 - s) e^{4K}` on the strip `0 ≤ Im z ≤ s h`, `s < 1`.  The bound does
+  not depend on `h`.
 * `norm_jonesDbarSol_le_div_norm_sq`: decay, `‖u z‖ ≤ (8R/π) e^{ρ(ℂ)/(2h)} ρ(ℂ) / ‖z‖²` for
   `0 ≤ Im z`, `‖z‖ ≥ 2R`, if `ρ` is carried by `{‖w‖ ≤ R}`.
 * `norm_jonesDbarKernel_le_div`: `‖K(z, ζ)‖ ≤ (2/π) e^{ρ(ℂ)/(2h)} / ‖z - ζ‖` in the closed upper
   half-plane, with no Carleson condition.
-* `IsCarlesonWith.lintegral_poisson_le_three_mul_of_le`: Poisson integrals at heights `t ≥ h` of a
-  measure which is Carleson at the scales `r ≥ h`.
+* `isCarlesonWith_zero_of_ae_le_im`: for a measure carried by `{h ≤ Im w}` the Carleson condition
+  at the scales `r ≥ h` is the one at all scales.
 
 **Provenance.** `OrtegaCerdaSeip/Jones/{Basic, Estimates}.lean` of MR2500512 (same author,
-Apache-2.0).  Changes: support in `{h ≤ Im w}` and strip `Im z ≤ h/5` for every `h > 0` (the source
-has `h = 10`); the constant `e^{12K}` of the source is improved to `e^{6K}`; the decay has explicit
-constants.
+Apache-2.0).  Changes: support in `{h ≤ Im w}` for every `h > 0` and strip `Im z ≤ s h` for every
+`s < 1` (the source has `h = 10`, `s = 1/5`); the constant `e^{12K}` of the source is improved to
+`e^{4K}`; the decay has explicit constants.
 -/
 
 public noncomputable section
@@ -38,44 +39,19 @@ open scoped ENNReal NNReal ComplexConjugate
 
 namespace AnalysisToolkit
 
-/-- **Poisson bound above height `h`.**  If `ν (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h > 0`, then
-`∫ t/(|w - s|² + t²) dν w ≤ 3K` for `s ∈ ℝ` and `t ≥ h`. -/
-theorem IsCarlesonWith.lintegral_poisson_le_three_mul_of_le {ν : Measure ℂ} {K : ℝ≥0} {h : ℝ}
-    (hC : IsCarlesonWith (range ofReal) h ν K) (hh : 0 < h) (s : ℝ) {t : ℝ} (ht : h ≤ t) :
-    ∫⁻ w, ENNReal.ofReal (t / (‖w - s‖ ^ 2 + t ^ 2)) ∂ν ≤ 3 * K := by
-  set f : ℂ → ℂ := fun w ↦ ((h⁻¹ : ℝ) : ℂ) * w
-  have hf : Measurable f := by fun_prop
-  set ν' := ENNReal.ofReal h⁻¹ • ν.map f
-  have hC' : IsCarlesonWith (range ofReal) 1 ν' K := by
-    rintro _ ⟨x, rfl⟩ r hr0 hr1
-    have hsub : f ⁻¹' ball (x : ℂ) r ⊆ ball ((h * x : ℝ) : ℂ) (h * r) := by
-      intro w hw
-      rw [mem_preimage, mem_ball, dist_eq_norm] at hw
-      rw [mem_ball, dist_eq_norm]
-      have : w - ((h * x : ℝ) : ℂ) = (h : ℂ) * (f w - x) := by
-        have : (h : ℂ) ≠ 0 := ofReal_ne_zero.2 hh.ne'
-        simp only [f]
-        push_cast
-        field_simp
-      rw [this, norm_mul, Complex.norm_real, Real.norm_of_nonneg hh.le]
-      exact mul_lt_mul_of_pos_left hw hh
-    have h1 := hC _ (mem_range_self (h * x)) (h * r) (mul_pos hh hr0)
-      (le_mul_of_one_le_right hh.le hr1)
-    rw [smul_apply, Measure.map_apply hf measurableSet_ball, smul_eq_mul]
-    refine (mul_le_mul_right ((measure_mono hsub).trans h1) _).trans_eq ?_
-    rw [ENNReal.ofReal_mul hh.le, ENNReal.ofReal_inv_of_pos hh, mul_left_comm, ← mul_assoc,
-      ← mul_assoc, mul_assoc (K : ℝ≥0∞), ENNReal.inv_mul_cancel
-        (ENNReal.ofReal_pos.2 hh).ne' ENNReal.ofReal_ne_top, mul_one]
-  have key := hC'.lintegral_poisson_le_three_mul (s / h) (t := t / h) ((one_le_div hh).2 ht)
-  rw [lintegral_smul_measure, lintegral_map (by fun_prop) hf, smul_eq_mul,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at key
-  refine le_of_eq_of_le (lintegral_congr fun w ↦ ?_) key
-  have hfw : f w - ((s / h : ℝ) : ℂ) = ((h⁻¹ : ℝ) : ℂ) * (w - s) := by
-    simp only [f]; push_cast; ring
-  rw [← ENNReal.ofReal_mul (inv_nonneg.2 hh.le), hfw, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (inv_nonneg.2 hh.le)]
-  congr 1
-  field_simp
+/-- For a measure carried by `{h ≤ Im w}` the Carleson condition on the real line at the scales
+`r ≥ h` is the one at all scales. -/
+theorem isCarlesonWith_zero_of_ae_le_im {ν : Measure ℂ} {K : ℝ≥0} {h : ℝ}
+    (hC : IsCarlesonWith (range ofReal) h ν K) (hν : ∀ᵐ w ∂ν, h ≤ w.im) :
+    IsCarlesonWith (range ofReal) 0 ν K := by
+  rintro _ ⟨x, rfl⟩ r hr0 -
+  rcases le_total h r with hr | hr
+  · exact hC _ (mem_range_self x) r hr0 hr
+  · refine (measure_mono_null (fun w hw ↦ ?_) (ae_iff.1 hν)).trans_le zero_le
+    rw [mem_ball, dist_eq_norm] at hw
+    have := (Complex.im_le_norm (w - x)).trans_lt hw
+    simp only [sub_im, ofReal_im, sub_zero] at this
+    exact not_le.2 (this.trans_le hr)
 
 /-! ## The modulus of the exponential factor -/
 
@@ -84,9 +60,6 @@ private def weight (z w : ℂ) : ℝ := (z.im + w.im) / ‖z - conj w‖ ^ 2
 
 /-- `P(z, t) = ∫_{Im w ≤ t} weight z w dρ w`. -/
 private def pot (ρ : Measure ℂ) (z : ℂ) (t : ℝ) : ℝ := ∫ w in {w : ℂ | w.im ≤ t}, weight z w ∂ρ
-
-private theorem add_im_le_norm (z w : ℂ) : z.im + w.im ≤ ‖z - conj w‖ := by
-  simpa using Complex.im_le_norm (z - conj w)
 
 private theorem measurableSet_im_le (t : ℝ) : MeasurableSet {w : ℂ | w.im ≤ t} :=
   measurableSet_le Complex.measurable_im measurable_const
@@ -100,7 +73,7 @@ private theorem weight_nonneg {z w : ℂ} (hz : 0 ≤ z.im) (hw : 0 ≤ w.im) : 
 private theorem norm_weight_le {z w : ℂ} {c : ℝ} (hc : 0 < c) (h : c ≤ z.im + w.im) :
     ‖weight z w‖ ≤ 1 / c := by
   have hpos : 0 < z.im + w.im := hc.trans_le h
-  have hn := add_im_le_norm z w
+  have hn := add_im_le_norm_sub_conj z w
   have h1 : weight z w ≤ 1 / (z.im + w.im) := by
     rw [weight, div_le_div_iff₀ (pow_pos (hpos.trans_le hn) 2) hpos]
     nlinarith
@@ -151,7 +124,7 @@ private theorem re_exponent [IsFiniteMeasure ρ] (hh : 0 < h) (hρ : ∀ᵐ w �
     refine Integrable.of_bound (by fun_prop : Measurable fun w : ℂ ↦
       I / (a - conj w)).aestronglyMeasurable (1 / h) ((hb ha).mono fun w hw ↦ ?_)
     rw [norm_div, Complex.norm_I]
-    exact one_div_le_one_div_of_le hh (hw.trans (add_im_le_norm a w))
+    exact one_div_le_one_div_of_le hh (hw.trans (add_im_le_norm_sub_conj a w))
   have hre := integral_re ((hint hζ).sub (hint hz))
   simp only [RCLike.re_to_complex, Pi.sub_apply] at hre
   rw [jonesDbarExponent, ← hre, pot, pot,
@@ -182,9 +155,9 @@ private theorem pot_self_le_mass [IsFiniteMeasure ρ] (hh : 0 < h) (hρ : ∀ᵐ
         exact ENNReal.toReal_mono (measure_ne_top ρ univ) (Measure.restrict_le_self _)
     _ = ρ.real univ / (2 * h) := by ring
 
-/-- **Carleson bound** for the positive part of the exponent: `P(ζ, Im ζ) ≤ 6K`. -/
+/-- **Carleson bound** for the positive part of the exponent: `P(ζ, Im ζ) ≤ 4K`. -/
 private theorem pot_self_le (hh : 0 < h) (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K : ℝ≥0}
-    (hC : IsCarlesonWith (range ofReal) h ρ K) (ζ : ℂ) : pot ρ ζ ζ.im ≤ 6 * K := by
+    (hC : IsCarlesonWith (range ofReal) h ρ K) (ζ : ℂ) : pot ρ ζ ζ.im ≤ 4 * K := by
   by_cases ht : ζ.im < h
   · have h0 : ρ.restrict {w : ℂ | w.im ≤ ζ.im} = 0 := by
       rw [Measure.restrict_eq_zero]
@@ -210,70 +183,95 @@ private theorem pot_self_le (hh : 0 < h) (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K :
         setLIntegral_le_lintegral _ _
     _ = ENNReal.ofReal 2 * ∫⁻ w, ENNReal.ofReal (ζ.im / (‖w - (ζ.re : ℂ)‖ ^ 2 + ζ.im ^ 2)) ∂ρ :=
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-    _ ≤ ENNReal.ofReal 2 * (3 * K) := by
-        gcongr; exact hC.lintegral_poisson_le_three_mul_of_le hh ζ.re ht
-    _ = ENNReal.ofReal (6 * K) := by
+    _ ≤ ENNReal.ofReal 2 * (2 * K) := by
+        gcongr
+        exact (isCarlesonWith_zero_of_ae_le_im hC hρ).lintegral_poisson_le_two_mul ζ.re hζ
+    _ = ENNReal.ofReal (4 * K) := by
         rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_coe_nnreal,
-          show ENNReal.ofReal 6 = 2 * 3 by norm_num, show ENNReal.ofReal 2 = 2 by norm_num,
+          show ENNReal.ofReal 4 = 2 * 2 by norm_num, show ENNReal.ofReal 2 = 2 by norm_num,
           mul_assoc]
 
 /-! ## Bounds of the kernel and of the solution -/
 
-/-- Geometry of the strip: for `0 ≤ Im z ≤ h/5` and `Im ζ ≥ h` one has `|z - ζ| ≥ (2/3)|z - ζ̄|`,
-hence `Im ζ / (|z - ζ| |z - ζ̄|) ≤ (3/2) (Im z + Im ζ)/|z - ζ̄|²`. -/
-private theorem im_div_le_weight (hh : 0 < h) {z ζ : ℂ} (hz0 : 0 ≤ z.im) (hz : z.im ≤ h / 5)
-    (hζ : h ≤ ζ.im) : ζ.im / (‖z - ζ‖ * ‖z - conj ζ‖) ≤ 3 / 2 * weight z ζ := by
+/-- Geometry of the strip: for `0 ≤ Im z ≤ s h`, `s < 1`, and `Im ζ ≥ h` one has
+`(1 - s) |z - ζ̄| ≤ (1 + s) |z - ζ|`, hence
+`Im ζ / (|z - ζ| |z - ζ̄|) ≤ (1 + s)/(1 - s) · (Im z + Im ζ)/|z - ζ̄|²`. -/
+private theorem im_div_le_weight (hh : 0 < h) {z ζ : ℂ} {s : ℝ} (hs : s < 1) (hz0 : 0 ≤ z.im)
+    (hz : z.im ≤ s * h) (hζ : h ≤ ζ.im) :
+    ζ.im / (‖z - ζ‖ * ‖z - conj ζ‖) ≤ (1 + s) / (1 - s) * weight z ζ := by
+  have hs0 : 0 ≤ s := by
+    by_contra h0
+    nlinarith [not_le.1 h0]
   set a := ‖z - ζ‖
   set b := ‖z - conj ζ‖
-  have hb0 : 0 < b := by linarith [add_im_le_norm z ζ]
+  have hb0 : 0 < b := by linarith [add_im_le_norm_sub_conj z ζ]
   have ha2 : a ^ 2 = (z.re - ζ.re) ^ 2 + (z.im - ζ.im) ^ 2 := by
     simp only [a, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im]; ring
   have hb2 : b ^ 2 = (z.re - ζ.re) ^ 2 + (z.im + ζ.im) ^ 2 := by
     simp only [b, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
       Complex.conj_re, Complex.conj_im]; ring
-  have ha : 2 / 3 * b ≤ a := by
-    refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 ?_
-    rw [mul_pow, ha2, hb2]
-    nlinarith [sq_nonneg (z.re - ζ.re),
-      mul_nonneg (by linarith : 0 ≤ ζ.im - 5 * z.im) (by linarith : 0 ≤ 5 * ζ.im - z.im)]
-  calc ζ.im / (a * b) ≤ ζ.im / ((2 / 3 * b) * b) :=
-        div_le_div_of_nonneg_left (by linarith) (by positivity)
-          (mul_le_mul_of_nonneg_right ha hb0.le)
-    _ = 3 / 2 * (ζ.im / b ^ 2) := by field_simp
-    _ ≤ 3 / 2 * weight z ζ := by
-        rw [weight]; gcongr; linarith
+  have : 0 < 1 - s := by linarith
+  have hzζ : z.im ≤ s * ζ.im := hz.trans (mul_le_mul_of_nonneg_left hζ hs0)
+  have ha : (1 - s) * b ≤ (1 + s) * a := by
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+    rw [mul_pow, mul_pow, ha2, hb2]
+    have e1 : (1 - s) * (z.im + ζ.im) ≤ (1 + s) * (ζ.im - z.im) := by nlinarith
+    have e2 : 0 ≤ (1 - s) * (z.im + ζ.im) := by
+      have : 0 ≤ ζ.im := hh.le.trans hζ
+      positivity
+    have e3 := pow_le_pow_left₀ e2 e1 2
+    have e4 : (1 - s) ^ 2 ≤ (1 + s) ^ 2 := by nlinarith
+    nlinarith [mul_le_mul_of_nonneg_right e4 (sq_nonneg (z.re - ζ.re))]
+  have ha0 : 0 < a := by
+    have : 0 < (1 + s) * a := lt_of_lt_of_le (by positivity) ha
+    exact pos_of_mul_pos_right this (by positivity)
+  have hζ0 : 0 < ζ.im := hh.trans_le hζ
+  rw [weight, div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
+  -- reassociate the left side of the cross-multiplied inequality
+  change ζ.im * ((1 - s) * b ^ 2) ≤ _
+  calc ζ.im * ((1 - s) * b ^ 2) = ζ.im * b * ((1 - s) * b) := by ring
+    _ ≤ ζ.im * b * ((1 + s) * a) := by gcongr
+    _ = (1 + s) * ζ.im * (a * b) := by ring
+    _ ≤ (1 + s) * (z.im + ζ.im) * (a * b) := by gcongr; linarith
 
-/-- Bound of Jones's kernel on the strip `0 ≤ Im z ≤ h/5`. -/
+/-- Bound of Jones's kernel on the strip `0 ≤ Im z ≤ s h`. -/
 private theorem norm_kernel_le_strip [IsFiniteMeasure ρ] (hh : 0 < h)
     (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K : ℝ≥0} (hC : IsCarlesonWith (range ofReal) h ρ K) {z ζ : ℂ}
-    (hz0 : 0 ≤ z.im) (hz : z.im ≤ h / 5) (hζ : h ≤ ζ.im) :
+    {s : ℝ} (hs : s < 1) (hz0 : 0 ≤ z.im) (hz : z.im ≤ s * h) (hζ : h ≤ ζ.im) :
     ‖jonesDbarKernel ρ z ζ‖ ≤
-      3 / Real.pi * Real.exp (6 * K) * (weight z ζ * Real.exp (-pot ρ z ζ.im)) := by
+      2 / Real.pi * ((1 + s) / (1 - s)) * Real.exp (4 * K) *
+        (weight z ζ * Real.exp (-pot ρ z ζ.im)) := by
   have hζ0 : 0 ≤ ζ.im := hh.le.trans hζ
   rw [norm_kernel_eq hh hρ hz0 hζ0]
-  have h1 := im_div_le_weight hh hz0 hz hζ
+  have h1 := im_div_le_weight hh hs hz0 hz hζ
   have h2 : Real.exp (pot ρ ζ ζ.im - pot ρ z ζ.im) ≤
-      Real.exp (6 * K) * Real.exp (-pot ρ z ζ.im) := by
+      Real.exp (4 * K) * Real.exp (-pot ρ z ζ.im) := by
     rw [← Real.exp_add]
     exact Real.exp_le_exp.2 (by linarith [pot_self_le hh hρ hC ζ])
   have h0 : 0 ≤ ζ.im / (‖z - ζ‖ * ‖z - conj ζ‖) := div_nonneg hζ0 (by positivity)
   calc 2 / Real.pi * (ζ.im / (‖z - ζ‖ * ‖z - conj ζ‖)) *
         Real.exp (pot ρ ζ ζ.im - pot ρ z ζ.im)
-      ≤ 2 / Real.pi * (3 / 2 * weight z ζ) *
-        (Real.exp (6 * K) * Real.exp (-pot ρ z ζ.im)) :=
+      ≤ 2 / Real.pi * ((1 + s) / (1 - s) * weight z ζ) *
+        (Real.exp (4 * K) * Real.exp (-pot ρ z ζ.im)) :=
         mul_le_mul (mul_le_mul_of_nonneg_left h1 (by positivity)) h2 (Real.exp_pos _).le
           (mul_nonneg (by positivity) (h0.trans h1))
-    _ = _ := by field_simp
+    _ = _ := by ring
 
-/-- **P. Jones's estimate on the strip.** Let `ρ` be a finite measure carried by `{h ≤ Im w}`,
-`h > 0`, with `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ`, `r ≥ h`, and let `‖θ‖ ≤ 1`. Then
-`‖jonesDbarSol ρ θ z‖ ≤ (3/π) e^{6K}` for `0 ≤ Im z ≤ h/5`. -/
+/-- **Jones's estimate on the strip**: `‖jonesDbarSol ρ θ z‖ ≤ (2/π) (1 + s)/(1 - s) e^{4K}` for
+`0 ≤ Im z ≤ s h`, `s < 1`, if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, with
+`ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, and `‖θ‖ ≤ 1`. -/
 theorem norm_jonesDbarSol_le_of_isCarlesonWith [IsFiniteMeasure ρ] (hh : 0 < h)
     (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K : ℝ≥0} (hC : IsCarlesonWith (range ofReal) h ρ K)
-    {θ : ℂ → ℂ} (hθ : ∀ᵐ w ∂ρ, ‖θ w‖ ≤ 1) {z : ℂ} (hz0 : 0 ≤ z.im) (hz : z.im ≤ h / 5) :
-    ‖jonesDbarSol ρ θ z‖ ≤ 3 / Real.pi * Real.exp (6 * K) := by
-  set C := 3 / Real.pi * Real.exp (6 * K)
-  have hC0 : 0 ≤ C := by positivity
+    {θ : ℂ → ℂ} (hθ : ∀ᵐ w ∂ρ, ‖θ w‖ ≤ 1) {s : ℝ} (hs : s < 1) {z : ℂ} (hz0 : 0 ≤ z.im)
+    (hz : z.im ≤ s * h) :
+    ‖jonesDbarSol ρ θ z‖ ≤ 2 / Real.pi * ((1 + s) / (1 - s)) * Real.exp (4 * K) := by
+  have hs0 : 0 ≤ s := by
+    by_contra h0
+    nlinarith [not_le.1 h0]
+  set C := 2 / Real.pi * ((1 + s) / (1 - s)) * Real.exp (4 * K)
+  have hC0 : 0 ≤ C := by
+    have : 0 < 1 - s := by linarith
+    positivity
   set ρz := ρ.withDensity fun w ↦ ENNReal.ofReal (weight z w)
   have hρz : IsFiniteMeasure ρz := isFiniteMeasure_withDensity_ofReal
     (integrable_weight hh (hρ.mono fun w hw ↦ by linarith)).2
@@ -287,7 +285,7 @@ theorem norm_jonesDbarSol_le_of_isCarlesonWith [IsFiniteMeasure ρ] (hh : 0 < h)
     rw [← ENNReal.ofReal_mul (weight_nonneg hz0 (hh.le.trans hζ)), ← ENNReal.ofReal_mul hC0,
       ← ofReal_norm, norm_mul]
     exact ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_right (norm_nonneg _) hθζ).trans
-      (norm_kernel_le_strip hh hρ hC hz0 hz hζ))
+      (norm_kernel_le_strip hh hρ hC hs hz0 hz hζ))
   have hlc := lintegral_exp_neg_measure_sublevel_le_one ρz Complex.measurable_im
   simp_rw [← hpot] at hlc
   have key : ‖jonesDbarSol ρ θ z‖ₑ ≤ ENNReal.ofReal C :=
@@ -314,7 +312,7 @@ theorem norm_jonesDbarKernel_le_div [IsFiniteMeasure ρ] (hh : 0 < h) (hρ : ∀
     ‖jonesDbarKernel ρ z ζ‖ ≤
       2 / Real.pi * Real.exp (ρ.real univ / (2 * h)) / ‖z - ζ‖ := by
   rw [norm_kernel_eq hh hρ hz hζ]
-  have hb : ζ.im ≤ ‖z - conj ζ‖ := by linarith [add_im_le_norm z ζ]
+  have hb : ζ.im ≤ ‖z - conj ζ‖ := by linarith [add_im_le_norm_sub_conj z ζ]
   have h1 : ζ.im / (‖z - ζ‖ * ‖z - conj ζ‖) ≤ 1 / ‖z - ζ‖ := by
     rw [mul_comm, ← div_div]
     exact div_le_div_of_nonneg_right (div_le_one_of_le₀ hb (norm_nonneg _)) (norm_nonneg _)

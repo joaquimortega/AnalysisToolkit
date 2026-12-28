@@ -284,6 +284,61 @@ private theorem massRadius_div_pow_le_tsum {Y : Type*} [MetricSpace Y] [Measurab
   gcongr
   exact (div_le_div_of_nonneg_left hρz hd (le_max_left _ _)).trans (hdecay n hn1)
 
+/-- The geometric decay of `ρ(z) / d(z,w)` on the dyadic annuli around `w`. -/
+private theorem massRadius_div_dist_le_pow {Y : Type*} [MetricSpace Y] [MeasurableSpace Y]
+    {μ : Measure Y} {A α : ℝ} (hA : 0 ≤ A) (hα : 0 ≤ α) {w z : Y} (hρw : 0 < massRadius μ w)
+    (hdec : massRadius μ w ≤ dist w z →
+      massRadius μ z / dist w z ≤ A * (massRadius μ w / dist w z) ^ α)
+    (n : ℕ) (hn : 2 ^ n * massRadius μ w ≤ dist z w) :
+    massRadius μ z / dist z w ≤ A * ((2 : ℝ) ^ (-α)) ^ n := by
+  have h2n : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ one_le_two
+  have hle : massRadius μ w ≤ dist w z := by
+    rw [dist_comm]; exact (le_mul_of_one_le_left hρw.le h2n).trans hn
+  have h := hdec hle
+  rw [dist_comm w z] at h
+  have hd : 0 < dist z w := by rw [dist_comm]; exact hρw.trans_le hle
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ hA)
+  have hv : massRadius μ w / dist z w ≤ ((2 : ℝ) ^ n)⁻¹ := by
+    rwa [div_le_iff₀ hd, inv_mul_eq_div, le_div_iff₀' (by positivity)]
+  calc (massRadius μ w / dist z w) ^ α ≤ (((2 : ℝ) ^ n)⁻¹) ^ α := by gcongr
+    _ = ((2 : ℝ) ^ (-α)) ^ n := by
+      rw [Real.inv_rpow (by positivity), ← Real.rpow_pow_comm zero_le_two, ← inv_pow,
+        ← Real.rpow_neg zero_le_two]
+
+/-- The integral of a function bounded by a constant on a ball of mass `≤ 1` plus a geometric
+series of indicators of balls of geometrically growing mass. -/
+private theorem setLIntegral_le_of_le_tsum_indicator {Y : Type*} [PseudoMetricSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] {μ : Measure Y} {S : Set Y}
+    (hS : MeasurableSet S) {f : Y → ℝ≥0∞} {w : Y} {a c e D : ℝ≥0∞} {ρ : ℝ} {r : ℕ → ℝ}
+    (hpt : ∀ z ∈ S, f z ≤ (ball w ρ).indicator (fun _ ↦ a) z +
+      ∑' n : ℕ, (ball w (r n)).indicator (fun _ ↦ c * e ^ n) z)
+    (h0 : μ (ball w ρ) ≤ 1) (hr : ∀ n : ℕ, μ (ball w (r n)) ≤ D ^ (n + 1)) :
+    ∫⁻ z in S, f z ∂μ ≤ a + c * D * (1 - e * D)⁻¹ := by
+  have hmeas : ∀ (s : ℝ) (k : ℝ≥0∞), Measurable ((ball w s).indicator fun _ ↦ k) :=
+    fun _ _ ↦ measurable_const.indicator measurableSet_ball
+  calc ∫⁻ z in S, f z ∂μ
+      ≤ ∫⁻ z, ((ball w ρ).indicator (fun _ ↦ a) z +
+          ∑' n : ℕ, (ball w (r n)).indicator (fun _ ↦ c * e ^ n) z) ∂μ :=
+        (setLIntegral_mono' hS hpt).trans (setLIntegral_le_lintegral _ _)
+    _ = a * μ (ball w ρ) + ∑' n : ℕ, c * e ^ n * μ (ball w (r n)) := by
+        rw [lintegral_add_left (hmeas _ _), lintegral_tsum fun _ ↦ (hmeas _ _).aemeasurable,
+          lintegral_indicator_const measurableSet_ball]
+        exact congrArg _ (tsum_congr fun n ↦ lintegral_indicator_const measurableSet_ball _)
+    _ ≤ a + ∑' n : ℕ, c * D * (e * D) ^ n := by
+        refine add_le_add (mul_le_of_le_one_right' h0) (tsum_le_tsum fun n ↦ ?_)
+        calc c * e ^ n * μ (ball w (r n)) ≤ c * e ^ n * D ^ (n + 1) := by gcongr; exact hr n
+          _ = c * D * (e * D) ^ n := by ring
+    _ = a + c * D * (1 - e * D)⁻¹ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+
+/-- High powers of `θ < 1` beat a given constant. -/
+private theorem exists_forall_pow_mul_lt_one {θ D : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ < 1) (hD : 0 < D) :
+    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → θ ^ m * D < 1 := by
+  obtain ⟨m₀, hm₀⟩ := exists_pow_lt_of_lt_one (inv_pos.2 hD) hθ1
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  have h1 : θ ^ m < D⁻¹ := (pow_le_pow_of_le_one hθ hθ1.le hm).trans_lt hm₀
+  have h2 := mul_lt_mul_of_pos_right h1 hD
+  rwa [inv_mul_cancel₀ hD.ne'] at h2
+
 /-- The integral over `B(w,R)`, where `R` bounds `ρ`. -/
 private theorem exists_setLIntegral_massRadius_div_max_pow_le_aux [BorelSpace X] (C : ℝ≥0) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ δ : ℝ, 0 < δ → ∃ K : ℝ≥0, ∀ (μ : Measure X)
@@ -299,12 +354,9 @@ private theorem exists_setLIntegral_massRadius_div_max_pow_le_aux [BorelSpace X]
   set θ : ℝ := 2 ^ (-α)
   have hθ : 0 < θ := by positivity
   have hθ1 : θ < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)
-  obtain ⟨m₀, hm₀⟩ := exists_pow_lt_of_lt_one (inv_pos.2 hD0) hθ1
+  obtain ⟨m₀, hm₀⟩ := exists_forall_pow_mul_lt_one hθ.le hθ1 hD0
   refine ⟨m₀, fun m hm δ hδ ↦ ?_⟩
-  have hθm : θ ^ m * D < 1 := by
-    have h1 : θ ^ m < (D : ℝ)⁻¹ := (pow_le_pow_of_le_one hθ.le hθ1.le hm).trans_lt hm₀
-    have h2 := mul_lt_mul_of_pos_right h1 hD0
-    rwa [inv_mul_cancel₀ hD0.ne'] at h2
+  have hθm : θ ^ m * D < 1 := hm₀ m hm
   set q : ℝ≥0∞ := ENNReal.ofReal (θ ^ m) * D with hqdef
   have hq : q < 1 := by
     rw [hqdef, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
@@ -333,45 +385,32 @@ private theorem exists_setLIntegral_massRadius_div_max_pow_le_aux [BorelSpace X]
             (fun _ ↦ ENNReal.ofReal (A ^ m) * ENNReal.ofReal (θ ^ m) ^ n) z := by
     intro z hz
     rw [mem_ball] at hz
-    refine massRadius_div_pow_le_tsum hA.le hθ.le hδ m hρw hz fun n hn ↦ ?_
-    have h2n : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ one_le_two
-    have hle : ρw ≤ dist w z := by
-      rw [dist_comm]; exact (le_mul_of_one_le_left hρw.le h2n).trans hn
-    have h := hdec μ R hC w z (hne w) (hne z) hle (by rw [dist_comm]; exact hz.le)
-    rw [dist_comm w z] at h
-    have hd : 0 < dist z w := by rw [dist_comm]; exact hρw.trans_le hle
-    refine h.trans (mul_le_mul_of_nonneg_left ?_ hA.le)
-    have hv : ρw / dist z w ≤ ((2 : ℝ) ^ n)⁻¹ := by
-      rwa [div_le_iff₀ hd, inv_mul_eq_div, le_div_iff₀' (by positivity)]
-    calc (ρw / dist z w) ^ α ≤ (((2 : ℝ) ^ n)⁻¹) ^ α := by gcongr
-      _ = θ ^ n := by
-        rw [Real.inv_rpow (by positivity), ← Real.rpow_pow_comm zero_le_two, ← inv_pow,
-          ← Real.rpow_neg zero_le_two]
+    exact massRadius_div_pow_le_tsum hA.le hθ.le hδ m hρw hz fun n hn ↦
+      massRadius_div_dist_le_pow hA.le hα.le hρw
+        (fun h ↦ hdec μ R hC w z (hne w) (hne z) h (by rw [dist_comm]; exact hz.le)) n hn
   have hmassle : ∀ n : ℕ,
       μ (ball w (min (2 ^ (n + 1) * ρw) R)) ≤ (D : ℝ≥0∞) ^ (n + 1) := fun n ↦
     (measure_ball_le_pow (R := 6 * R) hD w (t := ρw) (n + 1) (min_le_left _ _)
       ((min_le_right _ _).trans (by linarith))).trans
       (mul_le_of_le_one_right' (measure_ball_massRadius_le_one μ w))
-  have hmeas : ∀ (s : ℝ) (c : ℝ≥0∞), Measurable ((ball w s).indicator fun _ ↦ c) :=
-    fun _ _ ↦ measurable_const.indicator measurableSet_ball
-  calc ∫⁻ z in ball w R, ENNReal.ofReal ((massRadius μ z / max (dist z w) (δ * ρw)) ^ m) ∂μ
-      ≤ ∫⁻ z, ((ball w ρw).indicator (fun _ ↦ a) z +
-          ∑' n : ℕ, (ball w (min (2 ^ (n + 1) * ρw) R)).indicator
-            (fun _ ↦ ENNReal.ofReal (A ^ m) * ENNReal.ofReal (θ ^ m) ^ n) z) ∂μ :=
-        (setLIntegral_mono' measurableSet_ball hpt).trans (setLIntegral_le_lintegral _ _)
-    _ = a * μ (ball w ρw) + ∑' n : ℕ, ENNReal.ofReal (A ^ m) * ENNReal.ofReal (θ ^ m) ^ n *
-          μ (ball w (min (2 ^ (n + 1) * ρw) R)) := by
-        rw [lintegral_add_left (hmeas _ _), lintegral_tsum fun _ ↦ (hmeas _ _).aemeasurable,
-          lintegral_indicator_const measurableSet_ball]
-        exact congrArg _ (tsum_congr fun n ↦ lintegral_indicator_const measurableSet_ball _)
-    _ ≤ a + ∑' n : ℕ, b * q ^ n := by
-        refine add_le_add ?_ (tsum_le_tsum fun n ↦ ?_)
-        · exact mul_le_of_le_one_right' (measure_ball_massRadius_le_one μ w)
-        calc _ ≤ ENNReal.ofReal (A ^ m) * ENNReal.ofReal (θ ^ m) ^ n * (D : ℝ≥0∞) ^ (n + 1) := by
-              gcongr
-              exact hmassle n
-          _ = b * q ^ n := by rw [hbdef, hqdef]; ring
-    _ = a + b * (1 - q)⁻¹ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+  refine (setLIntegral_le_of_le_tsum_indicator (D := D) measurableSet_ball hpt
+    (measure_ball_massRadius_le_one μ w) hmassle).trans_eq ?_
+  rw [hbdef, hqdef]
+
+/-- Far from `w`, the truncated kernel centred at `w` is at most the one centred at a point `y`
+of a covering of radius `R ≥ ρ(y)`. -/
+private theorem ofReal_massRadius_div_max_pow_le_of_mem {Y : Type*} [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure Y} {R δ : ℝ} {w y z : Y} (hρy : massRadius μ y ≤ R)
+    (hρy0 : 0 < massRadius μ y) (hzw : R ≤ dist z w) (hzy : dist z y < R) (m : ℕ) :
+    ENNReal.ofReal ((massRadius μ z / max (dist z w) (δ * massRadius μ w)) ^ m) ≤
+      ENNReal.ofReal ((massRadius μ z / max (dist z y) (1 * massRadius μ y)) ^ m) := by
+  have hM2 : max (dist z y) (1 * massRadius μ y) ≤ max (dist z w) (δ * massRadius μ w) :=
+    (max_le hzy.le (by rwa [one_mul])).trans (hzw.trans (le_max_left _ _))
+  have h0 := massRadius_nonneg μ z
+  have hpos : 0 < max (dist z y) (1 * massRadius μ y) := lt_max_of_lt_right (by rwa [one_mul])
+  exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
+    (div_nonneg h0 (le_max_of_le_left dist_nonneg))
+    (div_le_div_of_nonneg_left h0 hpos hM2) m)
 
 /-- **The kernel `(ρ(z)/d(z,w))^m`**, truncated at `d(z,w) = δρ(w)`: for `m` large its integral over
 `B(w,R₁)` is bounded uniformly in `w`. Here `R` is a radius such that all balls of radius `R` have
@@ -409,17 +448,10 @@ theorem exists_setLIntegral_massRadius_div_max_pow_le [BorelSpace X] (C : ℝ≥
     refine le_add_left (le_trans ?_ (Finset.single_le_sum
       (f := fun y ↦ (ball y R).indicator (f y · 1) z) (fun _ _ ↦ zero_le) hy))
     rw [indicator_of_mem hzy]
-    have hρy : massRadius μ y ≤ R := massRadius_le (hmass y)
-    have hM2 : max (dist z y) (1 * massRadius μ y) ≤ max (dist z w) (δ * massRadius μ w) :=
-      (max_le (mem_ball.1 hzy).le (by rwa [one_mul])).trans (hz1.trans (le_max_left _ _))
     have : IsUnifLocDoublingMeasure μ :=
       isUnifLocDoublingMeasure_of_measure_ball_two_mul_le (by positivity : 0 < 6 * R) hC
-    have hρy0 : 0 < massRadius μ y := massRadius_pos ⟨R, hmass y⟩
-    have h0 := massRadius_nonneg μ z
-    have hpos : 0 < max (dist z y) (1 * massRadius μ y) := lt_max_of_lt_right (by rwa [one_mul])
-    exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
-      (div_nonneg h0 (le_max_of_le_left dist_nonneg))
-      (div_le_div_of_nonneg_left h0 hpos hM2) m)
+    exact ofReal_massRadius_div_max_pow_le_of_mem (massRadius_le (hmass y))
+      (massRadius_pos ⟨R, hmass y⟩) hz1 (mem_ball.1 hzy) m
   calc ∫⁻ z in ball w R₁, f w z δ ∂μ
       ≤ ∫⁻ z, ((ball w R).indicator (f w · δ) z + ∑ y ∈ s, (ball y R).indicator (f y · 1) z) ∂μ :=
         (setLIntegral_mono' measurableSet_ball hpt).trans (setLIntegral_le_lintegral _ _)

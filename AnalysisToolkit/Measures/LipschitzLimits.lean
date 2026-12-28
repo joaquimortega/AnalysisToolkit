@@ -132,6 +132,170 @@ end Plan
 variable {X : Type*} [MeasurableSpace X] {ι : Type*} {l : Filter ι} {σ : ι → Measure X}
   {σ₀ : Measure X}
 
+/-- The infimal convolution of `min f j` with `j` times the distance. -/
+private noncomputable def infConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) : ℝ≥0 :=
+  ⨅ y, (min (f y) j + j * nnDist x y)
+
+omit [MeasurableSpace X] in
+/-- The infimal convolution lies below `min f j`. -/
+private lemma infConv_le [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) :
+    infConv f j x ≤ min (f x) j :=
+  (ciInf_le (OrderBot.bddBelow _) x).trans (by simp)
+
+omit [MeasurableSpace X] in
+/-- The infimal convolution is `j`-Lipschitz. -/
+private lemma lipschitzWith_infConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) :
+    LipschitzWith j (infConv f j) := by
+  refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
+  have : Nonempty X := ⟨x⟩
+  -- the inequality in `ℝ≥0`
+  change infConv f j x ≤ (infConv f j x' : ℝ) + j * dist x x'
+  have h : infConv f j x ≤ infConv f j x' + j * nnDist x x' := by
+    rw [← tsub_le_iff_right]
+    refine le_ciInf fun y ↦ tsub_le_iff_right.2 ?_
+    refine (ciInf_le (OrderBot.bddBelow _) y).trans ?_
+    rw [add_assoc, ← mul_add, add_comm (nnDist x' y)]
+    gcongr
+    exact nnDist_triangle x x' y
+  exact_mod_cast h
+
+omit [MeasurableSpace X] in
+/-- At a point of continuity, the infimal convolutions are eventually close to `f`. -/
+private lemma eventually_le_infConv_add [PseudoMetricSpace X] {f : X → ℝ≥0} (hf : Continuous f)
+    (x : X) {ε : ℝ≥0} (hε : 0 < ε) : ∀ᶠ j : ℕ in atTop, f x ≤ infConv f j x + ε := by
+  have : Nonempty X := ⟨x⟩
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hf x ε hε
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop
+    (max (f x : ℝ) (f x / δ))] with j hj
+  obtain ⟨hj1, hj2⟩ := max_le_iff.1 hj
+  have hj1' : f x ≤ j := by exact_mod_cast hj1
+  rw [← tsub_le_iff_right]
+  refine le_ciInf fun y ↦ ?_
+  rcases lt_or_ge (dist y x) δ with hy | hy
+  · refine le_add_right (le_min ?_ (tsub_le_self.trans hj1'))
+    have h := hball y hy
+    rw [NNReal.dist_eq, abs_lt] at h
+    rw [tsub_le_iff_right, ← NNReal.coe_le_coe, NNReal.coe_add]
+    linarith [h.1]
+  · refine le_add_left (tsub_le_self.trans ?_)
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnDist, NNReal.coe_natCast, dist_comm]
+    rw [div_le_iff₀ hδ] at hj2
+    exact hj2.trans (by gcongr)
+
+omit [MeasurableSpace X] in
+/-- In a proper space a nonnegative continuous function is the increasing limit of Lipschitz
+functions with compact support. -/
+private lemma exists_monotone_lipschitz_hasCompactSupport [PseudoMetricSpace X] [ProperSpace X]
+    (x₀ : X) {f : X → ℝ≥0} (hf : Continuous f) :
+    ∃ F : ℕ → X → ℝ≥0, (∀ j, ∃ L, LipschitzWith L (F j)) ∧ (∀ j, HasCompactSupport (F j)) ∧
+      Monotone F ∧ (∀ j x, F j x ≤ f x) ∧ ∀ x, ⨆ j, (F j x : ℝ≥0∞) = f x := by
+  -- `F j` is the truncation of the infimal convolution to a ball
+  let c : ℕ → X → ℝ≥0 := fun j x ↦ ((j : ℝ) - dist x x₀).toNNReal
+  let F : ℕ → X → ℝ≥0 := fun j x ↦ min (infConv f j x) (c j x)
+  have hc_lip : ∀ j : ℕ, LipschitzWith 1 (c j) := fun j ↦ by
+    have h : LipschitzWith 1 fun x ↦ (j : ℝ) - dist x x₀ :=
+      LipschitzWith.of_le_add fun x x' ↦ by
+        linarith [dist_triangle x' x x₀, dist_comm x x']
+    have := Real.lipschitzWith_toNNReal.comp h
+    rwa [one_mul] at this
+  have : Nonempty X := ⟨x₀⟩
+  have hF_le : ∀ j x, F j x ≤ f x := fun j x ↦
+    (min_le_left _ _).trans ((infConv_le f j x).trans (min_le_left _ _))
+  refine ⟨F, fun j ↦ ⟨_, (lipschitzWith_infConv f j).min (hc_lip j)⟩, fun j ↦ ?_,
+    fun i j hij x ↦ ?_, hF_le, fun x ↦ ?_⟩
+  · refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall x₀ j) fun x hx ↦ ?_
+    by_contra hxb
+    have h : c j x = 0 := by
+      rw [mem_closedBall, not_le] at hxb
+      exact Real.toNNReal_of_nonpos (by linarith)
+    exact hx (by simp [F, h])
+  · refine min_le_min (ciInf_mono (OrderBot.bddBelow _) fun y ↦ ?_) ?_
+    · gcongr
+    · exact Real.toNNReal_le_toNNReal (by gcongr)
+  refine le_antisymm (iSup_le fun j ↦ ENNReal.coe_le_coe.2 (hF_le j x)) ?_
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  obtain ⟨j, hj, hj3⟩ := ((eventually_le_infConv_add hf x hε).and
+    (tendsto_natCast_atTop_atTop.eventually_ge_atTop ((f x : ℝ) + dist x x₀))).exists
+  have hc_ge : f x ≤ c j x := by
+    rw [← NNReal.coe_le_coe]
+    exact le_trans (by linarith) (Real.le_coe_toNNReal _)
+  have h : f x ≤ F j x + ε := by
+    rw [← tsub_le_iff_right]
+    exact le_min (tsub_le_iff_right.2 hj) (tsub_le_self.trans hc_ge)
+  calc (f x : ℝ≥0∞) ≤ F j x + ε := by exact_mod_cast h
+    _ ≤ (⨆ j, (F j x : ℝ≥0∞)) + ε := by
+      gcongr
+      exact le_iSup (fun j ↦ (F j x : ℝ≥0∞)) j
+
+/-- The supremal convolution of `f` with `j` times the distance. -/
+private noncomputable def supConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) : ℝ≥0 :=
+  ⨆ y, (f y - j * nnDist x y)
+
+omit [MeasurableSpace X] in
+/-- The supremum defining the supremal convolution of a bounded function is finite. -/
+private lemma bddAbove_supConv [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0} (hB : ∀ x, f x ≤ B)
+    (j : ℕ) (x : X) : BddAbove (range fun y ↦ f y - j * nnDist x y) :=
+  ⟨B, forall_mem_range.2 fun y ↦ tsub_le_self.trans (hB y)⟩
+
+omit [MeasurableSpace X] in
+/-- The supremal convolution keeps the bound of the function. -/
+private lemma supConv_le [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0} (hB : ∀ x, f x ≤ B)
+    (j : ℕ) (x : X) : supConv f j x ≤ B :=
+  have : Nonempty X := ⟨x⟩
+  ciSup_le fun y ↦ tsub_le_self.trans (hB y)
+
+omit [MeasurableSpace X] in
+/-- The supremal convolution of a bounded function is `j`-Lipschitz. -/
+private lemma lipschitzWith_supConv [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0}
+    (hB : ∀ x, f x ≤ B) (j : ℕ) : LipschitzWith j (supConv f j) := by
+  refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
+  -- the inequality in `ℝ≥0`
+  change supConv f j x ≤ (supConv f j x' : ℝ) + j * dist x x'
+  have h : supConv f j x ≤ supConv f j x' + j * nnDist x x' := by
+    have : Nonempty X := ⟨x⟩
+    refine ciSup_le fun y ↦ tsub_le_iff_right.2 ?_
+    have h1 : f y ≤ supConv f j x' + j * nnDist x' y :=
+      tsub_le_iff_right.1 (le_ciSup (bddAbove_supConv hB j x') y)
+    refine h1.trans ?_
+    rw [add_assoc, ← mul_add]
+    gcongr
+    rw [nnDist_comm x x']
+    exact nnDist_triangle x' x y
+  exact_mod_cast h
+
+omit [MeasurableSpace X] in
+/-- At a point of continuity, the supremal convolutions of a bounded function tend to it. -/
+private lemma tendsto_supConv [PseudoMetricSpace X] {f : X → ℝ≥0} (hf : Continuous f) {B : ℝ≥0}
+    (hB : ∀ x, f x ≤ B) (x : X) :
+    Tendsto (fun j ↦ (supConv f j x : ℝ≥0∞)) atTop (𝓝 (f x)) := by
+  have : Nonempty X := ⟨x⟩
+  have hanti : Antitone fun j ↦ (supConv f j x : ℝ≥0∞) := fun i j hij ↦
+    ENNReal.coe_le_coe.2 (ciSup_mono (bddAbove_supConv hB i x) fun y ↦
+      tsub_le_tsub_left (by gcongr) _)
+  have hf_le : ∀ j, f x ≤ supConv f j x := fun j ↦
+    le_ciSup_of_le (bddAbove_supConv hB j x) x (by simp)
+  have h : ⨅ j, (supConv f j x : ℝ≥0∞) = f x := by
+    refine le_antisymm ?_ (le_iInf fun j ↦ ENNReal.coe_le_coe.2 (hf_le j))
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hf x ε hε
+    obtain ⟨j, hj⟩ := exists_nat_ge ((B : ℝ) / δ)
+    rw [div_le_iff₀ hδ] at hj
+    refine iInf_le_of_le j ?_
+    have h : supConv f j x ≤ f x + ε := by
+      refine ciSup_le fun y ↦ ?_
+      rcases lt_or_ge (dist y x) δ with hy | hy
+      · refine tsub_le_self.trans ?_
+        have h := hball y hy
+        rw [NNReal.dist_eq, abs_lt] at h
+        rw [← NNReal.coe_le_coe, NNReal.coe_add]
+        linarith [h.2]
+      · refine (tsub_eq_zero_of_le ((hB y).trans ?_)).trans_le zero_le
+        rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnDist, NNReal.coe_natCast, dist_comm]
+        exact hj.trans (by gcongr)
+    exact_mod_cast h
+  rw [← h]
+  exact tendsto_atTop_iInf hanti
+
 /-- In a proper space, if `∫ f ∂σ₀ ≤ liminf ∫ f ∂σ_i` for every nonnegative Lipschitz `f` with
 compact support, then the inequality holds for every nonnegative continuous `f`. -/
 theorem lintegral_le_liminf_of_lipschitz [PseudoMetricSpace X] [OpensMeasurableSpace X]
@@ -142,74 +306,8 @@ theorem lintegral_le_liminf_of_lipschitz [PseudoMetricSpace X] [OpensMeasurableS
     ∫⁻ x, f x ∂σ₀ ≤ liminf (fun i ↦ ∫⁻ x, f x ∂σ i) l := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · simp [Measure.eq_zero_of_isEmpty σ₀]
-  have : Nonempty X := ⟨x₀⟩
-  -- `g j` is the infimal convolution of `min f j`, and `F j` is its truncation to a ball
-  let g : ℕ → X → ℝ≥0 := fun j x ↦ ⨅ y, (min (f y) j + j * nnDist x y)
-  let c : ℕ → X → ℝ≥0 := fun j x ↦ ((j : ℝ) - dist x x₀).toNNReal
-  let F : ℕ → X → ℝ≥0 := fun j x ↦ min (g j x) (c j x)
-  have hg_le : ∀ j x, g j x ≤ min (f x) j := fun j x ↦
-    (ciInf_le (OrderBot.bddBelow _) x).trans (by simp)
-  have hg_lip : ∀ j : ℕ, LipschitzWith j (g j) := fun j ↦ by
-    refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
-    change g j x ≤ (g j x' : ℝ) + j * dist x x'
-    have h : g j x ≤ g j x' + j * nnDist x x' := by
-      rw [← tsub_le_iff_right]
-      refine le_ciInf fun y ↦ tsub_le_iff_right.2 ?_
-      refine (ciInf_le (OrderBot.bddBelow _) y).trans ?_
-      rw [add_assoc, ← mul_add, add_comm (nnDist x' y)]
-      gcongr
-      exact nnDist_triangle x x' y
-    exact_mod_cast h
-  have hc_lip : ∀ j : ℕ, LipschitzWith 1 (c j) := fun j ↦ by
-    have h : LipschitzWith 1 fun x ↦ (j : ℝ) - dist x x₀ :=
-      LipschitzWith.of_le_add fun x x' ↦ by
-        linarith [dist_triangle x' x x₀, dist_comm x x']
-    have := Real.lipschitzWith_toNNReal.comp h
-    rwa [one_mul] at this
-  have hF_lip : ∀ j, ∃ L, LipschitzWith L (F j) := fun j ↦ ⟨_, (hg_lip j).min (hc_lip j)⟩
-  have hF_supp : ∀ j, HasCompactSupport (F j) := fun j ↦ by
-    refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall x₀ j) fun x hx ↦ ?_
-    by_contra hxb
-    have h : c j x = 0 := by
-      rw [mem_closedBall, not_le] at hxb
-      exact Real.toNNReal_of_nonpos (by linarith)
-    exact hx (by simp [F, h])
-  have hF_mono : Monotone F := fun i j hij x ↦ by
-    refine min_le_min (ciInf_mono (OrderBot.bddBelow _) fun y ↦ ?_) ?_
-    · gcongr
-    · exact Real.toNNReal_le_toNNReal (by gcongr)
-  have hF_le : ∀ j x, F j x ≤ f x := fun j x ↦
-    (min_le_left _ _).trans ((hg_le j x).trans (min_le_left _ _))
-  have hF_sup : ∀ x, ⨆ j, (F j x : ℝ≥0∞) = f x := fun x ↦ by
-    refine le_antisymm (iSup_le fun j ↦ ENNReal.coe_le_coe.2 (hF_le j x)) ?_
-    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-    obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hf x ε hε
-    obtain ⟨j, hj⟩ := exists_nat_ge (max (max (f x : ℝ) (f x / δ)) (f x + dist x x₀))
-    simp only [max_le_iff] at hj
-    obtain ⟨⟨hj1, hj2⟩, hj3⟩ := hj
-    have hj1' : f x ≤ j := by exact_mod_cast hj1
-    have hg_ge : f x - ε ≤ g j x := by
-      refine le_ciInf fun y ↦ ?_
-      rcases lt_or_ge (dist y x) δ with hy | hy
-      · refine le_add_right (le_min ?_ (tsub_le_self.trans hj1'))
-        have h := hball y hy
-        rw [NNReal.dist_eq, abs_lt] at h
-        rw [tsub_le_iff_right, ← NNReal.coe_le_coe, NNReal.coe_add]
-        linarith [h.1]
-      · refine le_add_left (tsub_le_self.trans ?_)
-        rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnDist, NNReal.coe_natCast, dist_comm]
-        rw [div_le_iff₀ hδ] at hj2
-        exact hj2.trans (by gcongr)
-    have hc_ge : f x ≤ c j x := by
-      rw [← NNReal.coe_le_coe]
-      exact le_trans (by linarith) (Real.le_coe_toNNReal _)
-    have h : f x ≤ F j x + ε := by
-      rw [← tsub_le_iff_right]
-      exact le_min hg_ge (tsub_le_self.trans hc_ge)
-    calc (f x : ℝ≥0∞) ≤ F j x + ε := by exact_mod_cast h
-      _ ≤ (⨆ j, (F j x : ℝ≥0∞)) + ε := by
-        gcongr
-        exact le_iSup (fun j ↦ (F j x : ℝ≥0∞)) j
+  obtain ⟨F, hF_lip, hF_supp, hF_mono, hF_le, hF_sup⟩ :=
+    exists_monotone_lipschitz_hasCompactSupport x₀ hf
   have hF_meas : ∀ j, Measurable fun x ↦ (F j x : ℝ≥0∞) := fun j ↦
     (hF_lip j).choose_spec.continuous.measurable.coe_nnreal_ennreal
   calc ∫⁻ x, f x ∂σ₀ = ∫⁻ x, ⨆ j, (F j x : ℝ≥0∞) ∂σ₀ := by simp only [hF_sup]
@@ -282,55 +380,14 @@ theorem limsup_lintegral_le_of_lipschitz [PseudoMetricSpace X] [OpensMeasurableS
       limsup (fun i ↦ ∫⁻ x, f x ∂σ i) l ≤ ∫⁻ x, f x ∂σ₀)
     {f : X → ℝ≥0} (hf : Continuous f) {B : ℝ≥0} (hB : ∀ x, f x ≤ B) :
     limsup (fun i ↦ ∫⁻ x, f x ∂σ i) l ≤ ∫⁻ x, f x ∂σ₀ := by
-  -- `F j` is the supremal convolution of `f`
-  let F : ℕ → X → ℝ≥0 := fun j x ↦ ⨆ y, (f y - j * nnDist x y)
-  have hbdd : ∀ (j : ℕ) x, BddAbove (range fun y ↦ f y - j * nnDist x y) := fun j x ↦
-    ⟨B, forall_mem_range.2 fun y ↦ tsub_le_self.trans (hB y)⟩
-  have hF_B : ∀ j x, F j x ≤ B := fun j x ↦
-    have : Nonempty X := ⟨x⟩
-    ciSup_le fun y ↦ tsub_le_self.trans (hB y)
-  have hf_le : ∀ j x, f x ≤ F j x := fun j x ↦ le_ciSup_of_le (hbdd j x) x (by simp)
-  have hF_lip : ∀ j : ℕ, LipschitzWith j (F j) := fun j ↦ by
-    refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
-    change F j x ≤ (F j x' : ℝ) + j * dist x x'
-    have h : F j x ≤ F j x' + j * nnDist x x' := by
-      have : Nonempty X := ⟨x⟩
-      refine ciSup_le fun y ↦ tsub_le_iff_right.2 ?_
-      have h1 : f y ≤ F j x' + j * nnDist x' y :=
-        tsub_le_iff_right.1 (le_ciSup (hbdd j x') y)
-      refine h1.trans ?_
-      rw [add_assoc, ← mul_add]
-      gcongr
-      rw [nnDist_comm x x']
-      exact nnDist_triangle x' x y
-    exact_mod_cast h
+  set F : ℕ → X → ℝ≥0 := supConv f
+  have hF_B : ∀ j x, F j x ≤ B := supConv_le hB
+  have hf_le : ∀ j x, f x ≤ F j x := fun j x ↦
+    le_ciSup_of_le (bddAbove_supConv hB j x) x (by simp)
+  have hF_lip : ∀ j : ℕ, LipschitzWith j (F j) := lipschitzWith_supConv hB
   have hF_anti : Antitone F := fun i j hij x ↦
-    ciSup_mono (hbdd i x) fun y ↦ tsub_le_tsub_left (by gcongr) _
-  have hF_lim : ∀ x, Tendsto (fun j ↦ (F j x : ℝ≥0∞)) atTop (𝓝 (f x)) := fun x ↦ by
-    have : Nonempty X := ⟨x⟩
-    have hanti : Antitone fun j ↦ (F j x : ℝ≥0∞) := fun i j hij ↦
-      ENNReal.coe_le_coe.2 (hF_anti hij x)
-    have h : ⨅ j, (F j x : ℝ≥0∞) = f x := by
-      refine le_antisymm ?_ (le_iInf fun j ↦ ENNReal.coe_le_coe.2 (hf_le j x))
-      refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-      obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hf x ε hε
-      obtain ⟨j, hj⟩ := exists_nat_ge ((B : ℝ) / δ)
-      rw [div_le_iff₀ hδ] at hj
-      refine iInf_le_of_le j ?_
-      have h : F j x ≤ f x + ε := by
-        refine ciSup_le fun y ↦ ?_
-        rcases lt_or_ge (dist y x) δ with hy | hy
-        · refine tsub_le_self.trans ?_
-          have h := hball y hy
-          rw [NNReal.dist_eq, abs_lt] at h
-          rw [← NNReal.coe_le_coe, NNReal.coe_add]
-          linarith [h.2]
-        · refine (tsub_eq_zero_of_le ((hB y).trans ?_)).trans_le zero_le
-          rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnDist, NNReal.coe_natCast, dist_comm]
-          exact hj.trans (by gcongr)
-      exact_mod_cast h
-    rw [← h]
-    exact tendsto_atTop_iInf hanti
+    ciSup_mono (bddAbove_supConv hB i x) fun y ↦ tsub_le_tsub_left (by gcongr) _
+  have hF_lim : ∀ x, Tendsto (fun j ↦ (F j x : ℝ≥0∞)) atTop (𝓝 (f x)) := tendsto_supConv hf hB
   have hlim : Tendsto (fun j ↦ ∫⁻ x, F j x ∂σ₀) atTop (𝓝 (∫⁻ x, f x ∂σ₀)) := by
     refine lintegral_tendsto_of_tendsto_of_antitone
       (fun j ↦ (hF_lip j).continuous.measurable.coe_nnreal_ennreal.aemeasurable)

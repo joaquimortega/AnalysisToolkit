@@ -18,8 +18,9 @@ public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of `|g|`
 is the Poisson integral of the modulus of its boundary values. The harmonic majorants of `|g|` are
-the functions `u` of P. Jones's interpolation formula
-(`AnalysisToolkit.HalfPlane.Jones.Interpolation`); the least one gives the smallest constant.
+the functions `u` of Jones's interpolation formula
+(`AnalysisToolkit.HalfPlane.Jones.Interpolation`); the least one gives the smallest constant
+(`jonesConst_mono`).
 
 ## Main definitions
 
@@ -29,7 +30,10 @@ the functions `u` of P. Jones's interpolation formula
 
 * `integrable_and_integral_poissonKernel_mul_le`: `∫ P(z, t) v(t + iδ) dt ≤ v(z + iδ)` for `v ≥ 0`
   harmonic in the upper half-plane, where `P` is the Poisson kernel.
-* `isLeastHarmonicMajorantOn_norm_of_bounded`: the theorem above.
+* `isLeastHarmonicMajorantOn_norm_of_bounded`,
+  `isLeastHarmonicMajorantOn_norm_upperHalfPlaneBoundaryFun`: the theorem above, for given vertical
+  boundary values and for the boundary function of Tau Ceti.
+* `IsLeastHarmonicMajorantOn.eqOn`: the least harmonic majorant is unique.
 
 **Provenance.** `InterpolationConstant/{Defs, Majorant}.lean` of MR2036925 (same author,
 Apache-2.0). Change: the definition is for any function and any set.
@@ -53,6 +57,12 @@ structure IsLeastHarmonicMajorantOn (φ u : ℂ → ℝ) (Ω : Set ℂ) : Prop w
   /-- `u` is below every harmonic majorant of `φ`. -/
   le_of_harmonicOnNhd : ∀ v : ℂ → ℝ, HarmonicOnNhd v Ω → (∀ z ∈ Ω, φ z ≤ v z) →
     ∀ z ∈ Ω, u z ≤ v z
+
+/-- The least harmonic majorant is unique in `Ω`. -/
+theorem IsLeastHarmonicMajorantOn.eqOn {φ u v : ℂ → ℝ} {Ω : Set ℂ}
+    (hu : IsLeastHarmonicMajorantOn φ u Ω) (hv : IsLeastHarmonicMajorantOn φ v Ω) : EqOn u v Ω :=
+  fun z hz ↦ le_antisymm (hu.le_of_harmonicOnNhd v hv.harmonicOnNhd hv.le z hz)
+    (hv.le_of_harmonicOnNhd u hu.harmonicOnNhd hu.le z hz)
 
 variable {z : ℂ} {δ : ℝ}
 
@@ -206,19 +216,9 @@ private theorem ae_eq_norm_upperHalfPlaneBoundaryFun (hg : DifferentiableOn ℂ 
     (hC : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ C)
     (hp : ∀ᵐ t : ℝ, Tendsto (fun y : ℝ ↦ ‖g (t + y * I)‖) (𝓝[>] 0) (𝓝 (p t))) :
     p =ᵐ[volume] fun t ↦ ‖upperHalfPlaneBoundaryFun g t‖ := by
-  have happ : ∀ t : ℝ, Tendsto (fun y : ℝ ↦ (t : ℂ) + y * I) (𝓝[>] 0)
-      (nontangentialFilter 1 t) := by
-    intro t
-    rw [nontangentialFilter_def]
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have : Continuous fun y : ℝ ↦ (t : ℂ) + y * I := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with y hy
-      rw [mem_nontangentialCone]
-      have hy' : 0 < y := hy
-      simp [hy']
   filter_upwards [hp, ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun hg hC] with t h1 h2
-  exact tendsto_nhds_unique h1 ((h2 1).norm.comp (happ t))
+  exact tendsto_nhds_unique h1
+    (tendsto_vertical_of_tendsto_nontangentialFilter one_pos (h2 1).norm)
 
 /-- The Poisson integral of the vertical boundary values of `|g|` is at most any harmonic majorant
 of `|g|`. -/
@@ -290,5 +290,16 @@ theorem isLeastHarmonicMajorantOn_norm_of_bounded (hg : DifferentiableOn ℂ g u
     refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae ?_)
     filter_upwards [hpg] with t ht
     rw [norm_smul, Real.norm_of_nonneg (upperHalfPlanePoissonKernel_nonneg (le_of_lt hz) t), ht]
+
+/-- For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of
+`|g|` is the Poisson integral of the modulus of its nontangential boundary function. -/
+theorem isLeastHarmonicMajorantOn_norm_upperHalfPlaneBoundaryFun
+    (hg : DifferentiableOn ℂ g upperHalfPlaneSet) (hC : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ C) :
+    IsLeastHarmonicMajorantOn (fun z ↦ ‖g z‖)
+      (fun z ↦ ∫ t : ℝ, upperHalfPlanePoissonKernel z t * ‖upperHalfPlaneBoundaryFun g t‖)
+      upperHalfPlaneSet := by
+  refine isLeastHarmonicMajorantOn_norm_of_bounded hg hC ?_
+  filter_upwards [ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun hg hC] with t ht
+  exact tendsto_vertical_of_tendsto_nontangentialFilter one_pos (ht 1).norm
 
 end AnalysisToolkit

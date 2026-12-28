@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 public import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # The Laplacian, the distance and the gradient in charts
@@ -61,10 +62,14 @@ jointly continuous near `t₀`. Compare Mathlib's `hasFDerivAt_integral_of_conti
 theorem hasDerivAt_integral_of_compactSpace {𝕜 G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
     [NormedSpace ℝ G] [NormedSpace 𝕜 G] [TopologicalSpace X] [CompactSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
-    {F F' : 𝕜 → X → G} {t₀ : 𝕜} {U : Set 𝕜} (hU : U ∈ 𝓝 t₀) (hUc : IsCompact U)
+    {F F' : 𝕜 → X → G} {t₀ : 𝕜} {U : Set 𝕜} (hU : U ∈ 𝓝 t₀)
     (hF : ∀ t ∈ U, Continuous (F t)) (hF' : ContinuousOn (Function.uncurry F') (U ×ˢ Set.univ))
     (h : ∀ t ∈ U, ∀ x, HasDerivAt (fun s ↦ F s x) (F' t x) t) :
     HasDerivAt (fun t ↦ ∫ x, F t x ∂μ) (∫ x, F' t₀ x ∂μ) t₀ := by
+  wlog hUc : IsCompact U generalizing U
+  · obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds hU
+    exact this hK (fun t ht ↦ hF t (hKU ht)) (hF'.mono (Set.prod_mono_left hKU))
+      (fun t ht ↦ h t (hKU ht)) hKc
   have h0 : t₀ ∈ U := mem_of_mem_nhds hU
   obtain ⟨B, hB⟩ := (hUc.prod (isCompact_univ (X := X))).exists_bound_of_continuousOn hF'
   have hc' : Continuous (F' t₀) :=
@@ -124,14 +129,14 @@ variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 omit [I.Boundaryless] in
 /-- The Laplacian of a finite linear combination of `C²` functions. -/
-theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ}
-    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f : κ → M → ℝ} {x : M}
+    (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
     laplaceBeltrami I (fun y ↦ ∑ i ∈ s, c i * f i y) x =
       ∑ i ∈ s, c i * laplaceBeltrami I (f i) x := by
   classical
-  have hc : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
-    (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i hi)
-  induction s using Finset.induction_on generalizing x with
+  have hc : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (c i • f i) x := fun i hi ↦
+    (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c i)).smul (hf i hi)
+  induction s using Finset.induction_on with
   | empty =>
     have h0 := laplaceBeltrami_smul I (0 : ℝ)
       (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (M := M) (n := 2) (c := (0 : ℝ))) x
@@ -139,30 +144,21 @@ theorem laplaceBeltrami_sum_mul {κ : Type*} (s : Finset κ) (c : κ → ℝ) {f
     simp only [Finset.sum_empty]
     exact h0
   | insert j s hj ih =>
-    have hf' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i) := fun i hi ↦
-      hf i (Finset.mem_insert_of_mem hi)
-    have hc' : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (c i • f i) := fun i hi ↦
+    have hc' : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (c i • f i) x := fun i hi ↦
       hc i (Finset.mem_insert_of_mem hi)
     have hj' := Finset.mem_insert_self j s
-    have hs : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, c i * f i y) :=
-      contMDiff_finsetSum fun i hi ↦ hc' i hi
+    have hs : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, c i * f i y) x :=
+      contMDiffAt_finsetSum fun i hi ↦ hc' i hi
     have e : (fun y ↦ ∑ i ∈ insert j s, c i * f i y) =
         c j • f j + fun y ↦ ∑ i ∈ s, c i * f i y :=
       funext fun y ↦ Finset.sum_insert hj
-    rw [e, laplaceBeltrami_add I (hc j hj') hs x, laplaceBeltrami_smul I (c j) (hf j hj') x,
-      ih hf' x hc', Finset.sum_insert hj]
+    rw [e, laplaceBeltrami_add_of_contMDiffAt I (hc j hj') hs,
+      laplaceBeltrami_smul_of_contMDiffAt I (c j) (hf j hj'),
+      ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)) hc', Finset.sum_insert hj]
 
 end Sum
 
 /-! ### The Laplacian in divergence form -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- A point of the chart at `p` is in the base set of the trivialization of the tangent bundle at
-`p`. -/
-theorem extChartAt_symm_mem_baseSet (p : M) {x : E} (hx : x ∈ (extChartAt I p).target) :
-    (extChartAt I p).symm x ∈ (trivializationAt E (TangentSpace I) p).baseSet := by
-  rw [TangentBundle.trivializationAt_baseSet]
-  exact extChartAt_symm_mem_chart_source hx
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -185,7 +181,7 @@ theorem contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (p : M) (k j : Fin 
     Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p k j
   have hbase : Set.MapsTo (extChartAt I p).symm (extChartAt I p).target
       (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   exact ((hρ.comp hsymm hbase).contDiffOn).mul (hg.comp hsymm hbase).contDiffOn
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -221,7 +217,7 @@ private theorem chartFlux_mgradient (p : M) (f : M → ℝ) {z : E}
     exact this.symm
   have hcoeff : (trivializationAt E (TangentSpace I) p).localFrameCoeff I bs k (φ.symm z)
       (mgradient I f (φ.symm z)) = ∑ j, g (φ.symm z) k j * D j z := by
-    have hmem := extChartAt_symm_mem_baseSet (I := I) p hz
+    have hmem := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet (I := I) hz
     rw [mgradient_def, Riemannian.Tensor.rieszDual_eq_sum_chartLocalFrame (I := I) p hsrc,
       map_sum]
     simp only [map_smul, smul_eq_mul, hfr]
@@ -297,7 +293,7 @@ theorem exists_laplaceBeltrami_chart (p : M) :
     fun k j z ↦ ρ (φ.symm z) * g (φ.symm z) k j
   have hopen : IsOpen φ.target := isOpen_extChartAt_target p
   have hbase : Set.MapsTo φ.symm φ.target (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   have hA (k j) : ContDiffOn ℝ ∞ (A k j) φ.target :=
     contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix p k j
   refine ⟨fun x j ↦ (ρ (φ.symm x))⁻¹ * ∑ k, fderiv ℝ (A k j) x (bs k), ?_, ?_⟩
@@ -363,11 +359,11 @@ theorem exists_norm_mgradient_le_chart (p : M) :
 
 omit [I.Boundaryless] in
 /-- `Δ (f²) = 2 f Δf + 2 |∇f|²`. -/
-theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
+theorem laplaceBeltrami_sq {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
     laplaceBeltrami I (fun y ↦ f y ^ 2) x =
       2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
   have e : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two (f y)
-  rw [e, laplaceBeltrami_mul I hf hf x, real_inner_self_eq_norm_sq]
+  rw [e, laplaceBeltrami_mul_of_contMDiffAt I hf hf, real_inner_self_eq_norm_sq]
   ring
 
 omit [I.Boundaryless] in

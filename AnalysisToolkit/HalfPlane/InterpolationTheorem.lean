@@ -20,7 +20,7 @@ of interpolation `M(Z)`:
 
 where `c_H(Z) = sup_k ∑_j 4 y_k y_j / |z_k - z̄_j|² / |B_j(z_j)|` is Havin's characteristic. The
 lower bound of `M(Z)` is Carleson's duality argument for one test function, carried out in the unit
-disc by the residue theorem; the upper bound is P. Jones's formula with `g(z) = -4 / (z + i)²`.
+disc by the residue theorem; the upper bound is Jones's formula with `g(z) = -4 / (z + i)²`.
 
 ## Main definitions
 
@@ -34,6 +34,7 @@ disc by the residue theorem; the upper bound is P. Jones's formula with `g(z) = 
   `inv_carlesonDelta_le_havinConst`, `havinConst_le_log`: the four inequalities above.
 * `hInftyInterpConst_le_log`: `M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`.
 * `isHInftyInterpolating_iff_carlesonDelta_pos`: Carleson's theorem.
+* `isHInftyInterpolating_of_finite`: a finite family of distinct points is interpolating.
 
 The characterization by separation and Carleson measures is in
 `AnalysisToolkit.HalfPlane.CarlesonCharacterization`.
@@ -56,17 +57,12 @@ variable {ι : Type*} {Z : ι → ℂ}
 
 /-- Havin's characteristic `c_H(Z) = sup_k ∑_j 4 y_k y_j / |z_k - z̄_j|² / |B_j(z_j)|` of a family
 of points `z_j = x_j + i y_j` of the upper half-plane, where
-`|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`. -/
+`|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`. It is `0` for the empty family. -/
 def havinConst (Z : ι → ℂ) : ℝ≥0∞ :=
   ⨆ k, ∑' j, ENNReal.ofReal (4 * (Z k).im * (Z j).im / ‖Z k - conj (Z j)‖ ^ 2) /
     ENNReal.ofReal (∏' l : {l // l ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z l))
 
 /-! ## The residue theorem in the disc -/
-
-/-- The Blaschke factor `(z - a) / (1 - ā z)` has modulus one on the unit circle. -/
-private lemma norm_blaschke_circle {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ = 1) :
-    ‖(z - a) / (1 - conj a * z)‖ = 1 := by
-  rw [← TauCeti.blaschkeFactor_of_norm_lt_one ha, TauCeti.norm_blaschkeFactor_eq_one ha.le hz]
 
 /-- The residue estimate on the unit circle: if `q = h + ∑ r_j / (z - a_j)` there, with `h`
 holomorphic in the disc and `‖q‖ ≤ C`, then `‖∑ r_j‖ ≤ C`. -/
@@ -130,8 +126,9 @@ private lemma norm_prod_blaschke_circle {κ : Type*} (S : Finset κ) {a : κ →
     (ha : ∀ j ∈ S, ‖a j‖ < 1) {z : ℂ} (hz : z ∈ Metric.sphere (0 : ℂ) 1) :
     ‖∏ l ∈ S, (z - a l) / (1 - conj (a l) * z)‖ = 1 := by
   rw [norm_prod]
-  exact Finset.prod_eq_one fun l hl ↦
-    norm_blaschke_circle (ha l hl) (mem_sphere_zero_iff_norm.1 hz)
+  refine Finset.prod_eq_one fun l hl ↦ ?_
+  rw [← TauCeti.blaschkeFactor_of_norm_lt_one (ha l hl),
+    TauCeti.norm_blaschkeFactor_eq_one (ha l hl).le (mem_sphere_zero_iff_norm.1 hz)]
 
 /-- The algebra of `exists_div_blaschke_eq_add_sum` at one point `z` of the unit circle. -/
 private lemma div_eq_add_sum_of_eq_mul_add_sum {κ : Type*} [DecidableEq κ] (S : Finset κ)
@@ -273,7 +270,7 @@ theorem sum_div_prod_le_hInftyInterpConst [DecidableEq ι] (hZ : ∀ j, 0 < (Z j
   have hPn : ∀ j, ‖P j‖ = ∏ l ∈ S.erase j, pseudoHyperbolicHalfPlane (Z j) (Z l) := fun j ↦ by
     rw [hP, norm_prod]
     refine Finset.prod_congr rfl fun l _ ↦ ?_
-    rw [← TauCeti.pseudoHyperbolicExpr_def, pseudoHyperbolicExpr_discCoordinate hk (hZ j) (hZ l)]
+    rw [← TauCeti.pseudoHyperbolicExpr_def, pseudoHyperbolicExpr_sub_div_sub_conj hk (hZ j) (hZ l)]
   have hPpos : ∀ j, 0 < ‖P j‖ := fun j ↦ by
     rw [hPn]
     refine Finset.prod_pos fun l hl ↦ pseudoHyperbolicHalfPlane_pos (hZ j) (hZ l) fun h ↦ ?_
@@ -285,7 +282,7 @@ theorem sum_div_prod_le_hInftyInterpConst [DecidableEq ι] (hZ : ∀ j, 0 < (Z j
     · rw [norm_div, norm_real, norm_norm, div_self (hPpos j).ne']
     · simp
   obtain ⟨f, hfd, hfb, hfi⟩ :=
-    exists_interpolation_of_hInftyInterpConst_ne_top hZ hM hw1 zero_le_one
+    exists_interpolation_of_hInftyInterpConst_ne_top hZ hM hw1
   have hmaps := (bijOn_halfPlaneOfDisc hk).mapsTo
   have h := norm_sum_div_blaschke_le S (a := a) (f := f ∘ halfPlaneOfDisc (Z k))
     (C := (hInftyInterpConst Z).toReal) (fun j _ ↦ ha1 j) hinj
@@ -298,6 +295,7 @@ theorem sum_div_prod_le_hInftyInterpConst [DecidableEq ι] (hZ : ∀ j, 0 < (Z j
     rw [ofReal_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have h1 : 1 - ‖a j‖ ^ 2 = 4 * (Z k).im * (Z j).im / ‖Z k - conj (Z j)‖ ^ 2 := by
+      -- `‖a j‖` is by definition `ρ(z_j, z_k)`
       change 1 - pseudoHyperbolicHalfPlane (Z j) (Z k) ^ 2 = _
       rw [pseudoHyperbolicHalfPlane_comm, one_sub_pseudoHyperbolicHalfPlane_sq
         (sub_conj_ne_zero_of_im_add_pos (add_pos hk (hZ j)))]
@@ -307,6 +305,7 @@ theorem sum_div_prod_le_hInftyInterpConst [DecidableEq ι] (hZ : ∀ j, 0 < (Z j
     simp only [hw, ite_eq_left hj, hT, ← hPn]
     rw [ofReal_div _ ‖P j‖]
     field_simp
+  -- unfold `P` in the residue estimate
   change ‖∑ j ∈ S, (f ∘ halfPlaneOfDisc (Z k)) (a j) * ((1 - ‖a j‖ ^ 2 : ℝ) : ℂ) / P j‖ ≤ _ at h
   rw [e, norm_real] at h
   exact (le_abs_self _).trans h
@@ -520,5 +519,20 @@ theorem isHInftyInterpolating_iff_carlesonDelta_pos (hZ : ∀ j, 0 < (Z j).im) :
   have h := ((inv_carlesonDelta_le_havinConst hZ).trans
     (havinConst_le_hInftyInterpConst hZ)).trans_lt hM
   exact pos_iff_ne_zero.2 (ENNReal.inv_ne_top.1 h.ne)
+
+/-- A finite family of distinct points of the upper half-plane is interpolating for the bounded
+holomorphic functions. -/
+theorem isHInftyInterpolating_of_finite [Finite ι] (hZ : ∀ j, 0 < (Z j).im)
+    (hinj : Function.Injective Z) : IsHInftyInterpolating Z := by
+  rw [isHInftyInterpolating_iff_carlesonDelta_pos hZ, carlesonDelta]
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp
+  obtain ⟨j, hj⟩ := exists_eq_ciInf_of_finite (f := fun j ↦
+    ENNReal.ofReal (∏' k : {k // k ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z k)))
+  have := Fintype.ofFinite ι
+  classical
+  rw [← hj, ENNReal.ofReal_pos, tprod_fintype]
+  exact Finset.prod_pos fun k _ ↦
+    pseudoHyperbolicHalfPlane_pos (hZ j) (hZ k) fun h ↦ k.property (hinj h).symm
 
 end AnalysisToolkit

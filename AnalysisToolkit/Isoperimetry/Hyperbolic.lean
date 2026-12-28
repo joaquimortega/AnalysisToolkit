@@ -11,7 +11,6 @@ public import AnalysisToolkit.Isoperimetry.Polarization
 public import AnalysisToolkit.Isoperimetry.HyperbolicArea
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # The isoperimetric inequality of the hyperbolic plane
@@ -43,34 +42,6 @@ namespace AnalysisToolkit.Isoperimetry
 open RiemannianManifold
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
-open UpperHalfPlane in
-/-- The hyperbolic plane is doubling at small scales. -/
-private theorem isUnifLocDoublingMeasure_upperHalfPlane :
-    IsUnifLocDoublingMeasure (volume : Measure UpperHalfPlane) := by
-  set C : ℝ := (3 + 4 * Real.sinh (1 / 2) ^ 2) ^ 2 with hC
-  have hball : ∀ (x : UpperHalfPlane) (t : ℝ), 0 ≤ t → volume (Metric.ball x t) =
-      ENNReal.ofReal (4 * Real.pi * Real.sinh (t / 2) ^ 2) := by
-    intro x t ht
-    have h := Real.cosh_two_mul (t / 2)
-    rw [mul_div_cancel₀ t two_ne_zero, Real.cosh_sq] at h
-    rw [← riemannianVolume_eq_volume, riemannianVolume_upperHalfPlane_ball x ht, h]
-    ring_nf
-  refine isUnifLocDoublingMeasure_of_ball_three_mul C.toNNReal fun ε hε x ↦ ?_
-  have hε0 := hε.1
-  rw [hball x _ (by positivity), hball x _ hε0.le, ← ENNReal.ofReal_coe_nnreal,
-    Real.coe_toNNReal C (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have ha : 0 ≤ Real.sinh (ε / 2) := Real.sinh_nonneg_iff.2 (by positivity)
-  have hle : Real.sinh (ε / 2) ≤ Real.sinh (1 / 2) :=
-    Real.sinh_le_sinh.2 (by linarith [hε.2])
-  have h3 : Real.sinh (3 * ε / 2) ≤ (3 + 4 * Real.sinh (1 / 2) ^ 2) * Real.sinh (ε / 2) := by
-    rw [mul_div_assoc, Real.sinh_three_mul]
-    have := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha hle 2) ha
-    nlinarith
-  have h4 := pow_le_pow_left₀ (Real.sinh_nonneg_iff.2 (by positivity)) h3 2
-  rw [mul_pow, ← hC] at h4
-  nlinarith [Real.pi_pos]
 
 /-- The inversion `z ↦ 1 / conj z` in the unit circle, as an element of `GL(2, ℝ)`. -/
 private noncomputable def inversion : GL (Fin 2) ℝ :=
@@ -104,12 +75,6 @@ private theorem im_inversion_smul (z : UpperHalfPlane) :
 private theorem norm_coe_inversion_smul (z : UpperHalfPlane) :
     ‖((inversion • z : UpperHalfPlane) : ℂ)‖ = ‖(z : ℂ)‖⁻¹ := by
   rw [coe_inversion_smul, norm_inv, Complex.norm_conj]
-
-/-- The inversion is a hyperbolic isometry. -/
-private theorem isometry_inversion_smul :
-    Isometry (inversion • · : UpperHalfPlane → UpperHalfPlane) := by
-  simp only [inversion_smul]
-  exact TauCeti.UpperHalfPlane.isometry_J_smul.comp (isometry_smul UpperHalfPlane ModularGroup.S)
 
 /-- Two points of the closed half-disc are nearer to each other than to their mirror images. -/
 private theorem dist_le_dist_inversion_smul (a b : UpperHalfPlane) (ha : ‖(a : ℂ)‖ ≤ 1)
@@ -145,13 +110,55 @@ private theorem dist_le_dist_inversion_smul (a b : UpperHalfPlane) (ha : ‖(a :
     gcongr
   rwa [Real.cosh_le_cosh, abs_of_nonneg dist_nonneg, abs_of_nonneg dist_nonneg] at hcosh
 
-/-- Any two points of the hyperbolic plane are exchanged by a reflection. -/
-private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy : x ≠ y) :
-    ∃ σ s, IsReflection (volume : Measure UpperHalfPlane) σ s ∧ σ x = y ∧ 0 < s x := by
+/-- The inversion is a reflection of the hyperbolic plane, whose mirror is the unit circle. -/
+private theorem isReflection_inversion :
+    IsReflection (volume : Measure UpperHalfPlane) (inversion • ·)
+      fun z ↦ (1 - ‖(z : ℂ)‖ ^ 2) / (1 + ‖(z : ℂ)‖ ^ 2) := by
+  have hs0 : ∀ z : UpperHalfPlane, 0 ≤ (1 - ‖(z : ℂ)‖ ^ 2) / (1 + ‖(z : ℂ)‖ ^ 2) →
+      ‖(z : ℂ)‖ ≤ 1 := by
+    intro z hz
+    have h1 := (div_nonneg_iff.1 hz).resolve_right fun h2 ↦ by
+      nlinarith [h2.2, sq_nonneg ‖(z : ℂ)‖]
+    exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by linarith [h1.1])
+  refine ⟨isometry_smul _ inversion, inversion_smul_inversion_smul,
+    measurePreserving_smul inversion volume, ?_, fun z ↦ ?_,
+    fun z w hz hw ↦ dist_le_dist_inversion_smul _ _ (hs0 z hz) (hs0 w hw)⟩
+  · have hc : Continuous fun z : UpperHalfPlane ↦ ‖(z : ℂ)‖ := UpperHalfPlane.continuous_coe.norm
+    exact (continuous_const.sub (hc.pow 2)).div (continuous_const.add (hc.pow 2))
+      fun z ↦ by positivity
+  · have h0 : 0 < ‖(z : ℂ)‖ := norm_pos_iff.2 z.ne_zero
+    simp only [norm_coe_inversion_smul]
+    field_simp
+    ring
+
+/-- The conjugate of a reflection by an isometry of a group action that preserves the measure is a
+reflection. -/
+private theorem isReflection_smul_conj {G X : Type*} [Group G] [MetricSpace X]
+    [MeasurableSpace X] [MulAction G X] [IsIsometricSMul G X] {m : Measure X} {σ : X → X}
+    {s : X → ℝ} (hσ : IsReflection m σ s) (g : G) (hg : MeasurePreserving (g • · : X → X) m m)
+    (hg' : MeasurePreserving (g⁻¹ • · : X → X) m m) :
+    IsReflection m (fun z ↦ g • σ (g⁻¹ • z)) fun z ↦ s (g⁻¹ • z) where
+  isometry := (isometry_smul X g).comp (hσ.isometry.comp (isometry_smul X g⁻¹))
+  involutive z := by simp only [inv_smul_smul, hσ.involutive _, smul_inv_smul]
+  measurePreserving := hg.comp (hσ.measurePreserving.comp hg')
+  continuous := hσ.continuous.comp (isometry_smul X g⁻¹).continuous
+  apply_reflection z := by simp only [inv_smul_smul, hσ.apply_reflection]
+  dist_le z w hz hw := by
+    have h : dist z (g • σ (g⁻¹ • w)) = dist (g⁻¹ • z) (σ (g⁻¹ • w)) := by
+      rw [← (isometry_smul X g⁻¹).dist_eq z, inv_smul_smul]
+    rw [h, ← (isometry_smul X g⁻¹).dist_eq z w]
+    exact hσ.dist_le _ _ hz hw
+
+/-- Any two points of the hyperbolic plane are the images, by one isometry, of a point and of its
+mirror image in the unit circle. -/
+private theorem exists_smul_eq_and_smul_inversion_smul_eq (x y : UpperHalfPlane) (hxy : x ≠ y) :
+    ∃ (h : GL (Fin 2) ℝ) (p : UpperHalfPlane), h • p = x ∧ h • inversion • p = y := by
   obtain ⟨g, hx, hy⟩ := TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_dist_eq x y
   have hd : 0 < dist x y := dist_pos.2 hxy
   set d := dist x y
   induction g using QuotientGroup.induction_on with | _ g =>
+  -- `g` carries the imaginary axis to the geodesic from `x` to `y`, and `D` is the dilation by
+  -- `exp (d / 2)`, which centres the segment on the unit circle.
   set a : ℝ := Real.exp (d / 2) with ha
   have ha0 : 0 < a := Real.exp_pos _
   let D : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.mkOfDetNeZero !![a, 0; 0, 1]
@@ -162,31 +169,18 @@ private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy :
     apply UpperHalfPlane.coe_injective
     rw [UpperHalfPlane.coe_smul_of_det_pos hdet, UpperHalfPlane.coe_pos_real_smul]
     simp [D, UpperHalfPlane.num, UpperHalfPlane.denom, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  set h : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ g * D with hh
-  have hiso : Isometry (h • · : UpperHalfPlane → UpperHalfPlane) := by
-    have h1 : (h • · : UpperHalfPlane → UpperHalfPlane) =
-        (g • ·) ∘ ((⟨a, ha0⟩ : {t : ℝ // 0 < t}) • ·) := by
-      funext z
-      simp only [hh, mul_smul, hD, Function.comp_apply, MulAction.compHom_smul_def]
-    rw [h1]
-    exact (isometry_smul UpperHalfPlane g).comp (UpperHalfPlane.isometry_pos_mul _)
-  have hiso' : Isometry (h⁻¹ • · : UpperHalfPlane → UpperHalfPlane) :=
-    Isometry.of_dist_eq fun z w ↦ by
-      have := hiso.dist_eq (h⁻¹ • z) (h⁻¹ • w)
-      simpa only [smul_inv_smul] using this.symm
   set p : UpperHalfPlane := UpperHalfPlane.mk ⟨0, a⁻¹⟩ (inv_pos.2 ha0) with hp
   have hpc : (p : ℂ) = (a⁻¹ : ℝ) * Complex.I := by
     apply Complex.ext <;> simp [hp]
-  have hpx : h • p = x := by
-    have h1 : D • p = UpperHalfPlane.I := by
+  refine ⟨Matrix.SpecialLinearGroup.mapGL ℝ g * D, p, ?_, ?_⟩
+  · have h1 : D • p = UpperHalfPlane.I := by
       apply UpperHalfPlane.coe_injective
       rw [hD, UpperHalfPlane.coe_pos_real_smul, hpc, Complex.real_smul, ← mul_assoc,
         ← Complex.ofReal_mul, mul_inv_cancel₀ ha0.ne', Complex.ofReal_one, one_mul,
         UpperHalfPlane.coe_I]
-    rw [hh, mul_smul, h1, ← hx, TauCeti.UpperHalfPlane.geodesicLine_zero]
+    rw [mul_smul, h1, ← hx, TauCeti.UpperHalfPlane.geodesicLine_zero]
     rfl
-  have hpy : h • inversion • p = y := by
-    have h1 : D • inversion • p =
+  · have h1 : D • inversion • p =
         UpperHalfPlane.mk ⟨0, Real.exp d⟩ (Real.exp_pos d) := by
       apply UpperHalfPlane.coe_injective
       have h2 : ((inversion • p : UpperHalfPlane) : ℂ) = a * Complex.I := by
@@ -197,46 +191,16 @@ private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy :
       rw [hD, UpperHalfPlane.coe_pos_real_smul, h2, Complex.real_smul, ← mul_assoc,
         ← Complex.ofReal_mul, h3]
       apply Complex.ext <;> simp [Complex.exp_ofReal_re]
-    rw [hh, mul_smul, h1, ← hy, TauCeti.UpperHalfPlane.geodesicLine_def]
+    rw [mul_smul, h1, ← hy, TauCeti.UpperHalfPlane.geodesicLine_def]
     rfl
-  set σ : UpperHalfPlane → UpperHalfPlane := fun z ↦ h • inversion • h⁻¹ • z with hσ
-  set s : UpperHalfPlane → ℝ := fun z ↦
-    (1 - ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖ ^ 2) /
-      (1 + ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖ ^ 2) with hs
-  have hs0 : ∀ z, 0 ≤ s z → ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖ ≤ 1 := by
-    intro z hz
-    have h1 := (div_nonneg_iff.1 hz).resolve_right fun h2 ↦ by
-      nlinarith [h2.2, sq_nonneg ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖]
-    exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by linarith [h1.1])
-  refine ⟨σ, s, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · exact hiso.comp (isometry_inversion_smul.comp hiso')
-  · intro z
-    simp only [hσ, inv_smul_smul, inversion_smul_inversion_smul, smul_inv_smul]
-  · exact (measurePreserving_smul h volume).comp
-      ((measurePreserving_smul inversion volume).comp (measurePreserving_smul h⁻¹ volume))
-  · have hc : Continuous fun z ↦ ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖ :=
-      (UpperHalfPlane.continuous_coe.comp hiso'.continuous).norm
-    exact (continuous_const.sub (hc.pow 2)).div (continuous_const.add (hc.pow 2))
-      fun z ↦ by positivity
-  · intro z
-    have h0 : 0 < ‖((h⁻¹ • z : UpperHalfPlane) : ℂ)‖ := norm_pos_iff.2 (UpperHalfPlane.ne_zero _)
-    simp only [hs, hσ, inv_smul_smul, norm_coe_inversion_smul]
-    field_simp
-    ring
-  · intro z w hz hw
-    have h1 : dist z (σ w) = dist (h⁻¹ • z) (inversion • h⁻¹ • w) := by
-      rw [← hiso'.dist_eq z (σ w)]
-      simp only [hσ, inv_smul_smul]
-    rw [h1, ← hiso'.dist_eq z w]
-    exact dist_le_dist_inversion_smul _ _ (hs0 z hz) (hs0 w hw)
-  · simp only [hσ, ← hpx, inv_smul_smul, hpy]
-  · have h1 : ‖(p : ℂ)‖ < 1 := by
-      rw [hpc, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-        Real.norm_of_nonneg (inv_pos.2 ha0).le]
-      exact inv_lt_one_of_one_lt₀ (Real.one_lt_exp_iff.2 (by positivity))
-    simp only [hs, ← hpx, inv_smul_smul]
-    have : ‖(p : ℂ)‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg _) h1 two_ne_zero
-    exact div_pos (by linarith) (by positivity)
+
+/-- Any two points of the hyperbolic plane are exchanged by a reflection. -/
+private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy : x ≠ y) :
+    ∃ σ s, IsReflection (volume : Measure UpperHalfPlane) σ s ∧ σ x = y := by
+  obtain ⟨h, p, hpx, hpy⟩ := exists_smul_eq_and_smul_inversion_smul_eq x y hxy
+  refine ⟨_, _, isReflection_smul_conj isReflection_inversion h (measurePreserving_smul h volume)
+    (measurePreserving_smul h⁻¹ volume), ?_⟩
+  simp only [← hpx, inv_smul_smul, hpy]
 
 /-- The neighbourhood of a hyperbolic disc contains the disc with the sum of the radii. -/
 private theorem ball_add_subset_thickening (o : UpperHalfPlane) {r ε : ℝ} (hr : 0 < r)
@@ -265,10 +229,6 @@ theorem isoperimetricInequality_upperHalfPlane_poincare :
       fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   have hvol : riemannianVolume 𝓘(ℝ, ℂ) UpperHalfPlane = volume :=
     UpperHalfPlane.riemannianVolume_eq_volume
-  have : (volume : Measure UpperHalfPlane).IsOpenPosMeasure := by
-    rw [← hvol]
-    infer_instance
-  have := isUnifLocDoublingMeasure_upperHalfPlane
   have hball : ∀ t : ℝ, 0 ≤ t → volume (Metric.ball UpperHalfPlane.I t) =
       ENNReal.ofReal (2 * Real.pi * (Real.cosh t - 1)) := fun t ht ↦ by
     rw [← hvol, riemannianVolume_upperHalfPlane_ball _ ht]
@@ -287,12 +247,12 @@ theorem isoperimetricInequality_upperHalfPlane_poincare :
     refine ⟨by positivity, ?_⟩
     rw [mul_pow, Real.sinh_sq]
     ring
-  · intro A hA r hr hAr
+  · intro A _ r hr hAr
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     have hr0 : 0 < r := hr.1
     rw [thickening_ofRiemannianMetric, hvol]
     rw [hvol, ← hball r hr0.le] at hAr
-    have h := measure_thickening_ball_le exists_isReflection_upperHalfPlane hA
+    have h := measure_thickening_ball_le exists_isReflection_upperHalfPlane A
       UpperHalfPlane.I hAr.ge ε
     rw [← hball _ (add_pos hr0 hε).le]
     exact (measure_mono (ball_add_subset_thickening _ hr0 hε)).trans h

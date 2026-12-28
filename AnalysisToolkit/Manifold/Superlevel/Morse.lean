@@ -54,7 +54,7 @@ private lemma ae_levelGrad_le [Nontrivial E] (hu : IsSuperlevelAdmissible I u U 
     by_cases hq : τ < (q : ℝ)
     swap
     · exact Eventually.of_forall fun r h ↦ (hq h).elim
-    filter_upwards [ae_levelGrad_le_of_lt hu hc hq] with r hr _ h
+    filter_upwards [ae_levelGrad_le_of_lt hu hq] with r hr _ h
     rw [ENNReal.ofReal_mul hc.le, superlevelVolume,
       ENNReal.ofReal_toReal (hu.isCompact _ hq).measure_lt_top.ne]
     exact hr h
@@ -84,7 +84,7 @@ private lemma ae_levelGrad_le [Nontrivial E] (hu : IsSuperlevelAdmissible I u U 
 omit [I.Boundaryless] [SecondCountableTopology M] in
 /-- **Cauchy–Schwarz on a level set**: `ℋ({u = t})² ≤ (∫ |∇u| dℋ) (∫ |∇u|⁻¹ dℋ)` on a level set
 without critical points. -/
-private lemma sq_measure_level_le (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {r : ℝ}
+private lemma sq_measure_level_le (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {r : ℝ}
     (hr : ∀ x ∈ U, u x = r → mgradient I u x ≠ 0) :
     hypersurfaceMeasure I M {x ∈ U | u x = r} ^ 2 ≤
       levelGrad I u U r * levelInvGrad I u U r := by
@@ -157,7 +157,7 @@ private lemma le_mul_levelInvGrad (hiso : IsoperimetricInequality I (riemannianV
   have h2 : ENNReal.ofReal (h (μ t)) ≤
       ENNReal.ofReal (c * μ t) * levelInvGrad I u U t := by
     refine h1.trans ((pow_le_pow_left (measure_mono hAf) 2).trans
-      ((sq_measure_level_le hu.isOpen hu.contMDiffOn fun x hx hxt h0 ↦
+      ((sq_measure_level_le hu.isOpen (hu.contMDiffOn.of_le one_le_two) fun x hx hxt h0 ↦
         hcrit x hx hxt (mgradient_eq_zero_iff.1 h0)).trans ?_))
     gcongr
   have hμ0 : 0 ≤ c * μ t := mul_nonneg hc.le ENNReal.toReal_nonneg
@@ -166,7 +166,8 @@ private lemma le_mul_levelInvGrad (hiso : IsoperimetricInequality I (riemannianV
 
 /-- **The differential inequality** for smooth Morse functions: if the isoperimetric inequality
 holds with the regular profile `h`, then `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below
-the supremum of `u`. -/
+the supremum of `u`. This is a step towards `IsSuperlevelAdmissible.ae_deriv_le`, which is for every
+function of class `C²`. -/
 theorem IsSuperlevelAdmissible.ae_deriv_le_of_contMDiffOn [Nontrivial E]
     (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)

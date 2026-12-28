@@ -107,6 +107,34 @@ private theorem integral_pow_div_Ioi (n : ℕ) :
   rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd hpos hlim]
   simp [hg]
 
+/-- The sum of the series whose integral over `(0, ∞)²` is `Li₂(t)`. -/
+private theorem tsum_pow_div_mul_pow_div {t u v : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) (hu : 0 < u)
+    (hv : 0 < v) :
+    ∑' n : ℕ, t ^ (n + 1) * (u ^ n / (1 + u) ^ (n + 2) * (v ^ n / (1 + v) ^ (n + 2))) =
+      (((1 + u) * (1 + v) - u * v * t)⁻¹ - (1 + u)⁻¹ * (1 + v)⁻¹) / (u * v) := by
+  set q : ℝ := u / (1 + u) * (v / (1 + v)) * t with hq
+  have hq0 : 0 ≤ q := by positivity
+  have hq1 : q < 1 := by
+    have ha : u / (1 + u) < 1 := (div_lt_one (by positivity)).2 (by linarith)
+    have hb : v / (1 + v) ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
+    exact (mul_le_of_le_one_right (by positivity) h1).trans_lt
+      ((mul_le_of_le_one_right (by positivity) hb).trans_lt ha)
+  have hterm (n : ℕ) : t ^ (n + 1) * (u ^ n / (1 + u) ^ (n + 2) * (v ^ n / (1 + v) ^ (n + 2))) =
+      q * ((1 + u) * (1 + v) * (u * v))⁻¹ * q ^ n := by
+    simp only [hq, mul_pow, div_pow]
+    field_simp
+    ring
+  have hne : (1 + u) * (1 + v) - u * v * t ≠ 0 := by
+    have : u * v * t ≤ u * v := mul_le_of_le_one_right (by positivity) h1
+    nlinarith
+  rw [tsum_congr hterm, tsum_mul_left, tsum_geometric_of_lt_one hq0 hq1]
+  have h1q : 1 - q = ((1 + u) * (1 + v) - u * v * t) / ((1 + u) * (1 + v)) := by
+    rw [hq]
+    field_simp
+  rw [h1q, hq]
+  field_simp
+  ring
+
 /-- The double integral which gives the covariance:
 `∫∫ (((1+u)(1+v) - uvt)⁻¹ - (1+u)⁻¹ (1+v)⁻¹) / (uv) du dv = Li₂(t)`. -/
 private theorem integral_covKernel_frul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
@@ -139,29 +167,7 @@ private theorem integral_covKernel_frul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) 
   rw [dilog, ← tsum_congr hFv, integral_tsum_of_summable_integral_norm hFi hsum]
   refine integral_congr_ae ?_
   filter_upwards [hFn] with p ⟨(hu : 0 < p.1), (hv : 0 < p.2)⟩
-  obtain ⟨u, v⟩ := p
-  dsimp only at hu hv ⊢
-  set q : ℝ := u / (1 + u) * (v / (1 + v)) * t with hq
-  have hq0 : 0 ≤ q := by positivity
-  have hq1 : q < 1 := by
-    have ha : u / (1 + u) < 1 := (div_lt_one (by positivity)).2 (by linarith)
-    have hb : v / (1 + v) ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
-    exact (mul_le_of_le_one_right (by positivity) h1).trans_lt
-      ((mul_le_of_le_one_right (by positivity) hb).trans_lt ha)
-  have hterm (n : ℕ) : F n (u, v) = q * ((1 + u) * (1 + v) * (u * v))⁻¹ * q ^ n := by
-    simp only [hF, hk, hq, mul_pow, div_pow]
-    field_simp
-    ring
-  have hne : (1 + u) * (1 + v) - u * v * t ≠ 0 := by
-    have : u * v * t ≤ u * v := mul_le_of_le_one_right (by positivity) h1
-    nlinarith
-  rw [tsum_congr hterm, tsum_mul_left, tsum_geometric_of_lt_one hq0 hq1]
-  have h1q : 1 - q = ((1 + u) * (1 + v) - u * v * t) / ((1 + u) * (1 + v)) := by
-    rw [hq]
-    field_simp
-  rw [h1q, hq]
-  field_simp
-  ring
+  exact (tsum_pow_div_mul_pow_div h0 h1 hu hv).symm
 
 /-! ### The covariance of the logarithms of two positive random variables
 
@@ -243,6 +249,43 @@ private theorem integral_frul_mul_frul (hR : Measurable R) (hS : Measurable S)
   field_simp
   ring
 
+/-- `E log T = ∫₀^∞ g` for `g (u) = (e^{-u} - (1 + u)⁻¹) / u` if `E e^{-uT} = (1 + u)⁻¹`. -/
+private theorem integral_log_of_laplace (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
+    (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P)
+    (hlap : ∀ u, 0 < u → ∫ p, Real.exp (-(u * T p)) ∂P = (1 + u)⁻¹) :
+    IntegrableOn (fun u ↦ (Real.exp (-u) - (1 + u)⁻¹) / u) (Ioi 0) ∧
+      ∫ p, Real.log (T p) ∂P = ∫ u in Ioi 0, (Real.exp (-u) - (1 + u)⁻¹) / u := by
+  have hg' : (fun u ↦ ∫ p, frul (T p) u ∂P) =ᵐ[volume.restrict (Ioi 0)]
+      fun u ↦ (Real.exp (-u) - (1 + u)⁻¹) / u := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    exact integral_frul_of_laplace hT hTp hu (hlap u hu)
+  exact ⟨(integrable_frul_comp hT hTp hTL).integral_prod_right.congr hg',
+    (integral_log_comp hT hTp hTL).trans (integral_congr_ae hg')⟩
+
+omit [IsProbabilityMeasure P] in
+/-- The product of the two Frullani integrands is integrable in the three variables. -/
+private theorem integrable_frul_mul_frul (hR : Measurable R) (hS : Measurable S)
+    (hRp : ∀ᵐ p ∂P, 0 < R p) (hSp : ∀ᵐ p ∂P, 0 < S p)
+    (hRL : MemLp (fun p ↦ Real.log (R p)) 2 P) (hSL : MemLp (fun p ↦ Real.log (S p)) 2 P) :
+    Integrable (Function.uncurry fun p (q : ℝ × ℝ) ↦ frul (R p) q.1 * frul (S p) q.2)
+      (P.prod ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0)))) := by
+  have hHm : Measurable (Function.uncurry fun p (q : ℝ × ℝ) ↦ frul (R p) q.1 * frul (S p) q.2) :=
+    (measurable_frul.comp ((hR.comp measurable_fst).prodMk
+      (measurable_fst.comp measurable_snd))).mul
+    (measurable_frul.comp ((hS.comp measurable_fst).prodMk
+      (measurable_snd.comp measurable_snd)))
+  rw [integrable_prod_iff hHm.aestronglyMeasurable]
+  constructor
+  · filter_upwards [hRp, hSp] with p h1 h2
+    exact (integrableOn_frul h1).mul_prod (integrableOn_frul h2)
+  · have h : Integrable (fun p ↦ |Real.log (R p)| * |Real.log (S p)|) P :=
+      hRL.norm.integrable_mul hSL.norm
+    refine h.congr ?_
+    filter_upwards [hRp, hSp] with p h1 h2
+    simp only [Function.uncurry, norm_mul, Real.norm_eq_abs]
+    rw [integral_prod_mul (fun u ↦ |frul (R p) u|) (fun v ↦ |frul (S p) v|),
+      integral_abs_frul h1, integral_abs_frul h2]
+
 /-- If moreover `E e^{-uR - vS} = ((1 + u)(1 + v) - uvt)⁻¹` with `0 ≤ t ≤ 1`, then
 `Cov(log R, log S) = Li₂(t)`. -/
 private theorem integral_log_mul_log_of_laplace (hR : Measurable R) (hS : Measurable S)
@@ -258,37 +301,13 @@ private theorem integral_log_mul_log_of_laplace (hR : Measurable R) (hS : Measur
   set U : Measure ℝ := volume.restrict (Ioi 0) with hU
   set g : ℝ → ℝ := fun u ↦ (Real.exp (-u) - (1 + u)⁻¹) / u
   -- the marginal expectations
-  have hE {T : Ω → ℝ} (hT : Measurable T) (hTp : ∀ᵐ p ∂P, 0 < T p)
-      (hTL : MemLp (fun p ↦ Real.log (T p)) 2 P)
-      (hlap : ∀ u, 0 < u → ∫ p, Real.exp (-(u * T p)) ∂P = (1 + u)⁻¹) :
-      Integrable g U ∧ ∫ p, Real.log (T p) ∂P = ∫ u, g u ∂U := by
-    have hg' : (fun u ↦ ∫ p, frul (T p) u ∂P) =ᵐ[U] g := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-      exact integral_frul_of_laplace hT hTp hu (hlap u hu)
-    exact ⟨(integrable_frul_comp hT hTp hTL).integral_prod_right.congr hg',
-      (integral_log_comp hT hTp hTL).trans (integral_congr_ae hg')⟩
-  obtain ⟨hgR, hER⟩ := hE hR hRp hRL hRlap
-  obtain ⟨-, hES⟩ := hE hS hSp hSL hSlap
+  obtain ⟨hgR, hER⟩ := integral_log_of_laplace hR hRp hRL hRlap
+  obtain ⟨-, hES⟩ := integral_log_of_laplace hS hSp hSL hSlap
   have hgSR : ∫ u, g u ∂U = ∫ p, Real.log (R p) ∂P := hER.symm
   -- two variables
   set H : Ω → ℝ × ℝ → ℝ := fun p q ↦ frul (R p) q.1 * frul (S p) q.2 with hH
-  have hHm : Measurable (Function.uncurry H) :=
-    (measurable_frul.comp ((hR.comp measurable_fst).prodMk
-      (measurable_fst.comp measurable_snd))).mul
-    (measurable_frul.comp ((hS.comp measurable_fst).prodMk
-      (measurable_snd.comp measurable_snd)))
-  have hHi : Integrable (Function.uncurry H) (P.prod (U.prod U)) := by
-    rw [integrable_prod_iff hHm.aestronglyMeasurable]
-    constructor
-    · filter_upwards [hRp, hSp] with p h1 h2
-      exact (integrableOn_frul h1).mul_prod (integrableOn_frul h2)
-    · have h : Integrable (fun p ↦ |Real.log (R p)| * |Real.log (S p)|) P :=
-        hRL.norm.integrable_mul hSL.norm
-      refine h.congr ?_
-      filter_upwards [hRp, hSp] with p h1 h2
-      simp only [Function.uncurry, hH, norm_mul, Real.norm_eq_abs]
-      rw [integral_prod_mul (fun u ↦ |frul (R p) u|) (fun v ↦ |frul (S p) v|),
-        integral_abs_frul h1, integral_abs_frul h2]
+  have hHi : Integrable (Function.uncurry H) (P.prod (U.prod U)) :=
+    integrable_frul_mul_frul hR hS hRp hSp hRL hSL
   set c : ℝ × ℝ → ℝ := fun q ↦
     (((1 + q.1) * (1 + q.2) - q.1 * q.2 * t)⁻¹ - (1 + q.1)⁻¹ * (1 + q.2)⁻¹) /
       (q.1 * q.2)
@@ -353,75 +372,87 @@ private theorem integral_log_mul_log {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
   · have h := integral_exp_neg_pair_properComplexGaussianScalar hθ le_rfl hv.le
     simpa only [zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero, sub_zero] using h
 
+/-- The factorization `(1, θ; conj θ, 1) = L Lᴴ` with `L` lower triangular. -/
+private theorem lowerTriangular_mul_conjTranspose {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
+    !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)] *
+        !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)].conjTranspose = !![1, θ; conj θ, 1] := by
+  have h0 : 0 ≤ 1 - ‖θ‖ ^ 2 := by
+    nlinarith [norm_nonneg θ]
+  have h1 : conj θ * θ + (√(1 - ‖θ‖ ^ 2) : ℂ) * (√(1 - ‖θ‖ ^ 2) : ℂ) = 1 := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt h0, Complex.conj_mul']
+    push_cast
+    ring
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply, h1]
+
 /-- The matrix with rows `(1, θ)` and `(conj θ, 1)` is positive semidefinite if `‖θ‖ ≤ 1`. It is the
 covariance matrix of a pair of complex variables with unit variances. For matrices of size two in
 general see `Matrix.IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` of Tau Ceti. -/
 theorem posSemidef_fin_two_of_norm_le_one {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
     (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := by
-  have h0 : 0 ≤ 1 - ‖θ‖ ^ 2 := by
-    nlinarith [norm_nonneg θ]
-  have e : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ) =
-      !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)] *
-        !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)].conjTranspose := by
-    have h1 : conj θ * θ + (√(1 - ‖θ‖ ^ 2) : ℂ) * (√(1 - ‖θ‖ ^ 2) : ℂ) = 1 := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt h0, Complex.conj_mul']
-      push_cast
-      ring
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply, h1]
-  rw [e]
+  rw [← lowerTriangular_mul_conjTranspose hθ]
   exact Matrix.posSemidef_self_mul_conjTranspose _
 
-/-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
-complex Gaussian with unit variances and `E ξ η̄ = θ`, then
-`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  Here `‖θ‖ ≤ 1`; otherwise the matrix is not a
-covariance and Tau Ceti's measure is a Dirac mass. -/
-theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
-    {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
+/-- The pair `(x, conj θ x + (1 - |θ|²)^{1/2} ζ)`, with `x`, `ζ` independent standard complex
+Gaussians, is proper complex Gaussian with covariance `(1, θ; conj θ, 1)`. -/
+private theorem map_pair_properComplexGaussianScalar {θ : ℂ} (hθ : ‖θ‖ ≤ 1) :
+    (properComplexGaussianScalar.prod properComplexGaussianScalar).map
+        (fun p ↦ ![p.1, conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2]) =
+      properComplexGaussianMeasure 0 !![1, θ; conj θ, 1] := by
+  have hTm : Measurable fun p : ℂ × ℂ ↦
+      (![p.1, conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2] : Fin 2 → ℂ) := by
+    refine measurable_pi_iff.2 fun i ↦ ?_
+    fin_cases i
+    · exact measurable_fst
+    · exact (by fun_prop :
+        Measurable fun p : ℂ × ℂ ↦ conj θ * p.1 + (√(1 - ‖θ‖ ^ 2) : ℂ) * p.2)
+  have h := map_mulVec_pi_properComplexGaussianScalar
+    !![1, 0; conj θ, (√(1 - ‖θ‖ ^ 2) : ℂ)]
+  rw [lowerTriangular_mul_conjTranspose hθ] at h
+  rw [← h, ← (measurePreserving_finTwoArrow properComplexGaussianScalar).map_eq,
+    Measure.map_map hTm (MeasurableEquiv.measurable _)]
+  congr 1
+  funext x i
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, MeasurableEquiv.finTwoArrow]
+
+/-- The coordinates of a proper complex Gaussian pair with unit variances are standard complex
+Gaussians. -/
+private theorem map_eval_properComplexGaussianMeasure_fin_two {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
+    (i : Fin 2) :
+    (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]).map (fun x ↦ x i) =
+      properComplexGaussianScalar := by
+  have h := map_comp_properComplexGaussianMeasure (0 : Fin 2 → ℂ)
+    (posSemidef_fin_two_of_norm_le_one hθ) (fun _ : Unit ↦ i)
+  have hsub : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).submatrix
+      (fun _ : Unit ↦ i) (fun _ : Unit ↦ i) = 1 := by
+    ext a b
+    fin_cases i <;> simp
+  have h0 : ((0 : Fin 2 → ℂ) ∘ fun _ : Unit ↦ i) = fun _ ↦ 0 := rfl
+  rw [hsub, h0] at h
+  rw [properComplexGaussianScalar_def, ← h, Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
+
+/-- The covariance of the logarithms if `‖θ‖ ≤ 1`. -/
+private theorem covariance_log_norm_of_norm_le_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → Fin 2 → ℂ} {θ : ℂ} (hθ : ‖θ‖ ≤ 1)
     (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
     covariance (fun ω ↦ Real.log ‖X ω 0‖) (fun ω ↦ Real.log ‖X ω 1‖) P =
       dilog (‖θ‖ ^ 2) / 4 := by
-  have ht : ‖θ‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg θ) hθ
   set s : ℝ := √(1 - ‖θ‖ ^ 2) with hs
-  set L : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; conj θ, (s : ℂ)] with hL
-  have hLL : L * L.conjTranspose = !![1, θ; conj θ, 1] := by
-    have h1 : conj θ * θ + (s : ℂ) * s = 1 := by
-      rw [Complex.conj_mul', ← Complex.ofReal_mul, hs, Real.mul_self_sqrt (by linarith)]
-      push_cast
-      ring
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hL, Matrix.mul_apply, Fin.sum_univ_two, h1]
-  have hpsd := posSemidef_fin_two_of_norm_le_one hθ
-  set Q := properComplexGaussianScalar.prod properComplexGaussianScalar with hQ
+  set Q := properComplexGaussianScalar.prod properComplexGaussianScalar
   set T : ℂ × ℂ → Fin 2 → ℂ := fun p ↦ ![p.1, conj θ * p.1 + (s : ℂ) * p.2] with hT
   have hTm : Measurable T := by
     refine measurable_pi_iff.2 fun i ↦ ?_
     fin_cases i
     · exact measurable_fst
     · exact (by fun_prop : Measurable fun p : ℂ × ℂ ↦ conj θ * p.1 + (s : ℂ) * p.2)
-  have hTlaw : Q.map T = properComplexGaussianMeasure 0 !![1, θ; conj θ, 1] := by
-    have h := map_mulVec_pi_properComplexGaussianScalar L
-    rw [hLL] at h
-    rw [← h, hQ, ← (measurePreserving_finTwoArrow properComplexGaussianScalar).map_eq,
-      Measure.map_map hTm (MeasurableEquiv.measurable _)]
-    congr 1
-    funext x i
-    fin_cases i <;> simp [hT, hL, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-      MeasurableEquiv.finTwoArrow]
+  have hTlaw : Q.map T = properComplexGaussianMeasure 0 !![1, θ; conj θ, 1] :=
+    map_pair_properComplexGaussianScalar hθ
   have hmarg (i : Fin 2) : MeasurePreserving (fun p ↦ T p i) Q properComplexGaussianScalar := by
     refine ⟨(measurable_pi_apply i).comp hTm, ?_⟩
-    have h := map_comp_properComplexGaussianMeasure (0 : Fin 2 → ℂ) hpsd (fun _ : Unit ↦ i)
-    have hsub : (!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).submatrix
-        (fun _ : Unit ↦ i) (fun _ : Unit ↦ i) = 1 := by
-      ext a b
-      fin_cases i <;> simp
-    rw [hsub] at h
-    rw [properComplexGaussianScalar_def]
-    have h0 : ((0 : Fin 2 → ℂ) ∘ fun _ : Unit ↦ i) = fun _ ↦ 0 := rfl
-    rw [h0] at h
-    rw [← h, ← hTlaw,
-      Measure.map_map (by fun_prop) hTm, Measure.map_map (by fun_prop) (by fun_prop)]
+    rw [← map_eval_properComplexGaussianMeasure_fin_two hθ i, ← hTlaw,
+      Measure.map_map (measurable_pi_apply i) hTm]
     rfl
   have hm (i : Fin 2) : Measurable fun x : Fin 2 → ℂ ↦ Real.log ‖x i‖ := by fun_prop
   have hXT : HasLaw X (Q.map T) P := hTlaw ▸ hX
@@ -444,5 +475,26 @@ theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
   rw [hcov, covariance_eq_sub (hL2 0) (hL2 1)]
   simp only [Pi.mul_apply, hT, Matrix.cons_val_zero, Matrix.cons_val_one]
   linarith
+
+/-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
+complex Gaussian with unit variances and `E ξ η̄ = θ`, then
+`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  This is a statement on `‖θ‖ ≤ 1`: otherwise the matrix is
+not a covariance, Tau Ceti's measure is a Dirac mass, and both sides are `0` in Lean. -/
+theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
+    {θ : ℂ} (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
+    covariance (fun ω ↦ Real.log ‖X ω 0‖) (fun ω ↦ Real.log ‖X ω 1‖) P =
+      dilog (‖θ‖ ^ 2) / 4 := by
+  rcases le_or_gt ‖θ‖ 1 with hθ | hθ
+  · exact covariance_log_norm_of_norm_le_one hθ hX
+  have hpsd : ¬(!![1, θ; conj θ, 1] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef := fun h ↦ by
+    have h1 := h.det_nonneg
+    rw [Matrix.det_fin_two_of, mul_one, Complex.mul_conj', sub_nonneg] at h1
+    have h2 : ‖θ‖ ^ 2 ≤ 1 := by exact_mod_cast h1
+    nlinarith
+  rw [properComplexGaussianMeasure_of_not_posSemidef _ hpsd] at hX
+  have hm (i : Fin 2) : Measurable fun x : Fin 2 → ℂ ↦ Real.log ‖x i‖ := by fun_prop
+  refine (hX.covariance_comp (hm 0).aemeasurable (hm 1).aemeasurable).trans ?_
+  rw [dilog_of_one_lt_abs (by rw [abs_of_nonneg (by positivity)]; nlinarith), covariance]
+  simp
 
 end AnalysisToolkit

@@ -95,7 +95,8 @@ universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type u} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type u} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -208,18 +209,13 @@ theorem bandlimited_eq (h : S.IsLaplace I) (L : ℝ) : S.bandlimited L = laplace
     have hgc : Continuous g :=
       continuous_finsetSum _ fun j _ ↦ continuous_const.mul (S.continuous_φ j)
     have hdc : Continuous (v - g) := hv.continuous.sub hgc
-    have hd : MemLp (v - g) 2 (riemannianVolume I M) :=
-      hdc.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hv2 : MemLp v 2 (riemannianVolume I M) :=
+      hv.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hg2 : MemLp g 2 (riemannianVolume I M) :=
+      S.memLp_of_mem_bandlimited (S.sum_mem_bandlimited _)
+    have hd : MemLp (v - g) 2 (riemannianVolume I M) := hv2.sub hg2
     have hzero (i : S.ι) : S.coef (v - g) i = 0 := by
-      have hsub : S.coef (v - g) i = S.coef v i - S.coef g i := by
-        unfold SpectralSystem.coef
-        simp only [Pi.sub_apply, sub_mul]
-        exact integral_sub
-          ((hv.continuous.mul (S.continuous_φ i)).integrable_of_hasCompactSupport
-            (HasCompactSupport.of_compactSpace _))
-          ((hgc.mul (S.continuous_φ i)).integrable_of_hasCompactSupport
-            (HasCompactSupport.of_compactSpace _))
-      rw [hsub, hg, S.coef_sum]
+      rw [SpectralSystem.coef_sub hv2 hg2, hg, S.coef_sum]
       split_ifs with hi
       · exact sub_self _
       · rw [sub_zero]
@@ -290,12 +286,13 @@ theorem contMDiff_of_mem_bandlimited (h : S.IsLaplace I) {L : ℝ} {f : M → �
     ContMDiff I 𝓘(ℝ) ∞ f :=
   contMDiff_of_mem_laplaceEigenspan (h.bandlimited_eq L ▸ hf)
 
+omit [T2Space M] in
 /-- The Laplacian of a finite combination of the eigenfunctions. -/
 theorem laplaceBeltrami_sum_mul (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ) (x : M) :
     laplaceBeltrami I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x =
       ∑ i ∈ F, a i * (-S.freq i ^ 2 * S.φ i x) := by
   rw [RiemannianManifold.laplaceBeltrami_sum_mul F a
-    fun i _ ↦ (h.contMDiff i).of_le (WithTop.coe_le_coe.2 le_top)]
+    fun i _ ↦ (h.contMDiff i x).of_le (WithTop.coe_le_coe.2 le_top)]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [h.laplaceBeltrami_eq]
 
 /-- The reproducing kernels are bounded below on the diagonal: the constants have frequency `0`. -/

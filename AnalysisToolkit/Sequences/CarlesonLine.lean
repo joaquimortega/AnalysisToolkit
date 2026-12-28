@@ -219,6 +219,71 @@ theorem exists_isCarlesonWith_one_add_abs_im {Λ : Set ℂ} (hsep : IsSeparatedF
   rw [ENat.toENNReal_add]
   exact add_le_add hcount1 hcount2
 
+/-- In a discrete set the sum of `|Im a|` over a disc of radius `r ≤ 1` centred on the real line
+is `O(r)`: the disc has a bounded number of points, each of height `< r`. -/
+private theorem tsum_abs_im_le_of_le_one {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hΛ : ∀ u ∈ Λ, ∀ v ∈ Λ, u ≠ v → δ ≤ dist u v) (x : ℝ) {r : ℝ} (hr1 : r ≤ 1) :
+    ∑' w : ↥(Λ ∩ ball (x : ℂ) r), ENNReal.ofReal |(w : ℂ).im|
+      ≤ ((2 / δ + 1) ^ 2).toNNReal * ENNReal.ofReal r := by
+  rcases le_or_gt r 0 with hr | hr
+  · have : IsEmpty ↥(Λ ∩ ball (x : ℂ) r) := by rw [ball_eq_empty.2 hr, inter_empty]; infer_instance
+    simp
+  have hcount : ((Λ ∩ ball (x : ℂ) r).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((2 / δ + 1) ^ 2) := by
+    refine (encard_inter_ball_le hδ hΛ _ _).trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [Complex.finrank_real_complex]
+    gcongr
+    linarith
+  have him : ∀ w : ↥(Λ ∩ ball (x : ℂ) r), ENNReal.ofReal |(w : ℂ).im| ≤ ENNReal.ofReal r :=
+    fun w ↦ by
+      refine ENNReal.ofReal_le_ofReal ?_
+      have h1 := (Complex.abs_im_le_norm ((w : ℂ) - x)).trans_lt
+        (by rw [← dist_eq_norm]; exact w.property.2 : ‖(w : ℂ) - x‖ < r)
+      simpa using h1.le
+  refine (tsum_le_tsum him).trans ?_
+  rw [ENNReal.tsum_set_const]
+  exact mul_le_mul_left hcount _
+
+/-- The sum of `|Im|` of the vertical translates over a disc of radius `r ≥ 1`, by pulling back to
+the disc of radius `r + |a|`. -/
+private theorem tsum_abs_im_image_add_le {Λ : Set ℂ} {K : ℝ≥0}
+    (hK : IsCarlesonWith (range ofReal) 1
+      ((Measure.count.restrict Λ).withDensity fun w ↦ ENNReal.ofReal (1 + |w.im|)) K)
+    (a x : ℝ) {r : ℝ} (hr1 : 1 ≤ r) :
+    ∑' w : ↥((fun w ↦ w + a * I) '' Λ ∩ ball (x : ℂ) r), ENNReal.ofReal |(w : ℂ).im|
+      ≤ ((1 + |a|).toNNReal * K * (1 + |a|).toNNReal : ℝ≥0) * ENNReal.ofReal r := by
+  set e : ℂ → ℂ := fun w ↦ w + a * I with he
+  have he_inj : Function.Injective e := add_left_injective _
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hbig := hK _ (mem_range_self x) (r + |a|) (by linarith) (by linarith)
+  rw [count_restrict_withDensity_apply _ _ measurableSet_ball] at hbig
+  rw [← image_inter_preimage e Λ,
+    tsum_image (fun w : ℂ ↦ ENNReal.ofReal |w.im|) he_inj.injOn]
+  have hsub : Λ ∩ e ⁻¹' ball (x : ℂ) r ⊆ Λ ∩ ball (x : ℂ) (r + |a|) := by
+    rintro w ⟨hw, hwb⟩
+    refine ⟨hw, ?_⟩
+    rw [mem_preimage, mem_ball] at hwb
+    rw [mem_ball]
+    have hd : dist w (e w) = |a| := by simp [he]
+    linarith [dist_triangle w (e w) x]
+  have hpt : ∀ w : ↥(Λ ∩ e ⁻¹' ball (x : ℂ) r), ENNReal.ofReal |(e w).im| ≤
+      ENNReal.ofReal (1 + |a|) * ENNReal.ofReal (1 + |(w : ℂ).im|) := fun w ↦ by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    apply ENNReal.ofReal_le_ofReal
+    have him : (e w).im = (w : ℂ).im + a := by simp [he]
+    rw [him]
+    nlinarith [abs_add_le (w : ℂ).im a, abs_nonneg (w : ℂ).im,
+      mul_nonneg ha (abs_nonneg (w : ℂ).im)]
+  refine (tsum_le_tsum hpt).trans ?_
+  rw [ENNReal.tsum_mul_left]
+  refine (mul_le_mul_right ((tsum_mono_subtype
+    (fun w : ℂ ↦ ENNReal.ofReal (1 + |w.im|)) hsub).trans hbig) _).trans ?_
+  refine (show _ ≤ ENNReal.ofReal (1 + |a|) * (K * ENNReal.ofReal ((1 + |a|) * r)) by
+    gcongr; nlinarith).trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.coe_mul, ENNReal.coe_mul]
+  -- `toNNReal` followed by the coercion is `ENNReal.ofReal`.
+  change _ = ENNReal.ofReal (1 + |a|) * K * ENNReal.ofReal (1 + |a|) * _
+  ring
+
 /-- A vertical translate of a separated set with `∑ |Im a| δ_a` Carleson has the same property. -/
 theorem isCarleson_image_add_ofReal_mul_I {Λ : Set ℂ} (hsep : IsSeparatedFor dist Λ)
     (hC : IsCarleson (range ofReal)
@@ -229,64 +294,20 @@ theorem isCarleson_image_add_ofReal_mul_I {Λ : Set ℂ} (hsep : IsSeparatedFor 
   obtain ⟨δ, hδ, hΛ⟩ := hsep
   rw [← exists_tsum_abs_im_le_iff_isCarleson]
   set e : ℂ → ℂ := fun w ↦ w + a * I with he
-  have he_inj : Function.Injective e := add_left_injective _
   have hΛe : ∀ u ∈ e '' Λ, ∀ v ∈ e '' Λ, u ≠ v → δ ≤ dist u v := by
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ hne
     have huv : u ≠ v := fun h ↦ hne (by rw [h])
     simpa [he] using hΛ u hu v hv huv
   set C₁ : ℝ := (2 / δ + 1) ^ 2
-  set C₂ : ℝ≥0 := (1 + |a|).toNNReal * K * (1 + |a|).toNNReal with hC₂
-  have ha : 0 ≤ |a| := abs_nonneg a
-  refine ⟨C₁.toNNReal + C₂, fun x r hr ↦ ?_⟩
+  set C₂ : ℝ≥0 := (1 + |a|).toNNReal * K * (1 + |a|).toNNReal
+  refine ⟨C₁.toNNReal + C₂, fun x r _ ↦ ?_⟩
   rcases le_total r 1 with hr1 | hr1
   · -- small radii: a bounded number of points, each of height `< r`
-    have hcount : ((e '' Λ ∩ ball (x : ℂ) r).encard : ℝ≥0∞) ≤ ENNReal.ofReal C₁ := by
-      refine (encard_inter_ball_le hδ hΛe _ _).trans (ENNReal.ofReal_le_ofReal ?_)
-      rw [Complex.finrank_real_complex]
-      change (2 * r / δ + 1) ^ 2 ≤ (2 / δ + 1) ^ 2
-      gcongr
-      linarith
-    have him : ∀ w : ↥(e '' Λ ∩ ball (x : ℂ) r),
-        ENNReal.ofReal |(w : ℂ).im| ≤ ENNReal.ofReal r := fun w ↦ by
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h1 := (Complex.abs_im_le_norm ((w : ℂ) - x)).trans_lt
-        (by rw [← dist_eq_norm]; exact w.property.2 : ‖(w : ℂ) - x‖ < r)
-      simpa using h1.le
-    refine (tsum_le_tsum him).trans ?_
-    rw [ENNReal.tsum_set_const]
-    refine (mul_le_mul_left hcount _).trans (mul_le_mul_left ?_ _)
+    refine (tsum_abs_im_le_of_le_one hδ hΛe x hr1).trans (mul_le_mul_left ?_ _)
     rw [ENNReal.coe_add]
     exact le_self_add
   · -- large radii: pull back to `Λ`
-    have hbig := hK _ (mem_range_self x) (r + |a|) (by linarith) (by linarith)
-    rw [count_restrict_withDensity_apply _ _ measurableSet_ball] at hbig
-    rw [← image_inter_preimage e Λ,
-      tsum_image (fun w : ℂ ↦ ENNReal.ofReal |w.im|) he_inj.injOn]
-    have hsub : Λ ∩ e ⁻¹' ball (x : ℂ) r ⊆ Λ ∩ ball (x : ℂ) (r + |a|) := by
-      rintro w ⟨hw, hwb⟩
-      refine ⟨hw, ?_⟩
-      rw [mem_preimage, mem_ball] at hwb
-      rw [mem_ball]
-      have hd : dist w (e w) = |a| := by simp [he]
-      linarith [dist_triangle w (e w) x]
-    have hpt : ∀ w : ↥(Λ ∩ e ⁻¹' ball (x : ℂ) r), ENNReal.ofReal |(e w).im| ≤
-        ENNReal.ofReal (1 + |a|) * ENNReal.ofReal (1 + |(w : ℂ).im|) := fun w ↦ by
-      rw [← ENNReal.ofReal_mul (by positivity)]
-      apply ENNReal.ofReal_le_ofReal
-      have him : (e w).im = (w : ℂ).im + a := by simp [he]
-      rw [him]
-      nlinarith [abs_add_le (w : ℂ).im a, abs_nonneg (w : ℂ).im,
-        mul_nonneg ha (abs_nonneg (w : ℂ).im)]
-    refine (tsum_le_tsum hpt).trans ?_
-    rw [ENNReal.tsum_mul_left]
-    refine (mul_le_mul_right ((tsum_mono_subtype
-      (fun w : ℂ ↦ ENNReal.ofReal (1 + |w.im|)) hsub).trans hbig) _).trans ?_
-    refine (show _ ≤ ENNReal.ofReal (1 + |a|) * (K * ENNReal.ofReal ((1 + |a|) * r)) by
-      gcongr; nlinarith).trans ?_
-    refine le_trans (le_of_eq (show _ = (C₂ : ℝ≥0∞) * ENNReal.ofReal r by
-      rw [ENNReal.ofReal_mul (by positivity), hC₂, ENNReal.coe_mul, ENNReal.coe_mul]
-      change _ = ENNReal.ofReal (1 + |a|) * K * ENNReal.ofReal (1 + |a|) * _
-      ring)) (mul_le_mul_left ?_ _)
+    refine (tsum_abs_im_image_add_le hK a x hr1).trans (mul_le_mul_left ?_ _)
     rw [ENNReal.coe_add]
     exact le_add_self
 

@@ -117,24 +117,32 @@ lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) {Λ
   nlinarith [hb (reCn z) (reCn v), hb (reCn z) (imCn v),
     mul_nonneg hΛ0 (sq_nonneg ‖reCn v‖), mul_nonneg hΛ0 (sq_nonneg ‖imCn v‖)]
 
-/-- Every smooth function `g` with compact support in `ℝⁿ` agrees on a given ball of `ℝⁿ` with a
-smooth plurisubharmonic function `h` of logarithmic growth on `ℂⁿ`, with `h ≥ -M` if `|g| ≤ M`, and
-`h ≥ g` on `ℝⁿ`. It is `g (x) + Λ |y|²` glued to a multiple of `logWeight`. The same applies
-to `-g`. -/
-theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hgc : HasCompactSupport g) {M : ℝ} (hM : ∀ x, |g x| ≤ M) (r : ℝ) :
+/-- A smooth plurisubharmonic function which equals a multiple of `logWeight` minus a constant
+outside a ball has logarithmic growth. -/
+private lemma exists_hasLogGrowth_of_eq_off_closedBall {h : Cn n → ℝ} (hh : Continuous h)
+    {A B R : ℝ} (hB : 0 ≤ B) (hout : ∀ z, R ≤ ‖z‖ → h z = B * logWeight z - A) :
+    HasLogGrowth B h := by
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Cn n) R).exists_bound_of_continuousOn
+    hh.continuousOn
+  refine ⟨max C (-A), fun z ↦ ?_⟩
+  rcases le_total ‖z‖ R with hz | hz
+  · have h3 := (Real.le_norm_self _).trans (hC z (by simpa using hz))
+    have h4 := mul_nonneg hB (logWeight_nonneg z)
+    linarith [le_max_left C (-A)]
+  · rw [hout z hz]
+    linarith [le_max_right C (-A)]
+
+/-- **Gluing to the logarithmic weight**: a smooth plurisubharmonic `w` with `w ≥ -M`, and `w ≤ M'`
+on the ball of radius `ρ + 2`, agrees on the ball of radius `ρ` with a smooth
+plurisubharmonic `h` of logarithmic growth, `h ≥ -M`, which lies above `w` up to radius `ρ + 2` and
+above `M' + 1` further out. -/
+private lemma exists_isSmoothPsh_glue_logWeight {w : Cn n → ℝ} (hws : IsSmoothPsh w) {M M' ρ : ℝ}
+    (hρ1 : 1 ≤ ρ) (hM0 : 0 ≤ M) (hMM' : M ≤ M') (hwlow : ∀ z, -M ≤ w z)
+    (hwup : ∀ z : Cn n, ‖z‖ ≤ ρ + 2 → w z ≤ M') :
     ∃ (h : Cn n → ℝ) (B : ℝ), IsSmoothPsh h ∧ 0 ≤ B ∧ HasLogGrowth B h ∧ (∀ z, -M ≤ h z) ∧
-      (∀ x : Rn n, ‖x‖ ≤ r → h (toCn x) = g x) ∧ ∀ x : Rn n, g x ≤ h (toCn x) := by
-  obtain ⟨ρ, hρ1, hrρ⟩ : ∃ ρ : ℝ, 1 ≤ ρ ∧ r ≤ ρ := ⟨max r 1, le_max_right _ _, le_max_left _ _⟩
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
-  -- the bound of the second derivative
-  obtain ⟨Λ, hΛ⟩ := exists_norm_fderiv_fderiv_le hg hgc
-  have hΛ0 : 0 ≤ Λ := (ContinuousLinearMap.opNorm_nonneg _).trans (hΛ 0)
-  set w : Cn n → ℝ := fun z ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 with hw
-  have hws : IsSmoothPsh w := isSmoothPsh_comp_reCn_add hg hΛ
+      (∀ z : Cn n, ‖z‖ ≤ ρ → h z = w z) ∧ (∀ z : Cn n, ‖z‖ ≤ ρ + 2 → w z ≤ h z) ∧
+      ∀ z : Cn n, ρ + 2 ≤ ‖z‖ → M' + 1 ≤ h z := by
   set R : ℝ := ρ + 2
-  set M' : ℝ := M + Λ * R ^ 2 with hM'
-  have hMM' : M ≤ M' := le_add_of_nonneg_right (by positivity)
   set ℓ : ℝ → ℝ := fun t ↦ Real.log (1 + t ^ 2)
   have hℓmono {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) : ℓ s < ℓ t :=
     Real.log_lt_log (by positivity) (by gcongr)
@@ -151,18 +159,6 @@ theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g
     have h := (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := n)) hB0.le
       le_rfl).add_const (-A)
     simpa [hv, sub_eq_add_neg] using h
-  have hwlow (z : Cn n) : -M ≤ w z := by
-    have h1 := (abs_le.1 (hM (reCn z))).1
-    have h2 : 0 ≤ Λ * ‖imCn z‖ ^ 2 := by positivity
-    simp only [hw]
-    linarith
-  have hwup (z : Cn n) (hz : ‖z‖ ≤ R) : w z ≤ M' := by
-    have h1 := (abs_le.1 (hM (reCn z))).2
-    have h2 : Λ * ‖imCn z‖ ^ 2 ≤ Λ * R ^ 2 := by
-      gcongr
-      exact (norm_imCn_le z).trans hz
-    simp only [hw, hM']
-    linarith
   have hvout (z : Cn n) (hz : R ≤ ‖z‖) : M' + 1 < v z := by
     have h1 : ℓ (ρ + 1) < logWeight z := hℓmono (by linarith) (by linarith)
     have h2 := mul_lt_mul_of_pos_left h1 hB0
@@ -181,28 +177,57 @@ theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g
     have hz' : ‖z‖ = R := by simpa using hz
     linarith [hvout z hz'.ge, hwup z hz'.le]
   obtain ⟨h, hhs, hin, hout, hmax⟩ := exists_glue hvs hws (by linarith : ρ < R) h1 h2
-  have hreal (x : Rn n) : w (toCn x) = g x := by simp [hw, reCn_toCn, imCn_toCn]
-  refine ⟨h, B, hhs, hB0.le, ?_, fun z ↦ ?_, fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Cn n) R).exists_bound_of_continuousOn
-      hhs.contDiff.continuous.continuousOn
-    refine ⟨max C (-A), fun z ↦ ?_⟩
-    rcases le_total ‖z‖ R with hz | hz
-    · have h3 := (Real.le_norm_self _).trans (hC z (by simpa using hz))
-      have h4 := mul_nonneg hB0.le (logWeight_nonneg z)
-      linarith [le_max_left C (-A)]
-    · rw [hout z hz]
-      simp only [hv]
-      linarith [le_max_right C (-A)]
+  have hmax' (z : Cn n) (hz : ‖z‖ ≤ R) : w z ≤ h z :=
+    (le_max_right _ _).trans (hmax z (by simpa using hz))
+  refine ⟨h, B, hhs, hB0.le,
+    exists_hasLogGrowth_of_eq_off_closedBall hhs.contDiff.continuous hB0.le hout, fun z ↦ ?_,
+    fun z hz ↦ hin z (by simpa using hz), hmax', fun z hz ↦ ?_⟩
   · rcases le_total ‖z‖ R with hz | hz
-    · exact (hwlow z).trans ((le_max_right _ _).trans (hmax z (by simpa using hz)))
+    · exact (hwlow z).trans (hmax' z hz)
     · rw [hout z hz]
       linarith [hvout z hz]
+  · rw [hout z hz]
+    exact (hvout z hz).le
+
+/-- Every smooth function `g` with compact support in `ℝⁿ` agrees on a given ball of `ℝⁿ` with a
+smooth plurisubharmonic function `h` of logarithmic growth on `ℂⁿ`, with `h ≥ -M` if `|g| ≤ M`, and
+`h ≥ g` on `ℝⁿ`. It is `g (x) + Λ |y|²` glued to a multiple of `logWeight`. The same applies
+to `-g`. -/
+theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g)
+    (hgc : HasCompactSupport g) {M : ℝ} (hM : ∀ x, |g x| ≤ M) (r : ℝ) :
+    ∃ (h : Cn n → ℝ) (B : ℝ), IsSmoothPsh h ∧ 0 ≤ B ∧ HasLogGrowth B h ∧ (∀ z, -M ≤ h z) ∧
+      (∀ x : Rn n, ‖x‖ ≤ r → h (toCn x) = g x) ∧ ∀ x : Rn n, g x ≤ h (toCn x) := by
+  obtain ⟨ρ, hρ1, hrρ⟩ : ∃ ρ : ℝ, 1 ≤ ρ ∧ r ≤ ρ := ⟨max r 1, le_max_right _ _, le_max_left _ _⟩
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  -- the bound of the second derivative
+  obtain ⟨Λ, hΛ⟩ := exists_norm_fderiv_fderiv_le hg hgc
+  have hΛ0 : 0 ≤ Λ := (ContinuousLinearMap.opNorm_nonneg _).trans (hΛ 0)
+  set w : Cn n → ℝ := fun z ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 with hw
+  have hws : IsSmoothPsh w := isSmoothPsh_comp_reCn_add hg hΛ
+  set R : ℝ := ρ + 2
+  set M' : ℝ := M + Λ * R ^ 2 with hM'
+  have hMM' : M ≤ M' := le_add_of_nonneg_right (by positivity)
+  have hwlow (z : Cn n) : -M ≤ w z := by
+    have h1 := (abs_le.1 (hM (reCn z))).1
+    have h2 : 0 ≤ Λ * ‖imCn z‖ ^ 2 := by positivity
+    simp only [hw]
+    linarith
+  have hwup (z : Cn n) (hz : ‖z‖ ≤ R) : w z ≤ M' := by
+    have h1 := (abs_le.1 (hM (reCn z))).2
+    have h2 : Λ * ‖imCn z‖ ^ 2 ≤ Λ * R ^ 2 := by
+      gcongr
+      exact (norm_imCn_le z).trans hz
+    simp only [hw, hM']
+    linarith
+  obtain ⟨h, B, hhs, hB0, hBg, hlow, hin, hmax, hfar⟩ :=
+    exists_isSmoothPsh_glue_logWeight hws hρ1 hM0 hMM' hwlow hwup
+  have hreal (x : Rn n) : w (toCn x) = g x := by simp [hw, reCn_toCn, imCn_toCn]
+  refine ⟨h, B, hhs, hB0, hBg, hlow, fun x hx ↦ ?_, fun x ↦ ?_⟩
   · rw [hin (toCn x) (by simpa [norm_toCn] using hx.trans hrρ), hreal]
   · rcases le_total ‖toCn x‖ R with hz | hz
     · rw [← hreal x]
-      exact (le_max_right _ _).trans (hmax _ (by simpa using hz))
-    · rw [hout _ hz]
-      linarith [hvout _ hz, (abs_le.1 (hM x)).2]
+      exact hmax _ hz
+    · linarith [hfar _ hz, (abs_le.1 (hM x)).2]
 
 /-- The limit in the hypothesis, written with `maDensity`. -/
 private lemma tendsto_integral_mul_maDensity {V : Cn n → ℝ} {c : ℝ} (hc : c ≠ 0)

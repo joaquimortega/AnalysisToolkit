@@ -15,7 +15,7 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 
 * `AnalysisToolkit.RiemannianManifold.exists_lipschitz_graph`: if `h` on `F × ℝ` has the strict
   derivative `c dz`, `c > 0`, at a zero, then nearby `{h < 0}` lies below the graph of an
-  `η`-Lipschitz function and `{h = 0}` is the graph, for any given `0 < η < 1`.
+  `η`-Lipschitz function and `{h = 0}` is the graph, for any given `η > 0`.
 * `AnalysisToolkit.RiemannianManifold.exists_isometry_lipschitz_graph`: the same in `ℝⁿ`, in
   suitable orthonormal coordinates, at a zero where the strict derivative does not vanish.
 
@@ -60,9 +60,25 @@ private theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (
   rw [← h]
   exact LinearIsometryEquiv.symm_apply_apply _ _
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-omit [InnerProductSpace ℝ F] in
+omit [NormedSpace ℝ F] in
+/-- A function close to `c z`, `c > 0`, on a cylinder of radius and half height `a` increases along
+the fibres. -/
+private theorem strictMonoOn_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
+    {w₀ : WithLp 2 (F × ℝ)} {c δ a : ℝ} (hc : 0 < c) (hδ1 : δ < 1)
+    (hest : ∀ w w' : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a →
+      dist w'.fst w₀.fst ≤ a → dist w'.snd w₀.snd ≤ a →
+      |h w - h w' - c * (w.snd - w'.snd)| ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|))
+    {y : F} (hy : dist y w₀.fst ≤ a) :
+    StrictMonoOn (fun z ↦ h (WithLp.toLp 2 (y, z))) (Metric.closedBall w₀.snd a) := by
+  intro z hz z' hz' hzz'
+  have h1 := (abs_le.1 (hest (WithLp.toLp 2 (y, z')) (WithLp.toLp 2 (y, z)) hy hz' hy hz)).1
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, sub_self, norm_zero, zero_add] at h1
+  rw [abs_of_pos (sub_pos.2 hzz')] at h1
+  nlinarith [mul_pos hc (sub_pos.2 hzz')]
+
+omit [NormedSpace ℝ F] in
 /-- A function close to `c z`, `c > 0`, on a cylinder of radius and half height `a`, and zero at the
 centre, increases along the fibres and vanishes on each of them. -/
 private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
@@ -72,62 +88,55 @@ private theorem exists_zero_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
     (hest : ∀ w w' : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a →
       dist w'.fst w₀.fst ≤ a → dist w'.snd w₀.snd ≤ a →
       |h w - h w' - c * (w.snd - w'.snd)| ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|)) :
-    (∀ y, dist y w₀.fst ≤ a → ∀ z z', dist z w₀.snd ≤ a → dist z' w₀.snd ≤ a → z < z' →
-      h (WithLp.toLp 2 (y, z)) < h (WithLp.toLp 2 (y, z'))) ∧
+    (∀ y, dist y w₀.fst ≤ a →
+      StrictMonoOn (fun z ↦ h (WithLp.toLp 2 (y, z))) (Metric.closedBall w₀.snd a)) ∧
     ∀ y, dist y w₀.fst < a → ∃ z, dist z w₀.snd < a ∧ h (WithLp.toLp 2 (y, z)) = 0 := by
   let P : F → ℝ → WithLp 2 (F × ℝ) := fun y z ↦ WithLp.toLp 2 (y, z)
-  change (∀ y, dist y w₀.fst ≤ a → ∀ z z', dist z w₀.snd ≤ a → dist z' w₀.snd ≤ a → z < z' →
-    h (P y z) < h (P y z')) ∧ ∀ y, dist y w₀.fst < a → ∃ z, dist z w₀.snd < a ∧ h (P y z) = 0
-  -- `h` increases with `z`
-  have hmono : ∀ y, dist y w₀.fst ≤ a → ∀ z z', dist z w₀.snd ≤ a → dist z' w₀.snd ≤ a →
-      z < z' → h (P y z) < h (P y z') := by
-    intro y hy z z' hz hz' hzz'
-    have h1 := (abs_le.1 (hest (P y z') (P y z) hy hz' hy hz)).1
-    simp only [P, WithLp.toLp_fst, WithLp.toLp_snd, sub_self, norm_zero, zero_add] at h1 ⊢
-    rw [abs_of_pos (sub_pos.2 hzz')] at h1
-    nlinarith [mul_pos hc (sub_pos.2 hzz')]
-  have hzero : ∀ y, dist y w₀.fst < a → ∃ z, dist z w₀.snd < a ∧ h (P y z) = 0 := by
-    intro y hy
-    have hIcc : ∀ z ∈ Icc (w₀.snd - a) (w₀.snd + a), dist z w₀.snd ≤ a := fun z hz ↦ by
-      rw [Real.dist_eq, abs_le]
-      exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
-    have hcont : ContinuousOn (fun z ↦ h (P y z)) (Icc (w₀.snd - a) (w₀.snd + a)) := by
-      refine hcont'.comp ?_ fun z hz ↦ ⟨hy.le, hIcc z hz⟩
-      exact ((WithLp.prod_continuous_toLp 2 F ℝ).comp
-        (continuous_const.prodMk continuous_id)).continuousOn
-    have hend : ∀ σ : ℝ, |σ| = a → 0 < h (P y (w₀.snd + σ)) * σ := by
-      intro σ hσ
-      have hz : dist (w₀.snd + σ) w₀.snd ≤ a := by simp [hσ]
-      have h1 := hest (P y (w₀.snd + σ)) w₀ hy.le hz (by rw [dist_self]; exact ha.le)
-        (by rw [dist_self]; exact ha.le)
-      simp only [P, WithLp.toLp_fst, WithLp.toLp_snd, add_sub_cancel_left, h0, sub_zero,
-        hσ] at h1
-      rw [← dist_eq_norm] at h1
-      have h2 : δ * c * (dist y w₀.fst + a) < c * a := by
-        have : δ * (dist y w₀.fst + a) < a := by
-          nlinarith [dist_nonneg (x := y) (y := w₀.fst)]
-        calc δ * c * (dist y w₀.fst + a) = c * (δ * (dist y w₀.fst + a)) := by ring
-          _ < c * a := mul_lt_mul_of_pos_left this hc
-      have h3 := h1.trans_lt h2
-      rw [abs_lt] at h3
-      rcases (abs_eq ha.le).1 hσ with hσa | hσa <;> rw [hσa] at h3 ⊢
-      · exact mul_pos (by change 0 < h (P y (w₀.snd + a)); simp only [P]; linarith [h3.1]) ha
-      · refine mul_pos_of_neg_of_neg ?_ (neg_lt_zero.2 ha)
-        change h (P y (w₀.snd + -a)) < 0
-        simp only [P]
-        linarith [h3.2]
-    have h1 := hend (-a) (by rw [abs_neg, abs_of_pos ha])
-    have h2 := hend a (abs_of_pos ha)
-    rw [← sub_eq_add_neg] at h1
-    have h1' : h (P y (w₀.snd - a)) < 0 := neg_of_mul_pos_left h1 (neg_lt_zero.2 ha).le
-    have h2' : 0 < h (P y (w₀.snd + a)) := pos_of_mul_pos_left h2 ha.le
-    obtain ⟨z, hz, hz0⟩ := intermediate_value_Ioo (by linarith) hcont ⟨h1', h2'⟩
-    refine ⟨z, ?_, hz0⟩
-    rw [Real.dist_eq, abs_lt]
+  refine ⟨fun y hy ↦ strictMonoOn_of_almost_vertical hc (hδ2.trans (by norm_num)) hest hy, ?_⟩
+  change ∀ y, dist y w₀.fst < a → ∃ z, dist z w₀.snd < a ∧ h (P y z) = 0 -- `P y z = (y, z)`
+  intro y hy
+  have hIcc : ∀ z ∈ Icc (w₀.snd - a) (w₀.snd + a), dist z w₀.snd ≤ a := fun z hz ↦ by
+    rw [Real.dist_eq, abs_le]
     exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
-  exact ⟨hmono, hzero⟩
+  have hcont : ContinuousOn (fun z ↦ h (P y z)) (Icc (w₀.snd - a) (w₀.snd + a)) := by
+    refine hcont'.comp ?_ fun z hz ↦ ⟨hy.le, hIcc z hz⟩
+    exact ((WithLp.prod_continuous_toLp 2 F ℝ).comp
+      (continuous_const.prodMk continuous_id)).continuousOn
+  have hend : ∀ σ : ℝ, |σ| = a → 0 < h (P y (w₀.snd + σ)) * σ := by
+    intro σ hσ
+    have hz : dist (w₀.snd + σ) w₀.snd ≤ a := by simp [hσ]
+    have h1 := hest (P y (w₀.snd + σ)) w₀ hy.le hz (by rw [dist_self]; exact ha.le)
+      (by rw [dist_self]; exact ha.le)
+    simp only [P, WithLp.toLp_fst, WithLp.toLp_snd, add_sub_cancel_left, h0, sub_zero,
+      hσ] at h1
+    rw [← dist_eq_norm] at h1
+    have h2 : δ * c * (dist y w₀.fst + a) < c * a := by
+      have : δ * (dist y w₀.fst + a) < a := by
+        nlinarith [dist_nonneg (x := y) (y := w₀.fst)]
+      calc δ * c * (dist y w₀.fst + a) = c * (δ * (dist y w₀.fst + a)) := by ring
+        _ < c * a := mul_lt_mul_of_pos_left this hc
+    have h3 := h1.trans_lt h2
+    rw [abs_lt] at h3
+    rcases (abs_eq ha.le).1 hσ with hσa | hσa <;> rw [hσa] at h3 ⊢
+    · refine mul_pos ?_ ha
+      change 0 < h (P y (w₀.snd + a)) -- the beta-reduced form
+      simp only [P]
+      linarith [h3.1]
+    · refine mul_pos_of_neg_of_neg ?_ (neg_lt_zero.2 ha)
+      change h (P y (w₀.snd + -a)) < 0 -- the beta-reduced form
+      simp only [P]
+      linarith [h3.2]
+  have h1 := hend (-a) (by rw [abs_neg, abs_of_pos ha])
+  have h2 := hend a (abs_of_pos ha)
+  rw [← sub_eq_add_neg] at h1
+  have h1' : h (P y (w₀.snd - a)) < 0 := neg_of_mul_pos_left h1 (neg_lt_zero.2 ha).le
+  have h2' : 0 < h (P y (w₀.snd + a)) := pos_of_mul_pos_left h2 ha.le
+  obtain ⟨z, hz, hz0⟩ := intermediate_value_Ioo (by linarith) hcont ⟨h1', h2'⟩
+  refine ⟨z, ?_, hz0⟩
+  rw [Real.dist_eq, abs_lt]
+  exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
 
-omit [InnerProductSpace ℝ F] in
+omit [NormedSpace ℝ F] in
 /-- The fibrewise zeros `g y` of a function close to `c z`, `c > 0`, depend in a Lipschitz way on
 `y`, with constant `δ / (1 - δ)`. -/
 private theorem lipschitzOnWith_of_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
@@ -154,16 +163,49 @@ private theorem lipschitzOnWith_of_almost_vertical {h : WithLp 2 (F × ℝ) → 
       conv_lhs => rw [hδη]
       ring
 
+/-- Near a point where `h` has the strict derivative `c dz`, `c > 0`, the function `h` is close to
+`c z` on a cylinder contained in a given neighbourhood. -/
+private theorem exists_cylinder_almost_vertical {h : WithLp 2 (F × ℝ) → ℝ}
+    {w₀ : WithLp 2 (F × ℝ)} {c δ : ℝ} (hc : 0 < c) (hδ : 0 < δ)
+    {h' : WithLp 2 (F × ℝ) →L[ℝ] ℝ} (hh' : ∀ w, h' w = c * w.snd)
+    (hd : HasStrictFDerivAt h h' w₀) {U : Set (WithLp 2 (F × ℝ))} (hU : U ∈ 𝓝 w₀) :
+    ∃ a > 0, (∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a → w ∈ U) ∧
+      ContinuousOn h {w | dist w.fst w₀.fst ≤ a ∧ dist w.snd w₀.snd ≤ a} ∧
+      ∀ w w' : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a →
+        dist w'.fst w₀.fst ≤ a → dist w'.snd w₀.snd ≤ a →
+        |h w - h w' - c * (w.snd - w'.snd)| ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|) := by
+  obtain ⟨s, hs, happ⟩ := hd.approximates_deriv_on_nhds (c := (δ * c).toNNReal)
+    (Or.inr (Real.toNNReal_pos.2 (mul_pos hδ hc)))
+  obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hs hU)
+  have hmk : ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ R / 3 → dist w.snd w₀.snd ≤ R / 3 →
+      w ∈ s ∩ U := by
+    intro w h1 h2
+    refine hball ?_
+    rw [Metric.mem_ball, dist_eq_norm]
+    refine (WithLp.prod_norm_le_norm_fst_add_norm_snd _).trans_lt ?_
+    rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
+    linarith
+  refine ⟨R / 3, by positivity, fun w h1 h2 ↦ (hmk w h1 h2).2,
+    happ.continuousOn.mono fun w hw ↦ (hmk w hw.1 hw.2).1, fun w w' h1 h2 h3 h4 ↦ ?_⟩
+  have h5 := happ w (hmk w h1 h2).1 w' (hmk w' h3 h4).1
+  rw [hh', Real.coe_toNNReal _ (mul_pos hδ hc).le, Real.norm_eq_abs, WithLp.sub_snd] at h5
+  refine h5.trans (mul_le_mul_of_nonneg_left ?_ (mul_pos hδ hc).le)
+  have := WithLp.prod_norm_le_norm_fst_add_norm_snd (w - w')
+  rwa [WithLp.sub_fst, WithLp.sub_snd] at this
+
 /-- **Local graph.** If `h` has the strict derivative `c dz` at a zero `w₀`, `c > 0`, then near
 `w₀` the set `{h < 0}` lies below the graph of an `η`-Lipschitz function and `{h = 0}` is the graph.
 -/
 theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 2 (F × ℝ)} {c : ℝ}
     (hc : 0 < c) {h' : WithLp 2 (F × ℝ) →L[ℝ] ℝ} (hh' : ∀ w, h' w = c * w.snd)
-    (hd : HasStrictFDerivAt h h' w₀) (h0 : h w₀ = 0) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1)
+    (hd : HasStrictFDerivAt h h' w₀) (h0 : h w₀ = 0) {η : ℝ≥0} (hη : 0 < η)
     {U : Set (WithLp 2 (F × ℝ))} (hU : U ∈ 𝓝 w₀) :
     ∃ g : F → ℝ, LipschitzWith η g ∧ g w₀.fst = w₀.snd ∧ ∃ a > 0,
       ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst < a → dist w.snd w₀.snd ≤ a →
         w ∈ U ∧ (h w < 0 ↔ w.snd < g w.fst) ∧ (h w = 0 ↔ w.snd = g w.fst) := by
+  wlog hη1 : η < 1 generalizing η
+  · obtain ⟨g, hg, hg'⟩ := this (η := 1 / 2) (by norm_num) (NNReal.half_lt_self one_ne_zero)
+    exact ⟨g, hg.weaken ((NNReal.half_lt_self one_ne_zero).le.trans (not_lt.1 hη1)), hg'⟩
   have : (0 : ℝ) < η := hη
   have : (η : ℝ) < 1 := hη1
   set δ : ℝ := η / (1 + η) with hδdef
@@ -175,79 +217,40 @@ theorem exists_lipschitz_graph {h : WithLp 2 (F × ℝ) → ℝ} {w₀ : WithLp 
     rw [hδdef]
     field_simp
     ring
-  obtain ⟨s, hs, happ⟩ := hd.approximates_deriv_on_nhds (c := (δ * c).toNNReal)
-    (Or.inr (Real.toNNReal_pos.2 (mul_pos hδ hc)))
-  obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hs hU)
-  set a : ℝ := R / 3 with hadef
-  have ha : 0 < a := by positivity
-  have hmk : ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst ≤ a → dist w.snd w₀.snd ≤ a →
-      w ∈ s ∩ U := by
-    intro w h1 h2
-    refine hball ?_
-    rw [Metric.mem_ball, dist_eq_norm]
-    refine (WithLp.prod_norm_le_norm_fst_add_norm_snd _).trans_lt ?_
-    rw [WithLp.sub_fst, WithLp.sub_snd, ← dist_eq_norm, ← dist_eq_norm]
-    linarith
-  have hest : ∀ w ∈ s, ∀ w' ∈ s, |h w - h w' - c * (w.snd - w'.snd)|
-      ≤ δ * c * (‖w.fst - w'.fst‖ + |w.snd - w'.snd|) := by
-    intro w hw w' hw'
-    have h1 := happ w hw w' hw'
-    rw [hh', Real.coe_toNNReal _ (mul_pos hδ hc).le, Real.norm_eq_abs, WithLp.sub_snd] at h1
-    refine h1.trans (mul_le_mul_of_nonneg_left ?_ (mul_pos hδ hc).le)
-    have := WithLp.prod_norm_le_norm_fst_add_norm_snd (w - w')
-    rwa [WithLp.sub_fst, WithLp.sub_snd] at this
-  obtain ⟨hmono, hzero⟩ := exists_zero_of_almost_vertical hc hδ hδ2 h0 ha
-    (happ.continuousOn.mono fun w hw ↦ (hmk w hw.1 hw.2).1)
-    fun w w' h1 h2 h3 h4 ↦ hest w (hmk w h1 h2).1 w' (hmk w' h3 h4).1
+  obtain ⟨a, ha, haU, hcont, hest⟩ := exists_cylinder_almost_vertical hc hδ hh' hd hU
+  obtain ⟨hmono, hzero⟩ := exists_zero_of_almost_vertical hc hδ hδ2 h0 ha hcont hest
   choose! g hg hg0 using hzero
   have hlip : LipschitzOnWith η g (Metric.ball w₀.fst a) :=
     lipschitzOnWith_of_almost_vertical hc (hδ2.trans (by norm_num)) hδη
-      (fun y hy ↦ ⟨hg y hy, hg0 y hy⟩)
-      fun w w' h1 h2 h3 h4 ↦ hest w (hmk w h1 h2).1 w' (hmk w' h3 h4).1
+      (fun y hy ↦ ⟨hg y hy, hg0 y hy⟩) hest
   obtain ⟨g', hg', heq⟩ := hlip.extend_real
-  have hw₀fst : w₀.fst ∈ Metric.ball w₀.fst a := Metric.mem_ball_self ha
   have hself : dist w₀.fst w₀.fst < a := by rwa [dist_self]
   have hg'0 : g' w₀.fst = w₀.snd := by
-    rw [← heq hw₀fst]
+    rw [← heq (Metric.mem_ball_self ha)]
     have h1 : h (WithLp.toLp 2 (w₀.fst, w₀.snd)) = 0 := h0
-    have hz : dist w₀.snd w₀.snd ≤ a := by rw [dist_self]; exact ha.le
-    rcases lt_trichotomy (g w₀.fst) w₀.snd with hlt | heq' | hlt
-    · have := hmono _ hself.le _ _ (hg _ hself).le hz hlt
-      rw [hg0 _ hself, h1] at this
-      exact absurd this (lt_irrefl _)
-    · exact heq'
-    · have := hmono _ hself.le _ _ hz (hg _ hself).le hlt
-      rw [hg0 _ hself, h1] at this
-      exact absurd this (lt_irrefl _)
-  refine ⟨g', hg', hg'0, a, ha, fun w hw1 hw2 ↦ ?_⟩
-  have hwg : g w.fst = g' w.fst := heq hw1
-  have hzg : dist (g w.fst) w₀.snd ≤ a := (hg _ hw1).le
-  have hwP : WithLp.toLp 2 (w.fst, w.snd) = w := rfl
+    exact (hmono _ hself.le).injOn (hg _ hself).le (Metric.mem_closedBall_self ha.le)
+      ((hg0 _ hself).trans h1.symm)
+  refine ⟨g', hg', hg'0, a, ha, fun w hw1 hw2 ↦ ⟨haU w hw1.le hw2, ?_⟩⟩
+  have hzg : g w.fst ∈ Metric.closedBall w₀.snd a := (hg _ hw1).le
+  have hlt := (hmono _ hw1.le).lt_iff_lt (show w.snd ∈ Metric.closedBall w₀.snd a from hw2) hzg
+  have heq0 := (hmono _ hw1.le).injOn.eq_iff (show w.snd ∈ Metric.closedBall w₀.snd a from hw2) hzg
   have hroot : h (WithLp.toLp 2 (w.fst, g w.fst)) = 0 := hg0 _ hw1
-  rw [← hwg]
-  refine ⟨(hmk w hw1.le hw2).2, ?_⟩
-  rcases lt_trichotomy w.snd (g w.fst) with hlt | heq' | hlt
-  · have := hmono _ hw1.le _ _ hw2 hzg hlt
-    rw [hroot, hwP] at this
-    exact ⟨iff_of_true this hlt, iff_of_false this.ne hlt.ne⟩
-  · have : h w = 0 := by rw [← hwP, heq']; exact hroot
-    exact ⟨iff_of_false (by rw [this]; exact lt_irrefl 0) (by rw [heq']; exact lt_irrefl _),
-      iff_of_true this heq'⟩
-  · have := hmono _ hw1.le _ _ hzg hw2 hlt
-    rw [hroot, hwP] at this
-    exact ⟨iff_of_false this.not_gt hlt.not_gt, iff_of_false this.ne' hlt.ne'⟩
+  have hwP : WithLp.toLp 2 (w.fst, w.snd) = w := rfl
+  rw [hroot, hwP] at hlt heq0
+  rw [← show g w.fst = g' w.fst from heq hw1]
+  exact ⟨hlt, heq0⟩
 
 /-- The local graph lemma for `f ∘ S`, where `S` is a linear change of coordinates. -/
 private theorem exists_lipschitz_graph_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {f : X → ℝ} {q : X} {L : X →L[ℝ] ℝ} (S : WithLp 2 (F × ℝ) →L[ℝ] X) {w₀ : WithLp 2 (F × ℝ)}
     (hS : S w₀ = q) {c : ℝ} (hc : 0 < c) (hLS : ∀ w, L (S w) = c * w.snd)
-    (hd : HasStrictFDerivAt f L q) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1)
+    (hd : HasStrictFDerivAt f L q) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η)
     {U : Set X} (hU : U ∈ 𝓝 q) :
     ∃ g : F → ℝ, LipschitzWith η g ∧ g w₀.fst = w₀.snd ∧ ∃ a > 0,
       ∀ w : WithLp 2 (F × ℝ), dist w.fst w₀.fst < a → dist w.snd w₀.snd ≤ a →
         S w ∈ U ∧ (f (S w) < 0 ↔ w.snd < g w.fst) ∧ (f (S w) = 0 ↔ w.snd = g w.fst) := by
   subst hS
-  exact exists_lipschitz_graph hc (h' := L.comp S) hLS (hd.comp w₀ S.hasStrictFDerivAt) h0 hη hη1
+  exact exists_lipschitz_graph hc (h' := L.comp S) hLS (hd.comp w₀ S.hasStrictFDerivAt) h0 hη
     (S.continuous.continuousAt hU)
 
 /-- **Local graph in `ℝⁿ`.** Near a zero `q` where the strict derivative of `f` is not `0`, there
@@ -256,7 +259,7 @@ function and `{f = 0}` is the graph. -/
 theorem exists_isometry_lipschitz_graph {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     {q : EuclideanSpace ℝ (Fin n)} {L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ}
     (hd : HasStrictFDerivAt f L q) (hL : L ≠ 0) (h0 : f q = 0) {η : ℝ≥0} (hη : 0 < η)
-    (hη1 : η < 1) {U : Set (EuclideanSpace ℝ (Fin n))} (hU : U ∈ 𝓝 q) :
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hU : U ∈ 𝓝 q) :
     ∃ T : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
       ∃ g : EuclideanSpace ℝ (Fin (n - 1)) → ℝ, LipschitzWith η g ∧ g (T q).fst = (T q).snd ∧
         ∃ a > 0, ∀ w : WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
@@ -284,7 +287,7 @@ theorem exists_isometry_lipschitz_graph {n : ℕ} {f : EuclideanSpace ℝ (Fin n
       mul_inv_cancel_left₀ hc.ne']
   have hsymm : S (T q) = q := by rw [hS, T.symm_apply_apply]
   have hLS' : ∀ w, L (S w) = ‖v‖ * w.snd := hLS
-  obtain ⟨g, hg, hg0, a, ha, hgr⟩ := exists_lipschitz_graph_comp S hsymm hc hLS' hd h0 hη hη1 hU
+  obtain ⟨g, hg, hg0, a, ha, hgr⟩ := exists_lipschitz_graph_comp S hsymm hc hLS' hd h0 hη hU
   refine ⟨T, g, hg, hg0, a, ha, fun w h1 h2 ↦ ?_⟩
   have h := hgr w h1 h2
   rwa [hS] at h

@@ -112,24 +112,13 @@ private theorem integral_rpow_le_of_le_integral_mul {r : ℝ} (hr : 1 ≤ r) {a 
   have h2 := le_of_mul_le_mul_left h1 (Real.rpow_pos_of_pos h0 _)
   exact (Real.rpow_le_rpow_iff hA0 hB0 (by positivity)).1 h2
 
-/-- **Sufficiency of the integral condition for orthogonality in `L^p`**, `1 ≤ p < ∞`: if
-`f ∈ L^p` and `∫ |f|^{p-2} f h̄ = 0` then `‖f‖_p ≤ ‖f + h‖_p`. If `h` is not in `L^p` the right side
-is `∞`. -/
-theorem eLpNorm_le_eLpNorm_add_of_integral_eq_zero (hp : 1 ≤ p) (hpt : p ≠ ∞)
-    (hf : MemLp f p μ)
+/-- The orthogonality condition bounds `∫ |f|^p` by `∫ |f|^{p-1} |f + h|`. -/
+private theorem integral_rpow_le_integral_rpow_mul_of_integral_eq_zero (hp : 1 ≤ p)
+    (hpt : p ≠ ∞) (hf : MemLp f p μ) (hg : MemLp (f + h) p μ)
     (h0 : ∫ x, ((‖f x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) * f x * conj (h x) ∂μ = 0) :
-    eLpNorm f p μ ≤ eLpNorm (f + h) p μ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+    ∫ x, ‖f x‖ ^ p.toReal ∂μ ≤ ∫ x, ‖f x‖ ^ (p.toReal - 1) * ‖(f + h) x‖ ∂μ := by
   have hr : 1 ≤ p.toReal := one_le_toReal hp hpt
-  by_cases hg : MemLp (f + h) p μ
-  swap
-  · rw [memLp_iff_eLpNorm_of_ne_zero hp0, not_lt_top_iff] at hg
-    rw [hg]
-    exact le_top
   have hh : MemLp h p μ := by simpa using hg.sub hf
-  rw [hf.eLpNorm_eq_integral_rpow_norm hp0 hpt, hg.eLpNorm_eq_integral_rpow_norm hp0 hpt]
-  refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow
-    (integral_nonneg fun x ↦ by positivity) ?_ (by positivity))
   set r := p.toReal with hrdef
   have hI1 := integrable_weight_mul_conj hp hpt hf hf
   have hI2 := integrable_weight_mul_conj hp hpt hf hh
@@ -169,10 +158,30 @@ theorem eLpNorm_le_eLpNorm_add_of_integral_eq_zero (hp : 1 ≤ p) (hpt : p ≠ �
             (le_add_of_nonneg_left (norm_nonneg _)) (norm_nonneg _) (by positivity)
       _ = (‖f x‖ + ‖(f + h) x‖) ^ r := by
           rw [← Real.rpow_add_one' (by positivity) (by linarith), sub_add_cancel]
-  have hle : ∫ x, ‖f x‖ ^ r ∂μ ≤ ∫ x, ‖f x‖ ^ (r - 1) * ‖(f + h) x‖ ∂μ := by
-    have h1 := norm_integral_le_of_norm_le hint (.of_forall hbound)
-    rw [key, RCLike.norm_ofReal] at h1
-    exact (le_abs_self _).trans h1
+  have h1 := norm_integral_le_of_norm_le hint (.of_forall hbound)
+  rw [key, RCLike.norm_ofReal] at h1
+  exact (le_abs_self _).trans h1
+
+/-- **Sufficiency of the integral condition for orthogonality in `L^p`**, `1 ≤ p < ∞`: if
+`f ∈ L^p` and `∫ |f|^{p-2} f h̄ = 0` then `‖f‖_p ≤ ‖f + h‖_p`. If `h` is not in `L^p` the right side
+is `∞`. -/
+theorem eLpNorm_le_eLpNorm_add_of_integral_eq_zero (hp : 1 ≤ p) (hpt : p ≠ ∞)
+    (hf : MemLp f p μ)
+    (h0 : ∫ x, ((‖f x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) * f x * conj (h x) ∂μ = 0) :
+    eLpNorm f p μ ≤ eLpNorm (f + h) p μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hr : 1 ≤ p.toReal := one_le_toReal hp hpt
+  by_cases hg : MemLp (f + h) p μ
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp0, not_lt_top_iff] at hg
+    rw [hg]
+    exact le_top
+  rw [hf.eLpNorm_eq_integral_rpow_norm hp0 hpt, hg.eLpNorm_eq_integral_rpow_norm hp0 hpt]
+  refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow
+    (integral_nonneg fun x ↦ by positivity) ?_ (by positivity))
+  set r := p.toReal
+  have hle : ∫ x, ‖f x‖ ^ r ∂μ ≤ ∫ x, ‖f x‖ ^ (r - 1) * ‖(f + h) x‖ ∂μ :=
+    integral_rpow_le_integral_rpow_mul_of_integral_eq_zero hp hpt hf hg h0
   by_cases hr1 : r = 1
   · simpa [hr1] using hle
   have e : ENNReal.ofReal r = p := ENNReal.ofReal_toReal hpt

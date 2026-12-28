@@ -20,7 +20,8 @@ The functions of class `C¹` on the sphere and their gradient, defined through t
 
 * `IsSphereC1 f`, `sphereGrad f`: the functions of class `C¹` and their gradient.
 * `IsSphereC1.hasDerivAt_geodesic`: the derivative along the great circles.
-* `IsSphereC1.isSphereWeakGradient`: the gradient is the weak gradient.
+* `IsSphereC1.integral_mul_sphereDiv`, `IsSphereC1.isSphereWeakGradient`: integration by parts; the
+  gradient is the weak gradient.
 * `integral_sphereDiv_eq_zero`: the divergence theorem on the sphere.
 
 **Provenance.** MR4805837, `LinearStatistics/SphereCalculus.lean` and `SphereCalculus/Prelim.lean`
@@ -143,8 +144,9 @@ theorem continuous_sphereDiv {φ : Amb d → Amb d} (hφ : ContDiff ℝ 1 φ) :
 private theorem normalize_coe (x : Sph d) : NormedSpace.normalize (x : Amb d) = x :=
   NormedSpace.normalize_eq_self_of_norm_eq_one (by simp)
 
-/-- The radial projection `NormedSpace.normalize` is smooth away from the origin. -/
-theorem contDiffAt_normalize {n : ℕ∞ω} {z : Amb d} (hz : z ≠ 0) :
+/-- The radial projection `NormedSpace.normalize` is smooth away from the origin. Tau Ceti has
+`NormedSpace.contDiffAt_normalize`, not compiled in the package store. -/
+private theorem contDiffAt_normalize {n : ℕ∞ω} {z : Amb d} (hz : z ≠ 0) :
     ContDiffAt ℝ n NormedSpace.normalize z :=
   ((contDiffAt_norm ℝ hz).inv (norm_ne_zero_iff.2 hz)).smul contDiffAt_id
 
@@ -222,86 +224,112 @@ private theorem integral_Ioi_pow_mul_bump_sq_pos (n : ℕ) (χ : ContDiffBump (1
   · refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun r (hr : 0 < r) ↦ ?_)
     exact mul_nonneg (pow_nonneg hr.le _) χ.nonneg
 
-/-- The integral over the sphere of the divergence of a field homogeneous of degree `0` and
-normal to the radius vanishes. -/
-private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d} (hd : 1 ≤ d)
-    (hW : ContDiffOn ℝ 1 W {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z)
-    (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) :
-    ∫ x : Sph d, divergence W x ∂sphereMeasure d = 0 := by
-  let χ : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-  set β : Amb d → ℝ := fun z ↦ χ (‖z‖ ^ 2) with hβ
-  have hβs : ContDiff ℝ 1 β := χ.contDiff.comp (contDiff_norm_sq ℝ)
-  have hβ0 : β =ᶠ[𝓝 0] 0 := by
-    have h : ∀ᶠ z : Amb d in 𝓝 0, ‖z‖ ^ 2 < 1 / 2 :=
-      (continuous_norm.pow 2).continuousAt.eventually_lt continuousAt_const (by simp)
-    filter_upwards [h] with z hz
+/-- A bump of `‖z‖²` about `1` with radius `1/2` vanishes near the origin. -/
+private theorem eventuallyEq_zero_bump_norm_sq (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2) :
+    (fun z : Amb d ↦ χ (‖z‖ ^ 2)) =ᶠ[𝓝 0] 0 := by
+  have h : ∀ᶠ z : Amb d in 𝓝 0, ‖z‖ ^ 2 < 1 / 2 :=
+    (continuous_norm.pow 2).continuousAt.eventually_lt continuousAt_const (by simp)
+  filter_upwards [h] with z hz
+  refine χ.zero_of_le_dist ?_
+  rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith), hχ]
+  linarith
+
+/-- A radial cut-off about the sphere of a field of class `C¹` away from the origin is of class
+`C¹`. -/
+private theorem contDiff_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2)
+    {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ) :
+    ContDiff ℝ 1 fun z ↦ χ (‖z‖ ^ 2) • W z := by
+  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
+  by_cases hz : z = 0
+  · subst hz
+    refine (contDiffAt_const (c := (0 : Amb d))).congr_of_eventuallyEq ?_
+    filter_upwards [eventuallyEq_zero_bump_norm_sq χ hχ] with y hy
+    simp [hy]
+  · exact (χ.contDiff.comp (contDiff_norm_sq ℝ)).contDiffAt.smul
+      (hW.contDiffAt (isOpen_compl_singleton.mem_nhds hz))
+
+/-- A radial cut-off about the sphere has compact support. -/
+private theorem hasCompactSupport_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ))
+    (hχ : χ.rOut = 1 / 2) (W : Amb d → Amb d) :
+    HasCompactSupport fun z ↦ χ (‖z‖ ^ 2) • W z := by
+  refine HasCompactSupport.intro (isCompact_closedBall (0 : Amb d) 2) fun z hz ↦ ?_
+  have h2 : 2 < ‖z‖ := by simpa using hz
+  have : χ (‖z‖ ^ 2) = 0 := by
     refine χ.zero_of_le_dist ?_
-    rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith)]
-    change (1 / 2 : ℝ) ≤ 1 - ‖z‖ ^ 2
+    have : (4 : ℝ) ≤ ‖z‖ ^ 2 := by nlinarith
+    rw [Real.dist_eq, abs_of_nonneg (by linarith), hχ]
     linarith
-  set Z : Amb d → Amb d := fun z ↦ β z • W z with hZdef
-  have hZ : ContDiff ℝ 1 Z := by
-    refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    by_cases hz : z = 0
-    · subst hz
-      refine (contDiffAt_const (c := (0 : Amb d))).congr_of_eventuallyEq ?_
+  simp [this]
+
+/-- The divergence of a radial cut-off of a field normal to the radius. -/
+private theorem divergence_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2)
+    {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ) (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) (z : Amb d) :
+    divergence (fun y ↦ χ (‖y‖ ^ 2) • W y) z = χ (‖z‖ ^ 2) * divergence W z := by
+  by_cases hz : z = 0
+  · subst hz
+    have hβ0 := eventuallyEq_zero_bump_norm_sq (d := d) χ hχ
+    have h0 : (fun y ↦ χ (‖y‖ ^ 2) • W y) =ᶠ[𝓝 0] fun _ ↦ 0 := by
       filter_upwards [hβ0] with y hy
-      simp [hZdef, hy]
-    · exact hβs.contDiffAt.smul (hW.contDiffAt (isOpen_compl_singleton.mem_nhds hz))
-  have hZc : HasCompactSupport Z := by
-    refine HasCompactSupport.intro (isCompact_closedBall (0 : Amb d) 2) fun z hz ↦ ?_
-    have h2 : 2 < ‖z‖ := by simpa using hz
-    have : β z = 0 := by
-      refine χ.zero_of_le_dist ?_
-      have : (4 : ℝ) ≤ ‖z‖ ^ 2 := by nlinarith
-      rw [Real.dist_eq, abs_of_nonneg (by linarith)]
-      change (1 / 2 : ℝ) ≤ ‖z‖ ^ 2 - 1
-      linarith
-    simp [hZdef, this]
-  have hdivZ : ∀ z, divergence Z z = β z * divergence W z := by
-    intro z
-    by_cases hz : z = 0
-    · subst hz
-      have h0 : Z =ᶠ[𝓝 0] fun _ ↦ 0 := by
-        filter_upwards [hβ0] with y hy
-        simp [hZdef, hy]
-      rw [divergence, h0.fderiv_eq, hβ0.self_of_nhds]
-      simp
-    exact divergence_comp_norm_sq_smul
-      ((χ.contDiff (n := 1)).differentiable one_ne_zero _)
-      ((hW.differentiableOn one_ne_zero).differentiableAt (isOpen_compl_singleton.mem_nhds hz))
-      (hperp z)
-  have hZint : Integrable (divergence Z) := by
-    refine (continuous_divergence_of_contDiff hZ).integrable_of_hasCompactSupport ?_
-    refine (hZc.fderiv ℝ).comp_left (g := fun L : Amb d →L[ℝ] Amb d ↦
-      LinearMap.trace ℝ (Amb d) (L : Amb d →ₗ[ℝ] Amb d)) ?_
+      simp [hy]
+    have h1 : χ (‖(0 : Amb d)‖ ^ 2) = 0 := hβ0.self_of_nhds
+    rw [divergence, h0.fderiv_eq, h1]
     simp
-  have h0 := integral_divergence_eq_zero hZ hZc
-  rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hZint] at h0
+  exact divergence_comp_norm_sq_smul
+    ((χ.contDiff (n := 1)).differentiable one_ne_zero _)
+    ((hW.differentiableOn one_ne_zero).differentiableAt (isOpen_compl_singleton.mem_nhds hz))
+    (hperp z)
+
+/-- Polar coordinates: the integral of the divergence of a radial cut-off of a field homogeneous
+of degree `0` is a radial integral times the integral over the sphere. -/
+private theorem integral_divergence_bump_norm_sq_smul (hd : 0 < d) (χ : ContDiffBump (1 : ℝ))
+    (hχ : χ.rOut = 1 / 2) {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ)
+    (hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z) (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) :
+    ∫ z, divergence (fun y ↦ χ (‖y‖ ^ 2) • W y) z =
+      (∫ r in Ioi (0 : ℝ), r ^ (d - 1) * χ (r ^ 2)) *
+        ∫ x : Sph d, divergence W x ∂sphereMeasure d := by
+  set Z : Amb d → Amb d := fun z ↦ χ (‖z‖ ^ 2) • W z with hZdef
+  have hZint : Integrable (divergence Z) := by
+    refine (continuous_divergence_of_contDiff
+      (contDiff_bump_norm_sq_smul χ hχ hW)).integrable_of_hasCompactSupport ?_
+    refine ((hasCompactSupport_bump_norm_sq_smul χ hχ W).fderiv ℝ).comp_left
+      (g := fun L : Amb d →L[ℝ] Amb d ↦
+        LinearMap.trace ℝ (Amb d) (L : Amb d →ₗ[ℝ] Amb d)) ?_
+    simp
+  rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hZint]
   set k : ℕ := Module.finrank ℝ (Amb d) - 1 with hk
   have hkd : k = d := by simp [hk]
-  set ρ : ℝ → ℝ := fun r ↦ r ^ k * (χ (r ^ 2) * r⁻¹) with hρ
   have hin : ∀ u : Sph d, (∫ r in Ioi (0 : ℝ), r ^ k • divergence Z (r • (u : Amb d))) =
-      (∫ r in Ioi (0 : ℝ), ρ r) * divergence W u := by
+      (∫ r in Ioi (0 : ℝ), r ^ (d - 1) * χ (r ^ 2)) * divergence W u := by
     intro u
     rw [← integral_mul_const]
     refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    rw [hdivZ, divergence_smul_of_homogeneous hhom hr, smul_eq_mul]
-    have : β (r • (u : Amb d)) = χ (r ^ 2) := by
-      simp [hβ, norm_smul]
-    rw [this, hρ]
-    ring
-  simp only [hin] at h0
-  rw [integral_const_mul] at h0
-  have hρeq : EqOn ρ (fun r ↦ r ^ (k - 1) * χ (r ^ 2)) (Ioi 0) := by
-    intro r (hr : 0 < r)
-    have : r ^ k = r ^ (k - 1) * r := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-    simp only [hρ, this]
+    have hpow : r ^ d = r ^ (d - 1) * r := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+    have hnorm : ‖r • (u : Amb d)‖ = r := by simp [norm_smul, abs_of_pos hr]
+    simp only [hZdef, divergence_bump_norm_sq_smul χ hχ hW hperp, hnorm,
+      divergence_smul_of_homogeneous hhom hr, smul_eq_mul, hkd, hpow]
     field_simp
-  have hpos : 0 < ∫ r in Ioi (0 : ℝ), ρ r := by
-    rw [setIntegral_congr_fun measurableSet_Ioi hρeq]
-    exact integral_Ioi_pow_mul_bump_sq_pos _ χ rfl
-  exact (mul_eq_zero.1 h0).resolve_left hpos.ne'
+  simp only [hin]
+  rw [integral_const_mul]
+
+/-- The integral over the sphere of the divergence of a field homogeneous of degree `0` and
+normal to the radius vanishes. -/
+private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d}
+    (hW : ContDiffOn ℝ 1 W {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z)
+    (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) :
+    ∫ x : Sph d, divergence W x ∂sphereMeasure d = 0 := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · -- in dimension one the field vanishes away from the origin
+    refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
+    have h0 : W =ᶠ[𝓝 (x : Amb 0)] fun _ ↦ 0 := by
+      filter_upwards [isOpen_compl_singleton.mem_nhds (ne_zero_of_mem_unit_sphere x)] with z hz
+      exact eq_zero_of_inner_eq_zero_of_dim_zero hz (by rw [real_inner_comm, hperp])
+    simp [divergence, h0.fderiv_eq]
+  -- the cut-off field has compact support, so the integral of its divergence vanishes
+  let χ : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+  have h0 := integral_divergence_eq_zero (contDiff_bump_norm_sq_smul χ rfl hW)
+    (hasCompactSupport_bump_norm_sq_smul χ rfl W)
+  rw [integral_divergence_bump_norm_sq_smul hd χ rfl hW hhom hperp] at h0
+  exact (mul_eq_zero.1 h0).resolve_left (integral_Ioi_pow_mul_bump_sq_pos _ χ rfl).ne'
 
 /-- The trace of a continuous operator of rank one. -/
 private theorem trace_clm_smulRight (c : Amb d →L[ℝ] ℝ) (v : Amb d) :
@@ -343,12 +371,37 @@ theorem IsSphereC1.continuous_sphereGrad {f : Sph d → ℝ} (hf : IsSphereC1 f)
   exact (InnerProductSpace.toDual ℝ (Amb d)).symm.continuous.comp
     (h.comp_continuous continuous_subtypeVal ne_zero_of_mem_unit_sphere)
 
+/-- On the two points of `𝕊^0` the divergence of every field is zero. -/
+theorem sphereDiv_of_dim_zero (φ : Amb 0 → Amb 0) (x : Sph 0) : sphereDiv φ x = 0 := by
+  set L := fderiv ℝ φ x
+  have h : L = (innerSL ℝ (x : Amb 0)).smulRight (L x) := by
+    ext1 v
+    have hv : v = ⟪(x : Amb 0), v⟫_ℝ • (x : Amb 0) := by
+      refine sub_eq_zero.1
+        (eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere x) ?_)
+      rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere,
+        real_inner_comm v]
+      ring
+    conv_lhs => rw [hv, map_smul]
+    rfl
+  have h1 : LinearMap.trace ℝ (Amb 0) (L : Amb 0 →ₗ[ℝ] Amb 0) = ⟪(x : Amb 0), L x⟫_ℝ := by
+    conv_lhs => rw [h]
+    exact trace_clm_smulRight _ _
+  rw [sphereDiv, h1, real_inner_comm, sub_self]
+
+/-- On the two points of `𝕊^0` every function has total variation zero. -/
+theorem sphereTotalVariation_of_dim_zero (f : Sph 0 → ℝ) : sphereTotalVariation f = 0 := by
+  simp [sphereTotalVariation, sphereDiv_of_dim_zero]
+
 /-- The derivative along the geodesic `t ↦ g γ(t)`. -/
-theorem IsSphereC1.hasDerivAt_geodesic (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f) (g : Rot d)
-    (t : ℝ) :
+theorem IsSphereC1.hasDerivAt_geodesic {f : Sph d → ℝ} (hf : IsSphereC1 f) (g : Rot d) (t : ℝ) :
     HasDerivAt (fun s ↦ f (g • greatCirclePoint d s))
       ⟪sphereGrad f (g • greatCirclePoint d t), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d t)⟫_ℝ
           t := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [eq_zero_of_inner_eq_zero_of_dim_zero (ne_zero_of_mem_unit_sphere _)
+      (inner_sphereGrad_self f _), inner_zero_left]
+    exact hasDerivAt_const t (f (g • greatCirclePoint 0 0))
   set A : Amb d →L[ℝ] Amb d := (g : Amb d →L[ℝ] Amb d)
   have h1 : HasDerivAt (fun s : ℝ ↦ (greatCirclePoint d s : Amb d)) (greatCircleTangent d t) t := by
     simp only [coe_greatCirclePoint hd, greatCircleTangent]
@@ -363,13 +416,11 @@ theorem IsSphereC1.hasDerivAt_geodesic (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : 
   refine (h3.comp_hasDerivAt t h2).congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
   exact (sphereHomExt_coe f (g • greatCirclePoint d s)).symm
 
-/-- The gradient of a `C¹` function is its weak gradient. -/
-theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf : IsSphereC1 f) :
-    IsSphereWeakGradient f (sphereGrad f) := by
-  refine ⟨hf.continuous.integrable_of_hasCompactSupport (.of_compactSpace _),
-      hf.continuous_sphereGrad.integrable_of_hasCompactSupport (.of_compactSpace _),
-    inner_sphereGrad_self f, fun φ hφ ht ↦ ?_⟩
-  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
+/-- **Integration by parts** on the sphere, for a function and a tangent field of class `C¹`. -/
+theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f) {φ : Amb d → Amb d}
+    (hφ1 : ContDiff ℝ 1 φ) (ht : IsSphereTangent φ) :
+    ∫ x, f x * sphereDiv φ x ∂normSphereMeasure d =
+      -∫ x, ⟪sphereGrad f x, φ x⟫_ℝ ∂normSphereMeasure d := by
   set W : Amb d → Amb d := fun z ↦ sphereHomExt f z • φ (NormedSpace.normalize z) with hWdef
   have hW : ContDiffOn ℝ 1 W {0}ᶜ :=
     hf.smul fun z hz ↦ (hφ1.contDiffAt.comp z (contDiffAt_normalize hz)).contDiffWithinAt
@@ -407,7 +458,7 @@ theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf :
       smul_eq_mul, sphereHomExt_coe, normalize_coe, innerSL_apply_apply,
           real_inner_comm (x : Amb d)]
   have h0 := integral_normSphere_eq_zero
-    (integral_divergence_sphere_eq_zero hd hW hhom hperp)
+    (integral_divergence_sphere_eq_zero hW hhom hperp)
   simp only [hdivW] at h0
   have h1 : Integrable (fun x : Sph d ↦ f x * sphereDiv φ x) (normSphereMeasure d) :=
     (hf.continuous.mul (continuous_sphereDiv hφ1)).integrable_of_hasCompactSupport
@@ -419,8 +470,17 @@ theorem IsSphereC1.isSphereWeakGradient (hd : 1 ≤ d) {f : Sph d → ℝ} (hf :
   rw [integral_add h1 h2] at h0
   linarith
 
-/-- The integral over the sphere of the divergence of a smooth tangent field vanishes. -/
-theorem integral_sphereDiv_eq_zero (hd : 1 ≤ d) {φ : Amb d → Amb d} (hφ : ContDiff ℝ ∞ φ)
+/-- The gradient of a `C¹` function is its weak gradient. -/
+theorem IsSphereC1.isSphereWeakGradient {f : Sph d → ℝ} (hf : IsSphereC1 f) :
+    IsSphereWeakGradient f (sphereGrad f) :=
+  ⟨hf.continuous.integrable_of_hasCompactSupport (.of_compactSpace _),
+    hf.continuous_sphereGrad.integrable_of_hasCompactSupport (.of_compactSpace _),
+    inner_sphereGrad_self f, fun _ hφ ht ↦
+      hf.integral_mul_sphereDiv (hφ.of_le (by exact_mod_cast le_top)) ht⟩
+
+/-- **The divergence theorem** on the sphere: the integral over the sphere of the divergence of a
+tangent field of class `C¹` vanishes. -/
+theorem integral_sphereDiv_eq_zero {φ : Amb d → Amb d} (hφ : ContDiff ℝ 1 φ)
     (ht : IsSphereTangent φ) : ∫ x, sphereDiv φ x ∂normSphereMeasure d = 0 := by
   have hev (z : Amb d) (hz : z ≠ 0) :
       sphereHomExt (fun _ : Sph d ↦ (1 : ℝ)) =ᶠ[𝓝 z] fun _ ↦ 1 := by
@@ -430,6 +490,6 @@ theorem integral_sphereDiv_eq_zero (hd : 1 ≤ d) {φ : Amb d → Amb d} (hφ : 
     (contDiffAt_const.congr_of_eventuallyEq (hev z hz)).contDiffWithinAt
   have h2 (x : Sph d) : sphereGrad (fun _ : Sph d ↦ (1 : ℝ)) x = 0 := by
     rw [sphereGrad, (hev x (ne_zero_of_mem_unit_sphere x)).gradient_eq, gradient_fun_const]
-  simpa [h2] using (h1.isSphereWeakGradient hd).integral_mul_sphereDiv φ hφ ht
+  simpa [h2] using h1.integral_mul_sphereDiv hφ ht
 
 end AnalysisToolkit

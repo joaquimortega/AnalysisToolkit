@@ -121,7 +121,7 @@ theorem bbmConst_two_one : bbmConst 2 1 = 2 / Real.pi := by
   rw [Real.sq_sqrt Real.pi_pos.le]
 
 /-- The Gaussian moment `∫ |h₀|^p e^{-|h|²} dh` in coordinates. -/
-private lemma integral_abs_rpow_mul_exp_neg_sq_norm (m : ℕ) {p : ℝ} (hp : 0 < p) :
+private lemma integral_abs_rpow_mul_exp_neg_sq_norm (m : ℕ) {p : ℝ} (hp : -1 < p) :
     ∫ h : EuclideanSpace ℝ (Fin (m + 1)), |h 0| ^ p * Real.exp (-‖h‖ ^ 2) =
       Real.Gamma ((p + 1) / 2) * √Real.pi ^ m := by
   set φ : Fin (m + 1) → ℝ → ℝ :=
@@ -130,7 +130,7 @@ private lemma integral_abs_rpow_mul_exp_neg_sq_norm (m : ℕ) {p : ℝ} (hp : 0 
     have h := integral_comp_abs (f := fun t : ℝ ↦ t ^ p * Real.exp (-t ^ (2 : ℝ)))
     simp only [Real.rpow_two, sq_abs] at h
     rw [h]
-    have h' := integral_rpow_mul_exp_neg_rpow two_pos (q := p) (by linarith)
+    have h' := integral_rpow_mul_exp_neg_rpow two_pos (q := p) hp
     simp only [Real.rpow_two] at h'
     rw [h']
     ring
@@ -148,13 +148,13 @@ private lemma integral_abs_rpow_mul_exp_neg_sq_norm (m : ℕ) {p : ℝ} (hp : 0 
   simp [φ, h0, h1]
 
 /-- The Gaussian moment `∫ |h|^p e^{-|h|²} dh`. -/
-private lemma integral_norm_rpow_mul_exp_neg_sq_norm [Nontrivial E] {p : ℝ} (hp : 0 < p) :
+private lemma integral_norm_rpow_mul_exp_neg_sq_norm [Nontrivial E] {p : ℝ} (hp : -1 < p) :
     ∫ h : E, ‖h‖ ^ p * Real.exp (-‖h‖ ^ 2) =
       √Real.pi ^ Module.finrank ℝ E *
         Real.Gamma (((Module.finrank ℝ E : ℝ) + p) / 2) /
           Real.Gamma ((Module.finrank ℝ E : ℝ) / 2) := by
   have hn : 0 < Module.finrank ℝ E := Module.finrank_pos
-  have hn' : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn
+  have : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn
   have hrad : ∫ y in Ioi (0 : ℝ),
       y ^ (Module.finrank ℝ E - 1) • (y ^ p * Real.exp (-y ^ 2)) =
         1 / 2 * Real.Gamma (((Module.finrank ℝ E : ℝ) + p) / 2) := by
@@ -175,54 +175,76 @@ private lemma integral_norm_rpow_mul_exp_neg_sq_norm [Nontrivial E] {p : ℝ} (h
   have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2) (by positivity)
   field_simp
 
-/-- The mean of `|⟨u, ξ⟩|^p` for a unit vector `u`, computed with a Gaussian. -/
-private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : 0 < p) {u : E}
-    (hu : ‖u‖ = 1) :
-    ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪u, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
-      ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) := by
-  obtain ⟨m, hm⟩ : ∃ m, Module.finrank ℝ E = m + 1 :=
-    Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
+/-- The Gaussian moment `∫ |⟨u, h⟩|^p e^{-|h|²} dh` for a unit vector `u`. -/
+private lemma integral_abs_inner_rpow_mul_exp_neg_sq_norm {m : ℕ}
+    (hm : Module.finrank ℝ E = m + 1) {p : ℝ} (hp : -1 < p) {u : E} (hu : ‖u‖ = 1) :
+    ∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) =
+      Real.Gamma ((p + 1) / 2) * √Real.pi ^ m := by
   have hon : Orthonormal ℝ (({0} : Set (Fin (m + 1))).domRestrict fun _ ↦ u) :=
     ⟨fun _ ↦ hu, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
   obtain ⟨b, hb⟩ := hon.exists_orthonormalBasis_extension_of_card_eq (by simp [hm])
   have hb0 : b 0 = u := hb 0 rfl
   -- the integral over `E`, in the coordinates of `b`
-  have hcoord : ∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) =
-      Real.Gamma ((p + 1) / 2) * √Real.pi ^ m := by
-    rw [← integral_abs_rpow_mul_exp_neg_sq_norm m hp,
-      ← b.measurePreserving_repr_symm.integral_comp
-        b.repr.symm.toHomeomorph.measurableEmbedding]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp only [LinearIsometryEquiv.norm_map, ← hb0, ← b.repr_apply_apply,
-      LinearIsometryEquiv.apply_symm_apply]
+  rw [← integral_abs_rpow_mul_exp_neg_sq_norm m hp,
+    ← b.measurePreserving_repr_symm.integral_comp
+      b.repr.symm.toHomeomorph.measurableEmbedding]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [LinearIsometryEquiv.norm_map, ← hb0, ← b.repr_apply_apply,
+    LinearIsometryEquiv.apply_symm_apply]
+
+/-- In polar coordinates, the direction of `h` can replace `h` in the Gaussian moment of
+`|⟨u, h⟩|^p`, with the weight `|h|^p`. -/
+private lemma lintegral_ofReal_rpow_mul_eNorm_inner_direction {p : ℝ} {u : E} (hu : ‖u‖ = 1)
+    (hint : Integrable fun h : E ↦ |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) :
+    ∫⁻ h : E, ENNReal.ofReal (‖h‖ ^ p * Real.exp (-‖h‖ ^ 2)) * ‖⟪u, ‖h‖⁻¹ • h⟫_ℝ‖ₑ ^ p =
+      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun h ↦ by positivity)]
+  refine lintegral_congr_ae ?_
+  -- for `p < 0` the points orthogonal to `u` have to be left out
+  have hnull : ∀ᵐ h : E, ⟪u, h⟫_ℝ ≠ 0 := by
+    have h := Measure.addHaar_submodule volume (LinearMap.ker (innerSL ℝ u : E →ₗ[ℝ] ℝ))
+      fun h ↦ by
+        simpa [hu] using (h ▸ Submodule.mem_top : u ∈ LinearMap.ker (innerSL ℝ u).toLinearMap)
+    exact compl_mem_ae_iff.2 (by simpa using h)
+  filter_upwards [hnull] with h hi
+  have hh : h ≠ 0 := fun h0 ↦ hi (by rw [h0, inner_zero_right])
+  have hh' : 0 < ‖h‖ := norm_pos_iff.2 hh
+  have hi' : 0 < |⟪u, ‖h‖⁻¹ • h⟫_ℝ| := by
+    rw [inner_smul_right]
+    exact abs_pos.2 (mul_ne_zero (inv_ne_zero hh'.ne') hi)
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_pos hi',
+    ← ENNReal.ofReal_mul (by positivity), inner_smul_right, abs_mul, abs_inv, abs_norm,
+    Real.mul_rpow (by positivity) (abs_nonneg _), Real.inv_rpow hh'.le]
+  congr 1
+  have := (Real.rpow_pos_of_pos hh' p).ne'
+  field_simp
+
+/-- The mean of `|⟨u, ξ⟩|^p` for a unit vector `u`, computed with a Gaussian. -/
+private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : -1 < p) {u : E}
+    (hu : ‖u‖ = 1) :
+    ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪u, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
+      ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) := by
+  obtain ⟨m, hm⟩ : ∃ m, Module.finrank ℝ E = m + 1 :=
+    Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
+  have hcoord := integral_abs_inner_rpow_mul_exp_neg_sq_norm hm hp hu
   have hint1 : Integrable fun h : E ↦ |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) := by
     refine Integrable.of_integral_ne_zero ?_
     rw [hcoord]
-    have := Real.Gamma_pos_of_pos (s := (p + 1) / 2) (by positivity)
+    have := Real.Gamma_pos_of_pos (s := (p + 1) / 2) (by linarith)
     positivity
-  have hn' : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
+  have hn' : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos (R := ℝ) (M := E)
   have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2) (by positivity)
-  have := Real.Gamma_pos_of_pos (s := ((Module.finrank ℝ E : ℝ) + p) / 2) (by positivity)
+  have := Real.Gamma_pos_of_pos (s := ((Module.finrank ℝ E : ℝ) + p) / 2) (by linarith)
   have hint2 : Integrable fun h : E ↦ ‖h‖ ^ p * Real.exp (-‖h‖ ^ 2) := by
     refine Integrable.of_integral_ne_zero ?_
     rw [integral_norm_rpow_mul_exp_neg_sq_norm hp]
     positivity
-  set g : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ p * Real.exp (-r ^ 2)) with hg
+  set g : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ p * Real.exp (-r ^ 2))
   have hpol := lintegral_comp_norm_mul_comp_direction (E := E) (g := g) (by fun_prop)
     (F := fun x ↦ ‖⟪u, x⟫_ℝ‖ₑ ^ p) (by fun_prop)
   have hl : ∫⁻ h : E, g ‖h‖ * ‖⟪u, ‖h‖⁻¹ • h⟫_ℝ‖ₑ ^ p =
-      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hint1 (ae_of_all _ fun h ↦ by positivity)]
-    refine lintegral_congr fun h ↦ ?_
-    rcases eq_or_ne h 0 with rfl | hh
-    · simp [hg, Real.zero_rpow hp.ne', ENNReal.zero_rpow_of_pos hp]
-    have hh' : 0 < ‖h‖ := norm_pos_iff.2 hh
-    rw [hg, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity), inner_smul_right, abs_mul, abs_inv, abs_norm,
-      Real.mul_rpow (by positivity) (abs_nonneg _), Real.inv_rpow hh'.le]
-    congr 1
-    have := (Real.rpow_pos_of_pos hh' p).ne'
-    field_simp
+      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) :=
+    lintegral_ofReal_rpow_mul_eNorm_inner_direction hu hint1
   have hr : ∫⁻ h : E, g ‖h‖ = ENNReal.ofReal (∫ h : E, ‖h‖ ^ p * Real.exp (-‖h‖ ^ 2)) :=
     (ofReal_integral_eq_lintegral_ofReal hint2 (ae_of_all _ fun h ↦ by positivity)).symm
   rw [hl, hr, hcoord, integral_norm_rpow_mul_exp_neg_sq_norm hp] at hpol
@@ -239,25 +261,27 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : 0 <
     ENNReal.ofReal_ne_top).1 hpol).symm
 
 /-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the
-normalized surface measure, for `p ≥ 0`. In dimension `0` the sphere is empty and both sides are
+normalized surface measure, for `p > -1`. In dimension `0` the sphere is empty and both sides are
 `0`. -/
-theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : 0 ≤ p) (v : E) :
+theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : -1 < p) (v : E) :
     ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p := by
   rcases subsingleton_or_nontrivial E with _ | _
   · have : IsEmpty (Metric.sphere (0 : E) 1) :=
       ⟨fun x ↦ by have := x.property; simp [Subsingleton.elim (x : E) 0] at this⟩
     simp [Module.finrank_zero_of_subsingleton]
-  rcases hp.eq_or_lt with rfl | hp
-  · have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2)
-      (by have : 0 < Module.finrank ℝ E := Module.finrank_pos
-          positivity)
-    have h1 : bbmConst (Module.finrank ℝ E) 0 = 1 := by
-      rw [bbmConst, add_zero, zero_add, Real.Gamma_one_half_eq]
-      field_simp
-    simp [h1]
+  have hK := bbmConst_pos (Module.finrank_pos (R := ℝ) (M := E)) hp
   rcases eq_or_ne v 0 with rfl | hv
-  · simp [ENNReal.zero_rpow_of_pos hp]
+  · rcases lt_trichotomy p 0 with h0 | rfl | h0
+    · simp [ENNReal.zero_rpow_of_neg h0, ENNReal.mul_top (ENNReal.ofReal_pos.2 hK).ne']
+    · have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2)
+        (by have : 0 < Module.finrank ℝ E := Module.finrank_pos
+            positivity)
+      have h1 : bbmConst (Module.finrank ℝ E) 0 = 1 := by
+        rw [bbmConst, add_zero, zero_add, Real.Gamma_one_half_eq]
+        field_simp
+      simp [h1]
+    · simp [ENNReal.zero_rpow_of_pos h0]
   set u := ‖v‖⁻¹ • v with huv
   have hu : ‖u‖ = 1 := norm_smul_inv_norm hv
   have hvu : v = ‖v‖ • u := by
@@ -265,7 +289,7 @@ theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : 0 ≤ p) (v : E) :
   have h (ξ : Metric.sphere (0 : E) 1) :
       ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p = ‖v‖ₑ ^ p * ‖⟪u, (ξ : E)⟫_ℝ‖ₑ ^ p := by
     conv_lhs => rw [hvu, real_inner_smul_left]
-    rw [eNorm_mul, eNorm_norm, ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+    rw [eNorm_mul, eNorm_norm, ENNReal.mul_rpow_of_ne_top (by simp) (by simp)]
   simp_rw [h]
   rw [lintegral_const_mul _ (by fun_prop), lintegral_eNorm_inner_rpow_unit hp hu, mul_comm]
 

@@ -52,6 +52,27 @@ private lemma ae_abs_sq_le {f : X → ℝ} {B : ℝ} (hB : ∀ᵐ x ∂ν, |f x|
   rw [abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) hx 2
 
+/-- The matrix of a real symbol is hermitian: the product of two opposite entries is the square
+of the modulus. -/
+private lemma integral_symbol_mul_swap (f : X → ℝ) (g h : X → 𝕜) :
+    (∫ x, (f x : 𝕜) * (g x * conj (h x)) ∂ν) * (∫ x, (f x : 𝕜) * (h x * conj (g x)) ∂ν) =
+      ((‖∫ x, (f x : 𝕜) * (g x * conj (h x)) ∂ν‖ ^ 2 : ℝ) : 𝕜) := by
+  have : (∫ x, (f x : 𝕜) * (h x * conj (g x)) ∂ν) =
+      conj (∫ x, (f x : 𝕜) * (g x * conj (h x)) ∂ν) := by
+    simp only [← integral_conj]
+    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+    simp only [map_mul, RCLike.conj_ofReal, RCLike.conj_conj]
+    ring
+  rw [this, RCLike.mul_conj, RCLike.ofReal_pow]
+
+/-- The diagonal entries of the matrix of the symbol `f²`. -/
+private lemma ofReal_integral_sq_mul_norm_sq (f : X → ℝ) (g : X → 𝕜) :
+    ((∫ x, f x ^ 2 * ‖g x‖ ^ 2 ∂ν : ℝ) : 𝕜) =
+      ∫ x, ((f x ^ 2 : ℝ) : 𝕜) * (g x * conj (g x)) ∂ν := by
+  rw [← integral_ofReal]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [RCLike.mul_conj, RCLike.ofReal_mul, RCLike.ofReal_pow]
+
 /-- The inner integral of `(f x - f y)² ‖K x y‖²`, in an orthonormal basis. -/
 private theorem inner_integral (hV : IsL2Subspace V ν) (hK : IsReproducingKernel V ν K)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {e : ι → X → 𝕜} (he : IsL2ONB V ν e) {f : X → ℝ}
@@ -129,7 +150,7 @@ theorem integral_sub_sq_mul_sq (hV : IsL2Subspace V ν) (hK : IsReproducingKerne
     ∫ x, ∫ y, (f x - f y) ^ 2 * ‖K x y‖ ^ 2 ∂ν ∂ν =
       2 * (∑ i, ∫ x, f x ^ 2 * ‖e i x‖ ^ 2 ∂ν
         - ∑ i, ∑ j, ‖∫ x, (f x : 𝕜) * (e i x * conj (e j x)) ∂ν‖ ^ 2) := by
-  set a : ι → ι → 𝕜 := fun i j ↦ ∫ y, (f y : 𝕜) * (e i y * conj (e j y)) ∂ν with ha
+  set a : ι → ι → 𝕜 := fun i j ↦ ∫ y, (f y : 𝕜) * (e i y * conj (e j y)) ∂ν
   set b : ι → ι → 𝕜 := fun i j ↦ ∫ y, ((f y ^ 2 : ℝ) : 𝕜) * (e i y * conj (e j y)) ∂ν
   have h0 : ∀ i j, Integrable (fun y ↦ e i y * conj (e j y)) ν :=
     fun i j ↦ hV.integrable_mul_conj (he.mem i) (he.mem j)
@@ -142,20 +163,15 @@ theorem integral_sub_sq_mul_sq (hV : IsL2Subspace V ν) (hK : IsReproducingKerne
         - 2 * ((f x : 𝕜) * (e i x * conj (e j x))) * a j i + e i x * conj (e j x) * b j i) ν :=
     fun i j ↦ ((((h2 i j).mul_const _).sub (((h1 i j).const_mul 2).mul_const _)).add
       ((h0 i j).mul_const _))
-  have haa : ∀ i j, a i j * a j i = ((‖a i j‖ ^ 2 : ℝ) : 𝕜) := fun i j ↦ by
-    have : a j i = conj (a i j) := by
-      rw [ha]
-      simp only [← integral_conj]
-      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      simp only [map_mul, RCLike.conj_ofReal, RCLike.conj_conj]
-      ring
-    rw [this, RCLike.mul_conj, RCLike.ofReal_pow]
+  have haa : ∀ i j, a i j * a j i = ((‖a i j‖ ^ 2 : ℝ) : 𝕜) :=
+    fun i j ↦ integral_symbol_mul_swap f (e i) (e j)
   have hval : ∀ i j, ∫ x, (((f x ^ 2 : ℝ) : 𝕜) * (e i x * conj (e j x)) * (if j = i then 1 else 0)
         - 2 * ((f x : 𝕜) * (e i x * conj (e j x))) * a j i + e i x * conj (e j x) * b j i) ∂ν =
       (if j = i then 2 * b i i else 0) - 2 * ((‖a i j‖ ^ 2 : ℝ) : 𝕜) := by
     intro i j
     rw [integral_add, integral_sub, integral_mul_const, integral_mul_const, integral_mul_const,
       integral_const_mul, he.integral_mul_conj, ← haa]
+    -- `a` and `b` are the local names of the matrices of `f` and `f ^ 2`.
     · change b i j * _ - 2 * a i j * a j i + _ * b j i = _
       by_cases h : j = i
       · subst h
@@ -167,14 +183,13 @@ theorem integral_sub_sq_mul_sq (hV : IsL2Subspace V ν) (hK : IsReproducingKerne
     · exact ((h1 i j).const_mul 2).mul_const _
     · exact ((h2 i j).mul_const _).sub (((h1 i j).const_mul 2).mul_const _)
     · exact (h0 i j).mul_const _
-  have hbi : ∀ i, ((∫ x, f x ^ 2 * ‖e i x‖ ^ 2 ∂ν : ℝ) : 𝕜) = b i i := fun i ↦ by
-    rw [← integral_ofReal]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp only [RCLike.mul_conj, RCLike.ofReal_mul, RCLike.ofReal_pow]
+  have hbi : ∀ i, ((∫ x, f x ^ 2 * ‖e i x‖ ^ 2 ∂ν : ℝ) : 𝕜) = b i i :=
+    fun i ↦ ofReal_integral_sq_mul_norm_sq f (e i)
   have key : ((∫ x, ∫ y, (f x - f y) ^ 2 * ‖K x y‖ ^ 2 ∂ν ∂ν : ℝ) : 𝕜) =
       ((2 * (∑ i, ∫ x, f x ^ 2 * ‖e i x‖ ^ 2 ∂ν - ∑ i, ∑ j, ‖a i j‖ ^ 2) : ℝ) : 𝕜) := by
     rw [← integral_ofReal]
     simp only [fun x ↦ (inner_integral hV hK he hf hB x).2]
+    -- Write the integrand with the local names `a` and `b` of the matrices.
     change ∫ x, ∑ i, ∑ j, (((f x ^ 2 : ℝ) : 𝕜) * (e i x * conj (e j x)) * (if j = i then 1 else 0)
         - 2 * ((f x : 𝕜) * (e i x * conj (e j x))) * a j i + e i x * conj (e j x) * b j i) ∂ν = _
     rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hterm i j,

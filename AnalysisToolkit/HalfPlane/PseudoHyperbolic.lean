@@ -25,7 +25,8 @@ half-plane is the set `UpperHalfPlane.upperHalfPlaneSet = {z | 0 < z.im}` of Mat
 ## Main results
 
 * `pseudoHyperbolicHalfPlane_coe`: it is `tanh (d / 2)`, with `d` the distance of Mathlib's `ℍ`.
-* `pseudoHyperbolicExpr_discCoordinate`, `pseudoHyperbolicHalfPlane_halfPlaneOfDisc`: the maps above
+* `pseudoHyperbolicExpr_sub_div_sub_conj`, `pseudoHyperbolicHalfPlane_halfPlaneOfDisc`: the
+  maps above
   carry it to the pseudohyperbolic distance `TauCeti.pseudoHyperbolicExpr` of the unit disc.
 * `one_sub_pseudoHyperbolicHalfPlane_sq`: `1 - ρ(z, w)² = 4 Im z Im w / |z - w̄|²`.
 * `pseudoHyperbolicHalfPlane_le_add_div`: the strong triangle inequality.
@@ -71,6 +72,10 @@ theorem norm_sub_conj_sq_sub_norm_sub_sq (z w : ℂ) :
     ‖z - conj w‖ ^ 2 - ‖z - w‖ ^ 2 = 4 * z.im * w.im := by
   simp only [Complex.sq_norm, normSq_apply, sub_re, conj_re, sub_im, conj_im]
   ring
+
+/-- `Im z + Im w ≤ |z - w̄|`. -/
+theorem add_im_le_norm_sub_conj (z w : ℂ) : z.im + w.im ≤ ‖z - conj w‖ := by
+  simpa using Complex.im_le_norm (z - conj w)
 
 /-! ## The pseudohyperbolic distance -/
 
@@ -197,7 +202,8 @@ theorem halfPlaneOfDisc_sub_div (ha : 0 < a.im) (hw : ‖w‖ < 1) :
   have h := discCoordinate_discCoordinateHomeomorph_symm ⟨a, ha⟩ (.mk w hw)
   rwa [discCoordinate_def, coe_discCoordinateHomeomorph_symm_apply] at h
 
-/-- `halfPlaneOfDisc a` is a bijection of the unit disc onto the upper half-plane if `Im a > 0`. -/
+/-- `halfPlaneOfDisc a` is a bijection of the unit disc onto the upper half-plane if `Im a > 0`.
+The case `a = i` is `TauCeti.bijOn_I_mul_one_add_div_one_sub_ball`. -/
 theorem bijOn_halfPlaneOfDisc (ha : 0 < a.im) :
     BijOn (halfPlaneOfDisc a) (Metric.ball 0 1) upperHalfPlaneSet := by
   refine InvOn.bijOn (f' := fun z ↦ (z - a) / (z - conj a))
@@ -208,7 +214,7 @@ theorem bijOn_halfPlaneOfDisc (ha : 0 < a.im) :
 
 /-- The conformal map `z ↦ (z - a) / (z - ā)` of the upper half-plane onto the unit disc carries the
 pseudohyperbolic distance to that of the disc. For `a = i` this is the Cayley transform. -/
-theorem pseudoHyperbolicExpr_discCoordinate (ha : 0 < a.im) (hz : 0 < z.im) (hw : 0 < w.im) :
+theorem pseudoHyperbolicExpr_sub_div_sub_conj (ha : 0 < a.im) (hz : 0 < z.im) (hw : 0 < w.im) :
     pseudoHyperbolicExpr ((z - a) / (z - conj a)) ((w - a) / (w - conj a)) =
       pseudoHyperbolicHalfPlane z w := by
   have h1 : z - conj a ≠ 0 := sub_conj_ne_zero_of_im_add_pos (add_pos hz ha)
@@ -240,7 +246,7 @@ half-plane. For `a = i` this is the inverse Cayley transform. -/
 theorem pseudoHyperbolicHalfPlane_halfPlaneOfDisc (ha : 0 < a.im) (hz : ‖z‖ < 1) (hw : ‖w‖ < 1) :
     pseudoHyperbolicHalfPlane (halfPlaneOfDisc a z) (halfPlaneOfDisc a w) =
       pseudoHyperbolicExpr z w := by
-  rw [← pseudoHyperbolicExpr_discCoordinate ha (im_halfPlaneOfDisc_pos ha hz)
+  rw [← pseudoHyperbolicExpr_sub_div_sub_conj ha (im_halfPlaneOfDisc_pos ha hz)
     (im_halfPlaneOfDisc_pos ha hw), halfPlaneOfDisc_sub_div ha hz, halfPlaneOfDisc_sub_div ha hw]
 
 /-! ## The triangle inequality and separation -/
@@ -251,7 +257,7 @@ theorem pseudoHyperbolicHalfPlane_le_add_div (hz : 0 < z.im) (hw : 0 < w.im) (hv
     pseudoHyperbolicHalfPlane z v ≤
       (pseudoHyperbolicHalfPlane z w + pseudoHyperbolicHalfPlane w v) /
         (1 + pseudoHyperbolicHalfPlane z w * pseudoHyperbolicHalfPlane w v) := by
-  rw [← pseudoHyperbolicExpr_discCoordinate hw hz hv, pseudoHyperbolicHalfPlane_comm w v]
+  rw [← pseudoHyperbolicExpr_sub_div_sub_conj hw hz hv, pseudoHyperbolicHalfPlane_comm w v]
   exact TauCeti.pseudoHyperbolicExpr_le_add_div_one_add_mul_of_norm_lt_one
     (pseudoHyperbolicHalfPlane_lt_one hz hw) (pseudoHyperbolicHalfPlane_lt_one hv hw)
 
@@ -266,13 +272,16 @@ theorem pseudoHyperbolicHalfPlane_triangle (hz : 0 < z.im) (hw : 0 < w.im) (hv :
 
 /-- Euclidean separation gives pseudohyperbolic separation in a horizontal strip: if `|z - w| ≥ d`
 and `|Im w| ≤ A`, then `ρ(z, w) ≥ d / (d + 2A)`, unless `z = w̄`. -/
-theorem div_le_pseudoHyperbolicHalfPlane {d A : ℝ} (hd : 0 < d) (hzw : d ≤ ‖z - w‖)
+theorem div_le_pseudoHyperbolicHalfPlane {d A : ℝ} (hd : 0 ≤ d) (hzw : d ≤ ‖z - w‖)
     (h : z - conj w ≠ 0) (hA : |w.im| ≤ A) : d / (d + 2 * A) ≤ pseudoHyperbolicHalfPlane z w := by
   have hA0 : 0 ≤ A := (abs_nonneg _).trans hA
   have htri : ‖z - conj w‖ ≤ ‖z - w‖ + 2 * A := by
     refine (norm_sub_le_norm_sub_add_norm_sub z w (conj w)).trans ?_
     rw [norm_sub_conj_self]
     linarith
+  rcases hd.eq_or_lt with rfl | hd
+  · rw [zero_div]
+    exact pseudoHyperbolicHalfPlane_nonneg _ _
   rw [pseudoHyperbolicHalfPlane_eq_div, div_le_div_iff₀ (by positivity) (norm_pos_iff.2 h)]
   nlinarith
 

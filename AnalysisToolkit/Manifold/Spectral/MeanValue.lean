@@ -38,7 +38,8 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -80,12 +81,14 @@ namespace IsApproxHeatKernel
 
 variable {C s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
 
+omit [T2Space M] in
 /-- An approximate heat kernel is continuous in space at each time. -/
 theorem continuous (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : ℝ} (hs : 0 < s)
     (hs' : s < s₀) :
     Continuous (g y s) :=
   (hg.contMDiff y s hs hs').continuous
 
+omit [T2Space M] in
 /-- The time derivative of an approximate heat kernel is continuous in space at each time. -/
 theorem continuous_deriv (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : ℝ} (hs : 0 < s)
     (hs' : s < s₀) :
@@ -93,6 +96,7 @@ theorem continuous_deriv (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {s : �
   (hg.continuousOn' y).comp_continuous (f := fun x ↦ (s, x)) (by fun_prop)
     fun _ ↦ ⟨⟨hs, hs'⟩, trivial⟩
 
+omit [T2Space M] in
 /-- Differentiation of `t ↦ ∫ w(t) g(y, T - t)` under the integral. -/
 theorem hasDerivAt_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {w w' : ℝ → M → ℝ}
     (hw : Continuous (fun p : ℝ × M ↦ w p.1 p.2)) (hw' : Continuous (fun p : ℝ × M ↦ w' p.1 p.2))
@@ -119,7 +123,7 @@ theorem hasDerivAt_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) 
     exact (hw'.continuousOn.mul ((hg.continuousOn y).comp hc.continuousOn hmap)).sub
       (hw.continuousOn.mul ((hg.continuousOn' y).comp hc.continuousOn hmap))
   refine hasDerivAt_integral_of_compactSpace (riemannianVolume I M)
-    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε) (isCompact_closedBall t₀ ε)
+    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε)
     (fun t h ↦ (hw.comp (f := fun x ↦ (t, x)) (by fun_prop)).mul
       (hg.continuous y (hmem t h).1 (hmem t h).2)) hcont fun t h x ↦ ?_
   have h1 := (hg.hasDerivAt y _ (hmem t h).1 (hmem t h).2 x).comp t
@@ -148,6 +152,7 @@ theorem tendsto_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {w 
     rw [Metric.tendsto_nhds]
     intro ε hε
     have hC := hg.C_pos
+    let : UniformSpace M := uniformSpaceOfCompactR1
     have hu := Metric.tendstoUniformly_iff.1
       (Continuous.tendstoUniformly w (by exact hw) T) (ε / (2 * C)) (by positivity)
     have hlt : ∀ᶠ t in 𝓝[<] T, T - t < s₀ :=
@@ -176,6 +181,32 @@ theorem tendsto_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {w 
   rw [zero_add] at h3
   exact h3.congr fun t ↦ sub_add_cancel _ _
 
+omit [T2Space M] in
+/-- The error of an approximate heat kernel in the heat equation against a bounded
+function is `O(s^{-1/2})`. -/
+theorem abs_integral_mul_error_le_of_abs_le (hg : IsApproxHeatKernel I C s₀ g g') (y : M)
+    {v : M → ℝ} {B : ℝ} (hB : ∀ x, |v x| ≤ B) {s : ℝ} (hs0 : 0 < s)
+    (hs : s < s₀) :
+    |∫ x, v x * (g' y s x - laplaceBeltrami I (g y s) x) ∂riemannianVolume I M| ≤
+      B * (C * (√s)⁻¹) := by
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB y)
+  have hg2 : ContMDiff I 𝓘(ℝ) 2 (g y s) := (hg.contMDiff y _ hs0 hs).of_le (by
+    exact WithTop.coe_le_coe.2 le_top)
+  set e : M → ℝ := fun x ↦ g' y s x - laplaceBeltrami I (g y s) x
+  have hec : Continuous e := (hg.continuous_deriv y hs0 hs).sub (continuous_laplaceBeltrami hg2)
+  change |∫ x, v x * e x ∂riemannianVolume I M| ≤ _ -- unfold `e`
+  have h7 : ‖∫ x, v x * e x ∂riemannianVolume I M‖ ≤
+      ∫ x, B * |e x| ∂riemannianVolume I M := by
+    refine norm_integral_le_of_norm_le
+      ((hec.abs.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).const_mul B)
+      (Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, abs_mul]
+    exact mul_le_mul_of_nonneg_right (hB x) (abs_nonneg _)
+  rw [integral_const_mul] at h7
+  refine h7.trans (mul_le_mul_of_nonneg_left ?_ hB0)
+  refine (hg.integral_error y _ hs0 hs).trans_eq ?_
+  rw [neg_div, Real.rpow_neg hs0.le, ← Real.sqrt_eq_rpow]
+
 /-- For a nonnegative subsolution `v ≤ B`, the derivative of `t ↦ ∫ v g(y, T - t)` at `s = T - t` is
 at most `C s^{-1/2}`. -/
 private theorem integral_subsolution_le (hg : IsApproxHeatKernel I C s₀ g g') (y : M) (K : ℝ)
@@ -194,10 +225,8 @@ private theorem integral_subsolution_le (hg : IsApproxHeatKernel I C s₀ g g') 
   have hg2 : ContMDiff I 𝓘(ℝ) 2 (g y s) := (hg.contMDiff y _ hs0 hs).of_le (by
     exact WithTop.coe_le_coe.2 le_top)
   have hw2 : ContMDiff I 𝓘(ℝ) 2 v := hv.of_le (by exact WithTop.coe_le_coe.2 le_top)
-  have hΔg : Continuous (laplaceBeltrami I (g y s)) := continuous_laplaceBeltrami hg2
   have hΔw : Continuous (laplaceBeltrami I v) := continuous_laplaceBeltrami hw2
   set e : M → ℝ := fun x ↦ g' y s x - laplaceBeltrami I (g y s) x
-  have hec : Continuous e := hg'c.sub hΔg
   have i1 : Integrable (fun x ↦ (laplaceBeltrami I v x + K * v x) * g y s x -
       v x * g' y s x) (riemannianVolume I M) :=
     hi _ (((hΔw.add (continuous_const.mul hwc)).mul hgc).sub (hwc.mul hg'c))
@@ -222,17 +251,9 @@ private theorem integral_subsolution_le (hg : IsApproxHeatKernel I C s₀ g g') 
       exact mul_le_mul_of_nonneg_left (hg.integral_le y _ hs0 hs) hB0
   have h5' : 0 ≤ ∫ x, v x * g y s x ∂riemannianVolume I M :=
     integral_nonneg fun x ↦ mul_nonneg (hv0 x) (hg.nonneg y _ hs0 hs x)
-  have h6 : |∫ x, v x * e x ∂riemannianVolume I M| ≤ B * (C * (√s)⁻¹) := by
-    have h7 : ‖∫ x, v x * e x ∂riemannianVolume I M‖ ≤
-        ∫ x, B * |e x| ∂riemannianVolume I M := by
-      refine norm_integral_le_of_norm_le ((hi _ hec.abs).const_mul B)
-        (Eventually.of_forall fun x ↦ ?_)
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hv0 x)]
-      exact mul_le_mul_of_nonneg_right (hB x) (abs_nonneg _)
-    rw [integral_const_mul] at h7
-    refine h7.trans (mul_le_mul_of_nonneg_left ?_ hB0)
-    refine (hg.integral_error y _ hs0 hs).trans_eq ?_
-    rw [neg_div, Real.rpow_neg hs0.le, ← Real.sqrt_eq_rpow]
+  have h6 : |∫ x, v x * e x ∂riemannianVolume I M| ≤ B * (C * (√s)⁻¹) :=
+    hg.abs_integral_mul_error_le_of_abs_le y (fun x ↦ (abs_of_nonneg (hv0 x)).trans_le (hB x))
+      hs0 hs
   have hr : 1 ≤ (√s)⁻¹ :=
     (one_le_inv₀ (Real.sqrt_pos.2 hs0)).2 (Real.sqrt_le_one.2 (by linarith))
   have h8 : K * (∫ x, v x * g y s x ∂riemannianVolume I M) ≤
@@ -244,16 +265,36 @@ private theorem integral_subsolution_le (hg : IsApproxHeatKernel I C s₀ g g') 
   have h9 := (neg_le_abs _).trans h6
   linear_combination h8 + h9
 
+omit [T2Space M] in
+/-- At the time `T / 2` the pairing of a nonnegative function with an approximate heat kernel is
+bounded by `T^{-m/2}` times its integral. -/
+private theorem integral_mul_half_le (hg : IsApproxHeatKernel I C s₀ g g') (y : M) {u : M → ℝ}
+    (hu : Continuous u) (hu0 : ∀ x, 0 ≤ u x) {T : ℝ} (hT : 0 < T) (hs : T / 2 < s₀) :
+    ∫ x, u x * g y (T / 2) x ∂riemannianVolume I M ≤
+      C * (2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2) * T ^ (-(finrank ℝ E : ℝ) / 2) *
+        ∫ x, u x ∂riemannianVolume I M := by
+  have hs0 : 0 < T / 2 := by linarith
+  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
+    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hpow : C * (T / 2) ^ (-(finrank ℝ E : ℝ) / 2) =
+      C * (2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2) * T ^ (-(finrank ℝ E : ℝ) / 2) := by
+    rw [Real.div_rpow hT.le two_pos.le, neg_div, Real.rpow_neg two_pos.le, div_inv_eq_mul]
+    ring
+  rw [← hpow, ← integral_const_mul]
+  refine integral_mono (hi _ (hu.mul (hg.continuous y hs0 hs))) ((hi _ hu).const_mul _)
+    fun x ↦ ?_
+  rw [mul_comm (C * _)]
+  exact mul_le_mul_of_nonneg_left (hg.le y _ hs0 hs x) (hu0 _)
+
 end IsApproxHeatKernel
 
-/-- If `F' t ≤ A (T - t)^{-1/2}` on `[T/2, T)` and `F → L` at `T`, then
-`L ≤ F (T/2) + 2 A √(T/2)`. -/
-private theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {T A L : ℝ} (hT : 0 < T) (hA : 0 ≤ A)
-    (hderiv : ∀ t, T / 2 ≤ t → t < T → HasDerivAt F (F' t) t)
-    (hbound : ∀ t, T / 2 ≤ t → t < T → F' t ≤ A * (√(T - t))⁻¹) (hF : Tendsto F (𝓝[<] T) (𝓝 L)) :
-    L ≤ F (T / 2) + 2 * A * √(T / 2) := by
-  have hanti : AntitoneOn (fun t ↦ F t + 2 * A * √(T - t)) (Set.Ico (T / 2) T) := by
-    have hd' : ∀ t ∈ Set.Ico (T / 2) T, HasDerivAt (fun t ↦ F t + 2 * A * √(T - t))
+/-- If `F' t ≤ A (T - t)^{-1/2}` on `[a, T)` and `F → L` at `T`, then `L ≤ F a + 2 A √(T - a)`. -/
+theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {a T A L : ℝ} (haT : a < T) (hA : 0 ≤ A)
+    (hderiv : ∀ t, a ≤ t → t < T → HasDerivAt F (F' t) t)
+    (hbound : ∀ t, a ≤ t → t < T → F' t ≤ A * (√(T - t))⁻¹) (hF : Tendsto F (𝓝[<] T) (𝓝 L)) :
+    L ≤ F a + 2 * A * √(T - a) := by
+  have hanti : AntitoneOn (fun t ↦ F t + 2 * A * √(T - t)) (Set.Ico a T) := by
+    have hd' : ∀ t ∈ Set.Ico a T, HasDerivAt (fun t ↦ F t + 2 * A * √(T - t))
         (F' t - A * (√(T - t))⁻¹) t := by
       intro t ht
       have h0 : T - t ≠ 0 := (sub_pos.2 ht.2).ne'
@@ -268,11 +309,9 @@ private theorem le_add_sqrt_of_deriv_le {F F' : ℝ → ℝ} {T A L : ℝ} (hT :
     have ht' := interior_subset ht
     exact sub_nonpos.2 (hbound t ht'.1 ht'.2)
   refine le_of_tendsto hF ?_
-  filter_upwards [Ioo_mem_nhdsLT (show T / 2 < T by linarith)] with t ht
-  have h1 := hanti ⟨le_rfl, by linarith⟩ ⟨ht.1.le, ht.2⟩ ht.1.le
+  filter_upwards [Ioo_mem_nhdsLT haT] with t ht
+  have h1 := hanti ⟨le_rfl, haT⟩ ⟨ht.1.le, ht.2⟩ ht.1.le
   have h2 : 0 ≤ 2 * A * √(T - t) := by positivity
-  have e : T - T / 2 = T / 2 := by ring
-  simp only [e] at h1
   exact (le_add_of_nonneg_right h2).trans h1
 
 variable (I M) in
@@ -305,8 +344,6 @@ theorem exists_le_of_heat_subsolution (K : ℝ) :
   have hmem2 : T / 2 ∈ Set.Icc (T / 2) T := ⟨le_rfl, by linarith⟩
   have hB0 : 0 ≤ B := (hw0 T hmemT y).trans (hB T hmemT y)
   have hwct : ∀ t, Continuous (w t) := fun t ↦ hw.comp (f := fun x ↦ (t, x)) (by fun_prop)
-  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   set F : ℝ → ℝ := fun t ↦ ∫ x, w t x * g y (T - t) x ∂riemannianVolume I M with hF
   set F' : ℝ → ℝ := fun t ↦
     ∫ x, (w' t x * g y (T - t) x - w t x * g' y (T - t) x) ∂riemannianVolume I M
@@ -316,23 +353,14 @@ theorem exists_le_of_heat_subsolution (K : ℝ) :
     hg.integral_subsolution_le y K (hsm t ⟨h1, h2.le⟩)
       (hw'.comp (f := fun x ↦ (t, x)) (by fun_prop)) (hw0 t ⟨h1, h2.le⟩) (hB t ⟨h1, h2.le⟩)
       (hsub t ⟨h1, h2.le⟩) (by linarith) (by linarith) (by linarith)
-  have hlim : w T y ≤ F (T / 2) + 2 * (C₁ * B) * √(T / 2) :=
-    le_add_sqrt_of_deriv_le hT (by positivity) hderiv hbound (hg.tendsto_integral_mul y hw T)
+  have hlim : w T y ≤ F (T / 2) + 2 * (C₁ * B) * √(T / 2) := by
+    have h := le_add_sqrt_of_deriv_le (show T / 2 < T by linarith) (by positivity) hderiv hbound
+      (hg.tendsto_integral_mul y hw T)
+    rwa [show T - T / 2 = T / 2 by ring] at h
   have hF0 : F (T / 2) ≤ C₀ * (2 : ℝ) ^ (m / 2) * T ^ (-m / 2) *
       ∫ x, w (T / 2) x ∂riemannianVolume I M := by
-    have e : T - T / 2 = T / 2 := by ring
-    have hs0 : 0 < T / 2 := by linarith
-    have hs : T / 2 < s₀ := by linarith
-    have hwc : Continuous (w (T / 2)) := hwct _
-    have hpow : C₀ * (T / 2) ^ (-m / 2) = C₀ * (2 : ℝ) ^ (m / 2) * T ^ (-m / 2) := by
-      rw [Real.div_rpow hT.le two_pos.le, neg_div, Real.rpow_neg two_pos.le, div_inv_eq_mul]
-      ring
-    simp only [hF, e]
-    rw [← hpow, ← integral_const_mul]
-    refine integral_mono (hi _ (hwc.mul (hg.continuous y hs0 hs))) ((hi _ hwc).const_mul _)
-      fun x ↦ ?_
-    rw [mul_comm (C₀ * _)]
-    exact mul_le_mul_of_nonneg_left (hg.le y _ hs0 hs x) (hw0 _ hmem2 _)
+    simp only [hF, show T - T / 2 = T / 2 by ring]
+    exact hg.integral_mul_half_le y (hwct _) (hw0 _ hmem2) hT (by linarith)
   have hI : 0 ≤ ∫ x, w (T / 2) x ∂riemannianVolume I M := integral_nonneg fun x ↦ hw0 _ hmem2 x
   have hTm : 0 ≤ T ^ (-m / 2) := Real.rpow_nonneg hT.le _
   have h2m : (0 : ℝ) ≤ (2 : ℝ) ^ (m / 2) := Real.rpow_nonneg two_pos.le _

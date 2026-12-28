@@ -247,19 +247,38 @@ theorem hasGrowthBound_of_interior (hL : (interior L).Nonempty) :
   rw [logWeight]
   linarith
 
+/-- Small values of `log ((1 + √τ) / (1 - √τ))`. -/
+private theorem exists_log_one_add_sqrt_div_lt {c : ℝ} (hc : 0 < c) :
+    ∃ τ : ℝ, Real.log ((1 + √τ) / (1 - √τ)) < c ∧ 0 < τ ∧ τ < 1 := by
+  have hcont : ContinuousAt (fun τ : ℝ ↦ Real.log ((1 + √τ) / (1 - √τ))) 0 := by
+    refine ContinuousAt.log (ContinuousAt.div (by fun_prop) (by fun_prop) ?_) ?_ <;> simp
+  have h1 : ∀ᶠ τ in 𝓝[>] (0 : ℝ), Real.log ((1 + √τ) / (1 - √τ)) < c :=
+    nhdsWithin_le_nhds (hcont.eventually_lt_const (by simpa using hc))
+  exact (h1.and (Ioo_mem_nhdsGT one_pos)).exists
+
+/-- In a convex set containing the ball of radius `ρ` around `a`, the segment from `b` to `a`
+has a neighbourhood which grows linearly. -/
+private theorem add_smul_sub_add_mem (hc : Convex ℝ L) {a b y : Rn n} {ρ τ t : ℝ} (hρ : 0 ≤ ρ)
+    (hball : closedBall a ρ ⊆ L) (hb : b ∈ L) (hτ0 : 0 < τ) (ht : t ∈ Icc τ 1)
+    (hy : ‖y‖ ≤ τ * ρ) : b + t • (a - b) + y ∈ L := by
+  have ht0 : 0 < t := hτ0.trans_le ht.1
+  have hmem : a + t⁻¹ • y ∈ L := by
+    refine hball ?_
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_inv,
+      Real.norm_of_nonneg ht0.le, inv_mul_le_iff₀ ht0]
+    exact hy.trans (mul_le_mul_of_nonneg_right ht.1 hρ)
+  have := hc hb hmem (sub_nonneg.2 ht.2) ht0.le (sub_add_cancel 1 t)
+  convert this using 1
+  rw [smul_add, smul_inv_smul₀ ht0.ne']
+  module
+
 /-- The competitors are uniformly small near a convex body. -/
 private theorem exists_norm_polyEval_le (hc : Convex ℝ L) (hi : (interior L).Nonempty) {ε : ℝ}
     (hε : 0 < ε) : ∃ δ > 0, ∀ m p, IsCompetitor (toCn '' L) (fun _ ↦ 0) m p → ∀ b ∈ L,
       ∀ v : Cn n, ‖v‖ < δ → ‖polyEval p (toCn b + v)‖ ≤ Real.exp (m * ε) := by
   obtain ⟨a, ha⟩ := hi
   obtain ⟨ρ, hρ, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 ha)
-  obtain ⟨τ, hτε, hτ0, hτ1⟩ : ∃ τ : ℝ, Real.log ((1 + √τ) / (1 - √τ)) < ε / 2 ∧
-      0 < τ ∧ τ < 1 := by
-    have hcont : ContinuousAt (fun τ : ℝ ↦ Real.log ((1 + √τ) / (1 - √τ))) 0 := by
-      refine ContinuousAt.log (ContinuousAt.div (by fun_prop) (by fun_prop) ?_) ?_ <;> simp
-    have h1 : ∀ᶠ τ in 𝓝[>] (0 : ℝ), Real.log ((1 + √τ) / (1 - √τ)) < ε / 2 :=
-      nhdsWithin_le_nhds (hcont.eventually_lt_const (by simpa using half_pos hε))
-    exact (h1.and (Ioo_mem_nhdsGT one_pos)).exists
+  obtain ⟨τ, hτε, hτ0, hτ1⟩ := exists_log_one_add_sqrt_div_lt (half_pos hε)
   have hτρ : 0 < τ * ρ := mul_pos hτ0 hρ
   set δ : ℝ := min (τ * ρ / 2) (ε * (τ * ρ) / 4)
   have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
@@ -273,18 +292,8 @@ private theorem exists_norm_polyEval_le (hc : Convex ℝ L) (hi : (interior L).N
     linarith [min_le_right (τ * ρ / 2) (ε * (τ * ρ) / 4)]
   refine ⟨δ, hδ0, fun m p hp b hb v hv ↦ ?_⟩
   obtain ⟨c, d, rfl, hcv, hdv⟩ := exists_eq_toCn_add v
-  have hseg : ∀ t ∈ Icc τ 1, ∀ y : Rn n, ‖y‖ ≤ τ * ρ → b + t • (a - b) + y ∈ L := by
-    intro t ht y hy
-    have ht0 : 0 < t := hτ0.trans_le ht.1
-    have hmem : a + t⁻¹ • y ∈ L := by
-      refine hball ?_
-      rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_inv,
-        Real.norm_of_nonneg ht0.le, inv_mul_le_iff₀ ht0]
-      exact hy.trans (mul_le_mul_of_nonneg_right ht.1 hρ.le)
-    have := hc hb hmem (sub_nonneg.2 ht.2) ht0.le (sub_add_cancel 1 t)
-    convert this using 1
-    rw [smul_add, smul_inv_smul₀ ht0.ne']
-    module
+  have hseg : ∀ t ∈ Icc τ 1, ∀ y : Rn n, ‖y‖ ≤ τ * ρ → b + t • (a - b) + y ∈ L := fun t ht y hy ↦
+    add_smul_sub_add_mem hc hρ.le hball hb hτ0 ht hy
   have hnear : ∀ t ∈ Icc τ 1, ‖polyEval p (toCn (b + t • (a - b)) +
       (toCn c + Complex.I • toCn d))‖ ≤ Real.exp (m * (1 / r)) := by
     intro t ht

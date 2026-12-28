@@ -90,6 +90,28 @@ private lemma integral_linear_mul_cexp (α β : ℂ) {a : ℝ} (ha : a ≠ 0) :
 /-- The period `2π` is positive. -/
 private instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 
+/-- The values of `e^{iax}` at `x = ±π` when `a π = θ - nπ`. -/
+private lemma cexp_I_mul_pi_of_eq_sub {a θ : ℝ} {n : ℤ} (haπ : a * Real.pi = θ - n * Real.pi) :
+    Complex.exp (Complex.I * a * Real.pi) =
+        (-1) ^ n * (Real.cos θ + Real.sin θ * Complex.I) ∧
+      Complex.exp (Complex.I * a * (-Real.pi)) =
+        (-1) ^ n * (Real.cos θ - Real.sin θ * Complex.I) := by
+  have hcos : Real.cos (a * Real.pi) = (-1) ^ n * Real.cos θ := by
+    rw [haπ, Real.cos_sub_int_mul_pi]
+  have hsin : Real.sin (a * Real.pi) = (-1) ^ n * Real.sin θ := by
+    rw [haπ, Real.sin_sub_int_mul_pi]
+  constructor
+  · rw [show Complex.I * a * Real.pi = ((a * Real.pi : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hcos, hsin]
+    push_cast
+    ring
+  · rw [show Complex.I * a * (-Real.pi) = ((-(a * Real.pi) : ℝ) : ℂ) * Complex.I by
+          push_cast; ring,
+      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
+      Real.sin_neg, hcos, hsin]
+    push_cast
+    ring
+
 /-- The Fourier coefficients of `rieszFun θ` are `rieszCoeff θ`. -/
 private lemma fourierCoeff_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (n : ℤ) :
     AddCircle.fourierCoeff (AddCircle.liftIco (2 * Real.pi) (-Real.pi) (rieszFun θ)) n =
@@ -121,24 +143,7 @@ private lemma fourierCoeff_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi)
         Complex.exp (Complex.I * a * x)) (fun x _ ↦ hint x),
     integral_linear_mul_cexp _ _ ha0]
   have haπ : a * Real.pi = θ - n * Real.pi := by rw [ha]; field_simp
-  have hcos : Real.cos (a * Real.pi) = (-1) ^ n * Real.cos θ := by
-    rw [haπ, Real.cos_sub_int_mul_pi]
-  have hsin : Real.sin (a * Real.pi) = (-1) ^ n * Real.sin θ := by
-    rw [haπ, Real.sin_sub_int_mul_pi]
-  have e1 : Complex.exp (Complex.I * a * Real.pi) =
-      (-1) ^ n * (Real.cos θ + Real.sin θ * Complex.I) := by
-    rw [show Complex.I * a * Real.pi = ((a * Real.pi : ℝ) : ℂ) * Complex.I by push_cast; ring,
-      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hcos, hsin]
-    push_cast
-    ring
-  have e2 : Complex.exp (Complex.I * a * (-Real.pi)) =
-      (-1) ^ n * (Real.cos θ - Real.sin θ * Complex.I) := by
-    rw [show Complex.I * a * (-Real.pi) = ((-(a * Real.pi) : ℝ) : ℂ) * Complex.I by
-        push_cast; ring,
-      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
-      Real.sin_neg, hcos, hsin]
-    push_cast
-    ring
+  obtain ⟨e1, e2⟩ := cexp_I_mul_pi_of_eq_sub haπ
   have hq : (θ : ℂ) - Real.pi * n = a * Real.pi := by
     rw [ha]; push_cast; field_simp
   have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha0
@@ -242,6 +247,15 @@ private lemma hasSum_norm_rieszCoeff {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi
     linear_combination (-(Real.pi : ℂ) * Complex.sin θ ^ 2 / (θ - Real.pi * n) ^ 2) * hsq
   exact_mod_cast h'
 
+/-- The integrand of the derivative of the Paley–Wiener transform is integrable. -/
+private lemma intervalIntegrable_mul_I_mul_cexp {a b : ℝ} {ψ : ℝ → ℂ}
+    (hψ : IntervalIntegrable ψ volume a b) (x : ℝ) :
+    IntervalIntegrable (fun s : ℝ ↦ ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x))
+      volume a b := by
+  have := hψ.mul_continuousOn (g := fun s : ℝ ↦ Complex.I * s * Complex.exp (Complex.I * s * x))
+    (by apply Continuous.continuousOn; fun_prop)
+  simpa only [mul_assoc] using this
+
 /-- Differentiation under the integral sign in the Paley–Wiener transform, at a real point. -/
 private lemma hasDerivAt_paleyWienerFunction {a : ℝ} (ha : 0 ≤ a) {ψ : ℝ → ℂ}
     (hψ : IntervalIntegrable ψ volume (-a) a) (x : ℝ) :
@@ -252,12 +266,7 @@ private lemma hasDerivAt_paleyWienerFunction {a : ℝ} (ha : 0 ≤ a) {ψ : ℝ 
     intro z; fun_prop
   have hint : ∀ z : ℂ, IntervalIntegrable (fun s : ℝ ↦ ψ s * Complex.exp (Complex.I * s * z))
       volume (-a) a := fun z ↦ hψ.mul_continuousOn (hexp z).continuousOn
-  have hi1 : IntervalIntegrable (fun s : ℝ ↦
-      ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x)) volume (-a) a := by
-    have := hψ.mul_continuousOn
-      (g := fun s : ℝ ↦ Complex.I * s * Complex.exp (Complex.I * s * x))
-      (by apply Continuous.continuousOn; fun_prop)
-    simpa only [mul_assoc] using this
+  have hi1 := intervalIntegrable_mul_I_mul_cexp hψ x
   have key := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := volume) (a := -a) (b := a) (x₀ := (x : ℂ)) (s := Metric.ball (x : ℂ) 1)
     (F := fun z s ↦ ψ s * Complex.exp (Complex.I * s * z))
@@ -297,6 +306,38 @@ private lemma hasDerivAt_paleyWienerFunction {a : ℝ} (ha : 0 ≤ a) {ψ : ℝ 
   rw [hpw]
   exact key.2
 
+/-- The series of `rieszFun θ` under the integral sign: a shift of the variable of the
+exponential by `x - θ / π`. -/
+private lemma hasSum_rieszCoeff_mul_cexp {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (c : ℂ)
+    (x : ℝ) {s : ℝ} (hs : s ∈ Icc (-Real.pi) Real.pi) :
+    HasSum (fun n : ℤ ↦ (rieszCoeff θ n : ℂ) *
+        (c * Complex.exp (Complex.I * s * ((x + n - θ / Real.pi : ℝ) : ℂ))))
+      (c * (Complex.I * s) * Complex.exp (Complex.I * s * x) * Real.sin θ -
+        Real.pi * (c * Complex.exp (Complex.I * s * x)) * Real.cos θ) := by
+  have h := (hasSum_rieszFun h0 h1 (lam := s) hs).mul_left
+    (c * Complex.exp (Complex.I * s * x) * Complex.exp (-(Complex.I * s * θ / Real.pi)))
+  have hE : Complex.exp (-(Complex.I * s * θ / Real.pi)) *
+      Complex.exp (Complex.I * s * θ / Real.pi) = 1 := by
+    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+  have hval : c * Complex.exp (Complex.I * s * x) *
+        Complex.exp (-(Complex.I * s * θ / Real.pi)) * rieszFun θ s =
+      c * (Complex.I * s) * Complex.exp (Complex.I * s * x) * Real.sin θ -
+        Real.pi * (c * Complex.exp (Complex.I * s * x)) * Real.cos θ := by
+    unfold rieszFun
+    linear_combination (c * Complex.exp (Complex.I * s * x) *
+      (Complex.I * s * Real.sin θ - Real.pi * Real.cos θ)) * hE
+  rw [hval] at h
+  refine h.congr_fun fun n ↦ ?_
+  have hsplit : Complex.exp (Complex.I * s * ((x + n - θ / Real.pi : ℝ) : ℂ)) =
+      Complex.exp (Complex.I * s * x) *
+        Complex.exp (-(Complex.I * s * θ / Real.pi)) * Complex.exp (Complex.I * n * s) := by
+    rw [← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [hsplit]
+  ring
+
 /-- The Fourier series identity for `f ∈ PW^2`. -/
 private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (ht : IsExpTypeLE Real.pi f) (hL : MemLp (fun x : ℝ ↦ f x) 2)
@@ -313,12 +354,7 @@ private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable 
     intro z; fun_prop
   have hint : ∀ z : ℂ, IntervalIntegrable (fun s : ℝ ↦ ψ s * Complex.exp (Complex.I * s * z))
       volume (-Real.pi) Real.pi := fun z ↦ hψi.mul_continuousOn (hexp z).continuousOn
-  have hi1 : IntervalIntegrable (fun s : ℝ ↦
-      ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x)) volume (-Real.pi) Real.pi := by
-    have := hψi.mul_continuousOn
-      (g := fun s : ℝ ↦ Complex.I * s * Complex.exp (Complex.I * s * x))
-      (by apply Continuous.continuousOn; fun_prop)
-    simpa only [mul_assoc] using this
+  have hi1 := intervalIntegrable_mul_I_mul_cexp hψi x
   have hder := hasDerivAt_paleyWienerFunction hpi.le hψi x
   have hsumn := hasSum_norm_rieszCoeff h0 h1
   have hswap := intervalIntegral.hasSum_integral_of_dominated_convergence
@@ -340,30 +376,7 @@ private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable 
       exact hψi.norm.const_mul _)
     (Filter.Eventually.of_forall fun s hs ↦ by
       rw [uIoc_of_le hle] at hs
-      have h := (hasSum_rieszFun h0 h1 (lam := s) ⟨hs.1.le, hs.2⟩).mul_left
-        (ψ s * Complex.exp (Complex.I * s * x) *
-          Complex.exp (-(Complex.I * s * θ / Real.pi)))
-      have hE : Complex.exp (-(Complex.I * s * θ / Real.pi)) *
-          Complex.exp (Complex.I * s * θ / Real.pi) = 1 := by
-        rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-      have hval : ψ s * Complex.exp (Complex.I * s * x) *
-            Complex.exp (-(Complex.I * s * θ / Real.pi)) * rieszFun θ s =
-          ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x) * Real.sin θ -
-            Real.pi * (ψ s * Complex.exp (Complex.I * s * x)) * Real.cos θ := by
-        unfold rieszFun
-        linear_combination (ψ s * Complex.exp (Complex.I * s * x) *
-          (Complex.I * s * Real.sin θ - Real.pi * Real.cos θ)) * hE
-      rw [hval] at h
-      refine h.congr_fun fun n ↦ ?_
-      have hsplit : Complex.exp (Complex.I * s * ((x + n - θ / Real.pi : ℝ) : ℂ)) =
-          Complex.exp (Complex.I * s * x) *
-            Complex.exp (-(Complex.I * s * θ / Real.pi)) * Complex.exp (Complex.I * n * s) := by
-        rw [← Complex.exp_add, ← Complex.exp_add]
-        congr 1
-        push_cast
-        ring
-      rw [hsplit]
-      ring)
+      exact hasSum_rieszCoeff_mul_cexp h0 h1 (ψ s) x ⟨hs.1.le, hs.2⟩)
   have hsum_eq : ∀ n : ℤ, (rieszCoeff θ n : ℂ) *
         TauCeti.paleyWienerFunction Real.pi ψ ((x + n - θ / Real.pi : ℝ) : ℂ) =
       ∫ s in (-Real.pi)..Real.pi, (rieszCoeff θ n : ℂ) *

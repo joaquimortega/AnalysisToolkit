@@ -106,6 +106,101 @@ private theorem norm_rpow_mul_exp_le_of_approx {g : ℂ → ℂ} {C : ℝ} (hR :
         exact (ofReal_pi_mul_sq_mul_norm_rpow_le_setLIntegral_ball hR hF hp).trans
           (lintegral_cexp_neg_smul_le measurableSet_ball hp fun z hz ↦ (happ z hz).2)
 
+/-- A Lipschitz bound of relative size `L` for `a ∈ [0, B]` passes to `a ^ p`, `p ≥ 1`. -/
+private theorem abs_rpow_sub_rpow_le_of_abs_sub_le {x y B L d p : ℝ} (hp : 1 ≤ p) (hB : 0 ≤ B)
+    (hx : x ∈ Icc 0 B) (hy : y ∈ Icc 0 B) (h : |x - y| ≤ B * L * d) :
+    |x ^ p - y ^ p| ≤ p * B ^ p * L * d := by
+  have hp0 : p ≠ 0 := by linarith
+  have hB1 : B ^ (p - 1) * B = B ^ p := by
+    rcases hB.eq_or_lt with h0 | h0
+    · rw [← h0, mul_zero, Real.zero_rpow hp0]
+    · rw [← Real.rpow_add_one h0.ne', sub_add_cancel]
+  refine (abs_rpow_sub_rpow_le hp hx hy).trans ?_
+  refine (mul_le_mul_of_nonneg_left h (mul_nonneg (by linarith)
+    (Real.rpow_nonneg hB _))).trans_eq ?_
+  rw [← hB1]
+  ring
+
+/-- The pointwise bound of `e^{-g} f` on the disc of half radius from the weighted integral, if
+`φ ≤ Re g`. -/
+private theorem norm_le_of_lintegral_weight_ne_top {g : ℂ → ℂ} (hR : 0 < R) (hp : 0 < p)
+    (hg : DifferentiableOn ℂ g (ball a R)) (hf : DifferentiableOn ℂ f (ball a R))
+    (hle : ∀ z ∈ ball a R, φ z ≤ (g z).re)
+    (hI : ∫⁻ u in ball a R, ENNReal.ofReal (‖f u‖ ^ p * Real.exp (-p * φ u)) ≠ ∞) {ζ : ℂ}
+    (hζ : ζ ∈ closedBall a (R / 2)) :
+    ‖Complex.exp (-g ζ) • f ζ‖ ≤ (4 * (∫⁻ u in ball a R,
+      ENNReal.ofReal (‖f u‖ ^ p * Real.exp (-p * φ u))).toReal / (π * R ^ 2)) ^ p⁻¹ := by
+  set I := ∫⁻ u in ball a R, ENNReal.ofReal (‖f u‖ ^ p * Real.exp (-p * φ u)) with hIdef
+  set F : ℂ → E := fun u ↦ Complex.exp (-g u) • f u
+  have hF : DifferentiableOn ℂ F (ball a R) := hg.neg.cexp.smul hf
+  have hball : ball ζ (R / 2) ⊆ ball a R :=
+    ball_subset_ball' (by rw [mem_closedBall] at hζ; linarith)
+  have h1 := (ofReal_pi_mul_sq_mul_norm_rpow_le_setLIntegral_ball (half_pos hR)
+    (hF.mono hball) hp.le).trans ((lintegral_mono_set hball).trans
+      (lintegral_cexp_neg_smul_le measurableSet_ball hp.le hle))
+  rw [← hIdef, ENNReal.ofReal_le_iff_le_toReal hI] at h1
+  have h3 : ‖F ζ‖ ^ p ≤ 4 * I.toReal / (π * R ^ 2) := by
+    rw [le_div_iff₀ (by positivity)]
+    linear_combination 4 * h1
+  have h5 := Real.rpow_le_rpow (by positivity) h3 (inv_nonneg.2 hp.le)
+  rwa [Real.rpow_rpow_inv (norm_nonneg _) hp.ne'] at h5
+
+/-- `‖f‖ e^{-φ}` is bounded and Lipschitz on the disc of radius `R / 4`, if `φ` is close to the
+real part of a holomorphic `g` and `e^{-g} f` is bounded by `B` on the disc of radius `R / 2`. -/
+private theorem norm_mul_exp_neg_mem_Icc_and_lipschitz {g : ℂ → ℂ} {B : ℝ} (hR : 0 < R)
+    (hg : DifferentiableOn ℂ g (ball a R)) (hf : DifferentiableOn ℂ f (ball a R))
+    (hB : 0 ≤ B) (hFB : ∀ ζ ∈ closedBall a (R / 2), ‖Complex.exp (-g ζ) • f ζ‖ ≤ B)
+    (happ : ∀ z ∈ ball a R, (g z).re - M * R ^ 2 ≤ φ z)
+    (hlip : LipschitzOnWith (4 * M * R.toNNReal) (fun u ↦ φ u - (g u).re) (ball a R)) {z w : ℂ}
+    (hz : z ∈ closedBall a (R / 4)) (hw : w ∈ closedBall a (R / 4)) :
+    (‖f z‖ * Real.exp (-φ z) ∈ Icc 0 (B * Real.exp (M * R ^ 2)) ∧
+        ‖f w‖ * Real.exp (-φ w) ∈ Icc 0 (B * Real.exp (M * R ^ 2))) ∧
+      |‖f z‖ * Real.exp (-φ z) - ‖f w‖ * Real.exp (-φ w)| ≤
+        B * Real.exp (M * R ^ 2) * (4 * (1 + M * R ^ 2) / R) * dist z w := by
+  set F : ℂ → E := fun u ↦ Complex.exp (-g u) • f u
+  set α : ℂ → ℝ := fun u ↦ φ u - (g u).re
+  have hF : DifferentiableOn ℂ F (ball a R) := hg.neg.cexp.smul hf
+  have h4 : closedBall a (R / 4) ⊆ closedBall a (R / 2) :=
+    closedBall_subset_closedBall (by linarith)
+  have h2 : closedBall a (R / 2) ⊆ ball a R := closedBall_subset_ball (by linarith)
+  have hu : ∀ u, ‖f u‖ * Real.exp (-φ u) = ‖F u‖ * Real.exp (-α u) := fun u ↦ by
+    simp only [F, α, norm_smul, Complex.norm_exp, Complex.neg_re]
+    rw [mul_right_comm, ← Real.exp_add, mul_comm]
+    ring_nf
+  have hα : ∀ u ∈ ball a R, -α u ≤ M * R ^ 2 := fun u hu ↦ by
+    have := happ u hu
+    simp only [α]
+    linarith
+  have hmem : ∀ u ∈ closedBall a (R / 4),
+      ‖f u‖ * Real.exp (-φ u) ∈ Icc 0 (B * Real.exp (M * R ^ 2)) := fun u hu' ↦
+    ⟨by positivity, by
+      rw [hu]
+      exact mul_le_mul (hFB u (h4 hu')) (Real.exp_le_exp.2 (hα u (h2 (h4 hu'))))
+        (Real.exp_pos _).le hB⟩
+  refine ⟨⟨hmem z hz, hmem w hw⟩, ?_⟩
+  have hFlip : ‖F z - F w‖ ≤ B / (R / 2 - R / 4) * dist z w := by
+    rw [dist_eq_norm]
+    exact norm_sub_le_of_norm_le_closedBall (by linarith) (hF.diffContOnCl_ball h2) hFB hz hw
+  have hαlip : |α z - α w| ≤ 4 * M * R * dist z w := by
+    have := hlip.dist_le_mul z (h2 (h4 hz)) w (h2 (h4 hw))
+    rwa [Real.dist_eq, NNReal.coe_mul, NNReal.coe_mul, Real.coe_toNNReal R hR.le,
+      NNReal.coe_ofNat] at this
+  have hexp : |Real.exp (-α z) - Real.exp (-α w)| ≤
+      Real.exp (M * R ^ 2) * (4 * M * R * dist z w) := by
+    refine (abs_exp_sub_exp_le (hα z (h2 (h4 hz))) (hα w (h2 (h4 hw)))).trans ?_
+    rw [neg_sub_neg, abs_sub_comm]
+    exact mul_le_mul_of_nonneg_left hαlip (Real.exp_pos _).le
+  rw [hu, hu, show ‖F z‖ * Real.exp (-α z) - ‖F w‖ * Real.exp (-α w) =
+    (‖F z‖ - ‖F w‖) * Real.exp (-α z) + ‖F w‖ * (Real.exp (-α z) - Real.exp (-α w)) by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg (norm_nonneg (F w))]
+  refine (add_le_add (mul_le_mul ((abs_norm_sub_norm_le _ _).trans hFlip)
+    (Real.exp_le_exp.2 (hα z (h2 (h4 hz)))) (Real.exp_pos _).le (by
+      rw [show R / 2 - R / 4 = R / 4 by ring]; positivity))
+    (mul_le_mul (hFB w (h4 hw)) hexp (abs_nonneg _) hB)).trans_eq ?_
+  field_simp
+  ring
+
 namespace IsSubharmonicWeight
 
 /-- **Sub-mean-value inequality** for `‖f‖ ^ p e^{-pφ}`, `p ≥ 0`, when the local logarithmic
@@ -157,65 +252,14 @@ theorem ofReal_abs_norm_rpow_mul_exp_sub_le_setLIntegral_ball
   obtain ⟨g, hg, happ, hlip⟩ := h.exists_differentiableOn_re_approx_of_le_smul hsub hM
   set F : ℂ → E := fun u ↦ Complex.exp (-g u) • f u
   set α : ℂ → ℝ := fun u ↦ φ u - (g u).re
-  have hF : DifferentiableOn ℂ F (ball a R) := hg.neg.cexp.smul hf
-  have h4 : closedBall a (R / 4) ⊆ closedBall a (R / 2) :=
-    closedBall_subset_closedBall (by linarith)
-  have h2 : closedBall a (R / 2) ⊆ ball a R := closedBall_subset_ball (by linarith)
   set B := (4 * I.toReal / (π * R ^ 2)) ^ p⁻¹
   have hB : 0 ≤ B := Real.rpow_nonneg (by positivity) _
-  have hFB : ∀ ζ ∈ closedBall a (R / 2), ‖F ζ‖ ≤ B := by
-    intro ζ hζ
-    have hball : ball ζ (R / 2) ⊆ ball a R :=
-      ball_subset_ball' (by rw [mem_closedBall] at hζ; linarith)
-    have h1 := (ofReal_pi_mul_sq_mul_norm_rpow_le_setLIntegral_ball (half_pos hR)
-      (hF.mono hball) hp0.le).trans ((lintegral_mono_set hball).trans
-        (lintegral_cexp_neg_smul_le measurableSet_ball hp0.le fun u hu ↦ (happ u hu).2))
-    rw [← hIdef, ENNReal.ofReal_le_iff_le_toReal hI] at h1
-    have h3 : ‖F ζ‖ ^ p ≤ 4 * I.toReal / (π * R ^ 2) := by
-      rw [le_div_iff₀ (by positivity)]
-      linear_combination 4 * h1
-    have h5 := Real.rpow_le_rpow (by positivity) h3 (inv_nonneg.2 hp0.le)
-    rwa [Real.rpow_rpow_inv (norm_nonneg _) hp0.ne'] at h5
+  have hFB : ∀ ζ ∈ closedBall a (R / 2), ‖F ζ‖ ≤ B := fun ζ hζ ↦
+    norm_le_of_lintegral_weight_ne_top hR hp0 hg hf (fun u hu ↦ (happ u hu).2) (hIdef ▸ hI) hζ
   -- `u = ‖f‖ e^{-φ}` is bounded and Lipschitz
-  have hu : ∀ u, ‖f u‖ * Real.exp (-φ u) = ‖F u‖ * Real.exp (-α u) := fun u ↦ by
-    simp only [F, α, norm_smul, Complex.norm_exp, Complex.neg_re]
-    rw [mul_right_comm, ← Real.exp_add, mul_comm]
-    ring_nf
-  have hα : ∀ u ∈ ball a R, -α u ≤ M * R ^ 2 := fun u hu ↦ by
-    have := (happ u hu).1
-    simp only [α]
-    linarith
   set B' := B * Real.exp (M * R ^ 2)
-  have hmem : ∀ u ∈ closedBall a (R / 4), ‖f u‖ * Real.exp (-φ u) ∈ Icc 0 B' := fun u hu' ↦
-    ⟨by positivity, by
-      rw [hu]
-      exact mul_le_mul (hFB u (h4 hu')) (Real.exp_le_exp.2 (hα u (h2 (h4 hu'))))
-        (Real.exp_pos _).le hB⟩
-  have hdiff : |‖f z‖ * Real.exp (-φ z) - ‖f w‖ * Real.exp (-φ w)| ≤
-      B' * (4 * (1 + M * R ^ 2) / R) * dist z w := by
-    have hFlip : ‖F z - F w‖ ≤ B / (R / 2 - R / 4) * dist z w := by
-      rw [dist_eq_norm]
-      exact norm_sub_le_of_norm_le_closedBall (by linarith) (hF.diffContOnCl_ball h2) hFB hz hw
-    have hαlip : |α z - α w| ≤ 4 * M * R * dist z w := by
-      have := hlip.dist_le_mul z (h2 (h4 hz)) w (h2 (h4 hw))
-      rwa [Real.dist_eq, NNReal.coe_mul, NNReal.coe_mul, Real.coe_toNNReal R hR.le,
-        NNReal.coe_ofNat] at this
-    have hexp : |Real.exp (-α z) - Real.exp (-α w)| ≤
-        Real.exp (M * R ^ 2) * (4 * M * R * dist z w) := by
-      refine (abs_exp_sub_exp_le (hα z (h2 (h4 hz))) (hα w (h2 (h4 hw)))).trans ?_
-      rw [neg_sub_neg, abs_sub_comm]
-      exact mul_le_mul_of_nonneg_left hαlip (Real.exp_pos _).le
-    rw [hu, hu, show ‖F z‖ * Real.exp (-α z) - ‖F w‖ * Real.exp (-α w) =
-      (‖F z‖ - ‖F w‖) * Real.exp (-α z) + ‖F w‖ * (Real.exp (-α z) - Real.exp (-α w)) by ring]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg (norm_nonneg (F w))]
-    refine (add_le_add (mul_le_mul ((abs_norm_sub_norm_le _ _).trans hFlip)
-      (Real.exp_le_exp.2 (hα z (h2 (h4 hz)))) (Real.exp_pos _).le (by
-        rw [show R / 2 - R / 4 = R / 4 by ring]; positivity))
-      (mul_le_mul (hFB w (h4 hw)) hexp (abs_nonneg _) hB)).trans_eq ?_
-    simp only [B']
-    field_simp
-    ring
+  obtain ⟨hmem, hdiff⟩ := norm_mul_exp_neg_mem_Icc_and_lipschitz (f := f) (φ := φ) hR
+    (hg := hg) (hf := hf) (hB := hB) (hFB := hFB) (fun u hu ↦ (happ u hu).1) hlip hz hw
   have hfin : |‖f z‖ ^ p * Real.exp (-p * φ z) - ‖f w‖ ^ p * Real.exp (-p * φ w)| ≤
       K * dist z w * I.toReal := by
     have e : ∀ u, ‖f u‖ ^ p * Real.exp (-p * φ u) = (‖f u‖ * Real.exp (-φ u)) ^ p := fun u ↦ by
@@ -224,17 +268,10 @@ theorem ofReal_abs_norm_rpow_mul_exp_sub_le_setLIntegral_ball
     have hBp : B' ^ p = 4 * I.toReal / (π * R ^ 2) * Real.exp (p * (M * R ^ 2)) := by
       rw [Real.mul_rpow hB (Real.exp_pos _).le, ← Real.exp_mul, mul_comm (M * R ^ 2 : ℝ),
         Real.rpow_inv_rpow (by positivity) hp0.ne']
-    have hB1 : B' ^ (p - 1) * B' = B' ^ p := by
-      have h0 : 0 ≤ B' := mul_nonneg hB (Real.exp_pos _).le
-      rcases h0.eq_or_lt with h0 | h0
-      · rw [← h0, mul_zero, Real.zero_rpow hp0.ne']
-      · rw [← Real.rpow_add_one h0.ne', sub_add_cancel]
     rw [e, e]
-    refine (abs_rpow_sub_rpow_le hp (hmem z hz) (hmem w hw)).trans ?_
-    refine (mul_le_mul_of_nonneg_left hdiff (mul_nonneg hp0.le
-      (Real.rpow_nonneg (mul_nonneg hB (Real.exp_pos _).le) _))).trans_eq ?_
-    rw [show p * B' ^ (p - 1) * (B' * (4 * (1 + M * R ^ 2) / R) * dist z w) =
-      p * (B' ^ (p - 1) * B') * (4 * (1 + M * R ^ 2) / R) * dist z w by ring, hB1, hBp]
+    refine (abs_rpow_sub_rpow_le_of_abs_sub_le hp (mul_nonneg hB (Real.exp_pos _).le)
+      hmem.1 hmem.2 hdiff).trans_eq ?_
+    rw [hBp]
     simp only [K]
     field_simp
     ring

@@ -8,13 +8,14 @@ module
 public import Mathlib
 public import AnalysisToolkit.Isoperimetry.SphereRiesz.Defs
 import AnalysisToolkit.Isoperimetry.SphereRiesz.Lipschitz
+import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
 # Riesz's rearrangement inequality on the sphere
 
 ## Main results
 
-* `lintegral_mul_mul_le_of_isSymmRearrangement`: for `d ≥ 1`, `f`, `g` measurable with values in
+* `lintegral_mul_mul_le_of_isSymmRearrangement`: for `f`, `g` measurable with values in
   `ℝ≥0∞` and `φ` not increasing on `[0, ∞)`, the integral of `f(x) g(y) φ(|x - y|)` over
   `𝕊^d × 𝕊^d` does not decrease under symmetric decreasing rearrangement
   (`IsSymmRearrangement`, in `AnalysisToolkit.Isoperimetry.SphereRiesz.Defs`).
@@ -22,8 +23,7 @@ import AnalysisToolkit.Isoperimetry.SphereRiesz.Lipschitz
 The case of Lipschitz functions is in `SphereRiesz.Lipschitz`; here indicators are approximated by
 Lipschitz functions, and the general case follows by the layer cake formula.
 
-**Provenance.** `ConcStab/Riesz/Main.lean` of MR4895872 (same author, Apache-2.0); the lemma
-`lintegral_Ioi_indicator_lt` comes from `PeriodicRiesz/Rearrangement/Riesz.lean` of MR3742810.
+**Provenance.** `ConcStab/Riesz/Main.lean` of MR4895872 (same author, Apache-2.0).
 -/
 
 public section
@@ -36,6 +36,19 @@ namespace AnalysisToolkit
 open SphereRiesz
 
 variable {d : ℕ}
+
+/-- A function with values in `[0, 1]` that is `1` on `F ⊆ A` differs from the indicator of `A`
+by at most its excess over `1_F` plus `1_{A \ F}`. -/
+private lemma abs_sub_indicator_le {α : Type*} {F A : Set α} (hFA : F ⊆ A) {h : α → ℝ}
+    (h1 : ∀ x, h x ∈ Icc (0 : ℝ) 1) (hF : ∀ x ∈ F, h x = 1) (x : α) :
+    |h x - A.indicator 1 x| ≤
+      h x - F.indicator 1 x + (A.indicator 1 x - F.indicator 1 x) := by
+  have hFh : F.indicator (1 : α → ℝ) x ≤ h x :=
+    indicator_le' (fun y hy ↦ (hF y hy).ge) (fun y _ ↦ (h1 y).1) x
+  have hFA' : F.indicator (1 : α → ℝ) x ≤ A.indicator 1 x :=
+    indicator_le_indicator_of_subset hFA (fun _ ↦ zero_le_one) x
+  rw [abs_le]
+  constructor <;> linarith
 
 /-- Indicators of measurable sets are approximated in `L¹` by Lipschitz functions with values in
 `[0, 1]`. -/
@@ -61,17 +74,8 @@ private theorem exists_lipschitz_approx {A : Set (Sph d)} (hA : MeasurableSet A)
     (ae_of_all _ fun x ↦ by rw [Real.norm_of_nonneg (h1 x).1]; exact (h1 x).2)
   have hi : ∀ S : Set (Sph d), MeasurableSet S → Integrable (S.indicator (1 : Sph d → ℝ)) μ :=
     fun S hS ↦ (integrable_const (1 : ℝ)).indicator hS
-  have hpt : ∀ x, |h x - A.indicator 1 x| ≤
-      h x - F.indicator 1 x + (A.indicator 1 x - F.indicator 1 x) := by
-    intro x
-    have hFh : F.indicator (1 : Sph d → ℝ) x ≤ h x := by
-      refine indicator_le' (fun y hy ↦ ?_) (fun y _ ↦ (h1 y).1) x
-      change 1 ≤ ((thickenedIndicator (hδ k) F y : ℝ≥0) : ℝ)
-      rw [thickenedIndicator_one (hδ k) F hy, NNReal.coe_one]
-    have hFA' : F.indicator (1 : Sph d → ℝ) x ≤ A.indicator 1 x :=
-      indicator_le_indicator_of_subset hFA (fun _ ↦ zero_le_one) x
-    rw [abs_le]
-    constructor <;> linarith
+  have hpt := abs_sub_indicator_le hFA h1 fun y hy ↦ by
+    simp only [hh, thickenedIndicator_one (hδ k) F hy, NNReal.coe_one]
   have hb : ∫ x, h x ∂μ ≤ μ.real F + ε / 2 := by
     have e : ∫⁻ x, ENNReal.ofReal (h x) ∂μ = ∫⁻ x, (thickenedIndicator (hδ k) F x : ℝ≥0∞) ∂μ :=
       lintegral_congr fun x ↦ ENNReal.ofReal_coe_nnreal
@@ -94,11 +98,11 @@ private theorem exists_lipschitz_approx {A : Set (Sph d)} (hA : MeasurableSet A)
   linarith
 
 /-- A function with values in `[0, 1]` has a rearrangement with values in `[0, 1]`. -/
-private theorem exists_rearrangement_Icc (hd : 1 ≤ d) (e : Sph d) {h : Sph d → ℝ}
+private theorem exists_rearrangement_Icc (e : Sph d) {h : Sph d → ℝ}
     (h1 : ∀ x, h x ∈ Icc (0 : ℝ) 1) :
     ∃ hs : Sph d → ℝ, (∀ x, hs x ∈ Icc (0 : ℝ) 1) ∧
       IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (h x)) fun x ↦ ENNReal.ofReal (hs x) := by
-  obtain ⟨H, hH⟩ := exists_isSymmRearrangement hd e fun x ↦ ENNReal.ofReal (h x)
+  obtain ⟨H, hH⟩ := exists_isSymmRearrangement e fun x ↦ ENNReal.ofReal (h x)
   have htop : ∀ x, min (H x) 1 ≠ ⊤ := fun x ↦
     ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
   refine ⟨fun x ↦ (min (H x) 1).toReal, fun x ↦ ⟨ENNReal.toReal_nonneg, ?_⟩, ?_⟩
@@ -112,6 +116,11 @@ private theorem exists_rearrangement_Icc (hd : 1 ≤ d) (e : Sph d) {h : Sph d �
   · have h2 : ∀ x, ¬ t < ENNReal.ofReal (h x) := fun x ↦
       not_lt.2 ((ENNReal.ofReal_le_one.2 (h1 x).2).trans ht)
     simp [lt_min_iff, not_lt.2 ht, h2]
+
+/-- A nonnegative function is measurable if its values in `ℝ≥0∞` are. -/
+private theorem measurable_of_ofReal {α : Type*} [MeasurableSpace α] {a : α → ℝ}
+    (h : Measurable fun x ↦ ENNReal.ofReal (a x)) (h0 : ∀ x, 0 ≤ a x) : Measurable a := by
+  simpa only [ENNReal.toReal_ofReal (h0 _)] using h.ennreal_toReal
 
 /-- The `L¹` distance from a function with values in `[0, 1]` to an indicator. -/
 private theorem integral_abs_sub_indicator {A : Set (Sph d)} (hA : MeasurableSet A)
@@ -247,7 +256,7 @@ private theorem pairing_sub_le {W : Sph d × Sph d → ℝ} {C : ℝ} (hW : Meas
     _ = C * (|a z.1 - a' z.1| + |b z.2 - b' z.2|) := mul_comm _ _
 
 /-- The Riesz inequality for indicators and a bounded kernel. -/
-private theorem integral_indicator_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Set (Sph d)}
+private theorem integral_indicator_le {e : Sph d} {A B A' B' : Set (Sph d)}
     (hA : IsSymmRearrangement e (A.indicator 1) (A'.indicator 1))
     (hB : IsSymmRearrangement e (B.indicator 1) (B'.indicator 1)) (hAm : MeasurableSet A)
     (hBm : MeasurableSet B) {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
@@ -274,11 +283,11 @@ private theorem integral_indicator_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Se
   obtain ⟨k, K', hL', k1, hb⟩ := exists_lipschitz_approx hBm hδ0
   have hm := hL.continuous.measurable
   have km := hL'.continuous.measurable
-  obtain ⟨hs, s1, hhs⟩ := exists_rearrangement_Icc hd e h1
-  obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc hd e k1
+  obtain ⟨hs, s1, hhs⟩ := exists_rearrangement_Icc e h1
+  obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc e k1
   have hsm := measurable_of_ofReal hhs.measurable fun x ↦ (s1 x).1
   have ksm := measurable_of_ofReal hks.measurable fun x ↦ (t1 x).1
-  have hR := integral_mul_mul_le_of_lipschitzWith hd (hL.weaken (le_max_left K K'))
+  have hR := integral_mul_mul_le_of_lipschitzWith (hL.weaken (le_max_left K K'))
     (hL'.weaken (le_max_right K K'))
     (fun x ↦ (h1 x).1) (fun x ↦ (k1 x).1) hhs hks (fun x ↦ (s1 x).1) (fun x ↦ (t1 x).1) hφ
   rw [hW _ _ hm km (hbd _ h1) (hbd _ k1), hW _ _ hsm ksm (hbd _ s1) (hbd _ t1)] at hR
@@ -295,7 +304,7 @@ private theorem integral_indicator_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Se
   nlinarith
 
 /-- The inequality for indicators, with values in `ℝ≥0∞` and a bounded kernel. -/
-private theorem lintegral_sets_le_of_bounded (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Set (Sph d)}
+private theorem lintegral_sets_le_of_bounded {e : Sph d} {A B A' B' : Set (Sph d)}
     (hA : IsSymmRearrangement e (A.indicator 1) (A'.indicator 1))
     (hB : IsSymmRearrangement e (B.indicator 1) (B'.indicator 1)) (hAm : MeasurableSet A)
     (hBm : MeasurableSet B) {ψ : ℝ → ℝ≥0∞} (hψ : Antitone ψ) {c : ℝ≥0∞} (hc : c ≠ ⊤)
@@ -331,10 +340,10 @@ private theorem lintegral_sets_le_of_bounded (hd : 1 ≤ d) {e : Sph d} {A B A' 
       simp [h₁, h₂, hφ, ENNReal.ofReal_toReal (hfin _)]
   rw [key A B hAm hBm, key A' B' hA.of_indicator.1
     hB.of_indicator.1]
-  exact ENNReal.ofReal_le_ofReal (integral_indicator_le hd hA hB hAm hBm (hφa.antitoneOn _))
+  exact ENNReal.ofReal_le_ofReal (integral_indicator_le hA hB hAm hBm (hφa.antitoneOn _))
 
 /-- The inequality for indicators and every kernel, by monotone convergence. -/
-private theorem lintegral_sets_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Set (Sph d)}
+private theorem lintegral_sets_le {e : Sph d} {A B A' B' : Set (Sph d)}
     (hA : IsSymmRearrangement e (A.indicator 1) (A'.indicator 1))
     (hB : IsSymmRearrangement e (B.indicator 1) (B'.indicator 1)) (hAm : MeasurableSet A)
     (hBm : MeasurableSet B) {ψ : ℝ → ℝ≥0∞} (hψ : Antitone ψ) :
@@ -362,85 +371,40 @@ private theorem lintegral_sets_le (hd : 1 ≤ d) {e : Sph d} {A B A' B' : Set (S
     · exact fun i j hij z ↦ mul_le_mul_right (min_le_min_left _ (Nat.cast_le.2 hij)) _
   rw [key A B hAm hBm, key A' B' hA.of_indicator.1
     hB.of_indicator.1]
-  exact iSup_mono fun j ↦ lintegral_sets_le_of_bounded hd hA hB hAm hBm (hmono j)
+  exact iSup_mono fun j ↦ lintegral_sets_le_of_bounded hA hB hAm hBm (hmono j)
     (ENNReal.natCast_ne_top j) fun t ↦ min_le_right _ _
 
 /-! ### Layer cake -/
 
--- Copied from `MR3742810`, `PeriodicRiesz/Rearrangement/Riesz.lean`.
-/-- The layer cake formula for a value in `ℝ≥0∞`. -/
-private theorem lintegral_Ioi_indicator_lt (a : ℝ≥0∞) :
-    ∫⁻ s in Ioi (0 : ℝ), {s : ℝ | ENNReal.ofReal s < a}.indicator 1 s = a := by
-  have hm : MeasurableSet {s : ℝ | ENNReal.ofReal s < a} :=
-    measurableSet_lt ENNReal.measurable_ofReal measurable_const
-  rw [lintegral_indicator_one hm, Measure.restrict_apply hm]
-  rcases eq_or_ne a ⊤ with rfl | ha
-  · simp [ENNReal.ofReal_lt_top]
-  have h : {s : ℝ | ENNReal.ofReal s < a} ∩ Ioi 0 = Ioo 0 a.toReal := by
-    ext s
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
-    rw [and_comm]
-    exact and_congr_right fun hs ↦ ENNReal.ofReal_lt_iff_lt_toReal hs.le ha
-  rw [h, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal ha]
-
-/-- The functional is an integral, over two levels, of the functionals of the superlevel sets. -/
+/-- The functional is an integral, over two levels, of the functionals of the superlevel sets. This
+is the layer cake formula for two functions of Tau Ceti, for the measure with density `Ψ`. -/
 private theorem lintegral_layerCake {f g : Sph d → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
     {Ψ : Sph d × Sph d → ℝ≥0∞} (hΨ : Measurable Ψ) :
     ∫⁻ z, f z.1 * g z.2 * Ψ z ∂(normSphereMeasure d).prod (normSphereMeasure d) =
       ∫⁻ s in Ioi (0 : ℝ), ∫⁻ t in Ioi (0 : ℝ), ∫⁻ z,
-        {x | ENNReal.ofReal s < f x}.indicator 1 z.1 *
-          {x | ENNReal.ofReal t < g x}.indicator 1 z.2 * Ψ z
+        {x | ENNReal.ofReal t < f x}.indicator 1 z.1 *
+          {x | ENNReal.ofReal s < g x}.indicator 1 z.2 * Ψ z
           ∂(normSphereMeasure d).prod (normSphereMeasure d) := by
-  set F : (Sph d × Sph d) × ℝ × ℝ → ℝ≥0∞ := fun p ↦
-    {x | ENNReal.ofReal p.2.1 < f x}.indicator (1 : Sph d → ℝ≥0∞) p.1.1 *
-      {x | ENNReal.ofReal p.2.2 < g x}.indicator (1 : Sph d → ℝ≥0∞) p.1.2 * Ψ p.1 with hF
-  have hind : ∀ (a : Sph d → ℝ≥0∞), Measurable a →
-      Measurable fun q : Sph d × ℝ ↦
-        {x | ENNReal.ofReal q.2 < a x}.indicator (1 : Sph d → ℝ≥0∞) q.1 := by
-    intro a ha
-    have : MeasurableSet {q : Sph d × ℝ | ENNReal.ofReal q.2 < a q.1} :=
-      measurableSet_lt (ENNReal.measurable_ofReal.comp measurable_snd) (ha.comp measurable_fst)
-    exact measurable_one.indicator this
-  have hFm : Measurable F :=
-    (((hind f hf).comp ((measurable_fst.comp measurable_fst).prodMk
-      (measurable_fst.comp measurable_snd))).mul
-      ((hind g hg).comp ((measurable_snd.comp measurable_fst).prodMk
-        (measurable_snd.comp measurable_snd)))).mul (hΨ.comp measurable_fst)
-  have hcake : ∀ (a : Sph d → ℝ≥0∞) (x : Sph d),
-      a x = ∫⁻ s in Ioi (0 : ℝ),
-        {y | ENNReal.ofReal s < a y}.indicator (1 : Sph d → ℝ≥0∞) x := by
-    intro a x
-    conv_lhs => rw [← lintegral_Ioi_indicator_lt (a x)]
-    rfl
-  have hpt : ∀ z, f z.1 * g z.2 * Ψ z =
-      ∫⁻ s in Ioi (0 : ℝ), ∫⁻ t in Ioi (0 : ℝ), F (z, s, t) := by
-    intro z
-    have h2 : Measurable fun t : ℝ ↦
-        {x | ENNReal.ofReal t < g x}.indicator (1 : Sph d → ℝ≥0∞) z.2 :=
-      (hind g hg).comp (measurable_const.prodMk measurable_id)
-    have h1 : Measurable fun s : ℝ ↦
-        {x | ENNReal.ofReal s < f x}.indicator (1 : Sph d → ℝ≥0∞) z.1 :=
-      (hind f hf).comp (measurable_const.prodMk measurable_id)
-    conv_lhs => rw [hcake f z.1, hcake g z.2]
-    rw [← lintegral_mul_const _ h1, ← lintegral_mul_const _ (h1.mul_const _)]
-    refine lintegral_congr fun s ↦ ?_
-    simp only [hF]
-    rw [lintegral_mul_const _ (h2.const_mul _), lintegral_const_mul _ h2]
-  have hin : Measurable fun q : (Sph d × Sph d) × ℝ ↦ ∫⁻ t in Ioi (0 : ℝ), F (q.1, q.2, t) :=
-    Measurable.lintegral_prod_right' (ν := volume.restrict (Ioi (0 : ℝ)))
-      (f := fun p : ((Sph d × Sph d) × ℝ) × ℝ ↦ F (p.1.1, p.1.2, p.2))
-      (hFm.comp ((measurable_fst.comp measurable_fst).prodMk
-        ((measurable_snd.comp measurable_fst).prodMk measurable_snd)))
-  simp only [hpt]
-  rw [lintegral_lintegral_swap (by exact hin.aemeasurable)]
-  refine lintegral_congr fun s ↦ ?_
-  refine lintegral_lintegral_swap (by exact (hFm.comp
-    (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))).aemeasurable)
+  have hf' : Measurable fun z : Sph d × Sph d ↦ f z.1 := hf.comp measurable_fst
+  have hg' : Measurable fun z : Sph d × Sph d ↦ g z.2 := hg.comp measurable_snd
+  have h1 := lintegral_withDensity_eq_lintegral_mul
+    ((normSphereMeasure d).prod (normSphereMeasure d)) hΨ (hf'.mul hg')
+  simp only [Pi.mul_apply, mul_comm (Ψ _)] at h1
+  rw [← h1, TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter _ hf'.aemeasurable
+    hg'.aemeasurable]
+  refine lintegral_congr fun s ↦ lintegral_congr fun t ↦ ?_
+  have hm : MeasurableSet ({z : Sph d × Sph d | ENNReal.ofReal t < f z.1} ∩
+      {z | ENNReal.ofReal s < g z.2}) :=
+    (measurableSet_lt measurable_const hf').inter (measurableSet_lt measurable_const hg')
+  rw [withDensity_apply _ hm, ← lintegral_indicator hm]
+  refine lintegral_congr fun z ↦ ?_
+  by_cases h₁ : ENNReal.ofReal t < f z.1 <;> by_cases h₂ : ENNReal.ofReal s < g z.2 <;>
+    simp [indicator, h₁, h₂]
 
-/-- **Riesz's rearrangement inequality** on the sphere `𝕊^d`, `d ≥ 1`: the functional
+/-- **Riesz's rearrangement inequality** on the sphere `𝕊^d`: the functional
 `∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced
 by their symmetric decreasing rearrangements with the same pole. -/
-theorem lintegral_mul_mul_le_of_isSymmRearrangement (hd : 1 ≤ d) {e : Sph d}
+theorem lintegral_mul_mul_le_of_isSymmRearrangement {e : Sph d}
     {f g f' g' : Sph d → ℝ≥0∞} (hf : Measurable f)
     (hg : Measurable g) (hf' : IsSymmRearrangement e f f') (hg' : IsSymmRearrangement e g g')
     {φ : ℝ → ℝ≥0∞} (hφ : AntitoneOn φ (Ici 0)) :
@@ -463,7 +427,7 @@ theorem lintegral_mul_mul_le_of_isSymmRearrangement (hd : 1 ≤ d) {e : Sph d}
   rw [hprod f g hf hg, hprod f' g' hf'.measurable hg'.measurable,
     lintegral_layerCake hf hg hΨ, lintegral_layerCake hf'.measurable hg'.measurable hΨ]
   exact lintegral_mono fun s ↦ lintegral_mono fun t ↦
-    lintegral_sets_le hd (hf'.superlevel_indicator _) (hg'.superlevel_indicator _)
+    lintegral_sets_le (hf'.superlevel_indicator _) (hg'.superlevel_indicator _)
       (measurableSet_lt measurable_const hf) (measurableSet_lt measurable_const hg) hψa
 
 end AnalysisToolkit

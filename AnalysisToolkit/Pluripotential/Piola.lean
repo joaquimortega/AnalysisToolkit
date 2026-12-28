@@ -348,6 +348,61 @@ private theorem trace_adjugate_mul_complexHessian (w h : Cn n → ℝ) (z : Cn n
       ∑ j, ∑ i, (complexHessian w z).adjugate j i * complexHessian h z i j := by
   simp [Matrix.trace, Matrix.mul_apply]
 
+/-- Integration by parts in `zᵢ` of `∫ (F a) ∂ᵢ∂̄ⱼG`. -/
+private theorem integral_mul_wirt_wirtBar {F a G : Cn n → ℂ} (hF : ContDiff ℝ ∞ F)
+    (ha : ContDiff ℝ ∞ a) (hG : ContDiff ℝ ∞ G) (hGc : HasCompactSupport G) (i j : Fin n) :
+    ∫ z, (F z * a z) * wirt i (wirtBar j G) z =
+      -(∫ z, a z * wirt i F z * wirtBar j G z) - ∫ z, F z * wirt i a z * wirtBar j G z := by
+  have hint {b c : Cn n → ℂ} (hb : Continuous b) (hc : Continuous c)
+      (hcc : HasCompactSupport c) : Integrable fun z ↦ b z * c z :=
+    (hb.mul hc).integrable_of_hasCompactSupport hcc.mul_left
+  have i3 : Integrable fun z ↦ a z * wirt i F z * wirtBar j G z :=
+    hint (ha.continuous.mul (contDiff_wirt hF i).continuous)
+      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
+  have i4 : Integrable fun z ↦ F z * wirt i a z * wirtBar j G z :=
+    hint (hF.continuous.mul (contDiff_wirt ha i).continuous)
+      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
+  rw [integral_mul_wirt (f := fun z ↦ F z * a z) (hF.mul ha) (contDiff_wirtBar hG j)
+    (hasCompactSupport_wirtBar hGc j)]
+  have : (fun z ↦ wirt i (fun z ↦ F z * a z) z * wirtBar j G z) = fun z ↦
+      a z * wirt i F z * wirtBar j G z + F z * wirt i a z * wirtBar j G z := by
+    funext z
+    rw [wirt_mul ((hF.differentiable (by simp)).differentiableAt)
+      ((ha.differentiable (by simp)).differentiableAt)]
+    ring
+  rw [this, integral_add i3 i4]
+  ring
+
+/-- Integration by parts in `z̄ⱼ` of `∫ (G a) ∂̄ⱼ∂ᵢF`. -/
+private theorem integral_mul_wirtBar_wirt {F a G : Cn n → ℂ} (hF : ContDiff ℝ ∞ F)
+    (ha : ContDiff ℝ ∞ a) (hG : ContDiff ℝ ∞ G) (hGc : HasCompactSupport G) (i j : Fin n) :
+    ∫ z, (G z * a z) * wirtBar j (wirt i F) z =
+      -(∫ z, a z * wirt i F z * wirtBar j G z) - ∫ z, wirt i F z * wirtBar j a z * G z := by
+  have hint {b c : Cn n → ℂ} (hb : Continuous b) (hc : Continuous c)
+      (hcc : HasCompactSupport c) : Integrable fun z ↦ b z * c z :=
+    (hb.mul hc).integrable_of_hasCompactSupport hcc.mul_left
+  have i3 : Integrable fun z ↦ a z * wirt i F z * wirtBar j G z :=
+    hint (ha.continuous.mul (contDiff_wirt hF i).continuous)
+      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
+  have i5 : Integrable fun z ↦ wirt i F z * wirtBar j a z * G z :=
+    hint ((contDiff_wirt hF i).continuous.mul (contDiff_wirtBar ha j).continuous)
+      hG.continuous hGc
+  have hGa : HasCompactSupport fun z ↦ G z * a z := hGc.mul_right
+  have h := integral_mul_wirtBar (f := wirt i F) (g := fun z ↦ G z * a z)
+    (contDiff_wirt hF i) (hG.mul ha) hGa j
+  have hl : (fun z ↦ (G z * a z) * wirtBar j (wirt i F) z) = fun z ↦
+      wirtBar j (wirt i F) z * (G z * a z) := by
+    funext z; ring
+  have hr : (fun z ↦ wirt i F z * wirtBar j (fun z ↦ G z * a z) z) = fun z ↦
+      a z * wirt i F z * wirtBar j G z + wirt i F z * wirtBar j a z * G z := by
+    funext z
+    rw [wirtBar_mul ((hG.differentiable (by simp)).differentiableAt)
+      ((ha.differentiable (by simp)).differentiableAt)]
+    ring
+  rw [hr, integral_add i3 i5] at h
+  rw [hl]
+  linear_combination h
+
 /-- `∫ f tr (adj H(w) H(g)) = -∑ᵢⱼ ∫ adj H(w)ⱼᵢ ∂ᵢf ∂̄ⱼg`: integrate by parts in `zᵢ` and use the
 Piola identity. -/
 private theorem integral_mul_trace_adjugate_eq_left {w f g : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
@@ -369,25 +424,13 @@ private theorem integral_mul_trace_adjugate_eq_left {w f g : Cn n → ℝ} (hw :
     hint (hF.continuous.mul (hA j i).continuous)
       (contDiff_wirt (contDiff_wirtBar hG j) i).continuous
       (hasCompactSupport_wirt (hasCompactSupport_wirtBar hGc j) i)
-  have i3 (i j : Fin n) : Integrable fun z ↦ A j i z * wirt i F z * wirtBar j G z :=
-    hint ((hA j i).continuous.mul (contDiff_wirt hF i).continuous)
-      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
   have i4 (i j : Fin n) : Integrable fun z ↦ F z * wirt i (A j i) z * wirtBar j G z :=
     hint (hF.continuous.mul (contDiff_wirt (hA j i) i).continuous)
       (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
   have e1 (i j : Fin n) : ∫ z, (F z * A j i z) * wirt i (wirtBar j G) z =
       -(∫ z, A j i z * wirt i F z * wirtBar j G z) -
-        ∫ z, F z * wirt i (A j i) z * wirtBar j G z := by
-    rw [integral_mul_wirt (f := fun z ↦ F z * A j i z) (hF.mul (hA j i)) (contDiff_wirtBar hG j)
-      (hasCompactSupport_wirtBar hGc j)]
-    have : (fun z ↦ wirt i (fun z ↦ F z * A j i z) z * wirtBar j G z) = fun z ↦
-        A j i z * wirt i F z * wirtBar j G z + F z * wirt i (A j i) z * wirtBar j G z := by
-      funext z
-      rw [wirt_mul ((hF.differentiable (by simp)).differentiableAt)
-        (((hA j i).differentiable (by simp)).differentiableAt)]
-      ring
-    rw [this, integral_add (i3 i j) (i4 i j)]
-    ring
+        ∫ z, F z * wirt i (A j i) z * wirtBar j G z :=
+    integral_mul_wirt_wirtBar hF (hA j i) hG hGc i j
   have z1 (j : Fin n) : ∑ i, ∫ z, F z * wirt i (A j i) z * wirtBar j G z = 0 := by
     rw [← integral_finsetSum _ fun i _ ↦ i4 i j]
     refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
@@ -429,30 +472,13 @@ private theorem integral_mul_trace_adjugate_eq_right {w f g : Cn n → ℝ} (hw 
       hG.continuous hGc).congr (.of_forall fun z ↦ ?_)
     simp only [Pi.mul_apply]
     ring
-  have i3 (i j : Fin n) : Integrable fun z ↦ A j i z * wirt i F z * wirtBar j G z :=
-    hint ((hA j i).continuous.mul (contDiff_wirt hF i).continuous)
-      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
   have i5 (i j : Fin n) : Integrable fun z ↦ wirt i F z * wirtBar j (A j i) z * G z :=
     hint ((contDiff_wirt hF i).continuous.mul (contDiff_wirtBar (hA j i) j).continuous)
       hG.continuous hGc
   have e2 (i j : Fin n) : ∫ z, (G z * A j i z) * wirtBar j (wirt i F) z =
       -(∫ z, A j i z * wirt i F z * wirtBar j G z) -
-        ∫ z, wirt i F z * wirtBar j (A j i) z * G z := by
-    have hGA : HasCompactSupport fun z ↦ G z * A j i z := hGc.mul_right
-    have h := integral_mul_wirtBar (f := wirt i F) (g := fun z ↦ G z * A j i z)
-      (contDiff_wirt hF i) (hG.mul (hA j i)) hGA j
-    have hl : (fun z ↦ (G z * A j i z) * wirtBar j (wirt i F) z) = fun z ↦
-        wirtBar j (wirt i F) z * (G z * A j i z) := by
-      funext z; ring
-    have hr : (fun z ↦ wirt i F z * wirtBar j (fun z ↦ G z * A j i z) z) = fun z ↦
-        A j i z * wirt i F z * wirtBar j G z + wirt i F z * wirtBar j (A j i) z * G z := by
-      funext z
-      rw [wirtBar_mul ((hG.differentiable (by simp)).differentiableAt)
-        (((hA j i).differentiable (by simp)).differentiableAt)]
-      ring
-    rw [hr, integral_add (i3 i j) (i5 i j)] at h
-    rw [hl]
-    linear_combination h
+        ∫ z, wirt i F z * wirtBar j (A j i) z * G z :=
+    integral_mul_wirtBar_wirt hF (hA j i) hG hGc i j
   have z2 (i : Fin n) : ∑ j, ∫ z, wirt i F z * wirtBar j (A j i) z * G z = 0 := by
     rw [← integral_finsetSum _ fun j _ ↦ i5 i j]
     refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
@@ -493,6 +519,23 @@ theorem det_sub_det_eq_integral {ι : Type*} [Fintype ι] [DecidableEq ι] (A B 
   · simp
   · refine Continuous.intervalIntegrable ?_ _ _
     exact (Continuous.matrix_adjugate (by fun_prop)).matrix_mul continuous_const |>.matrix_trace
+
+/-- A continuous function on `[0, 1] × ℂⁿ` which vanishes for `z` outside a compact set is
+integrable. -/
+private theorem integrable_uncurry_uIoc_of_hasCompactSupport {Φ : ℝ → Cn n → ℂ}
+    (hΦ : Continuous (Function.uncurry Φ)) {K : Set (Cn n)} (hK : IsCompact (closure K))
+    (h0 : ∀ s z, z ∉ closure K → Φ s z = 0) :
+    Integrable (Function.uncurry Φ) ((volume.restrict (uIoc (0 : ℝ) 1)).prod volume) := by
+  rw [Measure.restrict_prod_eq_prod_univ]
+  have h1 : IntegrableOn (Function.uncurry Φ) (Icc (0 : ℝ) 1 ×ˢ closure K)
+      (volume.prod volume) :=
+    hΦ.continuousOn.integrableOn_compact (isCompact_Icc.prod hK)
+  have h3 : IntegrableOn (Function.uncurry Φ) (Icc (0 : ℝ) 1 ×ˢ univ) (volume.prod volume) := by
+    refine h1.of_forall_sdiff_eq_zero (measurableSet_Icc.prod MeasurableSet.univ) fun p hp ↦ ?_
+    exact h0 p.1 p.2 fun h ↦ hp.2 ⟨hp.1.1, h⟩
+  refine h3.mono_set (prod_mono ?_ Subset.rfl)
+  rw [uIoc_of_le zero_le_one]
+  exact Ioc_subset_Icc_self
 
 /-- The difference of two determinants of complex Hessians, tested with a smooth `f` of compact
 support: `∫ f (det H(u) - det H(v)) = ∫₀¹ ∫ (u - v) tr (adj H(w_s) H(f)) ds`, where
@@ -535,18 +578,9 @@ theorem integral_mul_det_sub {u v f : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (h
     exact (Complex.continuous_ofReal.comp (hf.continuous.comp continuous_snd)).mul
       (((hM hv).add (hs.smul (hM hdc))).matrix_adjugate.matrix_mul (hM hdc)).matrix_trace
   have hint : Integrable (Function.uncurry Φ)
-      ((volume.restrict (uIoc (0 : ℝ) 1)).prod volume) := by
-    rw [Measure.restrict_prod_eq_prod_univ]
-    have h1 : IntegrableOn (Function.uncurry Φ) (Icc (0 : ℝ) 1 ×ˢ tsupport f)
-        (volume.prod volume) :=
-      hcont.continuousOn.integrableOn_compact (isCompact_Icc.prod hc)
-    have h3 : IntegrableOn (Function.uncurry Φ) (Icc (0 : ℝ) 1 ×ˢ univ) (volume.prod volume) := by
-      refine h1.of_forall_sdiff_eq_zero (measurableSet_Icc.prod MeasurableSet.univ) fun p hp ↦ ?_
-      have : p.2 ∉ tsupport f := fun h ↦ hp.2 ⟨hp.1.1, h⟩
-      simp [Function.uncurry, hΦ, image_eq_zero_of_notMem_tsupport this]
-    refine h3.mono_set (prod_mono ?_ Subset.rfl)
-    rw [uIoc_of_le zero_le_one]
-    exact Ioc_subset_Icc_self
+      ((volume.restrict (uIoc (0 : ℝ) 1)).prod volume) :=
+    integrable_uncurry_uIoc_of_hasCompactSupport (K := Function.support f) hcont hc fun s z hz ↦ by
+      simp [hΦ, image_eq_zero_of_notMem_tsupport hz]
   simp only [hpt]
   rw [← intervalIntegral_integral_swap hint]
   refine intervalIntegral.integral_congr fun s _ ↦ ?_

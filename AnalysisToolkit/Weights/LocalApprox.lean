@@ -137,6 +137,40 @@ namespace IsSubharmonicWeight
 
 variable {Ω : Set ℂ} {φ : ℂ → ℝ} {μ : Measure ℂ} {a : ℂ} {R : ℝ}
 
+/-- The difference between a weight and the normalized logarithmic potential of its finite measure
+is weakly harmonic. -/
+private theorem integral_laplacian_smul_sub_logPotential {B : Set ℂ} {ν : Measure ℂ}
+    [IsFiniteMeasure ν] (h : IsSubharmonicWeight B φ ν) (hBo : IsOpen B)
+    (hB : Bornology.IsBounded B)
+    (hνae : ∀ᵐ ζ ∂ν, ζ ∈ B) (hL : LocallyIntegrable (fun z ↦ ∫ ζ, Real.log ‖z - ζ‖ ∂ν)) (c : ℝ)
+    {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ B) :
+    ∫ z, Δ χ z • (φ z - (2 * π)⁻¹ * ((∫ ζ, Real.log ‖z - ζ‖ ∂ν) - c)) = 0 := by
+  set U : ℂ → ℝ := fun z ↦ (2 * π)⁻¹ * ((∫ ζ, Real.log ‖z - ζ‖ ∂ν) - c)
+  have hU : LocallyIntegrable U := (hL.sub (locallyIntegrable_const c)).smul ((2 * π)⁻¹ : ℝ)
+  have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hΔ : Continuous (Δ χ) := hχ2.continuous_laplacian
+  have hΔc : HasCompactSupport (Δ χ) := hc.laplacian
+  have i1 : Integrable fun z ↦ φ z * Δ χ z :=
+    (ContinuousOn.continuous_of_tsupport_subset (h.continuousOn.mul hΔ.continuousOn)
+      hBo ((tsupport_mul_subset_right (f := φ)).trans
+      ((TauCeti.tsupport_laplacian_subset χ).trans hs))).integrable_of_hasCompactSupport
+      (hΔc.mul_left (f := φ))
+  have i2 : Integrable fun z ↦ U z * Δ χ z := by
+    simpa only [smul_eq_mul] using hU.integrable_smul_right_of_hasCompactSupport hΔ hΔc
+  have i3 : Integrable fun z ↦ (∫ ζ, Real.log ‖z - ζ‖ ∂ν) * Δ χ z := by
+    simpa only [smul_eq_mul] using hL.integrable_smul_right_of_hasCompactSupport hΔ hΔc
+  have i4 : Integrable (Δ χ) := hΔ.integrable_of_hasCompactSupport hΔc
+  have hUΔ : ∫ z, U z * Δ χ z = ∫ z, χ z ∂ν := by
+    have e : (fun z ↦ U z * Δ χ z) = fun z ↦
+        (2 * π)⁻¹ * ((∫ ζ, Real.log ‖z - ζ‖ ∂ν) * Δ χ z - c * Δ χ z) := by
+      funext z; simp only [U]; ring
+    rw [e, integral_const_mul, integral_sub i3 (i4.const_mul c), integral_const_mul,
+      TauCeti.integral_laplacian_eq_zero_of_hasCompactSupport hχ2 hc,
+      integral_integral_log_norm_sub_mul_laplacian ν hB hνae hχ2 hc,
+      mul_zero, sub_zero, inv_mul_cancel_left₀ Real.two_pi_pos.ne']
+  simp_rw [smul_eq_mul, mul_comm (Δ χ _), sub_mul]
+  rw [integral_sub i1 i2, h.integral_mul_laplacian χ hχ hc hs, hUΔ, sub_self]
+
 /-- **Riesz decomposition** on a disc of finite mass: up to a harmonic function, a weight is the
 logarithmic potential `(2π)⁻¹ ∫ log (‖z - ζ‖ / (2R)) dμ(ζ) ≤ 0` of its measure on the disc. -/
 theorem exists_harmonicOnNhd_sub_ae_eq (h : IsSubharmonicWeight Ω φ μ) (hsub : ball a R ⊆ Ω)
@@ -166,30 +200,8 @@ theorem exists_harmonicOnNhd_sub_ae_eq (h : IsSubharmonicWeight Ω φ μ) (hsub 
   have hf : LocallyIntegrableOn (fun z ↦ φ z - U z) (ball a R) :=
     (h'.continuousOn.locallyIntegrableOn measurableSet_ball).sub (hU.locallyIntegrableOn _)
   obtain ⟨H, hH, hae⟩ := exists_harmonicOnNhd_ae_eq_of_integral_laplacian_smul_eq_zero
-    (μ := volume) isOpen_ball hf fun χ hχ hc hs ↦ by
-    have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
-    have hΔ : Continuous (Δ χ) := hχ2.continuous_laplacian
-    have hΔc : HasCompactSupport (Δ χ) := hc.laplacian
-    have i1 : Integrable fun z ↦ φ z * Δ χ z :=
-      (ContinuousOn.continuous_of_tsupport_subset (h'.continuousOn.mul hΔ.continuousOn)
-        isOpen_ball ((tsupport_mul_subset_right (f := φ)).trans
-        ((TauCeti.tsupport_laplacian_subset χ).trans hs))).integrable_of_hasCompactSupport
-        (hΔc.mul_left (f := φ))
-    have i2 : Integrable fun z ↦ U z * Δ χ z := by
-      simpa only [smul_eq_mul] using hU.integrable_smul_right_of_hasCompactSupport hΔ hΔc
-    have i3 : Integrable fun z ↦ (∫ ζ, Real.log ‖z - ζ‖ ∂ν) * Δ χ z := by
-      simpa only [smul_eq_mul] using hL.integrable_smul_right_of_hasCompactSupport hΔ hΔc
-    have i4 : Integrable (Δ χ) := hΔ.integrable_of_hasCompactSupport hΔc
-    have hUΔ : ∫ z, U z * Δ χ z = ∫ z, χ z ∂ν := by
-      have e : (fun z ↦ U z * Δ χ z) = fun z ↦
-          (2 * π)⁻¹ * ((∫ ζ, Real.log ‖z - ζ‖ ∂ν) * Δ χ z - c * Δ χ z) := by
-        funext z; simp only [U]; ring
-      rw [e, integral_const_mul, integral_sub i3 (i4.const_mul c), integral_const_mul,
-        TauCeti.integral_laplacian_eq_zero_of_hasCompactSupport hχ2 hc,
-        integral_integral_log_norm_sub_mul_laplacian ν isBounded_ball hνae hχ2 hc,
-        mul_zero, sub_zero, inv_mul_cancel_left₀ Real.two_pi_pos.ne']
-    simp_rw [smul_eq_mul, mul_comm (Δ χ _), sub_mul]
-    rw [integral_sub i1 i2, h'.integral_mul_laplacian χ hχ hc hs, hUΔ, sub_self]
+    (μ := volume) isOpen_ball hf fun χ hχ hc hs ↦
+      h'.integral_laplacian_smul_sub_logPotential isOpen_ball isBounded_ball hνae hL c hχ hc hs
   refine ⟨H, hH, ?_⟩
   have hatom : ∀ᵐ z ∂volume.restrict (ball a R), ν {z} = 0 := by
     have hc : {z : ℂ | 0 < ν {z}}.Countable :=
@@ -320,6 +332,22 @@ theorem setLIntegral_ball_log_div_norm_sub_le_of_le_smul (hM : μ.restrict (ball
   congr 1
   ring
 
+/-- `|log x - log y| ≤ d (x⁻¹ + y⁻¹)` for positive `x`, `y` with `|x - y| ≤ d`. -/
+private theorem abs_log_sub_log_le {x y d : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : |x - y| ≤ d) :
+    |Real.log x - Real.log y| ≤ d * (x⁻¹ + y⁻¹) := by
+  have key : ∀ x y : ℝ, 0 < x → 0 < y → |x - y| ≤ d → Real.log x - Real.log y ≤ d * y⁻¹ := by
+    intro x y hx hy h
+    rw [← Real.log_div hx.ne' hy.ne']
+    refine (Real.log_le_sub_one_of_pos (div_pos hx hy)).trans ?_
+    rw [show x / y - 1 = (x - y) * y⁻¹ by field_simp]
+    exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans h) (inv_nonneg.2 hy.le)
+  have hd : 0 ≤ d := (abs_nonneg _).trans hxy
+  have hx' : 0 ≤ d * x⁻¹ := mul_nonneg hd (inv_nonneg.2 hx.le)
+  have hy' : 0 ≤ d * y⁻¹ := mul_nonneg hd (inv_nonneg.2 hy.le)
+  rw [abs_sub_le_iff, mul_add]
+  exact ⟨(key x y hx hy hxy).trans (le_add_of_nonneg_left hx'),
+    (key y x hy hx (abs_sub_comm x y ▸ hxy)).trans (le_add_of_nonneg_right hy')⟩
+
 /-- The logarithmic potential of a measure with density at most `M` on a disc is Lipschitz
 there. -/
 private theorem abs_integral_log_norm_sub_sub_le (hM : μ.restrict (ball a R) ≤ M • volume)
@@ -350,26 +378,11 @@ private theorem abs_integral_log_norm_sub_sub_le (hM : μ.restrict (ball a R) �
       (Measure.absolutelyContinuous_of_le_smul hle).ae_le
         (ae_restrict_of_ae (Measure.ae_ne volume u))
     filter_upwards [hne z, hne w] with ζ h1 h2
-    have key : ∀ x y : ℝ, 0 < x → 0 < y → Real.log x - Real.log y ≤ |x - y| * y⁻¹ := by
-      intro x y hx hy
-      rw [← Real.log_div hx.ne' hy.ne']
-      refine (Real.log_le_sub_one_of_pos (div_pos hx hy)).trans ?_
-      rw [show x / y - 1 = (x - y) * y⁻¹ by field_simp]
-      exact mul_le_mul_of_nonneg_right (le_abs_self _) (inv_nonneg.2 hy.le)
-    have hx : 0 < ‖z - ζ‖ := norm_pos_iff.2 (sub_ne_zero.2 h1.symm)
-    have hy : 0 < ‖w - ζ‖ := norm_pos_iff.2 (sub_ne_zero.2 h2.symm)
     have hxy : |‖z - ζ‖ - ‖w - ζ‖| ≤ ‖z - w‖ := by
       simpa using abs_norm_sub_norm_le (z - ζ) (w - ζ)
-    simp only [B, norm_sub_rev ζ, Real.norm_eq_abs, mul_add]
-    have hx' : 0 ≤ ‖z - w‖ * ‖z - ζ‖⁻¹ := by positivity
-    have hy' : 0 ≤ ‖z - w‖ * ‖w - ζ‖⁻¹ := by positivity
-    rw [abs_sub_le_iff]
-    constructor
-    · exact ((key _ _ hx hy).trans
-        (mul_le_mul_of_nonneg_right hxy (inv_nonneg.2 hy.le))).trans (le_add_of_nonneg_left hx')
-    · rw [abs_sub_comm] at hxy
-      exact ((key _ _ hy hx).trans
-        (mul_le_mul_of_nonneg_right hxy (inv_nonneg.2 hx.le))).trans (le_add_of_nonneg_right hy')
+    simp only [B, norm_sub_rev ζ, Real.norm_eq_abs]
+    exact abs_log_sub_log_le (norm_pos_iff.2 (sub_ne_zero.2 h1.symm))
+      (norm_pos_iff.2 (sub_ne_zero.2 h2.symm)) hxy
   have hI : ∫ ζ in ball a R, B ζ ≤ ‖z - w‖ * (8 * π * R) := by
     rw [integral_const_mul, integral_add (hinv' z) (hinv' w)]
     refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)

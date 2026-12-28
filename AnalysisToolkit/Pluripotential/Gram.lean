@@ -513,18 +513,15 @@ private lemma exp_neg_le_integral {φ' : Cn n → ℝ} (h : IsAdmissible ν φ k
   simp only [hE] at h2
   simpa only [mul_assoc, integral_const_mul, neg_mul, integral_neg] using h2
 
-/-- Change of the weight: `L_k(ν, φ') - L_k(ν, φ) ≤ N_k⁻¹ ∫ (φ' - φ) B_k dν`, where `L_k` is
-`logGram` and `B_k` the Bergman function of `φ`, if the functions `(φ' - φ) |p|² e^{-kφ}` are
-integrable (otherwise the integral of the right-hand side can be `0` in Lean, and the inequality can
-fail). It says that `logGram` is concave in the weight. -/
-theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
-    (h' : IsAdmissible ν φ' k) (he : IsPolyONB ν φ k e)
-    (hint : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k → Integrable (fun z ↦
-      (φ' z - φ z) * (‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)))) ν) :
-    logGram ν φ' k - logGram ν φ k ≤
-      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, (φ' z - φ z) * bergmanFun φ k e z ∂ν := by
-  have h := he.isAdmissible
-  set G := gram ν φ k with hG
+/-- A basis orthonormal for `φ` and orthogonal for `φ'`: its squared norms `ev i` for `φ'` are
+positive, and the ratio of the Gram determinants is their product. -/
+private lemma exists_isPolyONB_diagonal {φ' : Cn n → ℝ} (h : IsAdmissible ν φ k)
+    (h' : IsAdmissible ν φ' k) (he : IsPolyONB ν φ k e) :
+    ∃ (f : Idx n k → MvPolynomial (Fin n) ℂ) (ev : Idx n k → ℝ), IsPolyONB ν φ k f ∧
+      (∀ i, 0 < ev i) ∧
+      (∀ i, ∫ z, ‖polyEval (f i) z‖ ^ 2 * Real.exp (-(k * φ' z)) ∂ν = ev i) ∧
+      Real.log (gram ν φ' k).det.re - Real.log (gram ν φ k).det.re = ∑ i, Real.log (ev i) := by
+  set G := gram ν φ k
   set G' := gram ν φ' k with hG'
   set C := coeffMatrix e
   have hC : Cᴴ * G * C = 1 := coeffMatrix_conj h.integrable he
@@ -549,8 +546,6 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
     simp only [hD, hMdef, Matrix.conjTranspose_mul, Matrix.mul_assoc]
   set f : Idx n k → MvPolynomial (Fin n) ℂ := fun i ↦ comb (D · i)
   have hf : IsPolyONB ν φ k f := isPolyONB_comb h.integrable hD1
-  have hB : bergmanFun φ k f = bergmanFun φ k e := hf.bergmanFun_eq he
-  have hfint (i : Idx n k) := hint (f i) (hf.totalDegree_le i)
   have hev' (i : Idx n k) :
       ∫ z, ‖polyEval (f i) z‖ ^ 2 * Real.exp (-(k * φ' z)) ∂ν = ev i := by
     have h1 : polyInner ν φ' k (f i) (f i) = (ev i : ℂ) := by
@@ -559,31 +554,46 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
       rfl
     rw [polyInner_self] at h1
     exact_mod_cast h1
+  refine ⟨f, ev, hf, hM.eigenvalues_pos, hev', ?_⟩
+  have h1 : M.det = ((∏ i, ev i : ℝ) : ℂ) := by
+    rw [hM.isHermitian.det_eq_prod_eigenvalues]
+    push_cast
+    rfl
+  have h2 : M.det * G.det = G'.det := by
+    have h3 := congrArg Matrix.det hC
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_one] at h3
+    rw [hMdef, Matrix.det_mul, Matrix.det_mul]
+    linear_combination G'.det * h3
+  have h4 : (∏ i, ev i) * G.det.re = G'.det.re := by
+    rw [← h2, h1, Complex.re_ofReal_mul]
+  rw [← h4, Real.log_mul (Finset.prod_pos fun i _ ↦ hM.eigenvalues_pos i).ne'
+    h.det_gram_pos.ne', Real.log_prod fun i _ ↦ (hM.eigenvalues_pos i).ne']
+  ring
+
+/-- Change of the weight: `L_k(ν, φ') - L_k(ν, φ) ≤ N_k⁻¹ ∫ (φ' - φ) B_k dν`, where `L_k` is
+`logGram` and `B_k` the Bergman function of `φ`, if the functions `(φ' - φ) |p|² e^{-kφ}` are
+integrable (otherwise the integral of the right-hand side can be `0` in Lean, and the inequality can
+fail). It says that `logGram` is concave in the weight. -/
+theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
+    (h' : IsAdmissible ν φ' k) (he : IsPolyONB ν φ k e)
+    (hint : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k → Integrable (fun z ↦
+      (φ' z - φ z) * (‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)))) ν) :
+    logGram ν φ' k - logGram ν φ k ≤
+      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, (φ' z - φ z) * bergmanFun φ k e z ∂ν := by
+  have h := he.isAdmissible
+  obtain ⟨f, ev, hf, hev, hev', hdet⟩ := exists_isPolyONB_diagonal h h' he
+  have hB : bergmanFun φ k f = bergmanFun φ k e := hf.bergmanFun_eq he
+  have hfint (i : Idx n k) := hint (f i) (hf.totalDegree_le i)
   have hlog (i : Idx n k) : -(k * ∫ z, (φ' z - φ z) *
       (‖polyEval (f i) z‖ ^ 2 * Real.exp (-(k * φ z))) ∂ν) ≤ Real.log (ev i) := by
     have h1 := exp_neg_le_integral h h' (hf.totalDegree_le i) (hf.integral_sq_norm i) (hfint i)
     rw [hev' i] at h1
-    exact (Real.le_log_iff_exp_le (hM.eigenvalues_pos i)).2 h1
+    exact (Real.le_log_iff_exp_le (hev i)).2 h1
   have hsum : ∑ i, ∫ z, (φ' z - φ z) * (‖polyEval (f i) z‖ ^ 2 * Real.exp (-(k * φ z))) ∂ν =
       ∫ z, (φ' z - φ z) * bergmanFun φ k e z ∂ν := by
     rw [← integral_finsetSum _ fun i _ ↦ hfint i, ← hB]
     congr 1 with z
     rw [bergmanFun, Finset.sum_mul, Finset.mul_sum]
-  have hdet : Real.log G'.det.re - Real.log G.det.re = ∑ i, Real.log (ev i) := by
-    have h1 : M.det = ((∏ i, ev i : ℝ) : ℂ) := by
-      rw [hM.isHermitian.det_eq_prod_eigenvalues]
-      push_cast
-      rfl
-    have h2 : M.det * G.det = G'.det := by
-      have h3 := congrArg Matrix.det hC
-      rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_one] at h3
-      rw [hMdef, Matrix.det_mul, Matrix.det_mul]
-      linear_combination G'.det * h3
-    have h4 : (∏ i, ev i) * G.det.re = G'.det.re := by
-      rw [← h2, h1, Complex.re_ofReal_mul]
-    rw [← h4, Real.log_mul (Finset.prod_pos fun i _ ↦ hM.eigenvalues_pos i).ne'
-      h.det_gram_pos.ne', Real.log_prod fun i _ ↦ (hM.eigenvalues_pos i).ne']
-    ring
   have h1 := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hlog i
   rw [Finset.sum_neg_distrib, ← Finset.mul_sum, hsum, ← hdet] at h1
   have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 (mul_card_idx_pos n hk).le)
@@ -593,7 +603,7 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k)
     have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk)
     field_simp
   rw [h3, mul_sub] at h2
-  simp only [logGram, neg_mul, ← hG, ← hG']
+  simp only [logGram, neg_mul]
   linarith
 
 end AnalysisToolkit.Pluripotential

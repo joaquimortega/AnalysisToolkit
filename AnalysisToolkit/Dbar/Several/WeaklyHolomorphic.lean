@@ -35,8 +35,8 @@ The file has private lemmas, on supports of derivatives and on convergence in `L
 modules of this folder read with `import all`.
 
 **Provenance.** MR2217685, `WeaklyHolomorphic.lean` (same author, Apache-2.0); integration by
-parts is now on any finite dimensional complex space with a Haar measure and on open sets, and so
-is Weyl's lemma on open sets.
+parts is now on any complex normed space with a Haar measure and on open sets, and so is Weyl's
+lemma on open sets.
 -/
 
 public section
@@ -65,13 +65,15 @@ private theorem hasCompactSupport_conjWirtingerDeriv_apply {f : EuclideanSpace �
     (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
 
 /-- **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` if `u` is `C¹` on the open set
-`U` of a finite dimensional complex space and `χ` is a `C¹` function with compact support in
-`U`. -/
+`U` of a complex normed space with a Haar measure and `χ` is a `C¹` function with compact support
+in `U`. (If the space is not finite dimensional then `χ = 0`.) -/
 theorem integral_mul_conjWirtingerDeriv_eq_neg {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] {μ : Measure V}
+    [NormedSpace ℂ V] [MeasurableSpace V] [BorelSpace V] {μ : Measure V}
     [μ.IsAddHaarMeasure] {U : Set V} (hU : IsOpen U) {u χ : V → ℂ} (hu : ContDiffOn ℝ 1 u U)
     (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ U) (v : V) :
     ∫ z, u z * conjWirtingerDeriv χ z v ∂μ = -∫ z, conjWirtingerDeriv u z v * χ z ∂μ := by
+  rcases hc.eq_zero_or_finiteDimensional (𝕜 := ℂ) hχ.continuous with rfl | _
+  · simp [conjWirtingerDeriv_apply]
   have hdχ (w : V) : Continuous fun z ↦ fderiv ℝ χ z w :=
     (hχ.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hdu (w : V) : ContinuousOn (fun z ↦ fderiv ℝ u z w) U :=

@@ -10,10 +10,11 @@ public import Mathlib
 /-!
 # Karamata's Tauberian theorem for Laplace sums
 
-For nonnegative weights `a i` at points `x i ≥ 0`, finitely many of them below each bound, the
+For nonnegative weights `a i` at real points `x i`, finitely many of them below each bound, the
 behaviour of the Laplace sum `∑ a_i e^{-t x_i}` as `t → 0+` determines that of the counting function
-`∑_{x_i ≤ X} a_i` as `X → ∞`: if `t^γ ∑ a_i e^{-t x_i} → κ` with `γ > 0`, then
-`X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)`.
+`∑_{x_i ≤ X} a_i` as `X → ∞`: if `t^γ ∑ a_i e^{-t x_i} → κ`, then
+`X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)`. The theorem is of interest for `γ > 0`; for `γ = 0` it is
+the convergence of `∑ a_i`, and for `γ < 0` the weights are `0`.
 
 ## Main results
 
@@ -22,13 +23,15 @@ behaviour of the Laplace sum `∑ a_i e^{-t x_i}` as `t → 0+` determines that 
 
 ## Implementation notes
 
-The proof is Karamata's: the limit of `t^γ ∑ a_i e^{-t x_i} q(e^{-t x_i})` exists for monomials `q`,
-hence for polynomials, continuous functions, and `q(u) = u⁻¹ 1_{u ≥ 1/e}`, which gives the counting
-function. The two continuous approximations of the last one are `(max u e⁻²)⁻¹` times a piecewise
-linear function of `u`.
+For `γ > 0` and `x i ≥ 0` the proof is Karamata's: the limit of
+`t^γ ∑ a_i e^{-t x_i} q(e^{-t x_i})` exists for monomials `q`, hence for polynomials, continuous
+functions, and `q(u) = u⁻¹ 1_{u ≥ 1/e}`, which gives the counting function. The two continuous
+approximations of the last one are `(max u e⁻²)⁻¹` times a piecewise linear function of `u`. Points
+`x i < 0`, of which there are finitely many, are treated by a translation.
 
 **Provenance.** MR2956935, `BeurlingLandau/Karamata.lean` (same author, Apache-2.0). Changes: names
-of the library, long proofs divided, the statement for one family of weights is new.
+of the library, long proofs divided, points `x i < 0` and exponents `γ ≤ 0` are allowed, the
+statement for one family of weights is new.
 -/
 
 @[expose] public section
@@ -359,6 +362,25 @@ private theorem lapLim_sub_le {κ γ δ : ℝ} (hγ : 0 < γ) (hκ : 0 ≤ κ) (
   rw [e]
   exact mul_le_mul_of_nonneg_left (hb.trans_eq hI) hc₀0
 
+/-- The piecewise linear function that is `0` below `α` and `1` above `β`. -/
+private noncomputable def ramp (α β u : ℝ) : ℝ := min 1 (max 0 ((u - α) / (β - α)))
+
+private lemma continuous_ramp (α β : ℝ) : Continuous (ramp α β) :=
+  continuous_const.min (continuous_const.max ((continuous_id.sub continuous_const).div_const _))
+
+private lemma ramp_nonneg (α β u : ℝ) : 0 ≤ ramp α β u := le_min zero_le_one (le_max_left _ _)
+
+private lemma ramp_le_one (α β u : ℝ) : ramp α β u ≤ 1 := min_le_left _ _
+
+private lemma ramp_of_le {α β u : ℝ} (hαβ : α < β) (hu : u ≤ α) : ramp α β u = 0 := by
+  have : (u - α) / (β - α) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  simp only [ramp, max_eq_left this, min_eq_right zero_le_one]
+
+private lemma ramp_of_ge {α β u : ℝ} (hαβ : α < β) (hu : β ≤ u) : ramp α β u = 1 := by
+  have : 1 ≤ (u - α) / (β - α) := by
+    rw [le_div_iff₀ (by linarith)]; linarith
+  rw [ramp, max_eq_right (zero_le_one.trans this), min_eq_left this]
+
 /-- Continuous functions below and above `step` that agree at `e^{-u}` for `u` outside
 `[1 - δ, 1 + δ]` and differ by at most `e^u` inside. -/
 private theorem exists_step_sandwich {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 1 / 2) :
@@ -375,43 +397,27 @@ private theorem exists_step_sandwich {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 1
       fun u ↦ (lt_max_of_lt_right (Real.exp_pos _)).ne'
   have hg0 : ∀ u, 0 ≤ g u := fun u ↦
     inv_nonneg.2 (le_max_of_le_right (Real.exp_pos _).le)
-  set ℓ : ℝ → ℝ → ℝ → ℝ := fun α β u ↦ min 1 (max 0 ((u - α) / (β - α))) with hℓ
-  have hℓc : ∀ α β, Continuous (ℓ α β) := fun α β ↦
-    continuous_const.min (continuous_const.max ((continuous_id.sub continuous_const).div_const _))
-  have hℓ0 : ∀ α β u, 0 ≤ ℓ α β u := fun α β u ↦ le_min zero_le_one (le_max_left _ _)
-  have hℓ1 : ∀ α β u, ℓ α β u ≤ 1 := fun α β u ↦ min_le_left _ _
-  have hℓz : ∀ α β u, α < β → u ≤ α → ℓ α β u = 0 := by
-    intro α β u hαβ hu
-    have : (u - α) / (β - α) ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-    simp only [hℓ, max_eq_left this, min_eq_right zero_le_one]
-  have hℓo : ∀ α β u, α < β → β ≤ u → ℓ α β u = 1 := by
-    intro α β u hαβ hu
-    have : 1 ≤ (u - α) / (β - α) := by
-      rw [le_div_iff₀ (by linarith)]; linarith
-    simp only [hℓ]
-    rw [max_eq_right (zero_le_one.trans this), min_eq_left this]
   have e1 : Real.exp (-1 - δ) < Real.exp (-1) := Real.exp_lt_exp.2 (by linarith)
   have e2 : Real.exp (-1) < Real.exp (-1 + δ) := Real.exp_lt_exp.2 (by linarith)
   have e3 : Real.exp (-2) ≤ Real.exp (-1) := Real.exp_le_exp.2 (by norm_num)
-  set hm : ℝ → ℝ := fun u ↦ g u * ℓ (Real.exp (-1)) (Real.exp (-1 + δ)) u with hhm
-  set hp : ℝ → ℝ := fun u ↦ g u * ℓ (Real.exp (-1 - δ)) (Real.exp (-1)) u with hhp
-  have hmc : Continuous hm := hgc.mul (hℓc _ _)
-  have hpc : Continuous hp := hgc.mul (hℓc _ _)
+  set hm : ℝ → ℝ := fun u ↦ g u * ramp (Real.exp (-1)) (Real.exp (-1 + δ)) u with hhm
+  set hp : ℝ → ℝ := fun u ↦ g u * ramp (Real.exp (-1 - δ)) (Real.exp (-1)) u with hhp
+  have hmc : Continuous hm := hgc.mul (continuous_ramp _ _)
+  have hpc : Continuous hp := hgc.mul (continuous_ramp _ _)
   have hgh : ∀ u, Real.exp (-1) ≤ u → g u = u⁻¹ := fun u hu ↦ by
     simp only [hg, max_eq_left (e3.trans hu)]
   have hle1 : ∀ u, hm u ≤ h₀ u := by
     intro u
     by_cases hu : Real.exp (-1) ≤ u
     · simp only [hh₀, hhm, ite_eq_left hu, ← hgh u hu]
-      exact mul_le_of_le_one_right (hg0 _) (hℓ1 _ _ _)
-    · simp only [hh₀, hhm, ite_eq_right hu, hℓz _ _ u e2 (le_of_not_ge hu), mul_zero, le_refl]
+      exact mul_le_of_le_one_right (hg0 _) (ramp_le_one _ _ _)
+    · simp only [hh₀, hhm, ite_eq_right hu, ramp_of_le e2 (le_of_not_ge hu), mul_zero, le_refl]
   have hle2 : ∀ u, h₀ u ≤ hp u := by
     intro u
     by_cases hu : Real.exp (-1) ≤ u
-    · simp only [hh₀, hhp, ite_eq_left hu, hℓo _ _ u e1 hu, mul_one, hgh u hu, le_refl]
+    · simp only [hh₀, hhp, ite_eq_left hu, ramp_of_ge e1 hu, mul_one, hgh u hu, le_refl]
     · simp only [hh₀, ite_eq_right hu]
-      exact mul_nonneg (hg0 _) (hℓ0 _ _ _)
+      exact mul_nonneg (hg0 _) (ramp_nonneg _ _ _)
   refine ⟨hm, hp, hmc, hpc, hle1, hle2, fun u hmem ↦ ?_, fun u hmem ↦ ?_⟩
   · have hu2 : Real.exp (-2) ≤ Real.exp (-u) := Real.exp_le_exp.2 (by linarith [hmem.2])
     have hgu : Real.exp (-u) * g (Real.exp (-u)) = 1 := by
@@ -419,14 +425,14 @@ private theorem exists_step_sandwich {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 1
       exact mul_inv_cancel₀ (Real.exp_pos _).ne'
     simp only [hhp, hhm, ← mul_sub]
     rw [← mul_assoc, hgu, one_mul]
-    exact (sub_le_self _ (hℓ0 _ _ _)).trans (hℓ1 _ _ _)
+    exact (sub_le_self _ (ramp_nonneg _ _ _)).trans (ramp_le_one _ _ _)
   · rcases not_and_or.1 hmem with h1 | h1
     · have h2 : Real.exp (-1 + δ) ≤ Real.exp (-u) :=
         Real.exp_le_exp.2 (by linarith [not_le.1 h1])
-      simp only [hhp, hhm, hℓo _ _ _ e2 h2, hℓo _ _ _ e1 (e2.le.trans h2)]
+      simp only [hhp, hhm, ramp_of_ge e2 h2, ramp_of_ge e1 (e2.le.trans h2)]
     · have h2 : Real.exp (-u) ≤ Real.exp (-1 - δ) :=
         Real.exp_le_exp.2 (by linarith [not_le.1 h1])
-      simp only [hhp, hhm, hℓz _ _ _ e1 h2, hℓz _ _ _ e2 (h2.trans e1.le)]
+      simp only [hhp, hhm, ramp_of_le e1 h2, ramp_of_le e2 (h2.trans e1.le)]
 
 /-- Continuous functions below and above `step` whose limits `lapLim` differ by at most `ε`. -/
 private theorem exists_step_approx {κ γ : ℝ} (hγ : 0 < γ) (hκ : 0 ≤ κ) {ε : ℝ} (hε : 0 < ε) :
@@ -528,10 +534,9 @@ private theorem lapLim_step (κ : ℝ) {γ : ℝ} (hγ : 0 < γ) :
     ← intervalIntegral.integral_of_le zero_le_one, e', Real.Gamma_add_one hγ.ne']
   field_simp
 
-/-- **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ`
-as `t → 0+` uniformly in `y`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ` uniformly in
-`y`. -/
-theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
+/-- `karamata_tauberian_uniform` for `γ > 0` and `x i ≥ 0`. -/
+private theorem karamata_tauberian_uniform_of_pos {Y ι : Type*} {a : Y → ι → ℝ}
+    (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
     (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ} (hγ : 0 < γ)
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
     (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
@@ -566,19 +571,230 @@ theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : �
   rw [e, abs_mul, abs_of_pos hXγ, mul_comm η]
   exact mul_le_mul_of_nonneg_left H' hXγ.le
 
-/-- **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at points `x i ≥ 0`, finitely many of
-them below each bound, and `γ > 0`. If `t^γ ∑ a_i e^{-t x_i} → κ` as `t → 0+`, then
+/-- The Laplace sum at the time `t` is at most the partial sum up to `X` plus `e^{-tX/2}` times the
+Laplace sum at the time `t / 2`. -/
+private theorem tsum_exp_le_sum_add {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
+    (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite)
+    (hsum : ∀ t : ℝ, 0 < t → Summable fun i ↦ a i * Real.exp (-t * x i)) {t : ℝ} (ht : 0 < t)
+    (X : ℝ) :
+    ∑' i, a i * Real.exp (-t * x i) ≤ ∑ i ∈ (hfin X).toFinset, a i +
+      Real.exp (-(t / 2) * X) * ∑' i, a i * Real.exp (-(t / 2) * x i) := by
+  classical
+  have h1 := (hasSum_sum_of_ne_finset_zero (s := (hfin X).toFinset)
+    (f := fun i ↦ if x i ≤ X then a i else 0) fun i hi ↦ ite_eq_right fun hiX ↦
+      hi ((hfin X).mem_toFinset.2 hiX)).add
+    ((hsum (t / 2) (half_pos ht)).hasSum.mul_left (Real.exp (-(t / 2) * X)))
+  have hs : ∑ i ∈ (hfin X).toFinset, (if x i ≤ X then a i else 0) =
+      ∑ i ∈ (hfin X).toFinset, a i :=
+    Finset.sum_congr rfl fun i hi ↦ ite_eq_left ((hfin X).mem_toFinset.1 hi)
+  rw [hs] at h1
+  refine hasSum_le (fun i ↦ ?_) (hsum t ht).hasSum h1
+  have he : 0 ≤ Real.exp (-(t / 2) * X) * (a i * Real.exp (-(t / 2) * x i)) := by
+    have := ha i
+    positivity
+  split_ifs with hiX
+  · refine le_add_of_le_of_nonneg (mul_le_of_le_one_right (ha i) ?_) he
+    exact Real.exp_le_one_iff.2 (by nlinarith [mul_nonneg ht.le (hx i)])
+  · rw [zero_add, mul_left_comm, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (ha i)
+    nlinarith [mul_le_mul_of_nonneg_left (not_le.1 hiX).le ht.le]
+
+/-- `karamata_tauberian_uniform` for `γ = 0` and `x i ≥ 0`: the partial sums tend to `κ` if the
+Laplace sums do. -/
+private theorem karamata_tauberian_uniform_zero {Y ι : Type*} {a : Y → ι → ℝ}
+    (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite)
+    {κ : ℝ} (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
+    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+        |∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) :
+    ∀ η : ℝ, 0 < η → ∃ X₀ : ℝ, 0 < X₀ ∧ ∀ X : ℝ, X₀ ≤ X → ∀ y,
+      |∑ i ∈ (hfin X).toFinset, a y i - κ| ≤ η := by
+  intro η hη
+  obtain ⟨t₀, ht₀, H⟩ := h (η / 2) (half_pos hη)
+  set t : ℝ := t₀ / 2
+  have ht : 0 < t := half_pos ht₀
+  have htt : t < t₀ := half_lt_self ht₀
+  have hlim : Tendsto (fun X : ℝ ↦ Real.exp (-(t / 2) * X) * (κ + η / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun X : ℝ ↦ Real.exp (-(t / 2) * X)) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+    simpa using h1.mul_const (κ + η / 2)
+  obtain ⟨X₀, hX₀⟩ := eventually_atTop.1 (hlim.eventually_le_const (half_pos hη))
+  refine ⟨max X₀ 1, lt_max_of_lt_right one_pos, fun X hX y ↦ abs_le.2 ⟨?_, ?_⟩⟩
+  · -- the terms with `x i > X` are at most `e^{-tX/2}` times those at the time `t / 2`
+    have hle := tsum_exp_le_sum_add (ha y) hx hfin (hsum y) ht X
+    have h1 := (abs_le.1 (H t ht htt y)).1
+    have h2 := (abs_le.1 (H (t / 2) (half_pos ht) (by linarith) y)).2
+    have h3 := mul_le_mul_of_nonneg_left (show ∑' i, a y i * Real.exp (-(t / 2) * x i) ≤ κ + η / 2
+      by linarith) (Real.exp_pos (-(t / 2) * X)).le
+    linarith [hX₀ X ((le_max_left _ _).trans hX)]
+  · -- a finite sum is the limit of the sums with the factors `e^{-s x i}`
+    have h1 : Tendsto (fun s : ℝ ↦ ∑ i ∈ (hfin X).toFinset, a y i * Real.exp (-s * x i)) (𝓝[>] 0)
+        (𝓝 (∑ i ∈ (hfin X).toFinset, a y i)) := by
+      have : Continuous fun s : ℝ ↦ ∑ i ∈ (hfin X).toFinset, a y i * Real.exp (-s * x i) := by
+        fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    have h2 : ∑ i ∈ (hfin X).toFinset, a y i ≤ κ + η / 2 := by
+      refine le_of_tendsto h1 ?_
+      filter_upwards [Ioo_mem_nhdsGT ht₀] with s hs
+      have := (abs_le.1 (H s hs.1 hs.2 y)).2
+      refine ((hsum y s hs.1).sum_le_tsum _ fun i _ ↦
+        mul_nonneg (ha y i) (Real.exp_pos _).le).trans (by linarith)
+    linarith
+
+/-- If `t^γ ∑ a_i e^{-t x_i}` is bounded as `t → 0`, with `γ < 0`, the weights are `0`. -/
+private theorem eq_zero_of_rpow_mul_tsum_le {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i) {γ : ℝ}
+    (hγ : γ < 0) (hsum : ∀ t : ℝ, 0 < t → Summable fun i ↦ a i * Real.exp (-t * x i)) {B t₀ : ℝ}
+    (ht₀ : 0 < t₀)
+    (h : ∀ t : ℝ, 0 < t → t < t₀ → t ^ γ * ∑' i, a i * Real.exp (-t * x i) ≤ B) (i : ι) :
+    a i = 0 := by
+  have h1 : Tendsto (fun t : ℝ ↦ a i * Real.exp (-t * x i)) (𝓝[>] 0) (𝓝 (a i)) := by
+    have : Continuous fun t : ℝ ↦ a i * Real.exp (-t * x i) := by fun_prop
+    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+  have h2 : Tendsto (fun t : ℝ ↦ B * t ^ (-γ)) (𝓝[>] 0) (𝓝 0) := by
+    have := (Real.continuousAt_rpow_const 0 (-γ) (Or.inr (by linarith))).tendsto.const_mul B
+    rw [Real.zero_rpow (by linarith), mul_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  refine le_antisymm (le_of_tendsto_of_tendsto h1 h2 ?_) (ha i)
+  filter_upwards [Ioo_mem_nhdsGT ht₀] with t ht
+  refine ((hsum t ht.1).le_tsum i fun j _ ↦ mul_nonneg (ha j) (Real.exp_pos _).le).trans ?_
+  have h3 := mul_le_mul_of_nonneg_right (h t ht.1 ht.2) (Real.rpow_nonneg ht.1.le (-γ))
+  rwa [mul_right_comm, ← Real.rpow_add ht.1, add_neg_cancel, Real.rpow_zero, one_mul] at h3
+
+/-- `karamata_tauberian_uniform` for `x i ≥ 0`. -/
+private theorem karamata_tauberian_uniform_of_nonneg {Y ι : Type*} {a : Y → ι → ℝ}
+    (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite)
+    {κ γ : ℝ} (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
+    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+        |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) :
+    ∀ η : ℝ, 0 < η → ∃ X₀ : ℝ, 0 < X₀ ∧ ∀ X : ℝ, X₀ ≤ X → ∀ y,
+      |∑ i ∈ (hfin X).toFinset, a y i - κ / Real.Gamma (γ + 1) * X ^ γ| ≤ η * X ^ γ := by
+  rcases lt_trichotomy γ 0 with hγ | rfl | hγ
+  · intro η hη
+    refine ⟨1, one_pos, fun X hX y ↦ ?_⟩
+    obtain ⟨t₀, ht₀, H⟩ := h 1 one_pos
+    have h0 : ∀ i, a y i = 0 := eq_zero_of_rpow_mul_tsum_le (ha y) hγ (hsum y) ht₀ (B := κ + 1)
+      fun t ht htt ↦ by linarith [(abs_le.1 (H t ht htt y)).2]
+    have hκ : κ = 0 := by
+      refine abs_eq_zero.1 (le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (abs_nonneg κ))
+      obtain ⟨t₁, ht₁, H₁⟩ := h ε hε
+      simpa [h0] using H₁ (t₁ / 2) (half_pos ht₁) (half_lt_self ht₁) y
+    have : 0 ≤ η * X ^ γ := mul_nonneg hη.le (Real.rpow_nonneg (by linarith) _)
+    simpa [h0, hκ] using this
+  · simpa using karamata_tauberian_uniform_zero ha hx hfin hsum (by simpa using h)
+  · exact karamata_tauberian_uniform_of_pos ha hx hfin hγ hsum h
+
+/-- `(X + c)^γ` is asymptotic to `X^γ`. -/
+private theorem tendsto_add_rpow_div (c γ : ℝ) :
+    Tendsto (fun X : ℝ ↦ (X + c) ^ γ / X ^ γ) atTop (𝓝 1) := by
+  have h1 : Tendsto (fun X : ℝ ↦ (1 + c / X) ^ γ) atTop (𝓝 1) := by
+    have h2 : Tendsto (fun X : ℝ ↦ 1 + c / X) atTop (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := c)).div_atTop tendsto_id |>.const_add 1
+    simpa using h2.rpow_const (p := γ) (Or.inl one_ne_zero)
+  refine h1.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop (-c)] with X hX hXc
+  rw [← Real.div_rpow (by linarith) hX.le, add_div, div_self hX.ne']
+
+/-- The asymptotics `t^γ ∑ a_i e^{-t x_i} → κ`, uniform in `y`, is preserved by a translation of
+the points `x_i`. -/
+private theorem unif_laplace_add_const {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
+    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+        |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) (c : ℝ) :
+    ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+        |t ^ γ * ∑' i, a y i * Real.exp (-t * (x i + c)) - κ| ≤ η := by
+  intro η hη
+  have hexp (y : Y) (t : ℝ) (i : ι) : a y i * Real.exp (-t * (x i + c)) =
+      Real.exp (-t * c) * (a y i * Real.exp (-t * x i)) := by
+    rw [mul_add, Real.exp_add]
+    ring
+  have hlim : Tendsto (fun t : ℝ ↦ Real.exp (-t * c) * (η / 4) + |κ| * |Real.exp (-t * c) - 1|)
+      (𝓝[>] 0) (𝓝 (η / 4)) := by
+    have : Continuous fun t : ℝ ↦
+      Real.exp (-t * c) * (η / 4) + |κ| * |Real.exp (-t * c) - 1| := by fun_prop
+    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨t₁, ht₁, H₁⟩ := h (η / 4) (by positivity)
+  obtain ⟨t₂, ht₂, H₂⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
+    (hlim.eventually_le_const (show η / 4 < η by linarith))
+  refine ⟨min t₁ t₂, lt_min ht₁ ht₂, fun t ht htt y ↦ ?_⟩
+  simp only [hexp, tsum_mul_left]
+  have e : t ^ γ * (Real.exp (-t * c) * ∑' i, a y i * Real.exp (-t * x i)) - κ =
+      Real.exp (-t * c) * (t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ) +
+        κ * (Real.exp (-t * c) - 1) := by ring
+  rw [e]
+  refine (abs_add_le _ _).trans (le_trans ?_ (H₂ ⟨ht, htt.trans_le (min_le_right _ _)⟩))
+  rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+  gcongr
+  exact H₁ t ht (htt.trans_le (min_le_left _ _)) y
+
+/-- **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ`
+as `t → 0+` uniformly in `y`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ` uniformly in
+`y`. -/
+theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
+    (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ}
+    (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
+    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+        |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) :
+    ∀ η : ℝ, 0 < η → ∃ X₀ : ℝ, 0 < X₀ ∧ ∀ X : ℝ, X₀ ≤ X → ∀ y,
+      |∑ i ∈ (hfin X).toFinset, a y i - κ / Real.Gamma (γ + 1) * X ^ γ| ≤ η * X ^ γ := by
+  -- translate the points by `c`, so that they are nonnegative
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ i, 0 ≤ x i + c := by
+    refine ⟨∑ i ∈ (hfin 0).toFinset, |x i|, fun i ↦ ?_⟩
+    rcases le_or_gt (x i) 0 with hi | hi
+    · have := Finset.single_le_sum (f := fun i ↦ |x i|) (fun j _ ↦ abs_nonneg _)
+        ((hfin 0).mem_toFinset.2 hi)
+      linarith [neg_abs_le (x i)]
+    · exact add_nonneg hi.le (Finset.sum_nonneg fun j _ ↦ abs_nonneg _)
+  have hfin' : ∀ X : ℝ, {i | x i + c ≤ X}.Finite := fun X ↦
+    (hfin (X - c)).subset fun i hi ↦ le_sub_iff_add_le.2 hi
+  have hexp (y : Y) (t : ℝ) (i : ι) : a y i * Real.exp (-t * (x i + c)) =
+      Real.exp (-t * c) * (a y i * Real.exp (-t * x i)) := by
+    rw [mul_add, Real.exp_add]
+    ring
+  have key := karamata_tauberian_uniform_of_nonneg ha hc hfin' (κ := κ) (γ := γ)
+    (fun y t ht ↦ by simpa only [hexp] using (hsum y t ht).mul_left _) (unif_laplace_add_const h c)
+  intro η hη
+  set K := κ / Real.Gamma (γ + 1)
+  obtain ⟨X₁, -, H⟩ := key (η / 4) (by positivity)
+  have hlim : Tendsto (fun X : ℝ ↦ η / 4 * ((X + c) ^ γ / X ^ γ) + |K| * |(X + c) ^ γ / X ^ γ - 1|)
+      atTop (𝓝 (η / 4)) := by
+    have h1 := tendsto_add_rpow_div c γ
+    simpa using (h1.const_mul (η / 4)).add ((h1.sub_const 1).abs.const_mul |K|)
+  obtain ⟨X₂, hX₂⟩ := eventually_atTop.1
+    (hlim.eventually_le_const (show η / 4 < η by linarith))
+  refine ⟨max (max X₂ (X₁ - c)) 1, lt_max_of_lt_right one_pos, fun X hX y ↦ ?_⟩
+  have hX0 : 0 < X := one_pos.trans_le ((le_max_right _ _).trans hX)
+  have hXγ : 0 < X ^ γ := Real.rpow_pos_of_pos hX0 _
+  have h1 := H (X + c) (by linarith [(le_max_right _ _).trans ((le_max_left _ _).trans hX)]) y
+  have h2 := hX₂ X ((le_max_left _ _).trans ((le_max_left _ _).trans hX))
+  have hset : (hfin' (X + c)).toFinset = (hfin X).toFinset := by
+    ext i
+    simp
+  rw [hset] at h1
+  have e : ∑ i ∈ (hfin X).toFinset, a y i - K * X ^ γ =
+      (∑ i ∈ (hfin X).toFinset, a y i - K * (X + c) ^ γ) + K * ((X + c) ^ γ - X ^ γ) := by ring
+  have h3 : |(X + c) ^ γ - X ^ γ| = |(X + c) ^ γ / X ^ γ - 1| * X ^ γ := by
+    rw [← abs_of_pos hXγ, ← abs_mul, abs_of_pos hXγ, sub_mul, div_mul_cancel₀ _ hXγ.ne', one_mul]
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, h3]
+  refine (add_le_add h1 le_rfl).trans ?_
+  have h4 := mul_le_mul_of_nonneg_right h2 hXγ.le
+  have h5 : η / 4 * (X + c) ^ γ = η / 4 * ((X + c) ^ γ / X ^ γ) * X ^ γ := by
+    field_simp
+  rw [h5]
+  linarith
+
+/-- **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at real points `x i`, finitely many
+of them below each bound. If `t^γ ∑ a_i e^{-t x_i} → κ` as `t → 0+`, then
 `X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)` as `X → ∞`. -/
-theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i) (hx : ∀ i, 0 ≤ x i)
-    (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ} (hγ : 0 < γ)
+theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
+    (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ}
     (hsum : ∀ t : ℝ, 0 < t → Summable fun i ↦ a i * Real.exp (-t * x i))
     (h : Tendsto (fun t ↦ t ^ γ * ∑' i, a i * Real.exp (-t * x i)) (𝓝[>] 0) (𝓝 κ)) :
     Tendsto (fun X ↦ X ^ (-γ) * ∑ i ∈ (hfin X).toFinset, a i) atTop
       (𝓝 (κ / Real.Gamma (γ + 1))) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  obtain ⟨X₀, hX₀, H⟩ := karamata_tauberian_uniform (Y := Unit) (a := fun _ ↦ a) (fun _ ↦ ha) hx
-    hfin hγ (fun _ ↦ hsum) (fun η hη ↦ by
+  obtain ⟨X₀, hX₀, H⟩ := karamata_tauberian_uniform (Y := Unit) (a := fun _ ↦ a) (fun _ ↦ ha)
+    hfin (fun _ ↦ hsum) (fun η hη ↦ by
       obtain ⟨t₀, ht₀, H⟩ := Metric.tendsto_nhdsWithin_nhds.1 h η hη
       refine ⟨t₀, ht₀, fun t ht htt _ ↦ (H (Set.mem_Ioi.2 ht) ?_).le⟩
       rwa [Real.dist_0_eq_abs, abs_of_pos ht]) (ε / 2) (half_pos hε)
