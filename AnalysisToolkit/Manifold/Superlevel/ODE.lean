@@ -20,22 +20,22 @@ obtained by inverting the primitive.
 
 * `AnalysisToolkit.RiemannianManifold.massInterval v`: the real numbers `x` with `0 < x < v`, for
   `v ∈ [0, ∞]`.
-* `AnalysisToolkit.RiemannianManifold.IsRegularProfile v h`: `h` is `C¹` and positive on
+* `AnalysisToolkit.RiemannianManifold.IsRegularProfile v h`: `h` is continuous and positive on
   `massInterval v`, and `h(v) = 0` if `v` is finite.
-* `AnalysisToolkit.RiemannianManifold.IsODESolution h c g s`: `g' = -h(g) / (c g)` on `s`.
+* `AnalysisToolkit.RiemannianManifold.IsProfileSolution h c g s`: `g' = -h(g) / (c g)` on `s`.
 
 ## Main results
 
-* `AnalysisToolkit.RiemannianManifold.IsODESolution.integral_eq`, `.strictAntiOn`, `.eqOn`,
+* `AnalysisToolkit.RiemannianManifold.IsProfileSolution.integral_eq`, `.strictAntiOn`, `.eqOn`,
   `.surjOn`.
-* `AnalysisToolkit.RiemannianManifold.exists_isODESolution`: existence of the solution of the
+* `AnalysisToolkit.RiemannianManifold.exists_isProfileSolution`: existence of the solution of the
   backward problem on `[s, t]`.
 * `AnalysisToolkit.RiemannianManifold.IsRegularProfile.exists_le_integral_div`: if
   `h x ≤ C (v - x)` near `v`, the integral of `y / h(y)` diverges at `v`.
 
 **Provenance.** MR4929479, `Monotonicity/ODE.lean`. The regularity of `h` is now the predicate
-`IsRegularProfile`, the two lemmas on the primitive are renamed, and a lemma on the derivative of an
-inverse function is separated from the existence proof.
+`IsRegularProfile`, which asks for continuity only; the two lemmas on the primitive are
+renamed, and a lemma on the derivative of an inverse function is separated from the existence proof.
 -/
 
 @[expose] public section
@@ -49,19 +49,21 @@ namespace AnalysisToolkit.RiemannianManifold
 -/
 def massInterval (V : ℝ≥0∞) : Set ℝ := {x | 0 < x ∧ ENNReal.ofReal x < V}
 
-/-- `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]`: it is of class `C¹` and positive there, and
+/-- `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]`: it is continuous and positive there, and
 `h v.toReal = 0` if `v` is finite. These are the hypotheses on an isoperimetric profile, `v` being
 the total volume. -/
 structure IsRegularProfile (v : ℝ≥0∞) (h : ℝ → ℝ) : Prop where
-  contDiffOn : ContDiffOn ℝ 1 h (massInterval v)
+  continuousOn : ContinuousOn h (massInterval v)
   pos : ∀ x ∈ massInterval v, 0 < h x
   eq_zero : v ≠ ⊤ → h v.toReal = 0
 
 /-! ### The differential equation -/
 
 /-- `g` solves on `s` the differential equation `g' = -h(g) / (c g)`: at every `t ∈ s` it has this
-derivative within `s`, so that at the end points of an interval the derivative is one-sided. -/
-def IsODESolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : Prop :=
+derivative within `s`, so that at the end points of an interval the derivative is one-sided. With
+the convention `x / 0 = 0` the constant `0` is a solution; the results below assume values in
+`massInterval v`. -/
+def IsProfileSolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ t ∈ s, HasDerivWithinAt g (-(h (g t) / (c * g t))) s t
 
 variable {h : ℝ → ℝ} {c : ℝ} {V : ℝ≥0∞}
@@ -116,9 +118,9 @@ private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
 
 /-- The integral `∫ y / h(y) dy` between two values of a solution of the equation is the time
 between them, divided by `c`. -/
-theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
+theorem IsProfileSolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
-    (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) {s t : ℝ} (hs : s ∈ S)
+    (hg : IsProfileSolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) {s t : ℝ} (hs : s ∈ S)
     (ht : t ∈ S) : ∫ y in (g t)..(g s), y / h y = (t - s) / c := by
   have hsub : uIcc s t ⊆ S := hS.uIcc_subset hs ht
   have hder : ∀ r ∈ uIcc s t, HasDerivWithinAt
@@ -140,9 +142,9 @@ theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterva
   linarith
 
 /-- A solution of the equation is strictly decreasing. -/
-theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
+theorem IsProfileSolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
-    (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) : StrictAntiOn g S := by
+    (hg : IsProfileSolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) : StrictAntiOn g S := by
   intro s hs t ht hst
   have h1 := hg.integral_eq hc hh hpos hS hgV hs ht
   have h2 : 0 < (t - s) / c := div_pos (sub_pos.2 hst) hc
@@ -156,9 +158,9 @@ theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterv
   linarith
 
 /-- **Uniqueness** of the solution with a given value at one point. -/
-theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
+theorem IsProfileSolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g₁ g₂ : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
-    (hg₁ : IsODESolution h c g₁ S) (hg₂ : IsODESolution h c g₂ S)
+    (hg₁ : IsProfileSolution h c g₁ S) (hg₂ : IsProfileSolution h c g₂ S)
     (hV₁ : ∀ t ∈ S, g₁ t ∈ massInterval V) (hV₂ : ∀ t ∈ S, g₂ t ∈ massInterval V) {t : ℝ}
     (ht : t ∈ S) (h12 : g₁ t = g₂ t) : EqOn g₁ g₂ S := by
   intro r hr
@@ -204,11 +206,11 @@ private lemma exists_inverse_hasDerivAt {Φ Φ' : ℝ → ℝ} {a b : ℝ} (hab 
 
 /-- **Existence** of the solution of the backward problem on `[s, t]` with `g(t) = a`, if the values
 up to some `b < V` are enough for the time `t - s`. -/
-theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
+theorem exists_isProfileSolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b s t : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) (hab : a ≤ b)
     (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
-    ∃ g : ℝ → ℝ, g t = a ∧ IsODESolution h c g (Icc s t) ∧
+    ∃ g : ℝ → ℝ, g t = a ∧ IsProfileSolution h c g (Icc s t) ∧
       ∀ r ∈ Icc s t, a ≤ g r ∧ g r ≤ b := by
   have hJ : IsOpen (massInterval V) := isOpen_massInterval V
   obtain ⟨a', ha'a, ha'⟩ : ∃ a' < a, a' ∈ massInterval V :=
@@ -262,9 +264,9 @@ theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
 
 /-- A solution of the equation on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0,
 V)`. -/
-theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
+theorem IsProfileSolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {t₀ : ℝ}
-    (hg : IsODESolution h c g (Iio t₀)) (hgV : ∀ t < t₀, g t ∈ massInterval V)
+    (hg : IsProfileSolution h c g (Iio t₀)) (hgV : ∀ t < t₀, g t ∈ massInterval V)
     (h0 : Tendsto g (𝓝[<] t₀) (𝓝 0)) : SurjOn g (Iio t₀) (massInterval V) := by
   intro x hx
   have hS : (Iio t₀).OrdConnected := ordConnected_Iio
@@ -308,7 +310,7 @@ theorem IsRegularProfile.intervalIntegrable_div
     (hx : x ∈ massInterval v)
     (hy : y ∈ massInterval v) :
     IntervalIntegrable (fun y ↦ y / h y) volume x y :=
-  intervalIntegrable_id_div hh.contDiffOn.continuousOn hh.pos hx hy
+  intervalIntegrable_id_div hh.continuousOn hh.pos hx hy
 
 /-- The integral of `y / h(y)` over an interval of `(0, v)` is not negative. -/
 theorem IsRegularProfile.integral_div_nonneg (hh : IsRegularProfile v h) {x y : ℝ}
@@ -339,7 +341,7 @@ theorem IsRegularProfile.le_of_integral_div_le (hh : IsRegularProfile v h) {a x 
 
 /-- If `h x ≤ C (V - x)` for `x` near the finite total volume `V`, the integral of `y / h(y)`
 diverges at `V`: it exceeds any `K ≥ 0` between `a` and some `b < V`. So a solution of the equation
-reaches no value near `V` in finite time. -/
+does not reach the value `V` in finite time. -/
 theorem IsRegularProfile.exists_le_integral_div {V a C δ : ℝ}
     (hh : IsRegularProfile v h) (hV : v = ENNReal.ofReal V)
     (ha : a ∈ massInterval v) (haV : a < V) (hC : 0 < C) (hδ : 0 < δ)

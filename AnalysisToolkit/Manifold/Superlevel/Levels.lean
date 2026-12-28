@@ -62,7 +62,8 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T3Space M]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] [MeasurableSpace M]
   [BorelSpace M] in
 /-- A Morse function has countably many critical points in `U`. -/
-theorem IsMorseC2On.countable_setOf_mfderiv_eq_zero (hu : IsMorseC2On I u U) :
+theorem HasNondegenerateCriticalPointsOn.countable_setOf_mfderiv_eq_zero
+    (hu : HasNondegenerateCriticalPointsOn I u U) :
     {x ∈ U | mfderiv I 𝓘(ℝ) u x = 0}.Countable := by
   set S := {x ∈ U | mfderiv I 𝓘(ℝ) u x = 0}
   have hd : IsDiscrete S := by
@@ -189,7 +190,7 @@ private lemma aemeasurable_levelInvGrad (hUo : IsOpen U) (hu : ContMDiffOn I �
 
 omit [I.Boundaryless] [T3Space M] in
 /-- The critical points of a Morse function have volume `0`. -/
-private lemma volume_diff_regularSet [Nontrivial E] (hm : IsMorseC2On I u U) :
+private lemma volume_diff_regularSet [Nontrivial E] (hm : HasNondegenerateCriticalPointsOn I u U) :
     riemannianVolume I M (U \ regularSet I u U) = 0 := by
   have hc : (U \ regularSet I u U).Countable := by
     refine Set.Countable.mono (fun x hx ↦ ?_) hm.countable_setOf_mfderiv_eq_zero
@@ -202,7 +203,7 @@ private lemma volume_diff_regularSet [Nontrivial E] (hm : IsMorseC2On I u U) :
 integral over `[s, t)` of `∫_{u = r} |∇u|⁻¹ dℋⁿ⁻¹`. -/
 theorem riemannianVolume_inter_preimage_Ico [Nontrivial E] (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 2 u U)
-    (hm : IsMorseC2On I u U) (s t : ℝ) :
+    (hm : HasNondegenerateCriticalPointsOn I u U) (s t : ℝ) :
     riemannianVolume I M (U ∩ u ⁻¹' Ico s t) = ∫⁻ r in Ico s t, levelInvGrad I u U r := by
   have hV := isOpen_regularSet hUo hu
   set V := regularSet I u U
@@ -256,7 +257,7 @@ theorem riemannianVolume_inter_preimage_Ico [Nontrivial E] (hUo : IsOpen U)
 integrand is integrable. -/
 private lemma superlevelVolume_eq_sub_integral [Nontrivial E]
     (hu : IsSuperlevelAdmissible I u U τ c)
-    (hm : IsMorseC2On I u U) {a b s : ℝ} (ha : τ < a) (hs : s ∈ Icc a b) :
+    (hm : HasNondegenerateCriticalPointsOn I u U) {a b s : ℝ} (ha : τ < a) (hs : s ∈ Icc a b) :
     IntervalIntegrable (fun r ↦ (levelInvGrad I u U r).toReal) volume a b ∧
       superlevelVolume (riemannianVolume I M) u U s =
         superlevelVolume (riemannianVolume I M) u U a -
@@ -300,8 +301,8 @@ private lemma superlevelVolume_eq_sub_integral [Nontrivial E]
 
 /-- The distribution function of a Morse function is locally absolutely continuous. -/
 theorem IsSuperlevelAdmissible.absolutelyContinuousOnInterval [Nontrivial E]
-    (hu : IsSuperlevelAdmissible I u U τ c) (hm : IsMorseC2On I u U) {a b : ℝ} (ha : τ < a)
-    (hb : τ < b) :
+    (hu : IsSuperlevelAdmissible I u U τ c) (hm : HasNondegenerateCriticalPointsOn I u U)
+    {a b : ℝ} (ha : τ < a) (hb : τ < b) :
     AbsolutelyContinuousOnInterval (superlevelVolume (riemannianVolume I M) u U) a b := by
   wlog hab : a ≤ b generalizing a b
   · exact (this hb ha (le_of_not_ge hab)).symm
@@ -319,7 +320,7 @@ theorem IsSuperlevelAdmissible.absolutelyContinuousOnInterval [Nontrivial E]
 /-- **The derivative of the distribution function** of a Morse function:
 `μ'(t) = -∫_{u = t} |∇u|⁻¹ dℋⁿ⁻¹`, finite, for almost every `t > τ`. -/
 theorem IsSuperlevelAdmissible.ae_hasDerivAt_superlevelVolume [Nontrivial E]
-    (hu : IsSuperlevelAdmissible I u U τ c) (hm : IsMorseC2On I u U) :
+    (hu : IsSuperlevelAdmissible I u U τ c) (hm : HasNondegenerateCriticalPointsOn I u U) :
     ∀ᵐ t : ℝ, τ < t → levelInvGrad I u U t ≠ ⊤ ∧
       HasDerivAt (superlevelVolume (riemannianVolume I M) u U) (-(levelInvGrad I u U t).toReal)
         t := by

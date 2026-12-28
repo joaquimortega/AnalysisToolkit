@@ -45,7 +45,7 @@ variable {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ} {h : ℝ → ℝ}
 /-- `∫_{u = t} |∇u| dℋⁿ⁻¹ ≤ c μ(t)` for almost every `t > τ`: Green's inequality at the level `t`
 itself, using that `μ` is continuous at `t`. -/
 private lemma ae_levelGrad_le [Nontrivial E] (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
-    (hm : IsMorseC2On I u U) :
+    (hm : HasNondegenerateCriticalPointsOn I u U) :
     ∀ᵐ t : ℝ, τ < t → levelGrad I u U t ≤
       ENNReal.ofReal (c * superlevelVolume (riemannianVolume I M) u U t) := by
   have key : ∀ q : ℚ, ∀ᵐ r : ℝ, τ < (q : ℝ) → (q : ℝ) < r → levelGrad I u U r ≤
@@ -171,8 +171,8 @@ theorem IsSuperlevelAdmissible.ae_deriv_le_of_contMDiffOn [Nontrivial E]
     (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U τ c) (hs : ContMDiffOn I 𝓘(ℝ) ∞ u U)
-    (hm : IsMorseC2On I u U) :
-    ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) → 
+    (hm : HasNondegenerateCriticalPointsOn I u U) :
+    ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) →
       ∃ d, HasDerivAt (superlevelVolume (riemannianVolume I M) u U) d t ∧
       d ≤ -(h (superlevelVolume (riemannianVolume I M) u U t) /
         (c * superlevelVolume (riemannianVolume I M) u U t)) := by

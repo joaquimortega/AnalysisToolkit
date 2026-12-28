@@ -18,8 +18,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 * `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible I u U τ c`: `u` is `C²` on the open set
   `U`, its superlevel sets above the level `τ` are compact, and `Δu ≥ -c` above `τ`.
-* `AnalysisToolkit.RiemannianManifold.IsMorseC2On I u U`: the critical points of `u` in `U` are
-  nondegenerate.
+* `AnalysisToolkit.RiemannianManifold.HasNondegenerateCriticalPointsOn I u U`: the critical
+  points of `u` in `U` are nondegenerate.
 * `AnalysisToolkit.RiemannianManifold.superlevelVolume V u U t`: the distribution function
   `V {x ∈ U | t ≤ u x}`.
 
@@ -54,10 +54,11 @@ structure IsSuperlevelAdmissible [IsManifold I 2 M]
   isCompact : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x}
   le_laplacian : ∀ x ∈ U, τ < u x → -c ≤ laplaceBeltrami I u x
 
-/-- `u` is a Morse function on `U`: every critical point of `u` in `U` is nondegenerate
-(`TauCeti.Manifold.IsManifoldNondegenerateCriticalPoint`). Differentiability of `u` is not part of
-this predicate; it is used for functions of class `C²`. -/
-def IsMorseC2On (u : M → ℝ) (U : Set M) : Prop :=
+/-- Every critical point of `u` in `U` is nondegenerate
+(`TauCeti.Manifold.IsManifoldNondegenerateCriticalPoint`): the second half of Tau Ceti's
+`TauCeti.Manifold.IsMorseOn`. Differentiability of `u` is not part of this predicate; it is used for
+functions of class `C²`. -/
+def HasNondegenerateCriticalPointsOn (u : M → ℝ) (U : Set M) : Prop :=
   ∀ x ∈ U, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x
 
 /-- **The distribution function** `μ(t) = V {x ∈ U | t ≤ u x}` of `u` on `U` for the measure `V`, as

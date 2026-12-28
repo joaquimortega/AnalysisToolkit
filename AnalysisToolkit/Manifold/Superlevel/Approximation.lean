@@ -16,9 +16,10 @@ import AnalysisToolkit.Manifold.Superlevel.Green
 
 ## Main result
 
-* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.exists_isMorseC2On_near`: near a
-  superlevel set, an admissible function is uniformly approximated by smooth Morse functions which
-  are admissible with almost the same bound of the Laplacian.
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.
+  exists_hasNondegenerateCriticalPointsOn_near`: near a superlevel set, an admissible function is
+  uniformly approximated by smooth Morse functions which are
+  admissible with almost the same bound of the Laplacian.
 
 The approximation is in the weak Whitney `C²` topology, which controls the Laplacian
 (`AnalysisToolkit.RiemannianManifold.eventually_nhds_zero_abs_laplaceBeltrami_lt`); the Morse
@@ -101,10 +102,10 @@ omit [MeasurableSpace M] [BorelSpace M] in
 `-c ≤ Δu`, then for `a > τ` and `δ > 0` there is a smooth Morse function `w` on an open set `W ⊆ U`
 containing `{u ≥ a}`, with `|w - u| < δ` on `W`, which is admissible above `a + δ` with the bound
 `-(c + δ) ≤ Δw`. -/
-theorem IsSuperlevelAdmissible.exists_isMorseC2On_near (hu : IsSuperlevelAdmissible I u U τ c)
-    {a : ℝ} (ha : τ < a) {δ : ℝ} (hδ : 0 < δ) :
+theorem IsSuperlevelAdmissible.exists_hasNondegenerateCriticalPointsOn_near
+    (hu : IsSuperlevelAdmissible I u U τ c) {a : ℝ} (ha : τ < a) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (w : M → ℝ) (W : Set M), W ⊆ U ∧ {x ∈ U | a ≤ u x} ⊆ W ∧ ContMDiffOn I 𝓘(ℝ) ∞ w W ∧
-      IsMorseC2On I w W ∧ (∀ x ∈ W, |w x - u x| < δ) ∧
+      HasNondegenerateCriticalPointsOn I w W ∧ (∀ x ∈ W, |w x - u x| < δ) ∧
       IsSuperlevelAdmissible I w W ((a + δ : ℝ) : EReal) (c + δ) := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M

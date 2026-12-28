@@ -20,17 +20,19 @@ and `Manifold.Superlevel.Comparison`.
 
 In the comparison, `u` is of class `C²` on an open set `U`, the sets `{x ∈ U | t ≤ u x}` with
 `t > τ` are compact, `-c ≤ Δu` where `u > τ`, and `M` satisfies an isoperimetric inequality
-`h(V A) ≤ |∂A|²`. Then `μ(t) = V {x ∈ U | t ≤ u x}` satisfies `μ' ≤ -h(μ) / (c μ)`. This is sharp if
-the level sets of `u` are the extremal sets and `Δu = -c`.
+`h(V A) ≤ |∂A|²`. Then `μ(t) = V {x ∈ U | t ≤ u x}` satisfies `μ' ≤ -h(μ) / (c μ)`. Equality holds
+for `u = -|x|²` in the plane, with `h x = 4πx` and `c = 4`.
 
 ## Main results
 
 * `IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: the coarea formula.
 * `IsRiemannianVolume.ae_deriv_superlevelVolume_le`: `μ' ≤ -h(μ) / (c μ)` at almost every level.
-* `IsRiemannianVolume.le_integral_superlevelVolume`: the integral form,
+* `IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: the integral form,
   `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`.
-* `IsRiemannianVolume.exists_isODESolution_le_superlevelVolume`: `μ` is above the solution of
+* `IsRiemannianVolume.exists_isProfileSolution_le_superlevelVolume`: `μ` is above the solution of
   `g' = -h(g) / (c g)` with the same value at a higher level.
+* `IsRiemannianVolume.isProfileSolution_le_superlevelVolume`: `μ` stays above every solution which
+  is below it at a higher level, in every dimension.
 
 **Provenance.** New statements, corollaries of results taken from MR4929479.
 -/
@@ -52,18 +54,23 @@ variable {d : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpac
 /-- **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹`
 without critical points on the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface
 measure. -/
-theorem lintegral_mul_enorm_gradient_eq (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) {u : M → ℝ}
+theorem lintegral_mul_enorm_gradient_eq (hV : IsRiemannianVolume d V) {u : M → ℝ}
     {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U)
     (hcrit : ∀ x ∈ U, gradient d u x ≠ 0) {f : M → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
       ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure (𝓡 d) M := by
-  have : NeZero d := ⟨by lia⟩
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · have hU0 : U = ∅ := eq_empty_of_forall_notMem fun x hx ↦
+      hcrit x hx (Subsingleton.elim (α := EuclideanSpace ℝ (Fin 0)) _ _)
+    simp [hU0]
+  have : NeZero d := ⟨hd.ne'⟩
   rw [hV.eq_riemannianVolume, gradient_eq_mgradient]
   exact RiemannianManifold.lintegral_mul_enorm_mgradient_eq hU hu
     (fun x hx ↦ gradient_eq_mgradient d u ▸ hcrit x hx) hf
 
 variable {h : ℝ → ℝ} {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ}
 
+omit [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- The hypotheses on `u` in the terms of `IsSuperlevelAdmissible`. -/
 private theorem isSuperlevelAdmissible (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
@@ -85,9 +92,10 @@ theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V) (hd : 1 ≤ d
   obtain rfl := hV.eq_riemannianVolume
   exact (isSuperlevelAdmissible hU hu hcpt hlap).ae_deriv_le hiso hreg hc
 
-/-- **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`,
-for levels `τ < s < t` with `0 < μ(t)` and `μ(s) < V(M)`, where `μ(t) = V {x ∈ U | t ≤ u x}`. -/
-theorem le_integral_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
+/-- **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and
+`μ(s)`, for levels `τ < s < t` with `0 < μ(t)` and `μ(s) < V(M)`, where
+`μ(t) = V {x ∈ U | t ≤ u x}`. -/
+theorem sub_div_le_integral_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
     (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
@@ -96,24 +104,40 @@ theorem le_integral_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d
     (t - s) / c ≤ ∫ y in (superlevelVolume V u U t)..(superlevelVolume V u U s), y / h y := by
   have : NeZero d := ⟨by lia⟩
   obtain rfl := hV.eq_riemannianVolume
-  exact (isSuperlevelAdmissible hU hu hcpt hlap).le_integral hiso hreg hc hs hst ht hsV
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).sub_div_le_integral hiso hreg hc hs hst ht hsV
 
 /-- **The comparison theorem**: for levels `τ < t₁ < t₂ < sup u` the equation `g' = -h(g) / (c g)`
 has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where
 `μ(t) = V {x ∈ U | t ≤ u x}`. If `M` is compact, its dimension is assumed to be at least `2`, so
-that the solution does not reach the value `V(M)`. -/
-theorem exists_isODESolution_le_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
+that the solution does not reach the value `V(M)`. If `μ(t₂) = V(M)` the solution given is the
+constant `V(M)`. -/
+theorem exists_isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
     (hd' : CompactSpace M → 2 ≤ d) (hiso : IsoperimetricInequality (𝓡 d) V h)
     (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
     (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
     (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
     (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
     (h2 : ∃ x ∈ U, t₂ < u x) :
-    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume V u U t₂ ∧ IsODESolution h c g (Icc t₁ t₂) ∧
+    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume V u U t₂ ∧ IsProfileSolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume V u U t := by
   have : NeZero d := ⟨by lia⟩
   obtain rfl := hV.eq_riemannianVolume
-  exact (isSuperlevelAdmissible hU hu hcpt hlap).exists_isODESolution hiso hreg hc
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).exists_isProfileSolution hiso hreg hc
     (by simpa using hd') h1 h12 h2
+
+/-- **Comparison with a given solution**, in every dimension `d ≥ 1`: for levels `τ < t₁ < t₂`, if
+`g` solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then
+`g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`. -/
+theorem isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V) (hd : 1 ≤ d)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
+    (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
+    (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
+    {g : ℝ → ℝ} (hg : IsProfileSolution h c g (Icc t₁ t₂))
+    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (V univ))
+    (h2 : g t₂ ≤ superlevelVolume V u U t₂) : g t₁ ≤ superlevelVolume V u U t₁ := by
+  have : NeZero d := ⟨by lia⟩
+  obtain rfl := hV.eq_riemannianVolume
+  exact (isSuperlevelAdmissible hU hu hcpt hlap).isProfileSolution_le hiso hreg hc h1 h12 hg hgV h2
 
 end AnalysisToolkit.RiemannianManifold.IsRiemannianVolume
