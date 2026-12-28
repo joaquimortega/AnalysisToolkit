@@ -1,0 +1,343 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+module
+
+public import AnalysisToolkit.Manifold.Superlevel.Defs
+public import AnalysisToolkit.Manifold.Superlevel.ODE
+public import AnalysisToolkit.Manifold.Hausdorff
+import TauCeti.Geometry.Euclidean.Volume.Sphere
+
+/-!
+# The function `H` near the total volume of a compact manifold
+
+On a compact manifold of dimension at least `2`, the complements of small balls show that
+`H(x) ≤ C (|M| - x)` near `|M|`. So the solutions of (1.3) do not reach the value `|M|`.
+-/
+
+@[expose] public section
+
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.RiemannianManifold
+
+section Chart
+
+/-! Balls of a chart `φ` with values in `ℝⁿ` which is `2`-Lipschitz in both directions, in a
+metric space. -/
+
+variable {M : Type*} [EMetricSpace M] [MeasurableSpace M] [BorelSpace M] {n : ℕ}
+  (φ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) {y₀ : EuclideanSpace ℝ (Fin n)}
+
+/-- `μHE[n]` of the preimage of a ball of radius `ρ` is comparable to `ρⁿ`. -/
+private lemma measure_image_symm_closedBall_bounds [IsFiniteMeasure (μHE[n] : Measure M)]
+    (hL : LipschitzOnWith 2 φ φ.source) (hLs : LipschitzOnWith 2 φ.symm φ.target) {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hsub : Metric.closedBall y₀ ρ ⊆ φ.target) :
+    (μHE[n] (φ.symm '' Metric.closedBall y₀ ρ)).toReal ≤
+        2 ^ n * (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)).toReal * ρ ^ n ∧
+      (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)).toReal * ρ ^ n ≤
+        2 ^ n * (μHE[n] (φ.symm '' Metric.closedBall y₀ ρ)).toReal := by
+  set w := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+  have hball : μHE[n] (Metric.closedBall y₀ ρ) = ENNReal.ofReal (ρ ^ n) * w := by
+    rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume n,
+      Measure.addHaar_closedBall _ _ hρ, finrank_euclideanSpace_fin]
+  have h2n : ((2 : NNReal) : ℝ≥0∞) ^ n = ENNReal.ofReal (2 ^ n) := by
+    rw [ENNReal.ofReal_pow zero_le_two]
+    simp
+  have hwt : w ≠ ⊤ := measure_ball_lt_top.ne
+  constructor
+  · have h := (hLs.mono hsub).euclideanHausdorffMeasure_image_le n
+    rw [h2n, hball] at h
+    refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hwt)) h).trans_eq ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+      ENNReal.toReal_ofReal (by positivity)]
+    ring
+  · have himg : φ '' (φ.symm '' Metric.closedBall y₀ ρ) = Metric.closedBall y₀ ρ :=
+      φ.toPartialEquiv.image_symm_image_of_subset_target hsub
+    have hBs : φ.symm '' Metric.closedBall y₀ ρ ⊆ φ.source := by
+      rintro _ ⟨z, hz, rfl⟩
+      exact φ.map_target (hsub hz)
+    have h := (hL.mono hBs).euclideanHausdorffMeasure_image_le n
+    rw [himg, h2n, hball] at h
+    have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (measure_ne_top _ _)) h
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+      ENNReal.toReal_ofReal (by positivity), mul_comm (ρ ^ n)] at this
+
+/-- `ρ ↦ μHE[n](φ⁻¹(B̄(y₀, ρ)))` is continuous. -/
+private lemma continuousAt_measure_image_symm_closedBall [IsFiniteMeasure (μHE[n] : Measure M)]
+    (hn : 0 < n) (hLs : LipschitzOnWith 2 φ.symm φ.target) {R : ℝ}
+    (hsub : Metric.closedBall y₀ R ⊆ φ.target) {ρ₀ : ℝ} (hρ₀ : ρ₀ < R) :
+    ContinuousAt (fun ρ ↦ (μHE[n] (φ.symm '' Metric.closedBall y₀ ρ)).toReal) ρ₀ := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rwa [finrank_euclideanSpace_fin])
+  have hsub' : ∀ ρ ≤ R, Metric.closedBall y₀ ρ ⊆ φ.target := fun ρ hρ ↦
+    (Metric.closedBall_subset_closedBall hρ).trans hsub
+  set B : ℝ → Set M := fun ρ ↦ φ.symm '' Metric.closedBall y₀ ρ
+  have hBm : ∀ ρ ≤ R, MeasurableSet (B ρ) := fun ρ hρ ↦
+    ((isCompact_closedBall y₀ ρ).image_of_continuousOn
+      (φ.continuousOn_symm.mono (hsub' ρ hρ))).isClosed.measurableSet
+  have hnull : μHE[n] (φ.symm '' Metric.sphere y₀ ρ₀) = 0 := by
+    have h := (hLs.mono (Metric.sphere_subset_closedBall.trans
+      (hsub' ρ₀ hρ₀.le))).euclideanHausdorffMeasure_image_le n
+    have hs : μHE[n] (Metric.sphere y₀ ρ₀) = 0 := by
+      rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume n, Measure.addHaar_sphere]
+    rw [hs, mul_zero] at h
+    exact le_antisymm h bot_le
+  have hlim : Tendsto (fun ρ ↦ μHE[n] (B (min ρ R))) (𝓝 ρ₀) (𝓝 (μHE[n] (B ρ₀))) := by
+    refine tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure _
+      (hBm ρ₀ hρ₀.le) (fun ρ ↦ hBm _ (min_le_right _ _)) ?_
+    suffices ∀ᵐ x ∂(μHE[n] : Measure M), ∀ᶠ ρ in 𝓝 ρ₀, x ∈ B ρ ↔ x ∈ B ρ₀ by
+      filter_upwards [this] with x hx
+      filter_upwards [hx, Iio_mem_nhds hρ₀] with ρ h hρ
+      rwa [min_eq_left (le_of_lt hρ)]
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with x hx
+    by_cases hxB : x ∈ B ρ₀
+    · obtain ⟨z, hz, rfl⟩ := hxB
+      have hlt : dist z y₀ < ρ₀ := lt_of_le_of_ne (Metric.mem_closedBall.1 hz)
+        fun h ↦ hx ⟨z, h, rfl⟩
+      filter_upwards [Ioi_mem_nhds hlt] with ρ hρ
+      exact iff_of_true ⟨z, Metric.mem_closedBall.2 (le_of_lt hρ), rfl⟩ ⟨z, hz, rfl⟩
+    · have : ∀ᶠ ρ in 𝓝 ρ₀, x ∉ B ρ := by
+        obtain ⟨ρ₁, h1, h2⟩ : ∃ ρ₁ ∈ Ioo ρ₀ R, x ∉ B ρ₁ := by
+          by_contra! hall
+          obtain ⟨z, hz, rfl⟩ := hall ((ρ₀ + R) / 2) ⟨by linarith, by linarith⟩
+          have hzt := hsub' ((ρ₀ + R) / 2) (by linarith) hz
+          refine hxB ⟨z, Metric.mem_closedBall.2 (le_of_forall_gt_imp_ge_of_dense
+            fun ρ hρ ↦ ?_), rfl⟩
+          have hm : min ρ ((ρ₀ + R) / 2) ∈ Ioo ρ₀ R :=
+            ⟨lt_min hρ (by linarith), (min_le_right _ _).trans_lt (by linarith)⟩
+          obtain ⟨w, hw, hwz⟩ := hall _ hm
+          rw [φ.symm.injOn (hsub' _ hm.2.le hw) hzt hwz] at hw
+          exact (Metric.mem_closedBall.1 hw).trans (min_le_left _ _)
+        filter_upwards [Iio_mem_nhds h1.1] with ρ hρ hmem
+        exact h2 (image_mono (Metric.closedBall_subset_closedBall (le_of_lt hρ)) hmem)
+      filter_upwards [this] with ρ hρ
+      exact iff_of_false hρ hxB
+  refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (hlim.congr' ?_)
+  filter_upwards [Iio_mem_nhds hρ₀] with ρ hρ
+  rw [min_eq_left (le_of_lt hρ)]
+
+/-- The area of the preimage of a sphere of radius `ρ` is at most `C ρⁿ⁻¹`. -/
+private lemma measure_image_symm_sphere_le (hn : 0 < n)
+    (hLs : LipschitzOnWith 2 φ.symm φ.target) {ρ : ℝ} (hρ : 0 < ρ)
+    (hsub : Metric.closedBall y₀ ρ ⊆ φ.target) :
+    μHE[n - 1] (φ.symm '' Metric.sphere y₀ ρ) ≤ ENNReal.ofReal (2 ^ (n - 1) *
+      (n * (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)).toReal) * ρ ^ (n - 1)) := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rwa [finrank_euclideanSpace_fin])
+  refine ((hLs.mono (Metric.sphere_subset_closedBall.trans
+    hsub)).euclideanHausdorffMeasure_image_le (n - 1)).trans_eq ?_
+  have hs := euclideanHausdorffMeasure_sphere (E := EuclideanSpace ℝ (Fin n)) y₀ hρ
+  rw [finrank_euclideanSpace_fin] at hs
+  rw [hs, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal measure_ball_lt_top.ne,
+    ENNReal.ofReal_natCast, ENNReal.ofReal_pow hρ.le, ENNReal.ofReal_pow zero_le_two]
+  simp [mul_assoc]
+
+end Chart
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T3Space M] [SecondCountableTopology M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
+  [SecondCountableTopology M] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- The complement of a small coordinate ball has smooth boundary, contained in the coordinate
+sphere. -/
+private lemma hasSmoothBoundary_compl_ball [T2Space M] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (φ : OpenPartialHomeomorph M F)
+    (hφ : ContMDiffOn I 𝓘(ℝ, F) ∞ φ φ.source)
+    (hφs : ContMDiffOn 𝓘(ℝ, F) I ∞ φ.symm φ.target) [ProperSpace F] {y₀ : F} {ρ : ℝ}
+    (hρ : 0 < ρ) (hsub : Metric.closedBall y₀ ρ ⊆ φ.target) :
+    HasSmoothBoundary I (φ.symm '' Metric.closedBall y₀ ρ)ᶜ ∧
+      frontier (φ.symm '' Metric.closedBall y₀ ρ)ᶜ ⊆ φ.symm '' Metric.sphere y₀ ρ := by
+  set B := φ.symm '' Metric.closedBall y₀ ρ
+  have hBc : IsClosed B := ((isCompact_closedBall y₀ ρ).image_of_continuousOn
+    (φ.continuousOn_symm.mono hsub)).isClosed
+  have hfr : frontier Bᶜ ⊆ φ.symm '' Metric.sphere y₀ ρ := by
+    rw [frontier_compl, hBc.frontier_eq]
+    rintro q ⟨⟨z, hz, rfl⟩, hq⟩
+    refine ⟨z, le_antisymm (Metric.mem_closedBall.1 hz) (not_lt.1 fun h ↦ hq ?_), rfl⟩
+    have hbt : Metric.ball y₀ ρ ⊆ φ.target := Metric.ball_subset_closedBall.trans hsub
+    refine interior_maximal (image_mono Metric.ball_subset_closedBall)
+      (φ.isOpen_image_symm_of_subset_target Metric.isOpen_ball hbt) ⟨z, h, rfl⟩
+  refine ⟨fun q hq ↦ ?_, hfr⟩
+  obtain ⟨z, hz, rfl⟩ := hfr hq
+  have hzt : z ∈ φ.target := hsub (Metric.sphere_subset_closedBall hz)
+  set g : F → ℝ := fun w ↦ ρ ^ 2 - ‖w - y₀‖ ^ 2 with hg
+  have hgs : ContDiff ℝ ∞ g := contDiff_const.sub ((contDiff_id.sub contDiff_const).norm_sq ℝ)
+  have hsm : ContMDiffOn I 𝓘(ℝ) ∞ (g ∘ φ) φ.source := hgs.contMDiff.comp_contMDiffOn hφ
+  have hzn : ‖z - y₀‖ = ρ := mem_sphere_iff_norm.1 hz
+  refine ⟨φ.source, φ.open_source, φ.map_target hzt, g ∘ φ, hsm, ?_, ?_, ?_⟩
+  · simp [hg, φ.right_inv hzt, hzn]
+  · intro h0
+    have h1 : MDifferentiableAt I 𝓘(ℝ) (g ∘ φ) (φ.symm z) :=
+      (hsm.contMDiffAt (φ.open_source.mem_nhds (φ.map_target hzt))).mdifferentiableAt (by simp)
+    have h2 : MDifferentiableAt 𝓘(ℝ, F) I φ.symm z :=
+      (hφs.contMDiffAt (φ.open_target.mem_nhds hzt)).mdifferentiableAt (by simp)
+    have h3 := mfderiv_comp z h1 h2
+    have h4 : (g ∘ φ) ∘ φ.symm =ᶠ[𝓝 z] g := by
+      filter_upwards [φ.open_target.mem_nhds hzt] with w hw
+      simp [φ.right_inv hw]
+    rw [h4.mfderiv_eq, h0, ContinuousLinearMap.zero_comp, mfderiv_eq_fderiv] at h3
+    have h5 : HasFDerivAt g (0 - 2 • (innerSL ℝ (z - y₀)).comp (ContinuousLinearMap.id ℝ F)) z :=
+      (hasFDerivAt_const _ _).sub ((hasFDerivAt_id z).sub_const y₀).norm_sq
+    rw [h5.fderiv] at h3
+    have h6 := DFunLike.congr_fun h3 (z - y₀)
+    change (0 : ℝ) - 2 • inner ℝ (z - y₀) (z - y₀) = 0 at h6
+    rw [real_inner_self_eq_norm_sq, hzn] at h6
+    simp [hρ.ne'] at h6
+  · ext x
+    constructor
+    · rintro ⟨hx, hxs⟩
+      refine ⟨hxs, ?_⟩
+      have : ρ < ‖φ x - y₀‖ := not_le.1 fun h ↦ hx ⟨φ x, mem_closedBall_iff_norm.2 h,
+        φ.left_inv hxs⟩
+      simp only [hg, Function.comp_apply]
+      nlinarith [norm_nonneg (φ x - y₀)]
+    · rintro ⟨hxs, hx⟩
+      refine ⟨?_, hxs⟩
+      rintro ⟨w, hw, rfl⟩
+      simp only [hg, Function.comp_apply, φ.right_inv (hsub hw)] at hx
+      have := mem_closedBall_iff_norm.1 hw
+      nlinarith [norm_nonneg (w - y₀)]
+
+/-- A family of small closed sets around a point: the volumes of the complements take all values
+near `|M|`, and the boundaries have small area. -/
+private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ finrank ℝ E) :
+    ∃ K > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ t ∈ Ioo 0 δ, ∃ A : Set M, IsOpen A ∧ HasSmoothBoundary I A ∧
+      riemannianVolume I M A = riemannianVolume I M univ - ENNReal.ofReal t ∧
+      hypersurfaceMeasure I M (frontier A) ^ 2 ≤ ENNReal.ofReal (K * t) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  set n := finrank ℝ E
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  obtain ⟨p⟩ := ‹Nonempty M›
+  obtain ⟨φ, hp, hφ, hφs, hL, hLs, -⟩ := exists_frozenChart (I := I) p (r := 2) one_lt_two
+  set y₀ := φ p
+  obtain ⟨R₀, hR₀, hR₀s⟩ := Metric.nhds_basis_closedBall.mem_iff.1
+    (φ.open_target.mem_nhds (φ.map_source hp))
+  set R := min R₀ 1
+  have hR : 0 < R := lt_min hR₀ one_pos
+  have hsub : ∀ ρ ≤ R, Metric.closedBall y₀ ρ ⊆ φ.target := fun ρ hρ ↦
+    (Metric.closedBall_subset_closedBall (hρ.trans (min_le_left _ _))).trans hR₀s
+  set B : ℝ → Set M := fun ρ ↦ φ.symm '' Metric.closedBall y₀ ρ
+  have hBc : ∀ ρ ≤ R, IsClosed (B ρ) := fun ρ hρ ↦
+    ((isCompact_closedBall y₀ ρ).image_of_continuousOn
+      (φ.continuousOn_symm.mono (hsub ρ hρ))).isClosed
+  set w := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+  have hw0 : 0 < w.toReal := ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne'
+    measure_ball_lt_top.ne
+  have hvol : riemannianVolume I M = μHE[n] := riemannianVolume_eq_euclideanHausdorffMeasure I M
+  have : IsFiniteMeasure (μHE[n] : Measure M) := hvol ▸ inferInstance
+  have hbounds : ∀ ρ, 0 ≤ ρ → ρ ≤ R → (riemannianVolume I M (B ρ)).toReal ≤
+      2 ^ n * w.toReal * ρ ^ n ∧ w.toReal * ρ ^ n ≤ 2 ^ n * (riemannianVolume I M (B ρ)).toReal :=
+    fun ρ h0 hρ ↦ by
+      rw [hvol]
+      exact measure_image_symm_closedBall_bounds φ hL hLs h0 (hsub ρ hρ)
+  set f : ℝ → ℝ := fun ρ ↦ (riemannianVolume I M (B ρ)).toReal
+  have hcont : ∀ ρ₀ < R, ContinuousAt f ρ₀ := fun ρ₀ hρ₀ ↦ by
+    simp only [f, hvol]
+    exact continuousAt_measure_image_symm_closedBall (n := n) φ (by omega) hLs (hsub R le_rfl) hρ₀
+  -- conclusion
+  set C₁ : ℝ := 2 ^ (n - 1) * (n * w.toReal)
+  have : 0 < C₁ := by
+    have : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+    positivity
+  set ρ₁ := R / 2 with hρ₁
+  have hfρ₁ : 0 < f ρ₁ := by
+    have h := (hbounds ρ₁ (by positivity) (by linarith)).2
+    have : 0 < w.toReal * ρ₁ ^ n := by positivity
+    exact pos_of_mul_pos_right (this.trans_le h) (by positivity)
+  refine ⟨C₁ ^ 2 * 2 ^ n / w.toReal, by positivity, f ρ₁, hfρ₁, fun t ht ↦ ?_⟩
+  obtain ⟨a, ⟨haρ, haf⟩, ha0⟩ : ∃ a, (a < ρ₁ ∧ 2 ^ n * w.toReal * a ^ n < t) ∧ 0 < a := by
+    have h1 : Tendsto (fun a : ℝ ↦ 2 ^ n * w.toReal * a ^ n) (𝓝 0) (𝓝 0) := by
+      have : Continuous fun a : ℝ ↦ 2 ^ n * w.toReal * a ^ n := by fun_prop
+      simpa [zero_pow (by omega : n ≠ 0)] using this.tendsto 0
+    have h0 : ∀ᶠ a in 𝓝 (0 : ℝ), a < ρ₁ := Iio_mem_nhds (by positivity)
+    have h2 := h0.and (h1.eventually_lt_const ht.1)
+    exact ((h2.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin :
+      ∀ᶠ a in 𝓝[>] (0 : ℝ), _).exists
+  have hρ₁R : ρ₁ < R := by linarith
+  obtain ⟨ρ, hρ, hfρ⟩ : t ∈ f '' Icc a ρ₁ := by
+    refine intermediate_value_Icc haρ.le (fun ρ hρ ↦ (hcont ρ
+      (hρ.2.trans_lt hρ₁R)).continuousWithinAt) ⟨?_, ht.2.le⟩
+    exact (hbounds a ha0.le (haρ.le.trans hρ₁R.le)).1.trans haf.le
+  have hρ0 : 0 < ρ := ha0.trans_le hρ.1
+  have hρR : ρ ≤ R := hρ.2.trans hρ₁R.le
+  obtain ⟨hsm, hfr⟩ := hasSmoothBoundary_compl_ball φ hφ hφs hρ0 (hsub ρ hρR)
+  refine ⟨(B ρ)ᶜ, (hBc ρ hρR).isOpen_compl, hsm, ?_, ?_⟩
+  · rw [measure_compl (hBc ρ hρR).measurableSet (measure_ne_top _ _), ← hfρ,
+      ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  have harea : hypersurfaceMeasure I M (frontier (B ρ)ᶜ) ≤ ENNReal.ofReal (C₁ * ρ ^ (n - 1)) := by
+    change μHE[n - 1] (frontier (B ρ)ᶜ) ≤ _
+    exact (measure_mono hfr).trans
+      (measure_image_symm_sphere_le φ (by omega) hLs hρ0 (hsub ρ hρR))
+  refine (pow_le_pow_left harea 2).trans ?_
+  rw [← ENNReal.ofReal_pow (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hpow : (ρ ^ (n - 1)) ^ 2 ≤ ρ ^ n := by
+    rw [← pow_mul]
+    exact pow_le_pow_of_le_one hρ0.le (hρR.trans (min_le_right _ _)) (by omega)
+  have h := (hbounds ρ hρ0.le hρR).2
+  change w.toReal * ρ ^ n ≤ 2 ^ n * f ρ at h
+  rw [hfρ] at h
+  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hw0]
+  calc C₁ ^ 2 * (ρ ^ (n - 1)) ^ 2 * w.toReal ≤ C₁ ^ 2 * (w.toReal * ρ ^ n) := by
+        rw [mul_assoc, mul_comm w.toReal]; gcongr
+    _ ≤ C₁ ^ 2 * (2 ^ n * t) := by gcongr
+    _ = _ := by ring
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The isoperimetric inequality for a set whose volume is given as a real number. -/
+theorem IsoperimetricInequality.le_sq {V : Measure M} {h : ℝ → ℝ}
+    (hiso : IsoperimetricInequality I V h) (A : Set M) (hA : IsOpen A)
+    (hAc : IsCompact (closure A)) (hAs : HasSmoothBoundary I A)
+    (hm : (V A).toReal ∈ massInterval (V univ)) :
+    ENNReal.ofReal (h (V A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2 := by
+  obtain ⟨h0, h1⟩ := hm
+  have h2 := ENNReal.toReal_pos_iff.1 h0
+  rw [ENNReal.ofReal_toReal h2.2.ne] at h1
+  exact hiso A hA hAc hAs h2.1 h1
+
+/-- On a compact manifold of dimension at least `2`, `H(x) ≤ C (|M| - x)` for `x` near `|M|`. -/
+theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
+    (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ} (hiso : IsoperimetricInequality I (riemannianVolume I M) h) :
+    ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ massInterval (riemannianVolume I M univ),
+      (riemannianVolume I M univ).toReal - δ < x →
+      h x ≤ C * ((riemannianVolume I M univ).toReal - x) := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · refine ⟨1, one_pos, 1, one_pos, fun x hx _ ↦ ?_⟩
+    have h2 := hx.2
+    rw [univ_eq_empty_iff.2 hM, measure_empty] at h2
+    exact absurd h2 ENNReal.not_lt_zero
+  obtain ⟨K, hK, δ, hδ, hA⟩ := exists_small_balls (I := I) (M := M) hdim
+  refine ⟨K, hK, δ, hδ, fun x hx hxδ ↦ ?_⟩
+  set V := riemannianVolume I M univ
+  have hVt : V ≠ ⊤ := measure_ne_top _ _
+  have hxV : x < V.toReal := (ENNReal.ofReal_lt_iff_lt_toReal hx.1.le hVt).1 hx.2
+  obtain ⟨A, hAo, hAs, hAv, hAa⟩ := hA (V.toReal - x) ⟨sub_pos.2 hxV, by linarith⟩
+  have hAx : (riemannianVolume I M A).toReal = x := by
+    rw [hAv, ENNReal.toReal_sub_of_le, ENNReal.toReal_ofReal (sub_nonneg.2 hxV.le)]
+    · ring
+    · exact (ENNReal.ofReal_le_iff_le_toReal hVt).2 (by linarith [hx.1])
+    · exact hVt
+  have h1 := hiso.le_sq A hAo isClosed_closure.isCompact hAs (by rw [hAx]; exact hx)
+  rw [hAx] at h1
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hK.le (sub_nonneg.2 hxV.le))).1 (h1.trans hAa)
+
+end AnalysisToolkit.RiemannianManifold
