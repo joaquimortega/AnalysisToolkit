@@ -73,6 +73,28 @@ private theorem riemannianVolume_eball_innerProductSpace {F : Type*} [NormedAddC
     Metric.isOpen_ball.measurableSet.nullMeasurableSet
   rwa [LinearIsometryEquiv.preimage_ball, map_zero] at h
 
+/-- The comparison of the volumes `W` of a ball of radius `r` and of the flat balls of radius `C r`
+and `r / C`, of volumes `(C r) ^ n * V` and `(r / C) ^ n * V`, in real numbers. -/
+private theorem toReal_bounds_of_ball_comparison {V W : ℝ≥0∞} (hV : V ≠ ⊤) (hW : W ≠ ⊤)
+    {C : ℝ≥0} (hC : 0 < C) {r : ℝ} (hr : 0 ≤ r) (n : ℕ)
+    (hup : W ≤ (C : ℝ≥0∞) ^ n * (ENNReal.ofReal ((C * r) ^ n) * V))
+    (hlo : ENNReal.ofReal ((r / C) ^ n) * V ≤ (C : ℝ≥0∞) ^ n * W) :
+    V.toReal * r ^ n ≤ (C : ℝ) ^ (2 * n) * W.toReal ∧
+      W.toReal ≤ (C : ℝ) ^ (2 * n) * (V.toReal * r ^ n) := by
+  have h1 := ENNReal.toReal_mono (by finiteness) hup
+  have h2 := ENNReal.toReal_mono (by finiteness) hlo
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal,
+    ENNReal.toReal_ofReal (show 0 ≤ (C * r : ℝ) ^ n by positivity),
+    ENNReal.toReal_ofReal (show 0 ≤ (r / C : ℝ) ^ n by positivity)] at h1 h2
+  have hpow : (C : ℝ) ^ (2 * n) = (C : ℝ) ^ n * (C : ℝ) ^ n := by rw [two_mul, pow_add]
+  constructor
+  · rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h2
+    rw [hpow]
+    linarith
+  · rw [mul_pow] at h1
+    rw [hpow]
+    linarith
+
 /-- Near each point, small balls have volume between `C ^ (-2m)` and `C ^ (2m)` times the Euclidean
 volume. -/
 private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
@@ -122,25 +144,9 @@ private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
     rw [ENNReal.ofReal_div_of_pos hC0, ENNReal.ofReal_coe_nnreal]
   rw [hdim, hCr, hdiv, hvol _ (by positivity), hvol _ (by positivity),
     Metric.eball_ofReal] at key
-  set V := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1)
-  have hVtop : V ≠ ⊤ := measure_ball_lt_top.ne
-  set W := riemannianVolume I M (Metric.ball (riemannianExp I M p w) r) with hW
-  have hWtop : W ≠ ⊤ := measure_ne_top _ _
-  have h1 := ENNReal.toReal_mono (by finiteness) key.1
-  have h2 := ENNReal.toReal_mono (by finiteness) key.2
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal,
-    ENNReal.toReal_ofReal (show 0 ≤ (C * r : ℝ) ^ finrank ℝ E by positivity),
-    ENNReal.toReal_ofReal (show 0 ≤ (r / C : ℝ) ^ finrank ℝ E by positivity)] at h1 h2
-  rw [measureReal_def, ← hW]
-  have hpow : (C : ℝ) ^ (2 * finrank ℝ E) = (C : ℝ) ^ finrank ℝ E * (C : ℝ) ^ finrank ℝ E := by
-    rw [two_mul, pow_add]
-  constructor
-  · rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h2
-    rw [hpow]
-    linarith
-  · rw [mul_pow] at h1
-    rw [hpow]
-    linarith
+  rw [measureReal_def]
+  exact toReal_bounds_of_ball_comparison measure_ball_lt_top.ne (measure_ne_top _ _)
+    (zero_lt_one.trans hC) hr.le _ key.1 key.2
 
 variable (I M) in
 /-- `vol (B(z, r)) = ω_m r^m + o(r^m)` as `r → 0`, uniformly in the centre `z`, where `ω_m` is the
@@ -275,6 +281,22 @@ private theorem contMDiffOn_riemannianExp_symmL (z₀ : M) :
     rw [Function.comp_apply, this]
     exact congrArg (riemannianExp I M q.1) (e.symmL_apply hq.1 q.2)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
+/-- A smooth family of points of `M`, with parameter in an open set `U` of `M`, stays smooth when
+the parameter is read in the chart at `z₀`. -/
+private theorem contMDiffOn_extChartAt_symm_prod {F : M × E → M} {U : Set M}
+    (hF : ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞ F (U ×ˢ univ)) (z₀ : M) :
+    ContMDiffOn 𝓘(ℝ, E × E) I ∞ (fun q ↦ F ((extChartAt I z₀).symm q.1, q.2))
+      (((extChartAt I z₀).target ∩ (extChartAt I z₀).symm ⁻¹' U) ×ˢ univ) := by
+  have hin : ContMDiffOn 𝓘(ℝ, E × E) (I.prod 𝓘(ℝ, E)) ∞
+      (fun q : E × E ↦ ((extChartAt I z₀).symm q.1, q.2))
+      (((extChartAt I z₀).target ∩ (extChartAt I z₀).symm ⁻¹' U) ×ˢ univ) :=
+    ContMDiffOn.prodMk ((contMDiffOn_extChartAt_symm (I := I) z₀).comp
+      contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1.1) contDiff_snd.contMDiff.contMDiffOn
+  exact hF.comp hin fun q hq ↦ ⟨hq.1.2, mem_univ _⟩
+
 /-- A uniform bound for the Haar measure of the images of a smooth family of maps, on a compact set
 of parameters and points. -/
 private theorem exists_addHaar_image_prodMk_le [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
@@ -355,14 +377,8 @@ private theorem exists_addHaar_image_riemannianExp_le [MeasurableSpace E] [Borel
   have hVo : IsOpen V :=
     ((continuousOn_extChartAt_symm z₀).isOpen_inter_preimage (isOpen_extChartAt_target z₀)
       e.open_baseSet).prod isOpen_univ
-  have hin : ContMDiffOn 𝓘(ℝ, E × E) (I.prod 𝓘(ℝ, E)) ∞
-      (fun q : E × E ↦ (φ.symm q.1, q.2)) V := by
-    refine ContMDiffOn.prodMk ?_ ?_
-    · exact (contMDiffOn_extChartAt_symm (I := I) z₀).comp
-        contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1.1
-    · exact contDiff_snd.contMDiff.contMDiffOn
   have hFG : ContMDiffOn 𝓘(ℝ, E × E) I ∞ (fun q ↦ F (φ.symm q.1, q.2)) V :=
-    hFsm.comp hin fun q hq ↦ ⟨hq.1.2, mem_univ _⟩
+    contMDiffOn_extChartAt_symm_prod hFsm z₀
   have hWo : IsOpen W :=
     hFG.continuousOn.isOpen_inter_preimage hVo (isOpen_extChartAt_source α)
   have hGsm : ContDiffOn ℝ ∞ G W := by
@@ -455,6 +471,31 @@ private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E
   exact (measure_mono himage).trans (h2.trans
     (mul_le_mul_right (measure_mono (inter_subset_left.trans inter_subset_left)) _))
 
+omit [FiniteDimensional ℝ E] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
+  [BorelSpace M] [I.Boundaryless] in
+/-- Near `z₀`, the frame of the trivialization of the tangent bundle at `z₀` is uniformly bounded
+below: `‖a‖ ≤ B * ‖e.symmL ℝ z a‖`. -/
+private theorem exists_closedBall_norm_le_symmL (z₀ : M) :
+    ∃ ρ > 0, ∃ B > (0 : ℝ),
+      Metric.closedBall z₀ ρ ⊆ (trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet ∧
+      Metric.closedBall z₀ ρ ⊆ (extChartAt I z₀).source ∧
+      ∀ z ∈ Metric.closedBall z₀ ρ, ∀ a : E,
+        ‖a‖ ≤ B * ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ := by
+  set e := trivializationAt E (TangentSpace I : M → Type _) z₀
+  obtain ⟨B, hB, hBev⟩ :=
+    eventually_norm_trivializationAt_lt E (TangentSpace I : M → Type _) z₀
+  have hnhds : {z : M | ‖e.continuousLinearMapAt ℝ z‖ < B} ∩ e.baseSet ∩
+      (extChartAt I z₀).source ∈ 𝓝 z₀ :=
+    inter_mem (inter_mem hBev (e.open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' z₀))) (extChartAt_source_mem_nhds z₀)
+  obtain ⟨ρ, hρ, hρsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hnhds
+  refine ⟨ρ, hρ, B, hB, fun z hz ↦ (hρsub hz).1.2, fun z hz ↦ (hρsub hz).2, fun z hz a ↦ ?_⟩
+  calc ‖a‖ = ‖e.continuousLinearMapAt ℝ z (e.symmL ℝ z a)‖ := by
+        rw [e.continuousLinearMapAt_symmL (hρsub hz).1.2]
+    _ ≤ ‖e.continuousLinearMapAt ℝ z‖ * ‖e.symmL ℝ z a‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ B * ‖e.symmL ℝ z a‖ :=
+        mul_le_mul_of_nonneg_right (hρsub hz).1.1.le (norm_nonneg _)
+
 /-- The volume of the annuli centred near a given point. -/
 private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ : M) :
     ∃ N ∈ 𝓝 z₀, ∃ C : ℝ, 0 ≤ C ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
@@ -463,24 +504,10 @@ private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ :
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   set e := trivializationAt E (TangentSpace I : M → Type _) z₀
-  set φ := extChartAt I z₀
   set μ := (finBasis ℝ E).addHaar
-  obtain ⟨B, hB, hBev⟩ :=
-    eventually_norm_trivializationAt_lt E (TangentSpace I : M → Type _) z₀
-  have hnhds : {z : M | ‖e.continuousLinearMapAt ℝ z‖ < B} ∩ e.baseSet ∩ φ.source ∈ 𝓝 z₀ :=
-    inter_mem (inter_mem hBev (e.open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' z₀))) (extChartAt_source_mem_nhds z₀)
-  obtain ⟨ρ, hρ, hρsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hnhds
+  obtain ⟨ρ, hρ, B, hB, hNbase, hNφ, hnorm⟩ := exists_closedBall_norm_le_symmL (I := I) z₀
   set N := Metric.closedBall z₀ ρ
   have hNcpt : IsCompact N := Metric.isClosed_closedBall.isCompact
-  have hNbase : N ⊆ e.baseSet := fun z hz ↦ (hρsub hz).1.2
-  have hNφ : N ⊆ φ.source := fun z hz ↦ (hρsub hz).2
-  have hnorm (z : M) (hz : z ∈ N) (a : E) : ‖a‖ ≤ B * ‖e.symmL ℝ z a‖ := by
-    calc ‖a‖ = ‖e.continuousLinearMapAt ℝ z (e.symmL ℝ z a)‖ := by
-          rw [e.continuousLinearMapAt_symmL (hNbase hz)]
-      _ ≤ ‖e.continuousLinearMapAt ℝ z‖ * ‖e.symmL ℝ z a‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ B * ‖e.symmL ℝ z a‖ :=
-          mul_le_mul_of_nonneg_right (hρsub hz).1.1.le (norm_nonneg _)
   -- a finite cover by compact subsets of chart sources
   have hK (α : M) : ∃ σ > 0, Metric.closedBall α σ ⊆ (chartAt H α).source :=
     Metric.nhds_basis_closedBall.mem_iff.1 (chart_source_mem_nhds H α)

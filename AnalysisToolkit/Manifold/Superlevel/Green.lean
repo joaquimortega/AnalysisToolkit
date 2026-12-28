@@ -55,7 +55,7 @@ private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(�
     AEMeasurable (levelGrad I u U) volume := by
   have hV := isOpen_regularSet (I := I) hUo hu
   have h := aemeasurable_lintegral_level (I := I) (u := u) hV
-    (hu.mono regularSet_subset) (fun x hx ↦ hx.2)
+    (hu.mono regularSet_subset)
     (measurable_indicator_enorm_mgradient hUo hu)
   refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
   · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
@@ -75,7 +75,7 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
     (hψ.comp (measurable_indicator_self hUo hu)).ennreal_ofReal.mul
       (measurable_indicator_enorm_mgradient hUo hu)
   have hco := lintegral_mul_enorm_mgradient_eq (I := I) (u := u) hV
-    (hu.mono regularSet_subset) (fun x hx ↦ hx.2) hfm
+    (hu.mono regularSet_subset) hfm
   have hl : ∫⁻ x in V, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M := by
     have h1 : ∀ x ∈ U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 =

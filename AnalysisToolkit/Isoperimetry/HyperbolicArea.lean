@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.Distance
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.Isometry
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 public import AnalysisToolkit.Disc.Area
+import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 
 /-!
@@ -37,6 +38,48 @@ open scoped ContDiff ENNReal Topology Manifold
 
 namespace AnalysisToolkit.Isoperimetry
 
+/-- The imaginary part of the point that the disc coordinate centred at `i` sends to `w`. -/
+private theorem im_inv_discCoordinate_I {w : ℂ} (hw : w ≠ 1) :
+    (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w)).im =
+      (1 - ‖w‖ ^ 2) / ‖1 - w‖ ^ 2 := by
+  have : Complex.normSq (1 - w) ≠ 0 := (Complex.normSq_pos.2 (sub_ne_zero.2 hw.symm)).ne'
+  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq]
+  simp only [UpperHalfPlane.coe_I, Complex.conj_I, Complex.div_im, ← sub_div]
+  congr 1
+  simp only [neg_mul, sub_neg_eq_add, Complex.add_im, Complex.I_im, Complex.mul_im, Complex.I_re,
+    zero_mul, one_mul, zero_add, Complex.sub_re, Complex.one_re, Complex.add_re, Complex.mul_re,
+    zero_sub, Complex.sub_im, Complex.one_im, mul_neg, neg_neg, Complex.normSq_apply]
+  ring
+
+/-- The density of the hyperbolic area in the disc: the Jacobian of the inverse Cayley transform
+times the density `1 / (Im z)²`. -/
+private theorem enorm_deriv_sq_mul_density {w : ℂ} (hw : ‖w‖ < 1) :
+    ‖((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2‖ₑ ^ 2 *
+        (((1 / ‖(((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) /
+          (1 - w)).im‖₊) ^ 2 : NNReal) : ℝ≥0∞) =
+      ENNReal.ofReal (4 / (1 - ‖w‖ ^ 2) ^ 2) := by
+  have hw1 : w ≠ 1 := by
+    rintro rfl
+    simp at hw
+  have h1w : 0 < ‖1 - w‖ := norm_pos_iff.2 (sub_ne_zero.2 hw1.symm)
+  have h1 : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
+  have h2I : (UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) = 2 * Complex.I := by
+    rw [UpperHalfPlane.coe_I, Complex.conj_I]
+    ring
+  rw [im_inv_discCoordinate_I hw1, h2I]
+  set y := (1 - ‖w‖ ^ 2) / ‖1 - w‖ ^ 2 with hy
+  have hy0 : 0 < y := by positivity
+  have h4 : (((1 / ‖y‖₊) ^ 2 : NNReal) : ℝ≥0∞) = ENNReal.ofReal ((1 / y) ^ 2) := by
+    rw [← ENNReal.ofReal_coe_nnreal]
+    push_cast
+    rw [Real.norm_of_nonneg hy0.le]
+  rw [h4, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_mul (by positivity), hy]
+  congr 1
+  simp only [norm_div, norm_mul, norm_pow, Complex.norm_I, Complex.norm_two]
+  field_simp
+  ring
+
 /-- The area of a set of the upper half-plane whose image in the disc is `s`. -/
 private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet s) :
     volume (UpperHalfPlane.discCoordinate UpperHalfPlane.I ⁻¹' s) =
@@ -44,26 +87,16 @@ private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet
   set c := UpperHalfPlane.discCoordinate UpperHalfPlane.I
   set e := UpperHalfPlane.discCoordinateHomeomorph UpperHalfPlane.I
   set φ : ℂ → ℂ := fun w ↦
-    ((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w) with hφ
+    ((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) * w) / (1 - w)
   have hsymm : ∀ (w : ℂ) (hw : ‖w‖ < 1),
       ((e.symm (.mk w hw) : UpperHalfPlane) : ℂ) = φ w ∧ c (e.symm (.mk w hw)) = w := fun w hw ↦
     ⟨UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply _ _,
       UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm _ _⟩
   have himage : UpperHalfPlane.coe '' (c ⁻¹' s) = φ '' (s ∩ Metric.ball 0 1) := by
-    ext z
-    constructor
-    · rintro ⟨τ, hτ, rfl⟩
-      have h1 := UpperHalfPlane.norm_discCoordinate_lt_one UpperHalfPlane.I τ
-      refine ⟨c τ, ⟨hτ, mem_ball_zero_iff.2 h1⟩, ?_⟩
-      rw [← (hsymm (c τ) h1).1]
-      have h2 : Complex.UnitDisc.mk (c τ) h1 = e τ :=
-        Complex.UnitDisc.coe_injective
-          (UpperHalfPlane.coe_discCoordinateHomeomorph_apply _ _).symm
-      rw [h2, e.symm_apply_apply]
-    · rintro ⟨w, ⟨hws, hw⟩, rfl⟩
-      rw [mem_ball_zero_iff] at hw
-      refine ⟨e.symm (.mk w hw), ?_, (hsymm w hw).1⟩
-      rwa [mem_preimage, (hsymm w hw).2]
+    have hcoe : UpperHalfPlane.coe = φ ∘ c := funext fun τ ↦ by
+      have h := UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply UpperHalfPlane.I (e τ)
+      rwa [e.symm_apply_apply, UpperHalfPlane.coe_discCoordinateHomeomorph_apply] at h
+    rw [hcoe, image_comp, image_preimage_eq_inter_range, UpperHalfPlane.range_discCoordinate]
   have hne : ∀ w ∈ s ∩ Metric.ball (0 : ℂ) 1, w ≠ 1 := by
     rintro w ⟨-, hw⟩ rfl
     simp at hw
@@ -75,57 +108,15 @@ private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet
       apply UpperHalfPlane.coe_injective
       rw [(hsymm v hv1).1, (hsymm w hw1).1, hvw]
     rw [← (hsymm v hv1).2, ← (hsymm w hw1).2, h]
-  set d : ℂ → ℂ := fun w ↦
-    ((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2 with hd
-  have hderiv : ∀ w ∈ s ∩ Metric.ball (0 : ℂ) 1, HasFDerivWithinAt φ
-      ((ContinuousLinearMap.toSpanSingleton ℂ (d w)).restrictScalars ℝ)
-      (s ∩ Metric.ball 0 1) w := fun w hw ↦
-    ((UpperHalfPlane.hasDerivAt_discCoordinateHomeomorph_symm UpperHalfPlane.I
-      (hne w hw)).hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt
+  have hderiv : ∀ w ∈ s ∩ Metric.ball (0 : ℂ) 1, HasDerivAt φ
+      (((UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ)) / (1 - w) ^ 2) w :=
+    fun w hw ↦ UpperHalfPlane.hasDerivAt_discCoordinateHomeomorph_symm UpperHalfPlane.I (hne w hw)
   rw [UpperHalfPlane.volume_eq_lintegral, himage,
-    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume (hs.inter measurableSet_ball)
-      hderiv hinj]
+    TauCeti.lintegral_image_eq_lintegral_enorm_deriv_sq_mul
+      (fun w hw ↦ (hderiv w hw).differentiableAt) (hs.inter measurableSet_ball) hinj]
   refine setLIntegral_congr_fun (hs.inter measurableSet_ball) fun w hw ↦ ?_
-  have hw1 := mem_ball_zero_iff.1 hw.2
-  have h1w : 0 < ‖1 - w‖ := norm_pos_iff.2 (sub_ne_zero.2 (hne w hw).symm)
-  have h1 : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
-  have hdet : ((ContinuousLinearMap.toSpanSingleton ℂ (d w)).restrictScalars ℝ).det =
-      Complex.normSq (d w) := by
-    change LinearMap.det ((LinearMap.toSpanSingleton ℂ ℂ (d w)).restrictScalars ℝ) = _
-    rw [LinearMap.det_restrictScalars, Algebra.norm_complex_apply]
-    congr 1
-    rw [show LinearMap.toSpanSingleton ℂ ℂ (d w) = d w • LinearMap.id by
-      ext; simp, LinearMap.det_smul, finrank_self, pow_one, LinearMap.det_id, mul_one]
-  have hnd : Complex.normSq (d w) = 4 / ‖1 - w‖ ^ 4 := by
-    have h2 : (UpperHalfPlane.I : ℂ) - starRingEnd ℂ (UpperHalfPlane.I : ℂ) =
-        2 * Complex.I := by
-      rw [UpperHalfPlane.coe_I, Complex.conj_I]
-      ring
-    rw [Complex.normSq_eq_norm_sq, hd]
-    simp only [h2, norm_div, norm_mul, norm_pow, Complex.norm_I, Complex.norm_two]
-    ring
-  have him : (φ w).im = (1 - ‖w‖ ^ 2) / ‖1 - w‖ ^ 2 := by
-    have : Complex.normSq (1 - w) ≠ 0 := by
-      rw [Complex.normSq_eq_norm_sq]
-      positivity
-    rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, hφ]
-    simp only [UpperHalfPlane.coe_I, Complex.conj_I, Complex.div_im, ← sub_div]
-    congr 1
-    simp only [neg_mul, sub_neg_eq_add, Complex.add_im, Complex.I_im, Complex.mul_im, Complex.I_re,
-      zero_mul, one_mul, zero_add, Complex.sub_re, Complex.one_re, Complex.add_re, Complex.mul_re,
-      zero_sub, Complex.sub_im, Complex.one_im, mul_neg, neg_neg, Complex.normSq_apply]
-    ring
-  have him0 : 0 < (φ w).im := by
-    rw [him]
-    positivity
-  have h4 : (((1 / ‖(φ w).im‖₊) ^ 2 : NNReal) : ℝ≥0∞) =
-      ENNReal.ofReal ((1 / (φ w).im) ^ 2) := by
-    rw [← ENNReal.ofReal_coe_nnreal]
-    push_cast
-    rw [Real.norm_of_nonneg him0.le]
-  rw [hdet, hnd, abs_of_nonneg (by positivity), h4, ← ENNReal.ofReal_mul (by positivity), him]
-  congr 1
-  field_simp
+  rw [(hderiv w hw).deriv]
+  exact enorm_deriv_sq_mul_density (mem_ball_zero_iff.1 hw.2)
 
 /-- The area of the upper half-plane, read in the disc by the Cayley transform, is `4` times the
 hyperbolic area `dA(z) / (1 - |z|²)²`. -/
