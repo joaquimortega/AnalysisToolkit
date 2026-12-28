@@ -414,9 +414,6 @@ theorem mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add {φ : EuclideanSpac
     ring
   rw [integral_sub (hi₁.const_mul c) (hi₂.div_const 2), integral_const_mul, integral_div,
     ← hre] at hmono
-  change c * ∫ z, (∑ j, ‖α j z‖ ^ 2) * Real.exp (-φ z) ≤
-    (∫ z, ‖dbarAdj φ α z‖ ^ 2 * Real.exp (-φ z)) +
-      (∫ z, (∑ i, ∑ j, ‖a i j z - a j i z‖ ^ 2) * Real.exp (-φ z)) / 2
   linarith
 
 end

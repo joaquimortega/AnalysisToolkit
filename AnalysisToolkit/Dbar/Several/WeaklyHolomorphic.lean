@@ -249,7 +249,6 @@ theorem exists_differentiableOn_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero
     ∃ H : EuclideanSpace ℂ ι → ℂ, DifferentiableOn ℂ H U ∧ u =ᵐ[volume.restrict U] H := by
   obtain ⟨H, hH, huH⟩ := (weaklyHarmonicOn_of_integral_mul_conjWirtingerDeriv_eq_zero
     (U := ⟨U, hU⟩) hu h).exists_harmonicOnNhd_ae_eq
-  change u =ᵐ[volume.restrict U] H at huH
   have hH2 : ContDiffOn ℝ 2 H U := fun x hx ↦ (hH x hx).1.contDiffWithinAt
   refine ⟨H, differentiableOn_of_integral_mul_conjWirtingerDeriv_eq_zero hU
     (hH2.of_le one_le_two) fun χ hχ hχc hχs v ↦ ?_, huH⟩

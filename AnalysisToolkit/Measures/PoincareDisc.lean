@@ -176,7 +176,7 @@ instance BallGeometry.poincareDisc : BallGeometry PoincareDisc where
       exact Real.tanh_lt_one _
     refine ⟨e.symm (UnitDisc.toPoincare (UnitDisc.mk _ ht)), ?_⟩
     rw [← e.dist_eq, e.apply_symm_apply, moveToZero_self, dist_zero_left]
-    change r ≤ Real.artanh ‖((Real.tanh (max r 0) : ℝ) : ℂ)‖
+    simp only [PoincareDisc.toUnitDisc_toPoincare, UnitDisc.coe_mk]
     rw [_root_.Complex.norm_real, Real.norm_of_nonneg (Real.tanh_nonneg_iff.2 (le_max_right _ _)),
       Real.artanh_tanh]
     exact le_max_left _ _

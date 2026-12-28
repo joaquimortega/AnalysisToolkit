@@ -42,7 +42,7 @@ theorem memLp_log_norm_properComplexGaussianScalar (p : ℝ≥0∞) (hp : p ≠ 
     rw [map_norm_sq_properComplexGaussianScalar, ← ENNReal.coe_toNNReal hp]
     exact memLp_log_expMeasure one_pos _
   refine ((h.comp_of_map (by fun_prop)).const_mul 2⁻¹).ae_eq (.of_forall fun z ↦ ?_)
-  change 2⁻¹ * Real.log (‖z‖ ^ 2) = Real.log ‖z‖
+  simp only [Function.comp_apply]
   rw [Real.log_pow, Nat.cast_ofNat]
   ring
 

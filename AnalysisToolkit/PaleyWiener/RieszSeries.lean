@@ -212,7 +212,7 @@ private lemma hasSum_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) {lam 
   have hsum : Summable (AddCircle.fourierCoeff F) :=
     (summable_rieszCoeff θ).congr fun n ↦ (hF n).symm
   have hval : F (lam : AddCircle (2 * Real.pi)) = rieszFun θ lam := by
-    change AddCircle.liftIco (2 * Real.pi) (-Real.pi) (rieszFun θ) lam = _
+    simp only [F, ContinuousMap.coe_mk]
     rcases hlam.2.lt_or_eq with h | h
     · exact AddCircle.liftIco_coe_apply ⟨hlam.1, by rw [hb]; exact h⟩
     · have : ((Real.pi : ℝ) : AddCircle (2 * Real.pi)) = ((-Real.pi : ℝ) : AddCircle _) := by

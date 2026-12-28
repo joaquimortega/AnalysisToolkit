@@ -67,7 +67,6 @@ theorem continuous_sphereOfComplex : Continuous sphereOfComplex := by
   refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)) _
   fin_cases i
   all_goals
-    change Continuous fun z : ℂ ↦ _ / (1 + ‖z‖ ^ 2)
     exact Continuous.div (by fun_prop) (by fun_prop) h
 
 /-- The euclidean distance of two images is twice the chordal distance of the points. -/
@@ -154,13 +153,14 @@ theorem range_sphereOfComplex :
       ring
     refine ⟨z, Subtype.ext (PiLp.ext fun i ↦ ?_)⟩
     fin_cases i
+    -- coordinate `0` of `sphereOfComplex z`, by its definition
     · change 2 * z.re / (1 + ‖z‖ ^ 2) = (P : EuclideanSpace ℝ (Fin 3)) 0
       rw [hn, this, hz]
       field_simp
-    · change 2 * z.im / (1 + ‖z‖ ^ 2) = (P : EuclideanSpace ℝ (Fin 3)) 1
+    · change 2 * z.im / (1 + ‖z‖ ^ 2) = (P : EuclideanSpace ℝ (Fin 3)) 1 -- coordinate `1`
       rw [hn, this, hz]
       field_simp
-    · change (‖z‖ ^ 2 - 1) / (1 + ‖z‖ ^ 2) = (P : EuclideanSpace ℝ (Fin 3)) 2
+    · change (‖z‖ ^ 2 - 1) / (1 + ‖z‖ ^ 2) = (P : EuclideanSpace ℝ (Fin 3)) 2 -- coordinate `2`
       rw [hn, this]
       field_simp
       ring
@@ -325,14 +325,17 @@ private theorem sphereOfComplex_polar (φ : ℝ) {θ : ℝ} (hθ : θ ∈ Ioo 0 
     simp [Complex.polarCoord_symm_apply, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
   refine Subtype.ext (PiLp.ext fun i ↦ ?_)
   fin_cases i
+  -- coordinate `0` of `sphereOfComplex`, by its definition
   · change 2 * (Complex.polarCoord.symm _).re / (1 + ‖Complex.polarCoord.symm _‖ ^ 2) =
       Real.sin θ * Real.cos φ
     rw [hn, h1, hre, hsin]
     field_simp
+  -- coordinate `1`
   · change 2 * (Complex.polarCoord.symm _).im / (1 + ‖Complex.polarCoord.symm _‖ ^ 2) =
       Real.sin θ * Real.sin φ
     rw [hn, h1, him, hsin]
     field_simp
+  -- coordinate `2`
   · change (‖Complex.polarCoord.symm _‖ ^ 2 - 1) / (1 + ‖Complex.polarCoord.symm _‖ ^ 2) =
       Real.cos θ
     rw [hn, h1, hcos]

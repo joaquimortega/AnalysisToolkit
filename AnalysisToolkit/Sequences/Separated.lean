@@ -373,8 +373,7 @@ theorem isSeparatedFor_dist_iff_isSeparated :
   constructor
   · rintro ⟨δ, hδ, h⟩
     refine ⟨(δ / 2).toNNReal, Real.toNNReal_pos.2 (half_pos hδ), fun a ha b hb hab ↦ ?_⟩
-    change ENNReal.ofReal (δ / 2) < edist a b
-    rw [edist_dist]
+    simp only [edist_dist]
     exact (ENNReal.ofReal_lt_ofReal_iff (hδ.trans_le (h a ha b hb hab))).2
       ((half_lt_self hδ).trans_le (h a ha b hb hab))
   · rintro ⟨ε, hε, h⟩

@@ -111,7 +111,7 @@ theorem IsWeightedPolynomial.mul {m : ℕ} (hF : IsWeightedPolynomial n F)
   obtain ⟨p, hp, hF⟩ := hF
   obtain ⟨q, hq, hG⟩ := hG
   refine ⟨p * q, natDegree_mul_le.trans (Nat.add_le_add hp hq), fun z ↦ ?_⟩
-  change F z * G z = _
+  dsimp only
   rw [hF, hG, eval_mul, pow_add, Complex.ofReal_mul, div_mul_div_comm]
 
 /-- The kernels are weighted polynomials. -/
@@ -121,7 +121,7 @@ theorem isWeightedPolynomial_chordalCoh_pow (n : ℕ) (w : ℂ) :
     (Polynomial.C (conj w) * X + Polynomial.C 1) ^ n, ?_, fun z ↦ ?_⟩
   · refine (natDegree_C_mul_le _ _).trans (natDegree_pow_le.trans ?_)
     exact (Nat.mul_le_mul_left n natDegree_linear_le).trans_eq (mul_one n)
-  · change chordalCoh z w ^ n = _
+  · dsimp only
     rw [chordalCoh_pow_eq, eval_mul, eval_C, eval_pow, eval_add, eval_mul, eval_C, eval_C, eval_X,
       add_comm (conj w * z), mul_comm (conj w)]
     ring

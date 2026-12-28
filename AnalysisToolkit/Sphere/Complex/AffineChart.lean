@@ -157,10 +157,11 @@ private theorem lintegral_eq_mul_lintegral_complex_smul {a : ℂ} (ha : a ≠ 0)
   let U : EuclideanSpace ℂ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin d) :=
     ⟨(LinearEquiv.smulOfUnit (R := ℂ) (M := EuclideanSpace ℂ (Fin d))
       (Units.mk0 u hu0)).restrictScalars ℝ, fun z ↦ by
-        change ‖u • z‖ = ‖z‖
+        simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.smulOfUnit,
+          DistribMulAction.toLinearEquiv_apply, Units.smul_def, Units.val_mk0]
         rw [norm_smul, hu1, one_mul]⟩
   have hU : ∀ z, a • z = ‖a‖ • U z := fun z ↦ by
-    change a • z = ‖a‖ • (u • z)
+    change a • z = ‖a‖ • (u • z) -- by definition of `U`, `U z` is `u • z`
     rw [← Complex.coe_smul, smul_smul, hu, mul_inv_cancel_left₀ (by exact_mod_cast hr)]
   have h1 : ∫⁻ z, h (a • z) = ∫⁻ z, h (‖a‖ • z) := by
     simp_rw [hU]
@@ -235,6 +236,7 @@ private theorem apply_sphereDirection_toLp_cons
   congr 1
   apply Subtype.ext
   rw [coe_sphereDirection_of_ne_zero e hne]
+  -- unfold `normalize`; the circle action on the sphere is the scalar multiplication
   change ‖_‖⁻¹ • _ = ((‖a‖ : ℂ)⁻¹ * a) •
     ((√(1 + ‖z‖ ^ 2))⁻¹ • WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ))
   rw [hsmul, norm_smul, norm_toLp_cons_one, ← Complex.coe_smul, ← Complex.coe_smul,
@@ -363,7 +365,8 @@ private theorem lintegral_circle_smul (c : Circle)
   let A : EuclideanSpace ℂ (Fin (d + 1)) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin (d + 1)) :=
     { toLinearEquiv := LinearEquiv.smulOfUnit (Units.mk0 (c : ℂ) c.coe_ne_zero)
       norm_map' := fun z ↦ by
-        change ‖(c : ℂ) • z‖ = ‖z‖
+        simp only [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_apply, Units.smul_def,
+          Units.val_mk0]
         rw [norm_smul, c.norm_coe, one_mul] }
   have h (ζ : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) : c • ζ = A • ζ :=
     Subtype.ext (LinearIsometryEquiv.coe_smul_unitSphere A ζ).symm

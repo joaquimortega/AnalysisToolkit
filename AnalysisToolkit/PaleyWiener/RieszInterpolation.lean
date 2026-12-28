@@ -417,8 +417,6 @@ theorem IsExpTypeLE.norm_deriv_mul_sin_sub_le (ht : IsExpTypeLE t f) (hf : Diffe
     exact (isClosed_le hc continuous_const).closure_subset_iff.2 fun s hs ↦
       norm_deriv_mul_sin_sub_le_of_mem_Ioo ht hf h0 hM hs.1 hs.2 x
   obtain ⟨s, hs, hsθ⟩ := hper.exists_mem_Ico₀ Real.pi_pos θ
-  change F θ ≤ _
-  rw [hsθ]
-  exact hI s (Ico_subset_Icc_self hs)
+  exact hsθ.trans_le (hI s (Ico_subset_Icc_self hs))
 
 end AnalysisToolkit
