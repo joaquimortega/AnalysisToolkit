@@ -88,6 +88,30 @@ private theorem rpow_half_sum_four_le (hp : 0 ≤ p) {x a b c d : ℝ} (hx : 0 �
     _ = 2 ^ p * max (max a b) (max c d) ^ p := Real.mul_rpow zero_le_two hm0
     _ ≤ _ := mul_le_mul_of_nonneg_left hm (by positivity)
 
+/-- For a polynomial `L` of degree less than `m` the conjugate of `z ^ (-m) L(z)` on the circle
+is a polynomial in `z` without constant term. -/
+private theorem exists_eval_eq_conj_div_pow {L : ℂ[X]} {m : ℕ} (hdeg : L.degree < m) :
+    ∃ B : ℂ[X], B.eval 0 = 0 ∧
+      ∀ z : Circle, B.eval (z : ℂ) = starRingEnd ℂ (L.eval (z : ℂ) / (z : ℂ) ^ m) := by
+  set B : ℂ[X] := ∑ j ∈ Finset.range m, monomial (m - j) (starRingEnd ℂ (L.coeff j)) with hB
+  refine ⟨B, ?_, fun z ↦ ?_⟩
+  · rw [hB, eval_finsetSum]
+    refine Finset.sum_eq_zero fun j hj ↦ ?_
+    have : m - j ≠ 0 := by have := Finset.mem_range.1 hj; lia
+    simp [this]
+  have hLs : L.eval (z : ℂ) = ∑ j ∈ Finset.range m, L.coeff j * (z : ℂ) ^ j := by
+    rcases eq_or_ne L 0 with h0 | h0
+    · simp [h0]
+    · exact eval_eq_sum_range' ((natDegree_lt_iff_degree_lt h0).2 hdeg) _
+  have hz : starRingEnd ℂ (z : ℂ) = (z : ℂ)⁻¹ := by
+    rw [← Circle.coe_inv, Circle.coe_inv_eq_conj]
+  rw [hB, eval_finsetSum, hLs, Finset.sum_div, map_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hj' := (Finset.mem_range.1 hj).le
+  rw [eval_monomial, map_div₀, map_mul, map_pow, map_pow, hz, inv_pow, inv_pow,
+    div_inv_eq_mul, pow_sub₀ _ z.coe_ne_zero hj']
+  ring
+
 /-- The analytic part of `z ^ (-m) Q(z)` is a combination of two holomorphic polynomials whose
 real parts are the real and imaginary parts of `z ^ (-m) Q(z)`. -/
 private theorem exists_re_eq (Q : ℂ[X]) (m : ℕ) :
@@ -97,30 +121,11 @@ private theorem exists_re_eq (Q : ℂ[X]) (m : ℕ) :
       C 2 * (Q /ₘ X ^ m) = F - C Complex.I * F' + C (F.eval 0 - Complex.I * F'.eval 0) := by
   set A := Q /ₘ X ^ m
   set L := Q %ₘ X ^ m with hL
-  set B : ℂ[X] := ∑ j ∈ Finset.range m, monomial (m - j) (starRingEnd ℂ (L.coeff j)) with hB
   set q := A.eval 0 with hq
   have hdec : L + X ^ m * A = Q := modByMonic_add_div Q _
-  have hB0 : B.eval 0 = 0 := by
-    rw [hB, eval_finsetSum]
-    refine Finset.sum_eq_zero fun j hj ↦ ?_
-    have : m - j ≠ 0 := by have := Finset.mem_range.1 hj; lia
-    simp [this]
   -- on the circle, `B` is the conjugate of `z ^ (-m) L(z)`
-  have hBz (z : Circle) : B.eval (z : ℂ) = starRingEnd ℂ (L.eval (z : ℂ) / (z : ℂ) ^ m) := by
-    have hdeg : L.degree < m := by
-      simpa [hL] using degree_modByMonic_lt Q (monic_X_pow (R := ℂ) m)
-    have hLs : L.eval (z : ℂ) = ∑ j ∈ Finset.range m, L.coeff j * (z : ℂ) ^ j := by
-      rcases eq_or_ne L 0 with h0 | h0
-      · simp [h0]
-      · exact eval_eq_sum_range' ((natDegree_lt_iff_degree_lt h0).2 hdeg) _
-    have hz : starRingEnd ℂ (z : ℂ) = (z : ℂ)⁻¹ := by
-      rw [← Circle.coe_inv, Circle.coe_inv_eq_conj]
-    rw [hB, eval_finsetSum, hLs, Finset.sum_div, map_sum]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj' := (Finset.mem_range.1 hj).le
-    rw [eval_monomial, map_div₀, map_mul, map_pow, map_pow, hz, inv_pow, inv_pow,
-      div_inv_eq_mul, pow_sub₀ _ z.coe_ne_zero hj']
-    ring
+  obtain ⟨B, hB0, hBz⟩ := exists_eval_eq_conj_div_pow (L := L) (m := m)
+    (by simpa [hL] using degree_modByMonic_lt Q (monic_X_pow (R := ℂ) m))
   have hQz (z : Circle) : Q.eval (z : ℂ) / (z : ℂ) ^ m =
       L.eval (z : ℂ) / (z : ℂ) ^ m + A.eval (z : ℂ) := by
     rw [← hdec, eval_add, eval_mul, eval_pow, eval_X, add_div,
@@ -163,27 +168,33 @@ private theorem exists_re_eq (Q : ℂ[X]) (m : ℕ) :
     rw [e, hF, hF', map_ofNat, map_mul, map_mul, h2]
     linear_combination (A - B - C (q.re : ℂ)) * h1
 
+/-- A holomorphic polynomial `G` with `G(0)` real whose real part is dominated by `|Q|` on the
+circle is bounded in `L^p` by `Q`. -/
+private theorem circlePow_eval_le_of_abs_re_le (hp : 1 < p) (hp2 : p ≤ 2) (G Q : ℂ[X])
+    (hG : (G.eval 0).im = 0)
+    (hGr : ∀ z : Circle, |(G.eval (z : ℂ)).re| ≤ ‖Q.eval (z : ℂ)‖) :
+    circlePow p (G.eval ·) ≤ 2 / (p - 1) * circlePow p (Q.eval ·) := by
+  have hc : 0 < 2 / (p - 1) := div_pos two_pos (by linarith)
+  have hp0 : 0 ≤ p := by linarith
+  refine (circlePow_le_circlePow_re hp hp2 G hG).trans (mul_le_mul_of_nonneg_left ?_ hc.le)
+  have ire : Continuous fun θ : ℝ ↦ ‖(((G.eval (Circle.exp θ : ℂ)).re : ℝ) : ℂ)‖ ^ p :=
+    (Complex.continuous_ofReal.comp
+      (Complex.continuous_re.comp (continuous_eval_circleExp G))).norm.rpow_const
+      fun _ ↦ Or.inr hp0
+  refine intervalIntegral.integral_mono_on Real.two_pi_pos.le (ire.intervalIntegrable _ _)
+    (intervalIntegrable_norm_eval_rpow hp0 Q _ _) fun θ _ ↦ ?_
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  exact Real.rpow_le_rpow (abs_nonneg _) (hGr _) hp0
+
 /-- The analytic part of `z ^ (-m) Q(z)` is bounded in `L^p`, `1 < p ≤ 2`, uniformly in `m` and
 `Q`. -/
 private theorem exists_circlePow_divByMonic_le (hp : 1 < p) (hp2 : p ≤ 2) :
     ∃ K : ℝ, 0 < K ∧ ∀ (Q : ℂ[X]) (m : ℕ),
       circlePow p ((Q /ₘ X ^ m).eval ·) ≤ K * circlePow p (Q.eval ·) := by
-  have hc : 0 < 2 / (p - 1) := div_pos two_pos (by linarith)
+  have : 0 < 2 / (p - 1) := div_pos two_pos (by linarith)
   have hp0 : 0 ≤ p := by linarith
   refine ⟨2 ^ p * (4 * (2 / (p - 1))), by positivity, fun Q m ↦ ?_⟩
   obtain ⟨F, F', hF, hF', hr, hr', he⟩ := exists_re_eq Q m
-  have bound (G : ℂ[X]) (hG : (G.eval 0).im = 0)
-      (hGr : ∀ z : Circle, |(G.eval (z : ℂ)).re| ≤ ‖Q.eval (z : ℂ)‖) :
-      circlePow p (G.eval ·) ≤ 2 / (p - 1) * circlePow p (Q.eval ·) := by
-    refine (circlePow_le_circlePow_re hp hp2 G hG).trans (mul_le_mul_of_nonneg_left ?_ hc.le)
-    have ire : Continuous fun θ : ℝ ↦ ‖(((G.eval (Circle.exp θ : ℂ)).re : ℝ) : ℂ)‖ ^ p :=
-      (Complex.continuous_ofReal.comp
-        (Complex.continuous_re.comp (continuous_eval_circleExp G))).norm.rpow_const
-        fun _ ↦ Or.inr hp0
-    refine intervalIntegral.integral_mono_on Real.two_pi_pos.le (ire.intervalIntegrable _ _)
-      (intervalIntegrable_norm_eval_rpow hp0 Q _ _) fun θ _ ↦ ?_
-    rw [Complex.norm_real, Real.norm_eq_abs]
-    exact Real.rpow_le_rpow (abs_nonneg _) (hGr _) hp0
   have i1 := intervalIntegrable_norm_eval_rpow hp0 F 0 (2 * π)
   have i2 := intervalIntegrable_norm_eval_rpow hp0 F' 0 (2 * π)
   have main : circlePow p ((Q /ₘ X ^ m).eval ·) ≤ 2 ^ p * (circlePow p (F.eval ·) +
@@ -214,8 +225,8 @@ private theorem exists_circlePow_divByMonic_le (hp : 1 < p) (hp2 : p ≤ 2) :
     linarith
   have z1 := two_pi_mul_norm_eval_zero_rpow_le hp0 F
   have z2 := two_pi_mul_norm_eval_zero_rpow_le hp0 F'
-  have b1 := bound F hF hr
-  have b2 := bound F' hF' hr'
+  have b1 := circlePow_eval_le_of_abs_re_le hp hp2 F Q hF hr
+  have b2 := circlePow_eval_le_of_abs_re_le hp hp2 F' Q hF' hr'
   refine main.trans ?_
   rw [mul_assoc (2 ^ p : ℝ)]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)

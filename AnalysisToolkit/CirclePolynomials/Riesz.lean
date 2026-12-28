@@ -247,6 +247,49 @@ private theorem partialSum_eq_sub {u : ℂ → ℂ} {Q : ℂ[X]} {N : ℕ}
   · rw [ite_eq_right h, ite_eq_left (by lia),
       show k - (n + 1) + (N + n + 1) = k + N by lia, sub_self]
 
+/-- The partial sums of `z ^ (-N) Q(z)` are controlled by two analytic parts of shifts of `Q`. -/
+private theorem circlePow_partialSum_div_le (hp : 0 ≤ p) {K : ℝ}
+    (hK : ∀ (Q : ℂ[X]) (m : ℕ),
+      circlePow p ((Q /ₘ X ^ m).eval ·) ≤ K * circlePow p (Q.eval ·))
+    (Q : ℂ[X]) (N n : ℕ) :
+    circlePow p ((partialSum n fun z ↦ Q.eval z / z ^ N).eval ·) ≤
+      2 ^ p * (2 * K * circlePow p (Q.eval ·)) := by
+  have h := circlePow_le_of_norm_le_add hp
+    (f := ((partialSum n fun z ↦ Q.eval z / z ^ N).eval ·))
+    (g := ((Q /ₘ X ^ N).eval ·)) (k := ((Q /ₘ X ^ (N + n + 1)).eval ·))
+    (continuous_eval_circleExp _) (continuous_eval_circleExp _) (continuous_eval_circleExp _)
+    fun z ↦ by
+      rw [partialSum_eq_sub (u := fun z ↦ Q.eval z / z ^ N) (fun _ ↦ rfl) n, eval_sub, eval_mul,
+        eval_pow, eval_X]
+      refine (norm_sub_le _ _).trans_eq ?_
+      rw [norm_mul, norm_pow, Circle.norm_coe, one_pow, one_mul]
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  linarith [hK Q N, hK Q (N + n + 1)]
+
+/-- The partial sums of two functions that are `ε`-close on the circle are close: the error is at
+most `(n + 1) ε`. -/
+private theorem circlePow_partialSum_le_of_norm_sub_le (hp : 0 ≤ p) (n : ℕ) {g U : ℂ → ℂ}
+    (hg : Continuous fun θ : ℝ ↦ g (Circle.exp θ))
+    (hU : Continuous fun θ : ℝ ↦ U (Circle.exp θ)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hgU : ∀ w : Circle, ‖g w - U w‖ ≤ ε) :
+    circlePow p ((partialSum n g).eval ·) ≤
+      2 ^ p * (circlePow p ((partialSum n U).eval ·) + 2 * π * ((n + 1) * ε) ^ p) := by
+  have hδ : 0 ≤ ((n : ℝ) + 1) * ε := by positivity
+  have h := circlePow_le_of_norm_le_add hp (f := ((partialSum n g).eval ·))
+    (g := ((partialSum n U).eval ·)) (k := fun _ ↦ ((((n : ℝ) + 1) * ε : ℝ) : ℂ))
+    (continuous_eval_circleExp _) (continuous_eval_circleExp _) continuous_const fun z ↦ by
+      have hd : ‖(partialSum n g).eval (z : ℂ) - (partialSum n U).eval (z : ℂ)‖ ≤
+          (n + 1) * ε := by
+        rw [eval_partialSum, eval_partialSum, ← Finset.sum_sub_distrib]
+        refine (norm_sum_le_of_le _ (n := fun _ ↦ ε) fun k _ ↦ ?_).trans_eq (by simp)
+        rw [← sub_mul, norm_mul, norm_pow, Circle.norm_coe, one_pow, mul_one]
+        exact norm_circleCoeff_sub_le hg hU hgU _
+      rw [Complex.norm_real, Real.norm_of_nonneg hδ]
+      have := norm_le_norm_add_norm_sub' ((partialSum n g).eval (z : ℂ))
+        ((partialSum n U).eval (z : ℂ))
+      linarith
+  rwa [circlePow_const, Complex.norm_real, Real.norm_of_nonneg hδ] at h
+
 /-- Riesz's theorem for `1 < p ≤ 2`. -/
 private theorem exists_circlePow_partialSum_le_of_le_two (hp : 1 < p) (hp2 : p ≤ 2) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (g : ℂ → ℂ), ContinuousOn g (sphere 0 1) →
@@ -273,39 +316,17 @@ private theorem exists_circlePow_partialSum_le_of_le_two (hp : 1 < p) (hp2 : p �
       rw [← e0]
       refine circlePow_le_of_norm_le_add hp0 (continuous_eval_circleExp Q) hgc
         continuous_const fun z ↦ ?_
-      have e : ‖Q.eval (z : ℂ)‖ = ‖u z‖ := by simp [hQ]
-      rw [e, Complex.norm_real, Real.norm_of_nonneg hε.le]
+      rw [show ‖Q.eval (z : ℂ)‖ = ‖u z‖ by simp [hQ], Complex.norm_real, Real.norm_of_nonneg hε.le]
       have := norm_le_norm_add_norm_sub (g z) (u z)
       linarith [hgu z]
     have hSU : circlePow p ((partialSum n U).eval ·) ≤
         2 ^ p * (2 * K * (2 ^ p * (circlePow p g + 2 * π * ε ^ p))) := by
-      have h := circlePow_le_of_norm_le_add hp0 (f := ((partialSum n U).eval ·))
-        (g := ((Q /ₘ X ^ N).eval ·)) (k := ((Q /ₘ X ^ (N + n + 1)).eval ·))
-        (continuous_eval_circleExp _) (continuous_eval_circleExp _) (continuous_eval_circleExp _)
-        fun z ↦ by
-          rw [partialSum_eq_sub (u := U) (fun _ ↦ rfl) n, eval_sub, eval_mul, eval_pow, eval_X]
-          refine (norm_sub_le _ _).trans_eq ?_
-          rw [norm_mul, norm_pow, Circle.norm_coe, one_pow, one_mul]
-      refine h.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      have h1 := (hKQ Q N).trans (mul_le_mul_of_nonneg_left hQg hK.le)
-      have h2 := (hKQ Q (N + n + 1)).trans (mul_le_mul_of_nonneg_left hQg hK.le)
-      linarith
-    have hδ : 0 ≤ ((n : ℝ) + 1) * ε := by positivity
-    have h := circlePow_le_of_norm_le_add hp0 (f := ((partialSum n g).eval ·))
-      (g := ((partialSum n U).eval ·)) (k := fun _ ↦ ((((n : ℝ) + 1) * ε : ℝ) : ℂ))
-      (continuous_eval_circleExp _) (continuous_eval_circleExp _) continuous_const fun z ↦ by
-        have hd : ‖(partialSum n g).eval (z : ℂ) - (partialSum n U).eval (z : ℂ)‖ ≤
-            (n + 1) * ε := by
-          rw [eval_partialSum, eval_partialSum, ← Finset.sum_sub_distrib]
-          refine (norm_sum_le_of_le _ (n := fun _ ↦ ε) fun k _ ↦ ?_).trans_eq (by simp)
-          rw [← sub_mul, norm_mul, norm_pow, Circle.norm_coe, one_pow, mul_one]
-          exact norm_circleCoeff_sub_le hgc hUc (fun w ↦ hUu w ▸ hgu w) _
-        rw [Complex.norm_real, Real.norm_of_nonneg hδ]
-        have := norm_le_norm_add_norm_sub' ((partialSum n g).eval (z : ℂ))
-          ((partialSum n U).eval (z : ℂ))
-        linarith
-    rw [circlePow_const, Complex.norm_real, Real.norm_of_nonneg hδ] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (add_le_add hSU le_rfl) (by positivity))
+      refine (circlePow_partialSum_div_le hp0 hKQ Q N n).trans ?_
+      have := mul_le_mul_of_nonneg_left hQg hK.le
+      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    refine (circlePow_partialSum_le_of_norm_sub_le hp0 n hgc hUc hε.le
+      fun w ↦ hUu w ▸ hgu w).trans ?_
+    exact mul_le_mul_of_nonneg_left (add_le_add hSU le_rfl) (by positivity)
   have lim : Tendsto (fun ε : ℝ ↦
       2 ^ p * (2 ^ p * (2 * K * (2 ^ p * (circlePow p g + 2 * π * ε ^ p))) +
         2 * π * ((n + 1) * ε) ^ p)) (𝓝[>] 0)
@@ -399,6 +420,27 @@ private theorem integral_norm_mul_norm_le {q : ℝ} (hpq : p.HolderConjugate q) 
   exact integral_mul_le_Lp_mul_Lq_of_nonneg hpq (ae_of_all _ fun _ ↦ norm_nonneg _)
     (ae_of_all _ fun _ ↦ norm_nonneg _) (mem p _ hf.norm) (mem q _ hg.norm)
 
+/-- Solving `I ≤ G ^ (1/p) (C I) ^ (1/q)` for `I`, with conjugate exponents `p` and `q`. -/
+private theorem le_rpow_sub_one_mul_of_le {q I G C : ℝ} (hpq : p.HolderConjugate q) (hI : 0 ≤ I)
+    (hG : 0 ≤ G) (hC : 0 < C) (h : I ≤ G ^ (1 / p) * (C * I) ^ (1 / q)) :
+    I ≤ C ^ (p - 1) * G := by
+  have hp : 1 < p := hpq.lt
+  have hp0 : p ≠ 0 := by linarith
+  rcases hI.eq_or_lt with h0 | h0
+  · rw [← h0]; positivity
+  have h2 : I ^ (1 / p) ≤ G ^ (1 / p) * C ^ (1 / q) := by
+    have e : I = I ^ (1 / p) * I ^ (1 / q) := by
+      rw [← Real.rpow_add h0, one_div, one_div, hpq.inv_add_inv_eq_one, Real.rpow_one]
+    rw [Real.mul_rpow hC.le hI, ← mul_assoc] at h
+    exact le_of_mul_le_mul_right (e.symm.le.trans h) (Real.rpow_pos_of_pos h0 _)
+  have h3 := Real.rpow_le_rpow (Real.rpow_nonneg hI _) h2 hpq.nonneg
+  have e1 : 1 / q * p = p - 1 := by
+    rw [hpq.conjugate_eq, one_div_div, div_mul_cancel₀ _ hp0]
+  rw [Real.mul_rpow (Real.rpow_nonneg hG _) (Real.rpow_nonneg hC.le _),
+    ← Real.rpow_mul hI, ← Real.rpow_mul hG, ← Real.rpow_mul hC.le, one_div_mul_cancel hp0,
+    Real.rpow_one, Real.rpow_one, e1, mul_comm] at h3
+  exact h3
+
 /-- Riesz's theorem for the analytic partial sums of a continuous function. -/
 private theorem exists_circlePow_partialSum_le (hp : 1 < p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (g : ℂ → ℂ), ContinuousOn g (sphere 0 1) →
@@ -444,21 +486,7 @@ private theorem exists_circlePow_partialSum_le (hp : 1 < p) :
     refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (circlePow_nonneg _ _) ?_
       (one_div_nonneg.2 hpq.symm.nonneg)) (Real.rpow_nonneg hG0 _)
     exact hhq ▸ hCq n h hhc.continuousOn
-  rcases hI0.eq_or_lt with h0 | h0
-  · rw [← h0]; positivity
-  have h2 : I ^ (1 / p) ≤ circlePow p g ^ (1 / p) * C ^ (1 / q) := by
-    have e : I = I ^ (1 / p) * I ^ (1 / q) := by
-      rw [← Real.rpow_add h0, one_div, one_div, hpq.inv_add_inv_eq_one, Real.rpow_one]
-    rw [Real.mul_rpow hC.le hI0, ← mul_assoc] at main
-    exact le_of_mul_le_mul_right (e.symm.le.trans main) (Real.rpow_pos_of_pos h0 _)
-  have h3 := Real.rpow_le_rpow (Real.rpow_nonneg hI0 _) h2 hpq.nonneg
-  have hp0 : p ≠ 0 := by linarith
-  have e1 : 1 / q * p = p - 1 := by
-    rw [hq, one_div_div, div_mul_cancel₀ _ hp0]
-  rw [Real.mul_rpow (Real.rpow_nonneg hG0 _) (Real.rpow_nonneg hC.le _),
-    ← Real.rpow_mul hI0, ← Real.rpow_mul hG0, ← Real.rpow_mul hC.le, one_div_mul_cancel hp0,
-    Real.rpow_one, Real.rpow_one, e1, mul_comm] at h3
-  exact h3
+  exact le_rpow_sub_one_mul_of_le hpq hI0 hG0 hC main
 
 /-! ## Statements -/
 
