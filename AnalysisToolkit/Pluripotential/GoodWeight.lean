@@ -152,6 +152,27 @@ theorem differentiable_polyEval_line (p : MvPolynomial (Fin n) ℂ) (z w : Cn n)
   simp only [← hq]
   exact q.differentiable
 
+/-- The integral of `f g` over a centred ball does not change under a rotation which preserves
+`g`. -/
+private lemma setIntegral_ball_comp_smul {f g : Cn n → ℝ} {c : ℂ} (hc : ‖c‖ = 1)
+    (hg : ∀ w, g (c • w) = g w) (ρ : ℝ) :
+    ∫ w in ball 0 ρ, f (c • w) * g w = ∫ w in ball 0 ρ, f w * g w := by
+  have h0 : c ≠ 0 := norm_ne_zero_iff.1 (by rw [hc]; exact one_ne_zero)
+  let A : Cn n ≃ₗᵢ[ℝ] Cn n :=
+    { (LinearEquiv.smulOfNeZero ℂ (Cn n) c h0).restrictScalars ℝ with
+      norm_map' := fun w ↦ by
+        -- the underlying map is `w ↦ c • w`
+        change ‖c • w‖ = ‖w‖
+        rw [norm_smul, hc, one_mul] }
+  have hA (w : Cn n) : A w = c • w := rfl
+  have hpre : A ⁻¹' ball 0 ρ = ball 0 ρ := by
+    ext w
+    simp
+  have h := A.measurePreserving.setIntegral_preimage_emb
+    A.toHomeomorph.measurableEmbedding (fun w ↦ f w * g w) (ball 0 ρ)
+  rw [hpre] at h
+  simpa only [hA, hg] using h
+
 /-- The sub-mean value property of `|F|²` on the ball of radius `ρ` and centre `0`, integrated
 against a weight `g ≥ 0` which is invariant under the rotations `w ↦ e^{iθ} w`:
 `|F 0|² ∫ g ≤ ∫ |F|² g`, for `F` continuous on `ℂⁿ` and holomorphic on the complex lines through
@@ -169,22 +190,8 @@ theorem sq_norm_mul_setIntegral_le {F : Cn n → ℂ} (hF : Continuous F)
     (hf.continuousOn.integrableOn_compact (isCompact_closedBall 0 ρ)).mono_set
       ball_subset_closedBall
   -- the integral does not change under the rotations
-  have hrot (θ : ℝ) : ∫ w in ball 0 ρ, ‖F (c θ • w)‖ ^ 2 * g w = I := by
-    have h0 : c θ ≠ 0 := Complex.exp_ne_zero _
-    let A : Cn n ≃ₗᵢ[ℝ] Cn n :=
-      { (LinearEquiv.smulOfNeZero ℂ (Cn n) (c θ) h0).restrictScalars ℝ with
-        norm_map' := fun w ↦ by
-          change ‖c θ • w‖ = ‖w‖
-          rw [norm_smul, hc1, one_mul] }
-    have hA (w : Cn n) : A w = c θ • w := rfl
-    have hpre : A ⁻¹' ball 0 ρ = ball 0 ρ := by
-      ext w
-      simp
-    have h := A.measurePreserving.setIntegral_preimage_emb
-      A.toHomeomorph.measurableEmbedding (fun w ↦ ‖F w‖ ^ 2 * g w) (ball 0 ρ)
-    rw [hpre] at h
-    simp only [hA, hinv _ (hc1 θ)] at h
-    exact h
+  have hrot (θ : ℝ) : ∫ w in ball 0 ρ, ‖F (c θ • w)‖ ^ 2 * g w = I :=
+    setIntegral_ball_comp_smul (f := fun w ↦ ‖F w‖ ^ 2) (hc1 θ) (hinv _ (hc1 θ)) ρ
   -- the sub-mean value property on a circle
   have hsub (w : Cn n) : ‖F 0‖ ^ 2 ≤
       (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, ‖F (c θ • w)‖ ^ 2 := by
@@ -247,6 +254,42 @@ private lemma exists_le_add_fderiv_add_sq {u : Cn n → ℝ} (hu : ContDiff ℝ 
   rw [mul_assoc, ← sq] at h1
   linarith
 
+/-- The polynomial `p`, translated to `z` and multiplied by the holomorphic exponential which
+removes the linear part `λ` of the weight. -/
+private lemma exists_twisted_polyEval (p : MvPolynomial (Fin n) ℂ) (z : Cn n) (lam : Cn n →L[ℝ] ℝ)
+    (k : ℕ) : ∃ F : Cn n → ℂ, Continuous F ∧ (∀ w, Differentiable ℂ fun ζ : ℂ ↦ F (ζ • w)) ∧
+      ∀ w, ‖F w‖ ^ 2 = ‖polyEval p (z + w)‖ ^ 2 * Real.exp (-(k * lam w)) := by
+  set ℓ : Cn n →L[ℂ] ℂ := StrongDual.extendRCLike (𝕜 := ℂ) lam with hℓ
+  have hℓre (w : Cn n) : (ℓ w).re = lam w := by
+    simp [hℓ, StrongDual.extendRCLike_apply]
+  set F : Cn n → ℂ := fun w ↦ polyEval p (z + w) * Complex.exp (-(k / 2 : ℂ) * ℓ w) with hF
+  refine ⟨F, ((continuous_polyEval p).comp (by fun_prop)).mul (by fun_prop), fun w ↦ ?_,
+    fun w ↦ ?_⟩
+  · simp only [hF, map_smul]
+    exact (differentiable_polyEval_line p z w).fun_mul (by fun_prop)
+  have h : (-(k / 2 : ℂ) * ℓ w).re = -(k * lam w) / 2 := by
+    have hc : (-(k / 2 : ℂ)) = ((-(k / 2) : ℝ) : ℂ) := by push_cast; ring
+    rw [hc, Complex.re_ofReal_mul, hℓre]
+    ring
+  rw [hF, norm_mul, mul_pow, Complex.norm_exp, h, ← Real.exp_natCast_mul]
+  congr 2
+  push_cast
+  ring
+
+/-- A bound on a ball by a multiple of a translate of an integrable function `f ≥ 0` bounds the
+integral on the ball. -/
+private lemma setIntegral_le_exp_mul_integral {F : Cn n → ℂ} {f : Cn n → ℝ} {z : Cn n} {E r : ℝ}
+    (hF : Continuous F) (hfi : Integrable f) (h0 : ∀ w, 0 ≤ E * f w)
+    (h : ∀ w ∈ ball (0 : Cn n) r, ‖F w‖ ^ 2 ≤ E * f (z + w)) :
+    ∫ w in ball 0 r, ‖F w‖ ^ 2 ≤ E * ∫ w, f w := by
+  have hfi' : Integrable fun w ↦ E * f (z + w) := (hfi.comp_add_left z).const_mul E
+  refine (setIntegral_mono_on (g := fun w ↦ E * f (z + w))
+    ((hF.norm.pow 2).continuousOn.integrableOn_compact
+      (isCompact_closedBall 0 r) |>.mono_set ball_subset_closedBall)
+    hfi'.integrableOn measurableSet_ball h).trans ?_
+  refine (setIntegral_le_integral hfi' (.of_forall fun w ↦ h0 (z + w))).trans_eq ?_
+  rw [integral_const_mul, integral_add_left_eq_self f z]
+
 /-- The local upper bound for the polynomials, uniform on a compact set `S`: `|p|² e^{-kφ} ≤ C kⁿ ∫
 |p|² e^{-kφ}` on `S` if `deg p ≤ k` and `n < k ε`. The constant `C` depends on `φ` and `S`, and not
 on `k` and `p`. The proof is the sub-mean value property in a ball of radius `k ^ (-1/2)`. -/
@@ -270,25 +313,7 @@ theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) {S : Set (Cn
   have hr2 : r ^ 2 = (k : ℝ)⁻¹ := by rw [hr, inv_pow, Real.sq_sqrt (by positivity)]
   have hTaylor (w : Cn n) (hw : ‖w‖ ≤ r) : φ (z + w) ≤ φ z + fderiv ℝ φ z w + M * r ^ 2 :=
     (hM z hz w (hw.trans hr1)).trans (by gcongr)
-  set ℓ : Cn n →L[ℂ] ℂ := StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ φ z) with hℓ
-  have hℓre (w : Cn n) : (ℓ w).re = fderiv ℝ φ z w := by
-    simp [hℓ, StrongDual.extendRCLike_apply]
-  set F : Cn n → ℂ := fun w ↦ polyEval p (z + w) * Complex.exp (-(k / 2 : ℂ) * ℓ w) with hF
-  have hFsq (w : Cn n) :
-      ‖F w‖ ^ 2 = ‖polyEval p (z + w)‖ ^ 2 * Real.exp (-(k * fderiv ℝ φ z w)) := by
-    have h : (-(k / 2 : ℂ) * ℓ w).re = -(k * fderiv ℝ φ z w) / 2 := by
-      have hc : (-(k / 2 : ℂ)) = ((-(k / 2) : ℝ) : ℂ) := by push_cast; ring
-      rw [hc, Complex.re_ofReal_mul, hℓre]
-      ring
-    rw [hF, norm_mul, mul_pow, Complex.norm_exp, h, ← Real.exp_natCast_mul]
-    congr 2
-    push_cast
-    ring
-  have hFc : Continuous F :=
-    ((continuous_polyEval p).comp (by fun_prop)).mul (by fun_prop)
-  have hFd (w : Cn n) : Differentiable ℂ fun ζ : ℂ ↦ F (ζ • w) := by
-    simp only [hF, map_smul]
-    exact (differentiable_polyEval_line p z w).fun_mul (by fun_prop)
+  obtain ⟨F, hFc, hFd, hFsq⟩ := exists_twisted_polyEval p z (fderiv ℝ φ z) k
   have hmain := sq_norm_mul_setIntegral_le hFc hFd (g := fun _ ↦ 1) continuous_const
     (fun _ ↦ zero_le_one) (fun _ _ _ ↦ rfl) r
   simp only [mul_one, setIntegral_const, smul_eq_mul] at hmain
@@ -302,23 +327,16 @@ theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) {S : Set (Cn
   have hfi : Integrable f := (hφ.isAdmissible hk).integrable p hp
   set E : ℝ := Real.exp M * Real.exp (k * φ z) with hE
   have hbound : ∫ w in ball 0 r, ‖F w‖ ^ 2 ≤ E * ∫ w, f w := by
-    have hfi' : Integrable fun w ↦ E * f (z + w) := (hfi.comp_add_left z).const_mul E
-    refine (setIntegral_mono_on (g := fun w ↦ E * f (z + w))
-      ((hFc.norm.pow 2).continuousOn.integrableOn_compact
-        (isCompact_closedBall 0 r) |>.mono_set ball_subset_closedBall)
-      hfi'.integrableOn measurableSet_ball fun w hw ↦ ?_).trans ?_
-    · rw [Pi.pow_apply, hFsq, hE, hf]
-      beta_reduce
-      rw [mul_comm (Real.exp M * _), mul_assoc, ← Real.exp_add, ← Real.exp_add]
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
-      have h1 := mul_le_mul_of_nonneg_left (hTaylor w (mem_ball_zero_iff.1 hw).le)
-        (Nat.cast_nonneg (α := ℝ) k)
-      have h2 : (k : ℝ) * (M * r ^ 2) = M := by
-        rw [hr2, mul_left_comm, mul_inv_cancel₀ (by positivity), mul_one]
-      linarith
-    · refine (setIntegral_le_integral hfi' (.of_forall fun w ↦ ?_)).trans_eq ?_
-      · exact mul_nonneg (by positivity) (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)
-      · rw [integral_const_mul, integral_add_left_eq_self f z]
+    refine setIntegral_le_exp_mul_integral (z := z) hFc hfi (fun w ↦ by positivity) fun w hw ↦ ?_
+    rw [hFsq, hE, hf]
+    beta_reduce
+    rw [mul_comm (Real.exp M * _), mul_assoc, ← Real.exp_add, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
+    have h1 := mul_le_mul_of_nonneg_left (hTaylor w (mem_ball_zero_iff.1 hw).le)
+      (Nat.cast_nonneg (α := ℝ) k)
+    have h2 : (k : ℝ) * (M * r ^ 2) = M := by
+      rw [hr2, mul_left_comm, mul_inv_cancel₀ (by positivity), mul_one]
+    linarith
   have h := hmain.trans hbound
   have hkn : (0 : ℝ) < (k : ℝ) ^ n := by positivity
   rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
@@ -370,6 +388,49 @@ private lemma bergmanFun_le_exp_logWeight {k : ℕ} {e : Idx n k → MvPolynomia
   · ring
   · ring
 
+/-- The Bergman function is at most `kⁿ` times a function independent of `k ≥ k₀`: a constant on
+the ball of radius `e^{(M + C)/ε}` and the decay at infinity outside. -/
+private lemma bergmanFun_le_pow_mul_indicator_add {k k₀ : ℕ}
+    {e : Idx n k → MvPolynomial (Fin n) ℂ} (he : IsPolyONB volume φ k e) (hk0 : k ≠ 0)
+    (hkk : k₀ ≤ k) {C C₁ C₂ M : ℝ} (hD0 : 0 ≤ M + C) (hε : 0 < ε)
+    (hC : ∀ z, (1 + ε) * logWeight z - C ≤ φ z) (hM : ∀ w ∈ closedBall (0 : Cn n) 1, φ w ≤ M)
+    (hC₁0 : 0 < C₁) (hC₁ : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
+      ∀ w ∈ closedBall (0 : Cn n) 1, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ≤
+        C₁ * (k : ℝ) ^ n * ∫ x, ‖polyEval p x‖ ^ 2 * Real.exp (-(k * φ x)))
+    (hC₂0 : 0 < C₂) (hC₂ : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
+      ∀ w ∈ closedBall (0 : Cn n) (Real.exp ((M + C) / ε)),
+        ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ≤
+          C₂ * (k : ℝ) ^ n * ∫ x, ‖polyEval p x‖ ^ 2 * Real.exp (-(k * φ x))) (z : Cn n) :
+    bergmanFun φ k e z ≤ (k : ℝ) ^ n *
+      ((closedBall (0 : Cn n) (Real.exp ((M + C) / ε))).indicator (fun _ ↦ C₂) z +
+        C₁ * Real.exp (k₀ * (M + C - ε * logWeight z))) := by
+  set D : ℝ := M + C
+  set R : ℝ := Real.exp (D / ε)
+  have hkn : (0 : ℝ) < (k : ℝ) ^ n :=
+    pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hk0)) n
+  by_cases hz : z ∈ closedBall (0 : Cn n) R
+  · have h1 : bergmanFun φ k e z ≤ C₂ * (k : ℝ) ^ n :=
+      he.bergmanFun_le fun p hp ↦ hC₂ p hp z hz
+    refine h1.trans ?_
+    rw [mul_comm]
+    refine mul_le_mul_of_nonneg_left ?_ hkn.le
+    rw [indicator_of_mem hz]
+    exact le_add_of_nonneg_right (by positivity)
+  have hDz : D - ε * logWeight z ≤ 0 := by
+    rw [mem_closedBall_zero_iff, not_le] at hz
+    have h1 : Real.exp (D / ε) ≤ 1 + ‖z‖ ^ 2 := by
+      have h2 : (1 : ℝ) ≤ R := Real.one_le_exp (div_nonneg hD0 hε.le)
+      nlinarith
+    have h3 : D / ε ≤ logWeight z := (Real.le_log_iff_exp_le (by positivity)).2 h1
+    rw [div_le_iff₀ hε] at h3
+    linarith
+  refine (bergmanFun_le_exp_logWeight he hk0 hC hM hC₁0 hC₁ z).trans ?_
+  rw [mul_comm C₁, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hkn.le
+  refine le_add_of_nonneg_of_le (indicator_nonneg (fun _ _ ↦ hC₂0.le) z)
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hC₁0.le)
+  exact mul_le_mul_of_nonpos_right (by exact_mod_cast hkk) hDz
+
 /-- The normalized Bergman functions `N_k⁻¹ B_k` of a good weight have a common integrable majorant
 `G`, for all large `k`. -/
 theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε) :
@@ -396,7 +457,7 @@ theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε)
   have hk₀ε : (n + 2 : ℝ) ≤ k₀ * ε := (div_le_iff₀ hε).1 hk₀
   set A : ℝ := n.factorial + 1
   have : 0 < A := by positivity
-  set G₁ : Cn n → ℝ := (closedBall (0 : Cn n) R).indicator fun _ ↦ C₂ with hG₁
+  set G₁ : Cn n → ℝ := (closedBall (0 : Cn n) R).indicator fun _ ↦ C₂
   set G₂ : Cn n → ℝ := fun z ↦ C₁ * Real.exp (k₀ * (D - ε * logWeight z))
   have hG₁0 (z : Cn n) : 0 ≤ G₁ z := indicator_nonneg (fun _ _ ↦ hC₂0.le) z
   have hG₂0 (z : Cn n) : 0 ≤ G₂ z := by positivity
@@ -417,32 +478,12 @@ theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε)
     have : (k₀ : ℝ) * ε ≤ k * ε := mul_le_mul_of_nonneg_right (by exact_mod_cast hkk) hε.le
     linarith
   have hN := cast_card_idx_pos n k
-  have hkn : (0 : ℝ) < (k : ℝ) ^ n := by positivity
+  have : (0 : ℝ) < (k : ℝ) ^ n := by positivity
   suffices h : bergmanFun φ k e z ≤ (k : ℝ) ^ n * (G₁ z + G₂ z) by
     refine (mul_le_mul_of_nonneg_left h (inv_nonneg.2 hN.le)).trans ?_
     rw [← mul_assoc, inv_mul_eq_div]
     exact mul_le_mul_of_nonneg_right hkA (add_nonneg (hG₁0 z) (hG₂0 z))
-  by_cases hz : z ∈ closedBall (0 : Cn n) R
-  · have h1 : bergmanFun φ k e z ≤ C₂ * (k : ℝ) ^ n :=
-      he.bergmanFun_le fun p hp ↦ hC₂ k hkε p hp z hz
-    refine h1.trans ?_
-    rw [mul_comm]
-    refine mul_le_mul_of_nonneg_left ?_ hkn.le
-    rw [hG₁, indicator_of_mem hz]
-    exact le_add_of_nonneg_right (hG₂0 z)
-  have hDz : D - ε * logWeight z ≤ 0 := by
-    rw [mem_closedBall_zero_iff, not_le] at hz
-    have h1 : Real.exp (D / ε) ≤ 1 + ‖z‖ ^ 2 := by
-      have h2 : (1 : ℝ) ≤ R := Real.one_le_exp (div_nonneg hD0 hε.le)
-      nlinarith
-    have h3 : D / ε ≤ logWeight z := (Real.le_log_iff_exp_le (by positivity)).2 h1
-    rw [div_le_iff₀ hε] at h3
-    linarith
-  refine (bergmanFun_le_exp_logWeight he hk0 hC hMz hC₁0 (hC₁ k hkε) z).trans ?_
-  rw [mul_comm C₁, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ hkn.le
-  refine le_add_of_nonneg_of_le (hG₁0 z) (mul_le_mul_of_nonneg_left
-    (Real.exp_le_exp.2 ?_) hC₁0.le)
-  exact mul_le_mul_of_nonpos_right (by exact_mod_cast hkk) hDz
+  exact bergmanFun_le_pow_mul_indicator_add he hk0 hkk hD0 hε hC hMz hC₁0 (hC₁ k hkε)
+    hC₂0 (fun p hp ↦ hC₂ k hkε p hp) z
 
 end AnalysisToolkit.Pluripotential
