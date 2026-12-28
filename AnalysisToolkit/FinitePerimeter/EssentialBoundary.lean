@@ -189,8 +189,8 @@ theorem essentialBoundary_preimage_linearIsometryEquiv {F : Type*} [NormedAddCom
 
 /-- **De Giorgi and Federer**: the perimeter of a set in an open set `Ω` is the measure `H^{d-1}`
 of the part of its essential boundary in `Ω`, also when one of them is infinite. Here `H^{d-1}` is
-`μHE[d - 1]`, the Hausdorff measure with the Euclidean normalization, which is not that of
-Mathlib's `μH[d - 1]`. In dimension `0` both sides are `0`. -/
+`μHE[d - 1]`, the Hausdorff measure with the Euclidean normalization, a constant multiple of
+Mathlib's `μH[d - 1]`; the constant is `1` for `d ≤ 2`. In dimension `0` both sides are `0`. -/
 theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet
     {s : Set E} (hs : NullMeasurableSet s volume) (Ω : TopologicalSpace.Opens E) :
     TauCeti.perimeter volume Ω s =

@@ -255,12 +255,14 @@ private lemma tendsto_interaction_of_close_to_radial {p : ℝ} (hp : 1 ≤ p) {f
   have hGs (i : ι) (x y : E) : G i x y = G i y x := by
     simp only [G, indicator_apply, Metric.mem_ball, dist_comm y x, edist_comm y x, hsym i y x]
   have hEF : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) l (𝓝 0) := by
-    refine tendsto_lintegral_eNorm_sub_rpow_mul hf hp hN hFm hFs hfar fun i x hx ↦ ?_
+    refine tendsto_lintegral_eNorm_sub_rpow_mul hf (zero_lt_one.trans_le hp) hN hFm
+      hFs hfar fun i x hx ↦ ?_
     simp only [F, lintegral_indicator measurableSet_ball.compl]
     exact le_iSup₂ (f := fun x _ ↦ ∫⁻ y in (Metric.ball x δ)ᶜ, ϱ i x y / edist x y ^ p) x
       (hfK x hx)
   have hEG : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) l (𝓝 0) := by
-    refine tendsto_lintegral_eNorm_sub_rpow_mul hf hp hN hGm hGs hnear fun i x hx ↦ ?_
+    refine tendsto_lintegral_eNorm_sub_rpow_mul hf (zero_lt_one.trans_le hp) hN hGm
+      hGs hnear fun i x hx ↦ ?_
     simp only [G, lintegral_indicator measurableSet_ball]
     exact le_iSup₂ (f := fun x _ ↦ ∫⁻ y in Metric.ball x δ,
       ‖(ϱ i x y).toReal - H i (dist x y)‖ₑ / edist x y ^ p) x (hfK x hx)

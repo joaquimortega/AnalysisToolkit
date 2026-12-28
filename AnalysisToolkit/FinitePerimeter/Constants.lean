@@ -221,11 +221,24 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : 0 <
   exact ((ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 (by positivity)).ne'
     ENNReal.ofReal_ne_top).1 hpol).symm
 
-/-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d ≥ 1`, with
-the normalized surface measure. -/
-theorem lintegral_eNorm_inner_rpow [Nontrivial E] {p : ℝ} (hp : 0 < p) (v : E) :
+/-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the
+normalized surface measure, for `p ≥ 0`. In dimension `0` the sphere is empty and both sides are
+`0`. -/
+theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : 0 ≤ p) (v : E) :
     ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · have : IsEmpty (Metric.sphere (0 : E) 1) :=
+      ⟨fun x ↦ by have := x.property; simp [Subsingleton.elim (x : E) 0] at this⟩
+    simp [Module.finrank_zero_of_subsingleton]
+  rcases hp.eq_or_lt with rfl | hp
+  · have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2)
+      (by have : 0 < Module.finrank ℝ E := Module.finrank_pos
+          positivity)
+    have h1 : bbmConst (Module.finrank ℝ E) 0 = 1 := by
+      rw [bbmConst, add_zero, zero_add, Real.Gamma_one_half_eq]
+      field_simp
+    simp [h1]
   rcases eq_or_ne v 0 with rfl | hv
   · simp [ENNReal.zero_rpow_of_pos hp]
   set u := ‖v‖⁻¹ • v with huv

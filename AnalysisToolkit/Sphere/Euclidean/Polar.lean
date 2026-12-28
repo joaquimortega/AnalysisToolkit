@@ -35,9 +35,10 @@ namespace AnalysisToolkit
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Polar coordinates with a radius and a direction, the two are independent:
-`∫ g(|h|) F(h/|h|) dh = (∫ g(|h|) dh) (∫ F dσ)`. In dimension `0` this can fail,
-because the sphere is empty. -/
+/-- The norm and the direction of a vector are independent for a radial weight:
+`∫ g(|h|) F(h/|h|) dh = (∫ g(|h|) dh) (∫ F dσ)`, also if the integral of the weight is infinite.
+For a finite radial measure see `TauCeti.Probability.map_sphereDirection_prod_norm_withDensity`.
+In dimension `0` this can fail, because the sphere is empty and the right side is `0`. -/
 theorem lintegral_comp_norm_mul_comp_direction [Nontrivial E] {g : ℝ → ℝ≥0∞} (hg : Measurable g)
     {F : E → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ h : E, g ‖h‖ * F (‖h‖⁻¹ • h) =
