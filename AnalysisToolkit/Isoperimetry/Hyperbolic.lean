@@ -17,12 +17,24 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 /-!
 # The isoperimetric inequality of the hyperbolic plane
 
-The reflections in geodesics preserve the area, so discs have the smallest neighbourhoods
+`4π |A| + |A|² ≤ |∂A|²` for the open, relatively compact sets `A ≠ ∅` of the hyperbolic plane (the
+upper half-plane with the Poincaré metric, of curvature `-1`) with smooth boundary. The reflections
+in geodesics preserve the area, so discs have the smallest neighbourhoods
 (`measure_thickening_ball_le`), and the inequality follows from the growth of the area of a disc.
-The paper quotes the inequality. The curvature here is `-1`; the paper divides the area by `4π`.
+
+## Main results
+
+* `isoperimetricInequality_upperHalfPlane`: the inequality, for any Riemannian structure on the
+  upper half-plane with the Poincaré metric, and for `volume` of `UpperHalfPlane`. The statement
+  uses Mathlib and the definitions of this library only.
+* `isoperimetricInequality_upperHalfPlane_poincare`: the same for the Poincaré metric of Tau Ceti.
+* `isRegularProfile_upperHalfPlane`: the profile `4πx + x²` is regular on `(0, ∞)`.
+
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/Hyperbolic.lean`. Changes: the measure is
+`volume`; the regularity of the profile is a separate statement.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold
@@ -249,7 +261,8 @@ theorem isRegularProfile_upperHalfPlane :
 
 /-- The isoperimetric inequality of the hyperbolic plane, for the Poincaré metric of Tau Ceti. -/
 theorem isoperimetricInequality_upperHalfPlane_poincare :
-    IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane) fun x ↦ 4 * Real.pi * x + x ^ 2 := by
+    IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane)
+      fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   have hvol : riemannianVolume 𝓘(ℝ, ℂ) UpperHalfPlane = volume :=
     UpperHalfPlane.riemannianVolume_eq_volume
   have : (volume : Measure UpperHalfPlane).IsOpenPosMeasure := by
@@ -298,14 +311,19 @@ private theorem mvfderiv_upperHalfPlane_coe (z : UpperHalfPlane) (v : TangentSpa
 
 /-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. The
 Riemannian structure `g` is that of the upper half-plane, `⟪v, w⟫ = ⟪dι(v), dι(w)⟫ / (Im z)²` for
-the inclusion `ι` in `ℂ`. -/
-theorem isoperimetricInequality_upperHalfPlane
+the inclusion `ι` in `ℂ`.
+
+The assumption that the upper half-plane is a real `C¹` manifold always holds (Tau Ceti has the
+instance). It is there so that the statement can be read with Mathlib alone, which only has the
+complex structure. -/
+theorem isoperimetricInequality_upperHalfPlane (_ : IsManifold 𝓘(ℝ, ℂ) 1 UpperHalfPlane)
     (g : RiemannianBundle fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
     (_ : IsContinuousRiemannianBundle ℂ fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
     (hg : ∀ (z : UpperHalfPlane) (v w : TangentSpace 𝓘(ℝ, ℂ) z),
       inner ℝ v w = inner ℝ (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v)
         (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z w) / z.im ^ 2) :
-    IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane) fun x ↦ 4 * Real.pi * x + x ^ 2 := by
+    IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane)
+      fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   obtain rfl : g = UpperHalfPlane.instRiemannianBundle :=
     Bundle.RiemannianBundle.ext fun z v w ↦ (hg z v w).trans <| by
       rw [mvfderiv_upperHalfPlane_coe, mvfderiv_upperHalfPlane_coe]

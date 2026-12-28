@@ -10,20 +10,34 @@ public import AnalysisToolkit.Isoperimetry.OfThickening
 public import AnalysisToolkit.Isoperimetry.Polarization
 public import AnalysisToolkit.Manifold.Basic
 public import AnalysisToolkit.Isoperimetry.SphereArea
-import AnalysisToolkit.Isoperimetry.Thickening
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # Lévy's isoperimetric inequality of the sphere
 
-The reflections in great circles preserve the area, so caps have the smallest neighbourhoods
-(`measure_thickening_ball_le`), and the inequality follows from the growth of the area of a cap. The
-paper quotes the inequality. The sphere here has radius `1` and area `4π`; the paper normalizes the
-area to `1`.
+`4π |A| - |A|² ≤ |∂A|²` for the open sets `A` of the unit sphere `𝕊²` of `ℝ³` with smooth boundary,
+`A` neither null nor of full area, where `|A|` is the area (the sphere has area `4π`) and `|∂A|` the
+length of the boundary. The reflections in great circles preserve the area, so caps have the
+smallest neighbourhoods (`measure_thickening_ball_le`), and the inequality follows from the growth
+of the area of a cap.
+
+## Main results
+
+* `isoperimetricInequality_sphere`: the inequality, for any Riemannian structure on the sphere with
+  the metric induced by the inclusion and any measure that is its volume. The statement uses
+  Mathlib and the definitions of this library only.
+* `isoperimetricInequality_sphere_roundMetric`: the same for the round metric and the Riemannian
+  volume of Tau Ceti.
+* `isRegularProfile_sphere`: the profile `4πx - x²` is regular on `(0, 4π)`.
+
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/Sphere.lean`. Changes: the volume measure is
+a parameter of the inequality; the regularity of the profile is a separate statement.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold InnerProductGeometry
 open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace EuclideanSpace
@@ -73,20 +87,6 @@ private theorem measure_ball_eq (x : S2) {r : ℝ} (hr : 0 ≤ r) (hrpi : r ≤ 
   ext y
   rw [Metric.mem_ball', dist_eq_angle]
   rfl
-
-/-- Nonempty open sets of the sphere have positive area. -/
-private theorem isOpenPosMeasure_sphere : (riemannianVolume (𝓡 2) S2).IsOpenPosMeasure := by
-  refine ⟨fun U hU ⟨x, hx⟩ ↦ ?_⟩
-  obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.1 hU x hx
-  have h0 : 0 < min ε 1 := lt_min hε one_pos
-  have h1 : min ε 1 ≤ Real.pi := (min_le_right _ _).trans (by linarith [Real.two_le_pi])
-  refine (lt_of_lt_of_le ?_ (measure_mono ((Metric.ball_subset_ball (min_le_left ε 1)).trans
-    hsub))).ne'
-  rw [measure_ball_eq x h0.le h1, ENNReal.ofReal_pos]
-  have : Real.cos (min ε 1) < 1 :=
-    (Real.cos_lt_cos_of_nonneg_of_le_pi le_rfl h1 h0).trans_eq Real.cos_zero
-  have := Real.pi_pos
-  exact mul_pos (by positivity) (by linarith)
 
 /-- The area of the sphere is a uniformly locally doubling measure. -/
 private theorem isUnifLocDoublingMeasure_sphere :
@@ -224,8 +224,8 @@ theorem isoperimetricInequality_sphere_roundMetric :
       (riemannianVolume (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
       fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   have hpi := Real.pi_pos
-  have htot : riemannianVolume (𝓡 2) S2 univ = ENNReal.ofReal (4 * Real.pi) :=
-    riemannianVolume_sphere_univ
+  have htot : riemannianVolume (𝓡 2) S2 univ = ENNReal.ofReal (4 * Real.pi) := by
+    rw [riemannianVolume_sphere_eq_toSphere, toSphere_univ_fin_three]
   have hmass : ∀ x ∈ massInterval (riemannianVolume (𝓡 2) S2 univ), 0 < x ∧ x < 4 * Real.pi := by
     intro x hx
     rw [htot] at hx
@@ -255,7 +255,7 @@ theorem isoperimetricInequality_sphere_roundMetric :
     exact ⟨by positivity, by linear_combination 4 * Real.pi ^ 2 * Real.sin_sq_add_cos_sq r⟩
   · intro A hA r hr hAr
     obtain ⟨h0, h1⟩ := hrad r hr
-    have := isOpenPosMeasure_sphere
+    have : (riemannianVolume (𝓡 2) S2).IsOpenPosMeasure := inferInstance
     have := isUnifLocDoublingMeasure_sphere
     filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 h1)] with ε hε
     have hrε : r + ε ≤ Real.pi := by linarith [hε.2]
