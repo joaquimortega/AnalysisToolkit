@@ -1,8 +1,9 @@
 [[topic]]
 title = "Wirtinger calculus"
 intro = "`dz`, `dbar` for `ℂ → ℂ`, `ddbar = ∂∂̄ = ¼ Δ` for real functions. `cplx φ` is the real function `φ` with complex values."
-modules = ["Complex.Wirtinger.Defs", "Complex.Wirtinger.Basic", "Complex.Wirtinger.Laplacian", "Complex.Wirtinger.IntegrationByParts"]
+modules = ["Complex.Wirtinger.Defs", "Complex.Wirtinger.Basic", "Complex.Wirtinger.Laplacian", "Complex.Wirtinger.IntegrationByParts", "Complex.HarmonicComp"]
 related = [
+  { names = ["InnerProductSpace.HarmonicAt.comp_CLM"], module = "Mathlib.Analysis.InnerProductSpace.Harmonic.Basic", text = "composition on the other side, with a continuous linear map" },
   { names = ["TauCeti.wirtingerDeriv", "TauCeti.conjWirtingerDeriv"], module = "TauCeti.Analysis.Complex.Wirtinger.Basic", text = "the same operators for functions between complex normed spaces, as continuous linear maps, with their calculus" },
   { names = ["InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane"], module = "Mathlib.Analysis.InnerProductSpace.Laplacian", text = "the Laplacian `Laplacian.laplacian` (notation `Δ`), without the factor `¼`" },
 ]
@@ -72,6 +73,18 @@ related = [
 ]
 
 [[topic]]
+title = "The d-bar equation in several variables"
+intro = "Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely."
+modules = ["Dbar.Several.Hormander", "Dbar.Several.Duality", "Dbar.Several.Estimate", "Dbar.Several.Mollify", "Dbar.Several.BasicEstimate", "Dbar.Several.WeaklyHolomorphic", "Dbar.Several.Levi"]
+related = [
+  { names = ["TauCeti.leviForm"], module = "TauCeti.Analysis.Complex.LeviForm.Basic", text = "the Levi form of a real function, with its calculus" },
+  { names = ["TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm"], module = "TauCeti.Analysis.Complex.Wirtinger.LeviForm", text = "the Levi form as a mixed second Wirtinger derivative" },
+  { names = ["TauCeti.exists_contDiff_conjWirtingerDeriv_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.WholeSpace", text = "smooth solutions of `∂̄u = g` for smooth closed forms, without estimate" },
+  { names = ["TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.Weyl", text = "Weyl's lemma for `∂̄` in one variable" },
+  { names = ["TauCeti.sum_re_leviForm_apply_self"], module = "TauCeti.Analysis.Complex.LeviForm.Laplacian", text = "the trace of the Levi form is `Δ/4`" },
+]
+
+[[topic]]
 title = "Subharmonic weights"
 intro = "A weight is a pair `(φ, μ)` with `Δφ = μ` for the standard Laplacian. If a paper has `¼ Δφ = μ`, use `4 • μ`."
 modules = ["Weights.Subharmonic", "Weights.LocalApprox", "Weights.LocalEstimates"]
@@ -100,10 +113,16 @@ related = [
 ]
 
 [[topic]]
+title = "Jones's bounded solution of d-bar in the half-plane"
+intro = "For a finite measure `ρ` carried by `{h ≤ im w}` and `‖θ‖ ≤ 1`, `jonesDbarSol ρ θ` solves `∂̄u = θρ` in the upper half-plane; if `ρ` is Carleson at the scales `r ≥ h` with constant `K`, then `‖u‖ ≤ (3/π) e^{6K}` on `0 ≤ im z ≤ h/5`. The interpolation formula of Jones (values at points as data) is a different statement."
+modules = ["HalfPlane.Jones.Kernel", "HalfPlane.Jones.Estimates", "HalfPlane.Jones.Solution"]
+
+[[topic]]
 title = "Separated sequences, Carleson measures and densities"
 intro = "The distance is an argument `d : X → X → ℝ`: `dist`, `pseudoHyperbolicExpr`, `hyperbolicDist`, or `dist z w / ρ z`. For `hyperbolicDist` and `pseudoHyperbolicExpr` on `ℂ` the balls also contain points outside the unit disc (junk values); use measures carried by the disc, such as `hyperbolicArea` and `Measure.count.restrict Γ` with `Γ ⊆ ball 0 1`, and centres in the disc. The counting theorems need a symmetric distance (not `dist z w / ρ z`) and ask for the triangle inequality only on a set `S`, to be taken `ball 0 1` for these two. A sequence `Γ` without multiplicity is the measure `Measure.count.restrict Γ`. Beurling's densities are `upperDensity univ (ballQuotient dist ν μ) atTop` and the same with `lowerDensity`; `Sequences.Variants` proves that the definitions of the papers are special cases."
 modules = ["Sequences.Separated", "Sequences.Carleson", "Sequences.CarlesonLine", "Sequences.Density", "Sequences.Variants", "Sequences.SeparatedReal"]
 related = [
+  { names = ["Metric.isCover_maximalSeparatedSet"], module = "Mathlib.Topology.MetricSpace.CoveringNumbers", text = "maximal separated sets when the packing number is finite, with `ε < edist` and covering radius `≤ ε`" },
   { names = ["Metric.IsSeparated"], module = "Mathlib.Topology.MetricSpace.MetricSeparated", text = "separated sets in a metric space, with strict inequality" },
   { names = ["Delone.DeloneSet"], module = "Mathlib.Analysis.AperiodicOrder.Delone.Basic", text = "sets that are uniformly discrete and relatively dense, with their radii" },
   { names = ["TauCeti.exists_strictMono_isKuratowskiLimit", "TauCeti.IsKuratowskiLimit.unique"], module = "TauCeti.Topology.Sets.KuratowskiLimit", text = "weak limits of sequences of sets: every sequence of subsets of a second countable space has a convergent subsequence (not compiled in the package store)" },
@@ -194,6 +213,18 @@ related = [
 ]
 
 [[topic]]
+title = "Fekete points and Lagrange functions"
+intro = "For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed field, Fekete points are tuples `x : ι → X` that maximize `‖det (b i (x k))‖` for a basis `b` of `V`. `lagrangeFunction f x j` is defined for any family `f` of functions with values in a field. Main results: Fekete points exist for continuous functions on a compact space; the Lagrange functions at Fekete points are bounded by `1` and interpolate; a Bernstein inequality gives separation. Weights: take the space of the weighted functions (it may have smaller dimension if the weight has zeros)."
+modules = ["Kernels.Lagrange", "Kernels.Fekete"]
+related = [
+  { names = ["Lagrange.basis", "Lagrange.interpolate"], module = "Mathlib.LinearAlgebra.Lagrange", text = "Lagrange interpolation by polynomials; `lagrangeFunction_pow_eq_eval_lagrangeBasis` relates both" },
+  { names = ["Matrix.vandermonde", "Matrix.det_vandermonde_ne_zero_iff"], module = "Mathlib.LinearAlgebra.Vandermonde", text = "the determinant for the monomials" },
+  { names = ["Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero"], module = "TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows", text = "a nonsingular matrix with columns in a set that separates vectors (not compiled in the package store)" },
+  { names = ["Matrix.exists_det_ne_zero_iff"], module = "TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows", text = "the equivalence, for square matrices with rows in a set of vectors (not compiled in the package store)" },
+  { names = ["Subadditive.tendsto_lim"], module = "Mathlib.Analysis.Subadditive", text = "Fekete's lemma on subadditive sequences, a different result of Fekete" },
+]
+
+[[topic]]
 title = "Determinantal processes of projection kernels"
 intro = "`dppMeasure μ K n` is the law of the `n` points, as a vector, of the process of a Hermitian projection kernel `K` of trace `n` on a measurable space with a σ-finite measure `μ`. `intensityTwo` is the second joint intensity. Kernels of infinite trace are not here."
 modules = ["Determinantal.ProjectionKernel", "Determinantal.Process", "Determinantal.LinearStatistic", "Determinantal.Concentration"]
@@ -208,6 +239,19 @@ related = [
 ]
 
 [[topic]]
+title = "Gaussian analytic functions"
+intro = "The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`."
+modules = ["GaussianAnalytic.Basic", "GaussianAnalytic.Law", "GaussianAnalytic.Zeros", "GaussianAnalytic.SimpleZeros", "GaussianAnalytic.LogMoments", "GaussianAnalytic.LogCovariance", "GaussianAnalytic.MeanVariance"]
+related = [
+  { names = ["TauCeti.Probability.properComplexGaussianScalar", "TauCeti.Probability.properComplexGaussianMeasure"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic", text = "the laws of the coefficients and of the values" },
+  { names = ["TauCeti.Probability.map_norm_sq_properComplexGaussianScalar"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus", text = "`‖ζ‖²` has the exponential law of rate `1`" },
+  { names = ["TauCeti.PointMeasure"], module = "TauCeti.MeasureTheory.Measure.PointMeasure.Basic", text = "point measures; `zeroPointMeasure` is the one of the zeros of an entire function" },
+  { names = ["MeromorphicOn.divisor"], module = "Mathlib.Analysis.Meromorphic.Divisor", text = "the divisor of a meromorphic function, as a function and not as a measure" },
+  { names = ["ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le"], module = "TauCeti.Probability.IndependentSeries.LevyOttaviani", text = "the Lévy–Ottaviani inequality" },
+  { names = ["Real.integral_Ioi_inv_mul_exp_neg_mul_sub"], module = "TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp", text = "Frullani's integral for the exponential" },
+]
+
+[[topic]]
 title = "The sphere 𝕊² in the plane model"
 intro = "The plane with the chordal distance `chordalDist z w = |z - w| / (√(1+|z|²) √(1+|w|²))`, which is at most `1`, and the **probability** measure `chordalMeasure`, `dA / (π (1+|z|²)²)`. In `Sphere.Stereographic` they are those of the unit sphere of `ℝ³`: the distance there is `2 * chordalDist`, and the area is divided by `4π`. The docstrings say how to pass to other normalizations. `Sphere.PolynomialKernel` has the polynomials of degree at most `n` with the weight `(1+|z|²)^(-n)`."
 modules = ["Sphere.Chordal", "Sphere.Rotations", "Sphere.PolynomialKernel", "Sphere.Stereographic", "Sphere.SphericalCoordinates"]
@@ -218,11 +262,48 @@ related = [
 [[topic]]
 title = "The sphere 𝕊^d in Euclidean space"
 intro = "`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Jacobi polynomials are not here."
-modules = ["Sphere.Euclidean.Defs", "Sphere.Euclidean.Geodesic", "Sphere.Euclidean.Surface", "Sphere.Euclidean.Caps", "Sphere.Euclidean.Annulus", "Sphere.Euclidean.PlaneRotations", "Sphere.Euclidean.Polynomials", "Sphere.Euclidean.Derivatives", "Sphere.Euclidean.Bernstein", "Sphere.Euclidean.Harmonics", "Sphere.Euclidean.Dimension", "Sphere.Euclidean.Plane"]
+modules = ["Sphere.Euclidean.Defs", "Sphere.Euclidean.Geodesic", "Sphere.Euclidean.Surface", "Sphere.Euclidean.Caps", "Sphere.Euclidean.Annulus", "Sphere.Euclidean.PlaneRotations", "Sphere.Euclidean.Polynomials", "Sphere.Euclidean.Derivatives", "Sphere.Euclidean.Bernstein", "Sphere.Euclidean.Harmonics", "Sphere.Euclidean.Dimension", "Sphere.Euclidean.Plane", "Sphere.Euclidean.Polar", "Sphere.Euclidean.Zonal"]
 related = [
   { names = ["MeasureTheory.Measure.toSphere_singleton", "LinearIsometryEquiv.map_toSphere"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "points have area zero, and the area is invariant under isometries" },
   { names = ["MvPolynomial.sphereEval", "MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction"], module = "TauCeti.Analysis.MvPolynomial.Sphere", text = "the restriction of polynomials to the sphere, and the density of the spherical harmonics" },
   { names = ["MvPolynomial.harmonicSubmodule"], module = "TauCeti.RingTheory.MvPolynomial.Harmonic", text = "homogeneous harmonic polynomials" },
+]
+
+[[topic]]
+title = "The unit sphere of ℂⁿ and the projective space ℂℙⁿ"
+intro = "The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the surface measure divided by the area. For the real sphere `Sph d` of this library, `normSphereMeasure d` is the same measure (`normSphereMeasure_eq_uniformSphereMeasure`). `ℂℙⁿ` is `TauCeti.ComplexProjectiveSpace n` with `projectiveMeasure n`, the image of the measure of the sphere. `fubiniStudyMeasure d` is `d!/πᵈ (1+‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, a probability measure. The independence of the direction and the norm of a vector for a radial weight is `lintegral_comp_norm_mul_comp_direction` (`Sphere.Euclidean.Polar`)."
+modules = ["Sphere.Complex.Measure", "Sphere.Complex.Monomials", "Sphere.Complex.CoordinateLaw", "Sphere.Complex.AffineChart", "Sphere.Complex.Projective"]
+related = [
+  { names = ["TauCeti.Probability.uniformSphereMeasure", "TauCeti.Probability.map_sphereDirection_prod_norm_withDensity", "TauCeti.Probability.stdGaussian_map_sphereDirection"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Basic", text = "the uniform law on the sphere of a real space, its invariance under real isometries, and the direction of a radial law or of a Gaussian vector" },
+  { names = ["TauCeti.Probability.eq_measure_univ_smul_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Rotation", text = "uniqueness for the invariance under the real orthogonal group" },
+  { names = ["TauCeti.Probability.map_sq_uniformSphereMeasure", "TauCeti.Probability.map_sum_sq_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet", text = "Dirichlet and Beta laws of the real coordinates" },
+  { names = ["TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "integration in polar coordinates" },
+  { names = ["TauCeti.ComplexProjectiveSpace"], module = "TauCeti.Topology.ComplexProjectiveSpace.Basic", text = "complex projective space as the sphere modulo the circle" },
+  { names = ["Projectivization"], module = "Mathlib.LinearAlgebra.Projectivization.Basic", text = "the projectivization of a vector space, another model of `ℂℙⁿ`" },
+]
+
+[[topic]]
+title = "Sets of finite perimeter and norm representations"
+intro = "Total variation, perimeter and essential boundary are those of Tau Ceti, for `volume`; the weak derivative is `TauCeti.HasWeakFDerivOn`. `gradEnergy p f` is `∫ ‖Df‖^p` and `interaction p K f` is `∫∫ ‖f x - f y‖^p / |x - y|^p K x y`, both in `[0, ∞]`. The constant `bbmConst d p` (Bourgain–Brezis–Mironescu) is the mean of `|⟨e, ξ⟩|^p` on the unit sphere. Main results: for radial kernels `K` of mass tending to one that concentrate on the diagonal, and for kernels that are close to them (`IsRadialMollifier`, `IsWeakRadialMollifier`, `IsAsympRadialMollifier`), `interaction p K f` tends to `bbmConst d p * gradEnergy p f` if `1 < p` (Bourgain, Brezis and Mironescu) and to `bbmConst d 1` times the total variation if `p = 1` (Dávila); the perimeter is the Hausdorff measure `μHE[d - 1]` of the essential boundary for every null measurable set, also if it is infinite, in every dimension; the essential boundary of any set is measurable."
+modules = ["FinitePerimeter.Defs", "FinitePerimeter.Constants", "FinitePerimeter.Regularization", "FinitePerimeter.Representation", "FinitePerimeter.Weak", "FinitePerimeter.AsymptoticallyRadial", "FinitePerimeter.EssentialBoundary"]
+related = [
+  { names = ["TauCeti.totalVariationOn"], module = "TauCeti.Analysis.BoundedVariation.TotalVariation", text = "total variation on an open set, lower semicontinuity, and the value for weakly differentiable functions" },
+  { names = ["TauCeti.perimeter"], module = "TauCeti.Analysis.BoundedVariation.Perimeter", text = "the perimeter of a set" },
+  { names = ["TauCeti.essentialBoundary", "TauCeti.essentialInterior", "TauCeti.essentialExterior"], module = "TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic", text = "densities, essential interior, exterior and boundary" },
+  { names = ["TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary"], module = "TauCeti.Analysis.BoundedVariation.DeGiorgi", text = "De Giorgi's theorem with the reduced boundary, in dimension at least 2 and for locally finite perimeter" },
+  { names = ["TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter", "TauCeti.essentialBoundary_inter_ae_eq_reducedBoundary"], module = "TauCeti.Analysis.BoundedVariation.EssentialBoundary", text = "Federer's theorem, in dimension at least 2 and for locally finite perimeter" },
+  { names = ["TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter"], module = "TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary", text = "the same on the line: the perimeter counts the points of the essential boundary" },
+  { names = ["TauCeti.tendsto_lintegral_enorm_fderiv_normed_convolution"], module = "TauCeti.Analysis.BoundedVariation.Convolution", text = "the total variation as the limit for mollifications" },
+  { names = ["TauCeti.Probability.integral_abs_inner_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner", text = "the mean of `|⟨v, ξ⟩|` on the sphere (not compiled in the package store)" },
+  { names = ["TauCeti.perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter"], module = "TauCeti.Analysis.BoundedVariation.Slicing.Criterion", text = "Federer's criterion: the inequality `≤` in every dimension, without finiteness" },
+  { names = ["TauCeti.HasWeakFDerivOn"], module = "TauCeti.Analysis.Sobolev.WeakDeriv.Basic", text = "weak derivatives on an open set" },
+  { names = ["TauCeti.MemBV"], module = "TauCeti.Analysis.BoundedVariation.Space", text = "functions of bounded variation: integrable with finite total variation" },
+  { names = ["TauCeti.HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply"], module = "TauCeti.Analysis.Sobolev.Mollification.Interior", text = "the derivative of a mollification, for `L^p` functions with weak derivative in `L^q`" },
+  { names = ["TauCeti.hasWeakLineDerivOn_top_iff_convolution"], module = "TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic", text = "weak derivatives of locally integrable functions through mollification (not compiled in the package store)" },
+  { names = ["TauCeti.slobodeckijEnergy"], module = "TauCeti.Analysis.Sobolev.Fractional.Basic", text = "the double integral with the kernel `‖x - y‖^(-d - s p)` (not compiled in the package store)" },
+  { names = ["TauCeti.Probability.map_sq_inner_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate", text = "the law of `⟨v, ξ⟩²` on the sphere, for a unit vector `v`, is a Beta law, in dimension at least 2; `bbmConst d p` is its moment of order `p/2`" },
+  { names = ["Besicovitch.ae_tendsto_measure_inter_div"], module = "Mathlib.MeasureTheory.Covering.Besicovitch", text = "Lebesgue's density theorem" },
+  { names = ["eVariationOn"], module = "Mathlib.Topology.EMetricSpace.BoundedVariation", text = "variation of functions of one ordered variable, a different notion" },
 ]
 
 [[topic]]
@@ -268,6 +349,16 @@ related = [
   { names = ["TauCeti.eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le"], module = "TauCeti.Analysis.Complex.Radial.Uniqueness", text = "the uniqueness theorem of F. and M. Riesz for holomorphic functions in the disc" },
   { names = ["TauCeti.fejerKernel"], module = "TauCeti.Analysis.Fourier.Fejer", text = "the Fejér kernel on `AddCircle T` (not compiled in the package store)" },
   { names = ["TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top"], module = "TauCeti.MeasureTheory.Integral.MinkowskiIntegral", text = "Minkowski's integral inequality" },
+]
+
+[[topic]]
+title = "Smooth cut-off functions"
+intro = "Cut-offs on real inner product spaces with bounds of the first two derivatives. The constants do not depend on the space, the centre or the radii."
+modules = ["Analysis.Cutoff"]
+related = [
+  { names = ["ContDiffBump"], module = "Mathlib.Analysis.Calculus.BumpFunction.Basic", text = "smooth bump functions, without bounds of the derivatives at scale" },
+  { names = ["exists_contDiff_support_eq_eq_one_iff"], module = "Mathlib.Geometry.Manifold.PartitionOfUnity", text = "a smooth function that is positive exactly on an open set and equal to one exactly on a closed subset" },
+  { names = ["Real.smoothTransition"], module = "Mathlib.Analysis.SpecialFunctions.SmoothTransition", text = "the smooth step behind `smoothCutoff`" },
 ]
 
 [[topic]]
