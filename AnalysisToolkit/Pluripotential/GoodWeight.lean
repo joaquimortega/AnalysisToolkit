@@ -254,6 +254,16 @@ private lemma exists_le_add_fderiv_add_sq {u : Cn n → ℝ} (hu : ContDiff ℝ 
   rw [mul_assoc, ← sq] at h1
   linarith
 
+/-- The volume of a ball of `ℂⁿ`. -/
+private lemma measureReal_ball_Cn {r : ℝ} (hr : 0 < r) :
+    volume.real (ball (0 : Cn n) r) = (r ^ 2) ^ n * volume.real (ball (0 : Cn n) 1) := by
+  rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos volume 0 hr,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _), finrank_real_Cn, pow_mul]
+
+private lemma measureReal_ball_one_pos : 0 < volume.real (ball (0 : Cn n) 1) := by
+  rw [measureReal_def]
+  exact ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
+
 /-- The polynomial `p`, translated to `z` and multiplied by the holomorphic exponential which
 removes the linear part `λ` of the weight. -/
 private lemma exists_twisted_polyEval (p : MvPolynomial (Fin n) ℂ) (z : Cn n) (lam : Cn n →L[ℝ] ℝ)
@@ -300,10 +310,8 @@ theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) {S : Set (Cn
         C * (k : ℝ) ^ n * ∫ w, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) := by
   have hφc : ContDiff ℝ ∞ φ := hφ.isSmoothPsh.contDiff
   obtain ⟨M, hM0, hM⟩ := exists_le_add_fderiv_add_sq hφc hS
-  set V : ℝ := volume.real (ball (0 : Cn n) 1) with hV
-  have hV0 : 0 < V := by
-    rw [hV, measureReal_def]
-    exact ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
+  set V : ℝ := volume.real (ball (0 : Cn n) 1)
+  have hV0 : 0 < V := measureReal_ball_one_pos
   refine ⟨Real.exp M / V, by positivity, fun k hk p hp z hz ↦ ?_⟩
   have hk0 := ne_zero_of_lt_mul hk
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk0
@@ -318,10 +326,8 @@ theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) {S : Set (Cn
     (fun _ ↦ zero_le_one) (fun _ _ _ ↦ rfl) r
   simp only [mul_one, setIntegral_const, smul_eq_mul] at hmain
   have hF0 : ‖F 0‖ ^ 2 = ‖polyEval p z‖ ^ 2 := by rw [hFsq]; simp
-  have hvol : volume.real (ball (0 : Cn n) r) = (k : ℝ)⁻¹ ^ n * V := by
-    rw [hV, measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos volume 0 hr0,
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr0.le _),
-      finrank_real_Cn, pow_mul, hr2]
+  have hvol : volume.real (ball (0 : Cn n) r) = (k : ℝ)⁻¹ ^ n * V :=
+    hr2 ▸ measureReal_ball_Cn hr0
   rw [hF0, hvol] at hmain
   set f : Cn n → ℝ := fun w ↦ ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) with hf
   have hfi : Integrable f := (hφ.isAdmissible hk).integrable p hp

@@ -224,6 +224,33 @@ private theorem integrableOn_and_setIntegral_abs_le {f g : ℂ → ℝ} {s : Set
   have hint : IntegrableOn f s := hg.mono' hm h
   exact ⟨hint, integral_mono_ae hint.abs hg h⟩
 
+/-- The `L¹` bound on a disc when `ζ` stays in a bounded set, from the logarithmic
+singularity. -/
+private theorem integrableOn_and_setIntegral_abs_planarPotentialKernel_le_of_le {ζ : ℂ}
+    {r r' R M : ℝ} (hR1 : 1 ≤ R) (hr' : 0 ≤ r') (hnorm : ∀ z ∈ closedBall (0 : ℂ) r, ‖z‖ ≤ r')
+    (hζ : ‖ζ‖ ≤ R) (hlog : IntegrableOn (fun z : ℂ ↦ |Real.log ‖z - ζ‖|) (closedBall 0 r))
+    (hM : ∫ z in closedBall (0 : ℂ) r, |Real.log ‖z - ζ‖| ≤ M) :
+    IntegrableOn (fun z ↦ planarPotentialKernel z ζ) (closedBall 0 r) ∧
+      ∫ z in closedBall (0 : ℂ) r, |planarPotentialKernel z ζ| ≤ (2 * π)⁻¹ *
+        ((Real.log R + r' + r' ^ 2 / 2) * volume.real (closedBall (0 : ℂ) r) + M) := by
+  set B := Real.log R + r' + r' ^ 2 / 2
+  have : 0 ≤ B := by
+    have := Real.log_nonneg hR1
+    positivity
+  have hconst : IntegrableOn (fun _ : ℂ ↦ B) (closedBall (0 : ℂ) r) :=
+    integrableOn_const measure_closedBall_lt_top.ne
+  have hm : AEStronglyMeasurable (fun z ↦ planarPotentialKernel z ζ)
+      (volume.restrict (closedBall (0 : ℂ) r)) :=
+    measurable_planarPotentialKernel.of_uncurry_right.aestronglyMeasurable
+  have hmaj : IntegrableOn (fun z : ℂ ↦ (2 * π)⁻¹ * (B + |Real.log ‖z - ζ‖|))
+      (closedBall 0 r) := (hconst.add hlog).const_mul _
+  obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_abs_le hm hmaj
+    ((ae_restrict_mem measurableSet_closedBall).mono fun z hz ↦
+      abs_planarPotentialKernel_le_add_log hR1 (hnorm z hz) hζ)
+  refine ⟨hint, hle.trans ?_⟩
+  rw [integral_const_mul, integral_add hconst hlog, setIntegral_const, smul_eq_mul, mul_comm B]
+  exact mul_le_mul_of_nonneg_left (add_le_add le_rfl hM) (by positivity)
+
 /-- **Local `L¹` bound**: for every `r` there is `C` with
 `∫_{|z| ≤ r} |K(z, ζ)| dz ≤ C (1 + |ζ|)⁻³` for every `ζ`. -/
 theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
@@ -241,7 +268,7 @@ theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
   have hM0 : 0 ≤ M := (integral_nonneg fun _ ↦ abs_nonneg _).trans
     (hM 0 (mem_closedBall_self (zero_le_one.trans hR1))).2
   set B := Real.log R + r' + r' ^ 2 / 2
-  have hB : 0 ≤ B := by
+  have : 0 ≤ B := by
     have := Real.log_nonneg hR1
     positivity
   refine ⟨(2 * π)⁻¹ * (B * V + M) * (1 + R) ^ 3 + (3 * π)⁻¹ * (2 * r') ^ 3 * V,
@@ -255,23 +282,15 @@ theorem exists_setIntegral_abs_planarPotentialKernel_le (r : ℝ) :
   have hconst : ∀ c : ℝ, IntegrableOn (fun _ : ℂ ↦ c) (closedBall (0 : ℂ) r) := fun c ↦
     integrableOn_const measure_closedBall_lt_top.ne
   rcases le_or_gt ‖ζ‖ R with hζ | hζ
-  · have hζc : ζ ∈ closedBall (0 : ℂ) R := mem_closedBall_zero_iff.2 hζ
-    have hlog : IntegrableOn (fun z : ℂ ↦ |Real.log ‖z - ζ‖|) (closedBall 0 r) := (hM ζ hζc).1.abs
-    have hmaj : IntegrableOn (fun z : ℂ ↦ (2 * π)⁻¹ * (B + |Real.log ‖z - ζ‖|))
-        (closedBall 0 r) := ((hconst B).add hlog).const_mul _
-    obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_abs_le hm hmaj
-      ((ae_restrict_mem measurableSet_closedBall).mono fun z hz ↦
-        abs_planarPotentialKernel_le_add_log hR1 (hnorm z hz) hζ)
+  · obtain ⟨hζi, hζM⟩ := hM ζ (mem_closedBall_zero_iff.2 hζ)
+    obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_abs_planarPotentialKernel_le_of_le
+      hR1 (le_max_right _ _) hnorm hζ hζi.abs hζM
     refine ⟨hint, hle.trans ?_⟩
-    rw [integral_const_mul, integral_add (hconst B) hlog, setIntegral_const, smul_eq_mul]
     have h1 : 1 ≤ (1 + R) ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3 := by
       rw [← mul_pow, ← div_eq_mul_inv]
       exact one_le_pow₀ ((one_le_div (by positivity)).2 (by linarith))
-    calc (2 * π)⁻¹ * (V * B + ∫ z in closedBall (0 : ℂ) r, |Real.log ‖z - ζ‖|)
-        ≤ (2 * π)⁻¹ * (B * V + M) := by
-          rw [mul_comm V]
-          exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (hM ζ hζc).2) (by positivity)
-      _ ≤ (2 * π)⁻¹ * (B * V + M) * ((1 + R) ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3) :=
+    calc (2 * π)⁻¹ * (B * V + M)
+        ≤ (2 * π)⁻¹ * (B * V + M) * ((1 + R) ^ 3 * (1 + ‖ζ‖)⁻¹ ^ 3) :=
           le_mul_of_one_le_right (by positivity) h1
       _ ≤ _ := by
           rw [← mul_assoc]

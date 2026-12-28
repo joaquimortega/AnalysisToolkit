@@ -239,6 +239,27 @@ private theorem exists_le_sphereMeasure_cap (hd : 1 ≤ d) : ∃ c : ℝ, 0 < c 
   congr 1
   ring
 
+/-- The volume of a Euclidean annulus of radius `ρ` and relative width `t`. -/
+private theorem volume_annulus_le (hd : 1 ≤ d) {t ρ : ℝ} (hρ0 : 0 ≤ ρ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) ≤
+      ENNReal.ofReal (d * t * ρ ^ d) * volume (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
+  have h1t : 0 ≤ 1 - t := by linarith
+  have hbern : 1 - (1 - t) ^ d ≤ d * t := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -t by linarith) d
+    rw [← sub_eq_add_neg] at this
+    linarith
+  have hle : (1 - t) * ρ ≤ ρ := mul_le_of_le_one_left hρ0 (by linarith)
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  rw [measure_sdiff (ball_subset_closedBall.trans (closedBall_subset_closedBall hle))
+    measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne,
+    Measure.addHaar_closedBall volume _ hρ0,
+    Measure.addHaar_ball volume _ (mul_nonneg h1t hρ0),
+    finrank_euclideanSpace_fin, ← ENNReal.sub_mul (fun _ _ ↦ measure_ball_lt_top.ne),
+    ← ENNReal.ofReal_sub _ (pow_nonneg (mul_nonneg h1t hρ0) _)]
+  gcongr
+  rw [mul_pow, ← one_sub_mul]
+  gcongr
+
 /-- The measure of a spherical annulus of relative width `t` is controlled by the volume of the
 corresponding Euclidean annulus. Here `ρ = min δ π`. -/
 private theorem sphereMeasure_cap_diff_le_volume {K : ℝ≥0}
@@ -296,23 +317,8 @@ theorem exists_sphereMeasure_cap_diff_le (hd : 1 ≤ d) {η : ℝ≥0} (hη : 0 
   set ρ := min δ Real.pi
   have hρ0 : 0 < ρ := lt_min hδ Real.pi_pos
   have hρπ : ρ ≤ Real.pi := min_le_right _ _
-  have h1t : 0 ≤ 1 - t := by linarith
-  have hbern : 1 - (1 - t) ^ d ≤ d * t := by
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -t by linarith) d
-    rw [← sub_eq_add_neg] at this
-    linarith
   have hvol : volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) ≤
-      ENNReal.ofReal (d * t * ρ ^ d) * V := by
-    have hle : (1 - t) * ρ ≤ ρ := mul_le_of_le_one_left hρ0.le (by linarith)
-    rw [measure_sdiff (ball_subset_closedBall.trans (closedBall_subset_closedBall hle))
-      measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne,
-      Measure.addHaar_closedBall volume _ hρ0.le,
-      Measure.addHaar_ball volume _ (mul_nonneg h1t hρ0.le),
-      finrank_euclideanSpace_fin, ← hVv, ← ENNReal.sub_mul (fun _ _ ↦ ENNReal.coe_ne_top),
-      ← ENNReal.ofReal_sub _ (pow_nonneg (mul_nonneg h1t hρ0.le) _)]
-    gcongr
-    rw [mul_pow, ← one_sub_mul]
-    gcongr
+      ENNReal.ofReal (d * t * ρ ^ d) * V := hVv ▸ volume_annulus_le hd hρ0.le ht0.le ht1.le
   -- `d` is the dimension of the tangent space, in which the annulus is computed
   have hann : sphereMeasure d (sphericalCap u δ \ sphericalCap u ((1 - t) * δ)) ≤
       K * volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) :=

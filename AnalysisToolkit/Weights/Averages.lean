@@ -249,6 +249,43 @@ private theorem measurable_radialPotential_sub (hp : IsRadialProfile p b) (z : �
       (hp.contDiff_regularizedNegLog.continuous.measurable.comp (by fun_prop)))
   exact h.comp (measurable_id.sub_const z)
 
+/-- The conclusion of `averages`, from the monotone limit of the gaps: they blow up at the pole and
+tend to the potential elsewhere. -/
+private theorem averages_of_lintegral_iSup_gap (hp : IsRadialProfile p b) {μ : Measure ℂ} {z : ℂ}
+    {s : ℕ → ℝ} {I : ℝ} (hs : ∀ n, 0 < s n) (hs0 : Tendsto s atTop (𝓝[>] 0))
+    (hH_nonneg : ∀ n x, 0 ≤ mollifierGap p b (s n) x)
+    (hHc : ∀ n, Continuous fun ζ ↦ mollifierGap p b (s n) (ζ - z))
+    (hlim : Tendsto (fun n ↦ ∫ ζ, mollifierGap p b (s n) (ζ - z) ∂μ) atTop (𝓝 I))
+    (hsup : ∫⁻ ζ, ⨆ n, ENNReal.ofReal (mollifierGap p b (s n) (ζ - z)) ∂μ = ENNReal.ofReal I) :
+    μ {z} = 0 ∧ Integrable (fun ζ ↦ radialPotential p b (ζ - z)) μ ∧
+      I = ∫ ζ, radialPotential p b (ζ - z) ∂μ := by
+  have hmeas : Measurable fun ζ ↦ ⨆ n, ENNReal.ofReal (mollifierGap p b (s n) (ζ - z)) :=
+    .iSup fun n ↦ (hHc n).measurable.ennreal_ofReal
+  have hfin : ∀ᵐ ζ ∂μ, (⨆ n, ENNReal.ofReal (mollifierGap p b (s n) (ζ - z))) < ∞ :=
+    ae_lt_top hmeas (hsup ▸ ENNReal.ofReal_ne_top)
+  -- the potentials blow up at the pole, so `μ` has no atom there
+  have hpole : (⨆ n, ENNReal.ofReal (mollifierGap p b (s n) 0)) = ∞ :=
+    iSup_eq_of_forall_le_of_tendsto (fun _ ↦ le_top)
+      (ENNReal.tendsto_ofReal_atTop.comp (tendsto_mollifierGap_zero.comp hs0))
+  have hne : ∀ᵐ ζ ∂μ, ζ ≠ z := by
+    filter_upwards [hfin] with ζ hζ h
+    rw [h, sub_self, hpole] at hζ
+    exact lt_irrefl _ hζ
+  have hG0 : 0 ≤ᵐ[μ] fun ζ ↦ radialPotential p b (ζ - z) := by
+    filter_upwards [hne] with ζ hζ
+    exact hp.radialPotential_nonneg (sub_ne_zero.2 hζ)
+  have hGm := hp.measurable_radialPotential_sub z
+  have hGlint : ∫⁻ ζ, ENNReal.ofReal (radialPotential p b (ζ - z)) ∂μ =
+      ENNReal.ofReal I := by
+    rw [← hsup]
+    exact lintegral_congr_ae (hne.mono fun ζ hζ ↦ (iSup_ofReal_mollifierGap hs
+      (tendsto_nhds_of_tendsto_nhdsWithin hs0) (sub_ne_zero.2 hζ)).symm)
+  have h0 : 0 ≤ I := ge_of_tendsto' hlim fun n ↦ integral_nonneg fun ζ ↦ hH_nonneg _ _
+  refine ⟨by simpa [ae_iff] using hne, ⟨hGm.aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hG0).2 (hGlint ▸ ENNReal.ofReal_lt_top)⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hG0 hGm.aestronglyMeasurable, hGlint,
+    ENNReal.toReal_ofReal h0]
+
 /-- The statement on averages, with the fields of `IsSubharmonicWeight` as hypotheses. -/
 private theorem averages (hp : IsRadialProfile p b) {Ω : Set ℂ} (hΩ : IsOpen Ω)
     {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : ContinuousOn φ Ω)
@@ -291,33 +328,7 @@ private theorem averages (hp : IsRadialProfile p b) {Ω : Set ℂ} (hΩ : IsOpen
   -- the limit of the potentials
   have hsup := lintegral_iSup_ofReal hHc (fun _ ↦ hH_mono _) (fun _ _ ↦ hH_nonneg _ _)
     (fun n ↦ (hid n).1) hlim
-  have hmeas : Measurable fun ζ ↦ ⨆ n, ENNReal.ofReal (mollifierGap p b (s n) (ζ - z)) :=
-    .iSup fun n ↦ (hHc n).measurable.ennreal_ofReal
-  have hfin : ∀ᵐ ζ ∂μ, (⨆ n, ENNReal.ofReal (mollifierGap p b (s n) (ζ - z))) < ∞ :=
-    ae_lt_top hmeas (hsup ▸ ENNReal.ofReal_ne_top)
-  -- the potentials blow up at the pole, so `μ` has no atom there
-  have hpole : (⨆ n, ENNReal.ofReal (mollifierGap p b (s n) 0)) = ∞ :=
-    iSup_eq_of_forall_le_of_tendsto (fun _ ↦ le_top)
-      (ENNReal.tendsto_ofReal_atTop.comp (tendsto_mollifierGap_zero.comp hs0))
-  have hne : ∀ᵐ ζ ∂μ, ζ ≠ z := by
-    filter_upwards [hfin] with ζ hζ h
-    rw [h, sub_self, hpole] at hζ
-    exact lt_irrefl _ hζ
-  have hG0 : 0 ≤ᵐ[μ] fun ζ ↦ radialPotential p b (ζ - z) := by
-    filter_upwards [hne] with ζ hζ
-    exact hp.radialPotential_nonneg (sub_ne_zero.2 hζ)
-  have hGm := hp.measurable_radialPotential_sub z
-  have hGlint : ∫⁻ ζ, ENNReal.ofReal (radialPotential p b (ζ - z)) ∂μ =
-      ENNReal.ofReal ((∫ w, radialKernel p (w - z) * φ w) - φ z) := by
-    rw [← hsup]
-    exact lintegral_congr_ae (hne.mono fun ζ hζ ↦ (iSup_ofReal_mollifierGap hs
-      (tendsto_nhds_of_tendsto_nhdsWithin hs0) (sub_ne_zero.2 hζ)).symm)
-  have h0 : 0 ≤ (∫ w, radialKernel p (w - z) * φ w) - φ z :=
-    ge_of_tendsto' hlim fun n ↦ integral_nonneg fun ζ ↦ hH_nonneg _ _
-  refine ⟨by simpa [ae_iff] using hne, ⟨hGm.aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal hG0).2 (hGlint ▸ ENNReal.ofReal_lt_top)⟩, ?_⟩
-  rw [integral_eq_lintegral_of_nonneg_ae hG0 hGm.aestronglyMeasurable, hGlint,
-    ENNReal.toReal_ofReal h0]
+  exact hp.averages_of_lintegral_iSup_gap hs hs0 (fun n x ↦ hH_nonneg n x) hHc hlim hsup
 
 end IsRadialProfile
 

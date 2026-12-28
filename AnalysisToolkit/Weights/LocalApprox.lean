@@ -332,6 +332,22 @@ theorem setLIntegral_ball_log_div_norm_sub_le_of_le_smul (hM : μ.restrict (ball
   congr 1
   ring
 
+/-- `|log x - log y| ≤ d (x⁻¹ + y⁻¹)` for positive `x`, `y` with `|x - y| ≤ d`. -/
+private theorem abs_log_sub_log_le {x y d : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : |x - y| ≤ d) :
+    |Real.log x - Real.log y| ≤ d * (x⁻¹ + y⁻¹) := by
+  have key : ∀ x y : ℝ, 0 < x → 0 < y → |x - y| ≤ d → Real.log x - Real.log y ≤ d * y⁻¹ := by
+    intro x y hx hy h
+    rw [← Real.log_div hx.ne' hy.ne']
+    refine (Real.log_le_sub_one_of_pos (div_pos hx hy)).trans ?_
+    rw [show x / y - 1 = (x - y) * y⁻¹ by field_simp]
+    exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans h) (inv_nonneg.2 hy.le)
+  have hd : 0 ≤ d := (abs_nonneg _).trans hxy
+  have hx' : 0 ≤ d * x⁻¹ := mul_nonneg hd (inv_nonneg.2 hx.le)
+  have hy' : 0 ≤ d * y⁻¹ := mul_nonneg hd (inv_nonneg.2 hy.le)
+  rw [abs_sub_le_iff, mul_add]
+  exact ⟨(key x y hx hy hxy).trans (le_add_of_nonneg_left hx'),
+    (key y x hy hx (abs_sub_comm x y ▸ hxy)).trans (le_add_of_nonneg_right hy')⟩
+
 /-- The logarithmic potential of a measure with density at most `M` on a disc is Lipschitz
 there. -/
 private theorem abs_integral_log_norm_sub_sub_le (hM : μ.restrict (ball a R) ≤ M • volume)
@@ -362,26 +378,11 @@ private theorem abs_integral_log_norm_sub_sub_le (hM : μ.restrict (ball a R) �
       (Measure.absolutelyContinuous_of_le_smul hle).ae_le
         (ae_restrict_of_ae (Measure.ae_ne volume u))
     filter_upwards [hne z, hne w] with ζ h1 h2
-    have key : ∀ x y : ℝ, 0 < x → 0 < y → Real.log x - Real.log y ≤ |x - y| * y⁻¹ := by
-      intro x y hx hy
-      rw [← Real.log_div hx.ne' hy.ne']
-      refine (Real.log_le_sub_one_of_pos (div_pos hx hy)).trans ?_
-      rw [show x / y - 1 = (x - y) * y⁻¹ by field_simp]
-      exact mul_le_mul_of_nonneg_right (le_abs_self _) (inv_nonneg.2 hy.le)
-    have hx : 0 < ‖z - ζ‖ := norm_pos_iff.2 (sub_ne_zero.2 h1.symm)
-    have hy : 0 < ‖w - ζ‖ := norm_pos_iff.2 (sub_ne_zero.2 h2.symm)
     have hxy : |‖z - ζ‖ - ‖w - ζ‖| ≤ ‖z - w‖ := by
       simpa using abs_norm_sub_norm_le (z - ζ) (w - ζ)
-    simp only [B, norm_sub_rev ζ, Real.norm_eq_abs, mul_add]
-    have hx' : 0 ≤ ‖z - w‖ * ‖z - ζ‖⁻¹ := by positivity
-    have hy' : 0 ≤ ‖z - w‖ * ‖w - ζ‖⁻¹ := by positivity
-    rw [abs_sub_le_iff]
-    constructor
-    · exact ((key _ _ hx hy).trans
-        (mul_le_mul_of_nonneg_right hxy (inv_nonneg.2 hy.le))).trans (le_add_of_nonneg_left hx')
-    · rw [abs_sub_comm] at hxy
-      exact ((key _ _ hy hx).trans
-        (mul_le_mul_of_nonneg_right hxy (inv_nonneg.2 hx.le))).trans (le_add_of_nonneg_right hy')
+    simp only [B, norm_sub_rev ζ, Real.norm_eq_abs]
+    exact abs_log_sub_log_le (norm_pos_iff.2 (sub_ne_zero.2 h1.symm))
+      (norm_pos_iff.2 (sub_ne_zero.2 h2.symm)) hxy
   have hI : ∫ ζ in ball a R, B ζ ≤ ‖z - w‖ * (8 * π * R) := by
     rw [integral_const_mul, integral_add (hinv' z) (hinv' w)]
     refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)

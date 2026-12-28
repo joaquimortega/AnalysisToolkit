@@ -91,6 +91,14 @@ theorem discPotentialKernel_eq {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (hζ :
   field_simp
   ring
 
+/-- `|log (1 - u) + u| ≤ u² / (1 - u)` for `0 ≤ u < 1`. -/
+private theorem abs_log_one_sub_add_self_le {u : ℝ} (h0 : 0 ≤ u) (h1 : u < 1) :
+    |Real.log (1 - u) + u| ≤ u ^ 2 / (1 - u) := by
+  have h := Real.abs_log_sub_add_sum_range_le (abs_lt.2 ⟨by linarith, h1⟩) 1
+  simp only [Finset.range_one, Finset.sum_singleton, zero_add, pow_one, Nat.cast_zero,
+    div_one, one_add_one_eq_two, abs_of_nonneg h0] at h
+  rwa [add_comm]
+
 /-- The real inequality behind the Andersson–Pascuas estimate: `ρ` is the pseudo-hyperbolic
 distance, `A` the decay factor and `R` the harmonic remainder. -/
 private theorem abs_log_sq_add_one_sub_sq_add_le {ρ A R : ℝ} (hρ0 : 0 < ρ)
@@ -107,14 +115,8 @@ private theorem abs_log_sq_add_one_sub_sq_add_le {ρ A R : ℝ} (hρ0 : 0 < ρ)
   rcases le_or_gt (7 / 25) (ρ ^ 2) with hρ7 | hρ7
   · -- `ρ` not small: `|log(1 - u) + u| ≤ u² / (1 - u)`
     set u := 1 - ρ ^ 2 with hudef
-    have hu1 : |u| < 1 := by
-      rw [abs_of_nonneg hu0]
-      linarith
-    have hser := Real.abs_log_sub_add_sum_range_le hu1 1
-    simp only [Finset.range_one, Finset.sum_singleton, zero_add, pow_one, Nat.cast_zero,
-      div_one] at hser
-    rw [abs_of_nonneg hu0, show 1 - u = ρ ^ 2 by rw [hudef]; ring, one_add_one_eq_two,
-      add_comm] at hser
+    have hser := abs_log_one_sub_add_self_le hu0 (show u < 1 by linarith)
+    rw [show 1 - u = ρ ^ 2 by rw [hudef]; ring] at hser
     have hu2 : u ^ 2 ≤ 4 * A ^ 2 := by
       have := pow_le_pow_left₀ hu0 hu2A 2
       rw [mul_pow] at this

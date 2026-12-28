@@ -330,6 +330,15 @@ private theorem setLIntegral_le_of_le_tsum_indicator {Y : Type*} [PseudoMetricSp
           _ = c * D * (e * D) ^ n := by ring
     _ = a + c * D * (1 - e * D)⁻¹ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
+/-- High powers of `θ < 1` beat a given constant. -/
+private theorem exists_forall_pow_mul_lt_one {θ D : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ < 1) (hD : 0 < D) :
+    ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → θ ^ m * D < 1 := by
+  obtain ⟨m₀, hm₀⟩ := exists_pow_lt_of_lt_one (inv_pos.2 hD) hθ1
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  have h1 : θ ^ m < D⁻¹ := (pow_le_pow_of_le_one hθ hθ1.le hm).trans_lt hm₀
+  have h2 := mul_lt_mul_of_pos_right h1 hD
+  rwa [inv_mul_cancel₀ hD.ne'] at h2
+
 /-- The integral over `B(w,R)`, where `R` bounds `ρ`. -/
 private theorem exists_setLIntegral_massRadius_div_max_pow_le_aux [BorelSpace X] (C : ℝ≥0) :
     ∃ m₀ : ℕ, ∀ m : ℕ, m₀ ≤ m → ∀ δ : ℝ, 0 < δ → ∃ K : ℝ≥0, ∀ (μ : Measure X)
@@ -345,12 +354,9 @@ private theorem exists_setLIntegral_massRadius_div_max_pow_le_aux [BorelSpace X]
   set θ : ℝ := 2 ^ (-α)
   have hθ : 0 < θ := by positivity
   have hθ1 : θ < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)
-  obtain ⟨m₀, hm₀⟩ := exists_pow_lt_of_lt_one (inv_pos.2 hD0) hθ1
+  obtain ⟨m₀, hm₀⟩ := exists_forall_pow_mul_lt_one hθ.le hθ1 hD0
   refine ⟨m₀, fun m hm δ hδ ↦ ?_⟩
-  have hθm : θ ^ m * D < 1 := by
-    have h1 : θ ^ m < (D : ℝ)⁻¹ := (pow_le_pow_of_le_one hθ.le hθ1.le hm).trans_lt hm₀
-    have h2 := mul_lt_mul_of_pos_right h1 hD0
-    rwa [inv_mul_cancel₀ hD0.ne'] at h2
+  have hθm : θ ^ m * D < 1 := hm₀ m hm
   set q : ℝ≥0∞ := ENNReal.ofReal (θ ^ m) * D with hqdef
   have hq : q < 1 := by
     rw [hqdef, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]

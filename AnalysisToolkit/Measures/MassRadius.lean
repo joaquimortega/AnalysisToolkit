@@ -397,9 +397,7 @@ theorem exists_massRadius_div_dist_le [BorelSpace X] (C : ℝ≥0) :
   have hρy := massRadius_pos hy
   set ρx := massRadius μ x
   set ρy := massRadius μ y
-  have hlip : ρy ≤ ρx + d := by
-    have := massRadius_le_add_dist μ y x
-    rwa [dist_comm] at this
+  have hlip : ρy ≤ ρx + d := (massRadius_le_add_dist μ y x).trans_eq (by rw [dist_comm])
   have hup := measure_ball_le_rpow (R := 3 * M) hD1 (fun x r hr ↦ hD x r (by linarith))
     (x := x) (y := y) (r := 3 * d) (r' := ρy) hρy (by linarith) (by linarith) (by linarith)
   have hL := rpow_le_measure_ball hD1 hD (x := x) (y := x) (r := 3 * d) (r' := 2 * ρx)
