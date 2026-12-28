@@ -6,22 +6,27 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
+public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import AnalysisToolkit.Sphere.Jacobi.Maximum
+import all AnalysisToolkit.Sphere.Jacobi.Maximum
 
 /-!
-# Sonin's method for `P_n^{(d/2, d/2-1)}(cos θ)`
+# The energy method for `P_n^{(d/2, d/2-1)}(cos θ)`
 
 With `g² = sin (θ/2) ^ (d+1) cos (θ/2) ^ (d-1)` the function `u(θ) = g(θ) P_n(cos θ)` satisfies
-`u'' + φ u = 0`, and for `d ≥ 2` the energy `u² + u'² / φ` is at most its value at one of the ends
-of the interval. Hence `g² P_n(cos θ)²` is bounded on `[θ₁, θ₂]` by its size at the ends. This is
-the step of Szegő's proof of his estimate of the Jacobi polynomials (*Orthogonal polynomials*,
-Theorem 7.32.2). For `d = 1` the energy of `sin (θ/2) P_n(cos θ)` is constant.
+`u'' + φ u = 0`. For `d = 1` the potential is constant, so that `u` is a sine. For `d ≥ 2` the
+energy `u² + u'² / φ` is at most its value at one of the ends of an interval away from `0` and `π`,
+which bounds `u` there by its size at the ends (Sonin's method). This is the step of Szegő's proof
+of his estimate of the Jacobi polynomials (*Orthogonal polynomials*, Theorem 7.32.2).
 
 ## Main results
 
-* `sq_eval_jacobi_cos_le_max_endpoints`: the case `d ≥ 2`.
-* `abs_eval_jacobi_cos_mul_sin_half_le`: the case `d = 1`.
+* `two_mul_add_one_mul_sin_half_mul_eval_cos_jacobi`: `P_n^{(1/2,-1/2)}(cos θ)` is a multiple of
+  the Dirichlet kernel, and `abs_eval_jacobi_cos_mul_sin_half_le`.
+
+The two-end bound for `d ≥ 2` is private: `Sphere/Jacobi/Decay.lean` reads it with `import all`,
+as well as a private inequality of `Sphere/Jacobi/Maximum.lean`, read here in the same way.
 
 ## Implementation notes
 
@@ -44,16 +49,6 @@ namespace AnalysisToolkit
 /-- `P_n^{(d/2, d/2-1)}`. -/
 local notation "𝔓[" d ", " n "]" =>
   Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
-
-/-- Jordan's inequality on `[0, π]`: `θ / π ≤ sin (θ/2)` and `(π - θ) / π ≤ cos (θ/2)`. -/
-theorem div_pi_le_sin_half_and_cos_half {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi) :
-    θ / Real.pi ≤ Real.sin (θ / 2) ∧ (Real.pi - θ) / Real.pi ≤ Real.cos (θ / 2) := by
-  constructor
-  · have h := Real.mul_le_sin (x := θ / 2) (by linarith) (by linarith)
-    exact le_of_eq_of_le (by ring) h
-  · have h := Real.mul_le_sin (x := (Real.pi - θ) / 2) (by linarith) (by linarith)
-    rw [sub_div Real.pi θ 2, Real.sin_pi_div_two_sub] at h
-    exact le_of_eq_of_le (by ring) h
 
 /-- The derivative of `sin (t/2)` is `cos (t/2) / 2`. -/
 private lemma hasDerivAt_sin_half (θ : ℝ) :
@@ -259,6 +254,31 @@ private lemma hasDerivAt_energy_jacobiPoly {m n : ℕ} {t : ℝ} (hs : Real.sin 
   exact hasDerivAt_energy (hasDerivAt_weight hs hk) hv (hasDerivAt_slope hs hk)
     (hasDerivAt_potential _ (coeffSin m) (coeffCos m) hs hk) h0
 
+/-- `(g'/g)² ≤ n²/4` away from the ends. -/
+private lemma sq_weightLogDeriv_le {m n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+    (hs : ((m : ℝ) + 3) / n ≤ Real.sin (t / 2)) (hk : ((m : ℝ) + 3) / n ≤ Real.cos (t / 2)) :
+    weightLogDeriv m t ^ 2 ≤ (n : ℝ) ^ 2 / 4 := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have h0 : (0 : ℝ) < (m + 3) / n := by positivity
+  have hs0 : 0 < Real.sin (t / 2) := h0.trans_le hs
+  have hk0 : 0 < Real.cos (t / 2) := h0.trans_le hk
+  have key : ∀ c x y : ℝ, 0 ≤ c → c ≤ (m + 3) / 2 → ((m : ℝ) + 3) / n ≤ x → 0 ≤ y →
+      y ≤ 1 → 0 ≤ c * y / x ∧ c * y / x ≤ n / 2 := by
+    intro c x y hc0 hc hx hy0 hy1
+    have hx0 : 0 < x := h0.trans_le hx
+    have h1 : (m : ℝ) + 3 ≤ x * n := (div_le_iff₀ hn').1 hx
+    refine ⟨div_nonneg (mul_nonneg hc0 hy0) hx0.le, ?_⟩
+    rw [div_le_iff₀ hx0]
+    nlinarith [mul_le_of_le_one_right hc0 hy1]
+  have h1 := key ((m + 3) / 2) _ _ (by positivity) le_rfl hs hk0.le (Real.cos_le_one _)
+  have h2 := key ((m + 1) / 2) _ _ (by positivity) (by linarith) hk hs0.le (Real.sin_le_one _)
+  have h3 : |weightLogDeriv m t| ≤ n / 2 := by
+    rw [abs_le, weightLogDeriv]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
+  rw [sq_abs] at h4
+  linarith
+
 /-- The energy is comparable with the bound of Sonin's function on `[-1, 1]`. -/
 private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {t M : ℝ}
     (hs : ((m : ℝ) + 3) / n ≤ Real.sin (t / 2)) (hk : ((m : ℝ) + 3) / n ≤ Real.cos (t / 2))
@@ -274,23 +294,7 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
   have hφ0 : 0 < potential m n t :=
     (by positivity : (0 : ℝ) < (n : ℝ) ^ 2 / 2).trans_le hφ
   have hv2 : (𝔓[m + 2, n]).eval (Real.cos t) ^ 2 ≤ M ^ 2 := sq_le_sq.2 hv
-  have hw : weightLogDeriv m t ^ 2 ≤ (n : ℝ) ^ 2 / 4 := by
-    have key : ∀ c x y : ℝ, 0 ≤ c → c ≤ (m + 3) / 2 → ((m : ℝ) + 3) / n ≤ x → 0 ≤ y →
-        y ≤ 1 → 0 ≤ c * y / x ∧ c * y / x ≤ n / 2 := by
-      intro c x y hc0 hc hx hy0 hy1
-      have hx0 : 0 < x := h0.trans_le hx
-      have h1 : (m : ℝ) + 3 ≤ x * n := (div_le_iff₀ hn').1 hx
-      refine ⟨div_nonneg (mul_nonneg hc0 hy0) hx0.le, ?_⟩
-      rw [div_le_iff₀ hx0]
-      nlinarith [mul_le_of_le_one_right hc0 hy1]
-    have h1 := key ((m + 3) / 2) _ _ (by positivity) le_rfl hs hk0.le (Real.cos_le_one _)
-    have h2 := key ((m + 1) / 2) _ _ (by positivity) (by linarith) hk hs0.le (Real.sin_le_one _)
-    have h3 : |weightLogDeriv m t| ≤ n / 2 := by
-      rw [abs_le, weightLogDeriv]
-      constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-    have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
-    rw [sq_abs] at h4
-    linarith
+  have hw := sq_weightLogDeriv_le hn hs hk
   have hd : (Real.sin t * (𝔓[m + 2, n]).derivative.eval (Real.cos t)) ^ 2 ≤
       2 * n ^ 2 * M ^ 2 := by
     have h1 := hS
@@ -318,6 +322,21 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
   rw [energy]
   exact (mul_le_mul_of_nonneg_left (add_le_add hv2 hzφ) hG).trans_eq (by ring)
 
+/-- If the numerator of `φ'` is nonnegative at `t`, it is nonnegative at every `t'` before `t`. -/
+private lemma potential_numerator_nonneg_of_le {m : ℕ} {t t' : ℝ} (h0 : 0 ≤ t') (hle : t' ≤ t)
+    (hπ : t < Real.pi)
+    (h : 0 ≤ coeffSin m * Real.cos (t / 2) ^ 4 - coeffCos m * Real.sin (t / 2) ^ 4) :
+    0 ≤ coeffSin m * Real.cos (t' / 2) ^ 4 - coeffCos m * Real.sin (t' / 2) ^ 4 := by
+  have ha0 : 0 ≤ coeffSin m := by
+    have : (0 : ℝ) ≤ m := m.cast_nonneg
+    rw [coeffSin]
+    nlinarith
+  refine potential_numerator_antitone ha0
+    (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)) ?_
+    (Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩) ?_ h
+  · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+  · exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
+
 /-- Where `φ' ≥ 0` the energy decreases and where `φ' ≤ 0` it increases, hence on `[θ₁, θ₂]` it
 is at most its value at one of the ends. -/
 private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : θ ∈ Icc θ₁ θ₂)
@@ -334,19 +353,6 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
     hasDerivAt_energy_jacobiPoly (hpos t ht).1.ne' (hpos t ht).2.ne' (hφ0 t ht).ne'
   have hG0 : ∀ t ∈ Icc θ₁ θ₂, 0 ≤ weight m t := fun t ht =>
     mul_nonneg (pow_nonneg (hpos t ht).1.le _) (pow_nonneg (hpos t ht).2.le _)
-  have ha0 : 0 ≤ coeffSin m := by
-    have : (0 : ℝ) ≤ m := m.cast_nonneg
-    rw [coeffSin]
-    nlinarith
-  have hsign : ∀ t ∈ Icc θ₁ θ₂, ∀ t' ∈ Icc θ₁ θ₂, t' ≤ t →
-      0 ≤ coeffSin m * Real.cos (t / 2) ^ 4 - coeffCos m * Real.sin (t / 2) ^ 4 →
-      0 ≤ coeffSin m * Real.cos (t' / 2) ^ 4 - coeffCos m * Real.sin (t' / 2) ^ 4 := by
-    intro t ht t' ht' hle h
-    refine potential_numerator_antitone ha0 (hpos t' ht').1.le ?_ (hpos t ht).2.le ?_ h
-    · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [ht'.1]) (by linarith [ht.2])
-        (by linarith)
-    · exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [ht'.1]) (by linarith [ht.2])
-        (by linarith)
   have hden : ∀ t ∈ Icc θ₁ θ₂, 0 < 4 * Real.sin (t / 2) ^ 3 * Real.cos (t / 2) ^ 3 :=
     fun t ht => by
       obtain ⟨hs0, hk0⟩ := hpos t ht
@@ -363,7 +369,8 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
       have ht' := interior_subset ht
       refine neg_nonpos.2 (mul_nonneg (mul_nonneg (hG0 t (hsub ht')) (div_nonneg ?_
         (hden t (hsub ht')).le)) (sq_nonneg _))
-      exact hsign θ hθ t (hsub ht') ht'.2 h
+      exact potential_numerator_nonneg_of_le (by linarith [(hsub ht').1]) ht'.2
+        (by linarith [hθ.2]) h
     exact hanti (left_mem_Icc.2 hθ.1) (right_mem_Icc.2 hθ.1) hθ.1
   have hright : coeffSin m * Real.cos (θ / 2) ^ 4 - coeffCos m * Real.sin (θ / 2) ^ 4 < 0 →
       energy m n θ ≤ energy m n θ₂ := by
@@ -377,17 +384,18 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
         (hG0 t (hsub ht')) (div_nonpos_of_nonpos_of_nonneg ?_ (hden t (hsub ht')).le))
         (sq_nonneg _))
       by_contra hc
-      exact h.not_ge (hsign t (hsub ht') θ hθ ht'.1 (le_of_not_ge hc))
+      exact h.not_ge (potential_numerator_nonneg_of_le (by linarith [hθ.1]) ht'.1
+        (by linarith [(hsub ht').2]) (le_of_not_ge hc))
     exact hmono (left_mem_Icc.2 hθ.2) (right_mem_Icc.2 hθ.2) hθ.2
   rcases lt_or_ge (coeffSin m * Real.cos (θ / 2) ^ 4 - coeffCos m * Real.sin (θ / 2) ^ 4) 0
     with h | h
   · exact (hright h).trans (le_max_right _ _)
   · exact (hleft h).trans (le_max_left _ _)
 
-/-- Sonin's method: on `[θ₁, θ₂]` the energy is at most its value at one of the ends, hence so is
-`sin (θ/2) ^ (d+1) cos (θ/2) ^ (d-1) P_n(cos θ)²`. The bound at the ends is given in terms of
-`M₁`, `M₂`. -/
-theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M₂ : ℝ} (hθ : θ ∈ Icc θ₁ θ₂)
+/-- Sonin's method for `d = m + 2`: on `[θ₁, θ₂]` the energy is at most the larger of its values at
+the ends, and at `θᵢ` it is at most `11 sin (θᵢ/2) ^ (m+3) cos (θᵢ/2) ^ (m+1) Mᵢ²`, if `Mᵢ` bounds
+`P_n` and, in the sense of `h₁`, `h₂`, its derivative at `cos θᵢ`. -/
+private lemma sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M₂ : ℝ} (hθ : θ ∈ Icc θ₁ θ₂)
     (hθ₁ : 0 < θ₁) (hθ₂ : θ₂ < Real.pi)
     (hsn : ((m : ℝ) + 3) / n ≤ Real.sin (θ₁ / 2)) (hkn : ((m : ℝ) + 3) / n ≤ Real.cos (θ₂ / 2))
     (hn : 1 ≤ n)
@@ -397,10 +405,8 @@ theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M�
     (h₂ : (1 - Real.cos θ₂ ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos θ₂) ^ 2 ≤
       n * (n + (m + 2 : ℕ)) * M₂ ^ 2)
     (h₂' : |(𝔓[m + 2, n]).eval (Real.cos θ₂)| ≤ |M₂|) :
-    Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-        (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
-      11 * max (Real.sin (θ₁ / 2) ^ (m + 3) * Real.cos (θ₁ / 2) ^ (m + 1) * M₁ ^ 2)
-        (Real.sin (θ₂ / 2) ^ (m + 3) * Real.cos (θ₂ / 2) ^ (m + 1) * M₂ ^ 2) := by
+    weight m θ * (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
+      11 * max (weight m θ₁ * M₁ ^ 2) (weight m θ₂ * M₂ ^ 2) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have h12 : θ₁ ≤ θ₂ := hθ.1.trans hθ.2
   have hbounds : ∀ t ∈ Icc θ₁ θ₂, ((m : ℝ) + 3) / n ≤ Real.sin (t / 2) ∧
@@ -424,71 +430,168 @@ theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M�
   have hlow : weight m θ * (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ energy m n θ :=
     mul_le_mul_of_nonneg_left (le_add_of_nonneg_right
       (div_nonneg (sq_nonneg _) (hφ0 θ hθ).le)) hG0
-  have hend : ∀ t ∈ Icc θ₁ θ₂, ∀ M : ℝ,
-      (1 - Real.cos t ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos t) ^ 2 ≤
-        n * (n + (m + 2 : ℕ)) * M ^ 2 →
-      |(𝔓[m + 2, n]).eval (Real.cos t)| ≤ |M| →
-      energy m n t ≤ 11 * (weight m t * M ^ 2) := fun t ht M hS hv =>
-    energy_le hn hmn (hbounds t ht).1 (hbounds t ht).2 hS hv
-  change weight m θ * _ ≤ 11 * max (weight m θ₁ * M₁ ^ 2) (weight m θ₂ * M₂ ^ 2)
   refine hlow.trans ((energy_le_max_endpoints hθ hθ₁ hθ₂ hφ0).trans ?_)
   rw [mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 11)]
-  exact max_le_max (hend θ₁ (left_mem_Icc.2 h12) M₁ h₁ h₁')
-    (hend θ₂ (right_mem_Icc.2 h12) M₂ h₂ h₂')
+  have hb₁ := hbounds θ₁ (left_mem_Icc.2 h12)
+  have hb₂ := hbounds θ₂ (right_mem_Icc.2 h12)
+  exact max_le_max (energy_le hn hmn hb₁.1 hb₁.2 h₁ h₁') (energy_le hn hmn hb₂.1 hb₂.2 h₂ h₂')
 
-/-! ### The case `d = 1` -/
+/-! ### The two-end bound for `d = m + 2` -/
 
-/-- For `d = 1`, `|P_n(cos θ) sin (θ/2)| ≤ P_n(1) / (2n)`: the function
-`u = sin (θ/2) P_n(cos θ)` satisfies `u'' + (n + 1/2)² u = 0`, so `(n + 1/2)² u² + u'²` is
-constant. -/
-theorem abs_eval_jacobi_cos_mul_sin_half_le {n : ℕ} (hn : 1 ≤ n) (θ : ℝ) :
-    |(𝔓[1, n]).eval (Real.cos θ)| * |Real.sin (θ / 2)| ≤
-      (𝔓[1, n]).eval 1 / (2 * n) := by
+/-- The derivative of `P_n^{(d/2, d/2-1)}` is controlled by `P_n(1)`. -/
+private lemma deriv_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
+    (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval 1 ^ 2 := by
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have h := sonin_jacobi_le_eval_one (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
+    (by linarith) (by linarith) (by linarith) n hx
+  rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
+  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
+  linarith
+
+/-- For `x ≤ -1/d`, `P_n^{(d/2, d/2-1)}` and its derivative are controlled by `P_n(-1)`. -/
+private lemma abs_eval_and_deriv_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ}
+    (hx : -1 ≤ x) (hx' : x ≤ -1 / d) :
+    |(𝔓[d, n]).eval x| ≤ |(𝔓[d, n]).eval (-1)| ∧
+      (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval (-1) ^ 2 := by
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have h1 := (le_div_iff₀ (by linarith : (0 : ℝ) < d)).1 hx'
+  have hmem : x ∈ Icc (-1 : ℝ) 1 := ⟨hx, by nlinarith⟩
+  have hc : ((d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1) * x ≤ (d : ℝ) / 2 - 1 - (d : ℝ) / 2 := by
+    linarith
+  refine ⟨abs_eval_jacobi_le_abs_eval_neg_one_of_mul_le (by linarith) (by linarith) n hmem hc, ?_⟩
+  have h := sonin_jacobi_le_eval_neg_one_of_mul_le (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
+    (by linarith) n hmem hc
+  rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
+  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
+  linarith
+
+/-- **Sonin's method for `P_n^{(d/2, d/2-1)}`**, `d = m + 2`: for `n ≥ 3 (m + 3)`, `c = π (m + 3)`
+and `c/n ≤ θ ≤ π - c/n`, the weighted square
+`sin (θ/2) ^ (d+1) cos (θ/2) ^ (d-1) P_n(cos θ)²` is at most `11` times the larger of its values at
+`c/n` and `π - c/n`, with `P_n(1)²` and `P_n(-1)²` in place of the value of `P_n²`. -/
+private theorem sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max {m n : ℕ} {θ : ℝ}
+    (hn : 3 * (m + 3) ≤ n) (h1 : Real.pi * (m + 3) / n ≤ θ)
+    (h2 : θ ≤ Real.pi - Real.pi * (m + 3) / n) :
+    Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
+        (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
+      11 * max
+        (Real.sin (Real.pi * (m + 3) / n / 2) ^ (m + 3) *
+          Real.cos (Real.pi * (m + 3) / n / 2) ^ (m + 1) * (𝔓[m + 2, n]).eval 1 ^ 2)
+        (Real.sin ((Real.pi - Real.pi * (m + 3) / n) / 2) ^ (m + 3) *
+          Real.cos ((Real.pi - Real.pi * (m + 3) / n) / 2) ^ (m + 1) *
+          (𝔓[m + 2, n]).eval (-1) ^ 2) := by
+  set c : ℝ := Real.pi * (m + 3) with hc
+  have hpi := Real.pi_pos
+  have hn1 : 1 ≤ n := by omega
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn1
+  have hcn : 0 < c / n := div_pos (by positivity) hn'
+  have hcn3 : c / n ≤ Real.pi / 3 := by
+    have h3 : (3 : ℝ) * (m + 3) ≤ n := by exact_mod_cast hn
+    rw [div_le_iff₀ hn', hc]
+    have := mul_le_mul_of_nonneg_left h3 hpi.le
+    linarith
+  have hx₂ := cos_pi_sub_le_neg_one_div_natCast (d := m + 2) (by omega) hcn.le hcn3
+  have hend₁ : Real.cos (c / n) ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩
+  have h3 : ((m : ℝ) + 3) / n = 2 / Real.pi * (c / n / 2) := by
+    rw [hc]
+    field_simp
+  have hsn : ((m : ℝ) + 3) / n ≤ Real.sin (c / n / 2) := by
+    rw [h3]
+    exact Real.mul_le_sin (by linarith) (by linarith)
+  have hkn : ((m : ℝ) + 3) / n ≤ Real.cos ((Real.pi - c / n) / 2) := by
+    rw [h3, show (Real.pi - c / n) / 2 = Real.pi / 2 - c / n / 2 by ring, Real.cos_pi_div_two_sub]
+    exact Real.mul_le_sin (by linarith) (by linarith)
+  have hneg := abs_eval_and_deriv_half_le_neg_one (d := m + 2) (by omega) n
+    (Real.neg_one_le_cos _) hx₂
+  have : (0 : ℝ) ≤ m := m.cast_nonneg
+  have hpos : |(𝔓[m + 2, n]).eval (Real.cos (c / n))| ≤ (𝔓[m + 2, n]).eval 1 := by
+    push_cast
+    exact abs_eval_jacobi_le_eval_one (by linarith) (by linarith) (by linarith) n hend₁
+  exact sq_eval_jacobi_cos_le_max_endpoints m n (θ := θ) (θ₁ := c / n) (θ₂ := Real.pi - c / n)
+    (M₁ := (𝔓[m + 2, n]).eval 1) (M₂ := (𝔓[m + 2, n]).eval (-1))
+    ⟨h1, h2⟩ hcn (by linarith) hsn hkn hn1 (deriv_half_le_one (by omega) n hend₁)
+    (hpos.trans (le_abs_self _)) hneg.2 hneg.1
+
+/-! ### The case `d = 1`: the Dirichlet kernel -/
+
+/-- For `u = sin (t/2) P_n^{(1/2,-1/2)}(cos t)`, `u'' = -(n + 1/2)² u`. -/
+private lemma hasDerivAt_deriv_sin_half_mul_eval (n : ℕ) (t : ℝ) :
+    HasDerivAt (fun t ↦ Real.cos (t / 2) / 2 * (𝔓[1, n]).eval (Real.cos t) +
+        Real.sin (t / 2) * (-Real.sin t * (𝔓[1, n]).derivative.eval (Real.cos t)))
+      (-((n + 1 / 2) ^ 2) * (Real.sin (t / 2) * (𝔓[1, n]).eval (Real.cos t))) t := by
+  set p := 𝔓[1, n] with hp
+  have h := (((hasDerivAt_cos_half t).div_const 2).mul (hasDerivAt_eval_cos p t)).add
+    ((hasDerivAt_sin_half t).mul
+      ((Real.hasDerivAt_sin t).neg.mul (hasDerivAt_eval_cos p.derivative t)))
+  refine h.congr_deriv ?_
+  have ode := jacobi_ode_half 1 n (Real.cos t)
+  rw [← hp] at ode
+  push_cast at ode
+  obtain ⟨hs, hc, h1⟩ := sin_cos_eq_half_angle t
+  have hS : Real.sin t ^ 2 = 1 - Real.cos t ^ 2 := Real.sin_sq t
+  have hk : Real.cos (t / 2) * Real.sin t = Real.sin (t / 2) * (1 + Real.cos t) := by
+    rw [hs, hc]
+    linear_combination (Real.sin (t / 2)) * h1
+  simp only [Pi.neg_apply, Pi.mul_apply]
+  linear_combination Real.sin (t / 2) * ode - p.derivative.eval (Real.cos t) * hk +
+    Real.sin (t / 2) * p.derivative.derivative.eval (Real.cos t) * hS
+
+/-- `P_n^{(1/2,-1/2)}(cos θ)` is a multiple of the Dirichlet kernel:
+`(2n+1) sin (θ/2) P_n(cos θ) = P_n(1) sin ((2n+1) θ / 2)`. -/
+theorem two_mul_add_one_mul_sin_half_mul_eval_cos_jacobi (n : ℕ) (θ : ℝ) :
+    (2 * n + 1) * (Real.sin (θ / 2) *
+        (Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n).eval (Real.cos θ)) =
+      (Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n).eval 1 * Real.sin ((2 * n + 1) * θ / 2) := by
+  have e : Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n = 𝔓[1, n] := by norm_num
+  rw [e]
   set p := 𝔓[1, n] with hp
   set N : ℝ := n + 1 / 2 with hN
-  let u : ℝ → ℝ := fun t => Real.sin (t / 2) * p.eval (Real.cos t)
-  let u' : ℝ → ℝ := fun t => Real.cos (t / 2) / 2 * p.eval (Real.cos t) +
+  let u : ℝ → ℝ := fun t ↦ Real.sin (t / 2) * p.eval (Real.cos t)
+  let u' : ℝ → ℝ := fun t ↦ Real.cos (t / 2) / 2 * p.eval (Real.cos t) +
     Real.sin (t / 2) * (-Real.sin t * p.derivative.eval (Real.cos t))
-  have hu : ∀ t, HasDerivAt u (u' t) t := fun t =>
-    (hasDerivAt_sin_half t).mul (hasDerivAt_eval_cos p t)
-  have hu' : ∀ t, HasDerivAt u' (-(N ^ 2) * u t) t := by
-    intro t
-    have h := (((hasDerivAt_cos_half t).div_const 2).mul (hasDerivAt_eval_cos p t)).add
-      ((hasDerivAt_sin_half t).mul
-        ((Real.hasDerivAt_sin t).neg.mul (hasDerivAt_eval_cos p.derivative t)))
-    refine h.congr_deriv ?_
-    have ode := jacobi_ode_half 1 n (Real.cos t)
-    rw [← hp] at ode
-    push_cast at ode
-    obtain ⟨hs, hc, h1⟩ := sin_cos_eq_half_angle t
-    have hS : Real.sin t ^ 2 = 1 - Real.cos t ^ 2 := Real.sin_sq t
-    have hk : Real.cos (t / 2) * Real.sin t = Real.sin (t / 2) * (1 + Real.cos t) := by
-      rw [hs, hc]
-      linear_combination (Real.sin (t / 2)) * h1
-    simp only [u, hN, Pi.neg_apply, Pi.mul_apply]
-    linear_combination Real.sin (t / 2) * ode -
-      p.derivative.eval (Real.cos t) * hk +
-      Real.sin (t / 2) * p.derivative.derivative.eval (Real.cos t) * hS
-  let E : ℝ → ℝ := fun t => N ^ 2 * u t ^ 2 + u' t ^ 2
-  have hE : ∀ t, HasDerivAt E 0 t := fun t => by
-    refine ((((hu t).pow 2).const_mul (N ^ 2)).add ((hu' t).pow 2)).congr_deriv ?_
+  let w : ℝ → ℝ := fun t ↦ 2 * N * u t - p.eval 1 * Real.sin (N * t)
+  let w' : ℝ → ℝ := fun t ↦ 2 * N * u' t - p.eval 1 * (N * Real.cos (N * t))
+  have hw : ∀ t, HasDerivAt w (w' t) t := fun t ↦ by
+    have hS : HasDerivAt (fun t ↦ Real.sin (N * t)) (N * Real.cos (N * t)) t :=
+      (((hasDerivAt_id t).const_mul N).sin).congr_deriv (by simp only [id_eq]; ring)
+    exact (((hasDerivAt_sin_half t).mul (hasDerivAt_eval_cos p t)).const_mul (2 * N)).sub
+      (hS.const_mul _)
+  have hw' : ∀ t, HasDerivAt w' (-(N ^ 2) * w t) t := fun t ↦ by
+    have hC : HasDerivAt (fun t ↦ Real.cos (N * t)) (-(N * Real.sin (N * t))) t :=
+      (((hasDerivAt_id t).const_mul N).cos).congr_deriv (by simp only [id_eq]; ring)
+    refine (((hasDerivAt_deriv_sin_half_mul_eval n t).const_mul (2 * N)).sub
+      ((hC.const_mul N).const_mul (p.eval 1))).congr_deriv ?_
+    rw [← hp, ← hN]
+    simp only [w, u]
     ring
-  have hconst : E θ = E 0 :=
-    is_const_of_deriv_eq_zero (fun t => (hE t).differentiableAt) (fun t => (hE t).deriv) θ 0
-  have hE0 : E 0 = (p.eval 1 / 2) ^ 2 := by
-    simp only [E, u, u', zero_div, Real.sin_zero, Real.cos_zero, zero_mul, add_zero]
+  have hE : ∀ t, HasDerivAt (fun t ↦ N ^ 2 * w t ^ 2 + w' t ^ 2) 0 t := fun t ↦ by
+    refine ((((hw t).pow 2).const_mul (N ^ 2)).add ((hw' t).pow 2)).congr_deriv ?_
     ring
-  have h1 : (N * u θ) ^ 2 ≤ (p.eval 1 / 2) ^ 2 := by
-    rw [← hE0, ← hconst, mul_pow]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have hP : 0 < p.eval 1 := eval_one_jacobi_pos (α := ((1 : ℕ) : ℝ) / 2) (by norm_num) _ n
+  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hE t).differentiableAt)
+    (fun t ↦ (hE t).deriv) θ 0
+  have h0 : N ^ 2 * w 0 ^ 2 + w' 0 ^ 2 = 0 := by
+    simp only [w, w', u, u', zero_div, Real.sin_zero, Real.cos_zero, zero_mul, mul_zero, add_zero]
+    ring
+  simp only [h0] at hconst
   have hN0 : 0 < N := by positivity
-  have h2 := abs_le_of_sq_le_sq h1 (by positivity)
-  rw [abs_mul, abs_of_pos hN0] at h2
-  have h3 : n * |u θ| ≤ N * |u θ| :=
-    mul_le_mul_of_nonneg_right (by rw [hN]; linarith) (abs_nonneg _)
-  rw [mul_comm, ← abs_mul, le_div_iff₀ (by positivity)]
-  change |u θ| * (2 * n) ≤ p.eval 1
-  linarith
+  have h2 : w θ = 0 := by
+    have : N ^ 2 * w θ ^ 2 = 0 := by nlinarith [sq_nonneg (w' θ), sq_nonneg (N * w θ)]
+    simpa [hN0.ne'] using this
+  simp only [w, u] at h2
+  rw [show (2 * (n : ℝ) + 1) * θ / 2 = N * θ by rw [hN]; ring]
+  rw [show (2 * (n : ℝ) + 1) = 2 * N by rw [hN]; ring]
+  linear_combination h2
+
+/-- `|P_n^{(1/2,-1/2)}(cos θ) sin (θ/2)| ≤ P_n(1) / (2n+1)`. -/
+theorem abs_eval_jacobi_cos_mul_sin_half_le (n : ℕ) (θ : ℝ) :
+    |(Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n).eval (Real.cos θ)| * |Real.sin (θ / 2)| ≤
+      (Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n).eval 1 / (2 * n + 1) := by
+  have h := congrArg abs (two_mul_add_one_mul_sin_half_mul_eval_cos_jacobi n θ)
+  have hP : 0 < (Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n).eval 1 :=
+    eval_one_jacobi_pos (by norm_num) _ n
+  have h0 : (0 : ℝ) < 2 * n + 1 := by positivity
+  rw [abs_mul, abs_mul, abs_mul, abs_of_pos h0, abs_of_pos hP] at h
+  rw [le_div_iff₀ h0, mul_comm, mul_comm |_|]
+  exact h.trans_le (mul_le_of_le_one_right hP.le (Real.abs_sin_le_one _))
 
 end AnalysisToolkit

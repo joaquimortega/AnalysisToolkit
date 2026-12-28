@@ -17,13 +17,17 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 ## Main results
 
+* `tendsto_eval_one_jacobi_div_rpow`: `P_n(1) / n ^ α → 1 / Γ(α + 1)`.
 * `exists_eval_one_jacobi_bounds`, `exists_abs_eval_neg_one_jacobi_bounds`: `P_n(1)` is comparable
   to `n^α` for `α > -1`, and `|P_n(-1)|` to `n^β` for `β > -1`.
-* `sonin_jacobi_le_eval_one`, `sonin_jacobi_le_eval_neg_one`: bounds of Sonin's function
+* `sonin_jacobi_le_eval_one`, `sonin_jacobi_le_eval_neg_one_of_mul_le`: bounds of Sonin's function
   `n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²`.
 * `abs_eval_jacobi_le_eval_one`: `|P_n(x)| ≤ P_n(1)` on `[-1, 1]` if `-1 < β ≤ α` and `-1/2 ≤ α`.
-* `abs_eval_jacobi_le_abs_eval_neg_one`: `|P_n(x)| ≤ |P_n(-1)|` for `x ∈ [-1, 1]` with
-  `(α + β + 1) x ≤ β - α`, if `-1 < α` and `-1/2 ≤ β`.
+* `abs_eval_jacobi_le_abs_eval_neg_one`: `|P_n(x)| ≤ |P_n(-1)|` on `[-1, 1]` if `-1 < α ≤ β` and
+  `-1/2 ≤ β`.
+* `abs_eval_jacobi_le_eval_one_of_le_mul`, `abs_eval_jacobi_le_abs_eval_neg_one_of_mul_le`: the
+  same on the part of `[-1, 1]` on one side of `(β - α) / (α + β + 1)`, without comparing `α` and
+  `β`.
 
 The maximum theorems follow from the monotonicity of Sonin's function, whose derivative is
 `2 ((α + β + 1) x + α - β) P_n'(x)²` (G. Szegő, *Orthogonal polynomials*, §7.32). The values at
@@ -111,11 +115,27 @@ private lemma abs_eval_neg_one_jacobi_eq_pochRatio (α : ℝ) {β : ℝ} (hβ : 
     ring
   rw [h, abs_mul, abs_neg_one_pow, one_mul, abs_of_pos (pochRatio_pos hβ n)]
 
+/-- `P_n^{(α,β)}(1) = (α + 1)_n / n!`, with real numbers. -/
+theorem eval_one_jacobi_eq_ascPochhammer_div (α β : ℝ) (n : ℕ) :
+    (jacobi α β n).eval 1 = (ascPochhammer ℝ n).eval (α + 1) / n.factorial :=
+  eval_one_jacobi_eq_pochRatio α β n
+
+/-- `P_n^{(α,β)}(1) / n ^ α → 1 / Γ(α + 1)`, for all real `α`, `β`. -/
+theorem tendsto_eval_one_jacobi_div_rpow (α β : ℝ) :
+    Tendsto (fun n : ℕ ↦ (jacobi α β n).eval 1 / (n : ℝ) ^ α) atTop
+      (𝓝 (Real.Gamma (α + 1))⁻¹) := by
+  simpa only [eval_one_jacobi_eq_pochRatio] using tendsto_pochRatio_div_rpow α
+
 /-- `P_n^{(α,β)}(1) > 0` for `α > -1`. -/
 theorem eval_one_jacobi_pos {α : ℝ} (hα : -1 < α) (β : ℝ) (n : ℕ) :
     0 < (jacobi α β n).eval 1 := by
   rw [eval_one_jacobi_eq_pochRatio]
   exact pochRatio_pos hα n
+
+/-- `P_n^{(d/2,d/2-1)}(1) > 0`, the case of the sphere `𝕊^d`. -/
+theorem eval_one_jacobi_half_pos (d n : ℕ) :
+    0 < (jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n).eval 1 :=
+  eval_one_jacobi_pos (neg_one_lt_zero.trans_le (by positivity)) _ n
 
 /-- **Size at `1`**: `P_n^{(α,β)}(1)` is comparable to `n^α`, for `α > -1`. -/
 theorem exists_eval_one_jacobi_bounds {α : ℝ} (hα : -1 < α) (β : ℝ) : ∃ c C : ℝ, 0 < c ∧
@@ -183,8 +203,9 @@ private lemma sonin_le_of_sign (α β : ℝ) (n : ℕ) {x y : ℝ}
 
 /-- **Sonin's bound towards `-1`**: for `-1/2 ≤ β` and `x ∈ [-1, 1]` with
 `(α + β + 1) x ≤ β - α`, `n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at
-`-1`, which is `n (n + α + β + 1) P_n(-1)²`. -/
-theorem sonin_jacobi_le_eval_neg_one {α β : ℝ} (hβ : -1 / 2 ≤ β) (n : ℕ) {x : ℝ}
+`-1`, which is `n (n + α + β + 1) P_n(-1)²`. In particular it bounds the derivative:
+`(1 - x²) P_n'(x)² ≤ n (n + α + β + 1) P_n(-1)²`. -/
+theorem sonin_jacobi_le_eval_neg_one_of_mul_le {α β : ℝ} (hβ : -1 / 2 ≤ β) (n : ℕ) {x : ℝ}
     (hx : x ∈ Icc (-1 : ℝ) 1) (h : (α + β + 1) * x ≤ β - α) :
     n * (n + α + β + 1) * (jacobi α β n).eval x ^ 2 +
         (1 - x ^ 2) * (jacobi α β n).derivative.eval x ^ 2 ≤
@@ -198,7 +219,8 @@ theorem sonin_jacobi_le_eval_neg_one {α β : ℝ} (hβ : -1 / 2 ≤ β) (n : �
   exact mul_nonneg_of_nonpos_of_nonpos (by linarith [hx.1]) hg
 
 /-- **Sonin's bound on `[-1, 1]`**: for `-1 < β ≤ α` and `-1/2 ≤ α`,
-`n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at `1`. -/
+`n (n + α + β + 1) P_n(x)² + (1 - x²) P_n'(x)²` is at most its value at `1`. In particular it
+bounds the derivative: `(1 - x²) P_n'(x)² ≤ n (n + α + β + 1) P_n(1)²`. -/
 theorem sonin_jacobi_le_eval_one {α β : ℝ} (hβ : -1 < β) (hαβ : β ≤ α) (hα : -1 / 2 ≤ α)
     (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
     n * (n + α + β + 1) * (jacobi α β n).eval x ^ 2 +
@@ -221,7 +243,7 @@ theorem sonin_jacobi_le_eval_one {α β : ℝ} (hβ : -1 < β) (hαβ : β ≤ �
       rcases le_total 0 (α + β + 1) with hs | hs
       · nlinarith [mul_le_mul_of_nonneg_left hx.1 hs]
       · nlinarith [mul_le_mul_of_nonpos_left hx.2 hs]
-    refine (sonin_jacobi_le_eval_neg_one hβ' n hx (by linarith)).trans
+    refine (sonin_jacobi_le_eval_neg_one_of_mul_le hβ' n hx (by linarith)).trans
       (mul_le_mul_of_nonneg_left (sq_le_sq.2 ?_) hK)
     exact (abs_eval_neg_one_jacobi_le_eval_one hβ hαβ n).trans (le_abs_self _)
 
@@ -237,8 +259,17 @@ private lemma abs_eval_le_of_sonin {α β : ℝ} {n : ℕ} (hK : (0 : ℝ) < n *
   have h2 := mul_nonneg h1 (sq_nonneg ((jacobi α β n).derivative.eval x))
   exact sq_le_sq.1 (le_of_mul_le_mul_left (by linarith) hK)
 
+private lemma eval_neg_jacobi (α β : ℝ) (n : ℕ) (x : ℝ) :
+    (jacobi α β n).eval (-x) = (-1) ^ n * (jacobi β α n).eval x := by
+  simpa [eval_comp, eval_smul] using congrArg (eval x) (jacobi_comp_neg_X α β n)
+
+private lemma abs_eval_neg_jacobi (α β : ℝ) (n : ℕ) (x : ℝ) :
+    |(jacobi α β n).eval (-x)| = |(jacobi β α n).eval x| := by
+  rw [eval_neg_jacobi, abs_mul, abs_neg_one_pow, one_mul]
+
 /-- **The maximum at `1`**: `|P_n^{(α,β)}(x)| ≤ P_n^{(α,β)}(1)` on `[-1, 1]`, for
-`-1 < β ≤ α` and `-1/2 ≤ α`. -/
+`-1 < β ≤ α` and `-1/2 ≤ α`. The hypothesis `-1/2 ≤ α` cannot be weakened: for every
+`-1 < α < -1/2` one has `P_2^{(α,α)}(1) < |P_2^{(α,α)}(0)|`. -/
 theorem abs_eval_jacobi_le_eval_one {α β : ℝ} (hβ : -1 < β) (hαβ : β ≤ α) (hα : -1 / 2 ≤ α)
     (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
     |(jacobi α β n).eval x| ≤ (jacobi α β n).eval 1 := by
@@ -250,16 +281,48 @@ theorem abs_eval_jacobi_le_eval_one {α β : ℝ} (hβ : -1 < β) (hαβ : β �
   exact (abs_eval_le_of_sonin hK hx (sonin_jacobi_le_eval_one hβ hαβ hα n hx)).trans_eq
     (abs_of_pos (eval_one_jacobi_pos (by linarith) β n))
 
-/-- **The maximum at `-1`**: `|P_n^{(α,β)}(x)| ≤ |P_n^{(α,β)}(-1)|` for `x ∈ [-1, 1]` with
-`(α + β + 1) x ≤ β - α`, if `-1 < α` and `-1/2 ≤ β`. -/
-theorem abs_eval_jacobi_le_abs_eval_neg_one {α β : ℝ} (hα : -1 < α) (hβ : -1 / 2 ≤ β) (n : ℕ)
-    {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) (h : (α + β + 1) * x ≤ β - α) :
+/-- **The maximum at `-1`** on a part of the interval: `|P_n^{(α,β)}(x)| ≤ |P_n^{(α,β)}(-1)|`
+for `x ∈ [-1, 1]` with `(α + β + 1) x ≤ β - α`, if `-1 < α` and `-1/2 ≤ β`. -/
+theorem abs_eval_jacobi_le_abs_eval_neg_one_of_mul_le {α β : ℝ} (hα : -1 < α) (hβ : -1 / 2 ≤ β)
+    (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) (h : (α + β + 1) * x ≤ β - α) :
     |(jacobi α β n).eval x| ≤ |(jacobi α β n).eval (-1)| := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [jacobi_zero]
   have hK : (0 : ℝ) < n * (n + α + β + 1) := by
     have : (1 : ℝ) ≤ n := by exact_mod_cast hn
     exact mul_pos (by positivity) (by linarith)
-  exact abs_eval_le_of_sonin hK hx (sonin_jacobi_le_eval_neg_one hβ n hx h)
+  exact abs_eval_le_of_sonin hK hx (sonin_jacobi_le_eval_neg_one_of_mul_le hβ n hx h)
+
+/-- **The maximum at `-1`**: `|P_n^{(α,β)}(x)| ≤ |P_n^{(α,β)}(-1)|` on `[-1, 1]`, for
+`-1 < α ≤ β` and `-1/2 ≤ β`. -/
+theorem abs_eval_jacobi_le_abs_eval_neg_one {α β : ℝ} (hα : -1 < α) (hαβ : α ≤ β)
+    (hβ : -1 / 2 ≤ β) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
+    |(jacobi α β n).eval x| ≤ |(jacobi α β n).eval (-1)| := by
+  have h := abs_eval_jacobi_le_eval_one hα hαβ hβ n (x := -x)
+    ⟨by linarith [hx.2], by linarith [hx.1]⟩
+  rw [abs_eval_neg_jacobi] at h
+  rw [abs_eval_neg_jacobi]
+  exact h.trans (le_abs_self _)
+
+/-- **The maximum at `1`** on a part of the interval: `|P_n^{(α,β)}(x)| ≤ P_n^{(α,β)}(1)` for
+`x ∈ [-1, 1]` with `β - α ≤ (α + β + 1) x`, if `-1 < β` and `-1/2 ≤ α`. -/
+theorem abs_eval_jacobi_le_eval_one_of_le_mul {α β : ℝ} (hβ : -1 < β) (hα : -1 / 2 ≤ α) (n : ℕ)
+    {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) (h : β - α ≤ (α + β + 1) * x) :
+    |(jacobi α β n).eval x| ≤ (jacobi α β n).eval 1 := by
+  have h := abs_eval_jacobi_le_abs_eval_neg_one_of_mul_le hβ hα n (x := -x)
+    ⟨by linarith [hx.2], by linarith [hx.1]⟩ (by linarith)
+  rw [abs_eval_neg_jacobi, abs_eval_neg_jacobi] at h
+  exact h.trans_eq (abs_of_pos (eval_one_jacobi_pos (by linarith) _ _))
+
+/-- `cos (π - t) ≤ -1/d` for `0 ≤ t ≤ π/3` and `d ≥ 2`. -/
+private theorem cos_pi_sub_le_neg_one_div_natCast {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht0 : 0 ≤ t)
+    (ht : t ≤ Real.pi / 3) :
+    Real.cos (Real.pi - t) ≤ -1 / d := by
+  have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd
+  have h1 := Real.cos_le_cos_of_nonneg_of_le_pi ht0 (by linarith [Real.pi_pos]) ht
+  rw [Real.cos_pi_div_three] at h1
+  have h2 : (1 : ℝ) / d ≤ 1 / 2 := one_div_le_one_div_of_le two_pos hd'
+  rw [Real.cos_pi_sub, neg_div]
+  linarith
 
 end AnalysisToolkit

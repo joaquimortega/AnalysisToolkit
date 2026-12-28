@@ -504,4 +504,15 @@ theorem re_diag_le_mul (hV : IsL2Subspace V ν) (hW : IsL2Subspace W ν')
 
 end IsReproducingKernel
 
+/-- On a compact space with a finite measure that is positive on the open sets, a finite-dimensional
+space of continuous functions, seen as a space of functions, is a subspace of `L²`. -/
+theorem isL2Subspace_map_coeFn [TopologicalSpace X] [CompactSpace X] [OpensMeasurableSpace X]
+    (ν : Measure X) [IsFiniteMeasure ν] [ν.IsOpenPosMeasure] (V : Submodule 𝕜 C(X, 𝕜))
+    [FiniteDimensional 𝕜 V] : IsL2Subspace (V.map (FunLike.coeLinearMap 𝕜 C(X, 𝕜))) ν := by
+  refine ⟨inferInstance, fun f hf ↦ ?_, fun f hf h ↦ ?_⟩
+  · obtain ⟨Q, -, rfl⟩ := Submodule.mem_map.1 hf
+    exact (map_continuous Q).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  · obtain ⟨Q, -, rfl⟩ := Submodule.mem_map.1 hf
+    exact (Continuous.ae_eq_iff_eq _ (map_continuous Q) continuous_const).1 h
+
 end AnalysisToolkit

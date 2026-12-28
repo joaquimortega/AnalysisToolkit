@@ -276,6 +276,7 @@ theorem integrable_normSphereMeasure_comp_inner_iff [NormedSpace ℝ F] (hd : 1 
       (fun u : Sph d ↦ inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v)) := by
     rw [map_inner_normSphereMeasure hd v, Polynomial.jacobiMeasure_def]
     exact (hg.mono_ac (withDensity_absolutelyContinuous _ _)).smul_measure _
+  -- the integrand is a composition, as `integrable_map_measure` needs it
   change Integrable (g ∘ fun u : Sph d ↦ inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v)
     (normSphereMeasure d) ↔ _
   rw [← integrable_map_measure hg' hm.aemeasurable, map_inner_normSphereMeasure hd v,

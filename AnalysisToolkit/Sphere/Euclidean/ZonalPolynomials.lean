@@ -15,8 +15,9 @@ import AnalysisToolkit.Sphere.Euclidean.Polynomials
 
 ## Main results
 
-* `exists_eq_eval_inner_of_mem_spherePolys`: a real valued polynomial of degree at most `L` on `𝕊^d`
-  that is zonal with pole `e` is a polynomial of degree at most `L` in `⟨·, e⟩`.
+* `exists_eq_eval_inner_of_mem_spherePolys`: a polynomial of degree at most `L` on `𝕊^d` that is
+  zonal with pole `e` is a polynomial of degree at most `L` in `⟨·, e⟩`, and
+  `exists_eq_eval_inner_of_mem_spherePolys_of_real`: with real coefficients if it is real valued.
 
 The converse is `exists_zonal_mem_spherePolys`.
 
@@ -161,31 +162,66 @@ private theorem exists_greatCircle (hd : 1 ≤ d) (e : Sph d) :
       linear_combination hs
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
   refine ⟨⟨_, mem_sphere_zero_iff_norm.2 hn⟩, rfl, ?_⟩
-  change inner ℝ (t • (e : EuclideanSpace ℝ (Fin (d + 1))) + s • f)
-    (e : EuclideanSpace ℝ (Fin (d + 1))) = t
+  dsimp only
   rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq, he,
     real_inner_comm, hef]
   ring
 
-/-- **Zonal polynomials on the sphere**: a real valued `Q ∈ spherePolys d L`, `d ≥ 1`, that depends
-only on `⟨x, e⟩` is a polynomial of degree at most `L` in `⟨x, e⟩`. -/
-theorem exists_eq_eval_inner_of_mem_spherePolys (hd : 1 ≤ d) (e : Sph d) {L : ℕ} {Q : C(Sph d, ℂ)}
+/-- The two points of `𝕊^0`. -/
+private theorem eq_or_coe_eq_neg (x e : Sph 0) :
+    x = e ∨ (x : EuclideanSpace ℝ (Fin 1)) = -(e : EuclideanSpace ℝ (Fin 1)) := by
+  have h : ∀ y : Sph 0, (y : EuclideanSpace ℝ (Fin 1)) 0 ^ 2 = 1 := fun y ↦ by
+    have := norm_eq_of_mem_sphere y
+    rw [EuclideanSpace.norm_eq] at this
+    simpa using this
+  rcases sq_eq_sq_iff_eq_or_eq_neg.1 ((h x).trans (h e).symm) with h | h
+  · left
+    ext i
+    fin_cases i
+    exact h
+  · right
+    ext i
+    fin_cases i
+    simpa using h
+
+/-- On `𝕊^0` a polynomial of degree at most `L` is a polynomial of degree at most `L` in
+`⟨x, e⟩`. -/
+private theorem exists_eq_eval_inner_sphere_zero (e : Sph 0) {L : ℕ} {Q : C(Sph 0, ℂ)}
+    (hQ : Q ∈ spherePolys 0 L) :
+    ∃ g : ℂ[X], g.natDegree ≤ L ∧ ∀ x : Sph 0, Q x = g.eval ((inner ℝ
+      (x : EuclideanSpace ℝ (Fin 1)) (e : EuclideanSpace ℝ (Fin 1)) : ℝ) : ℂ) := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · obtain ⟨c, hc⟩ := exists_eq_const_of_mem_spherePolys_zero hQ
+    exact ⟨C c, by simp, fun x ↦ by rw [eval_C, hc]⟩
+  refine ⟨C ((Q e + Q (-e)) / 2) + C ((Q e - Q (-e)) / 2) * X,
+    le_trans (by compute_degree) hL, fun x ↦ ?_⟩
+  have hee : inner ℝ (e : EuclideanSpace ℝ (Fin 1)) (e : EuclideanSpace ℝ (Fin 1)) = 1 := by
+    rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere]
+    norm_num
+  rcases eq_or_coe_eq_neg x e with rfl | h
+  · simp only [hee, Complex.ofReal_one, eval_add, eval_C, eval_mul, eval_X]
+    ring
+  · have hx : x = -e := Subtype.ext h
+    simp only [hx, coe_neg_sphere, inner_neg_left, hee, Complex.ofReal_neg, Complex.ofReal_one,
+      eval_add, eval_C, eval_mul, eval_X]
+    ring
+
+/-- **Zonal polynomials on the sphere**: a `Q ∈ spherePolys d L` that depends only on `⟨x, e⟩` is a
+polynomial of degree at most `L` in `⟨x, e⟩`. -/
+theorem exists_eq_eval_inner_of_mem_spherePolys (e : Sph d) {L : ℕ} {Q : C(Sph d, ℂ)}
     (hQ : Q ∈ spherePolys d L)
     (hz : ∀ x x' : Sph d, inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
       (e : EuclideanSpace ℝ (Fin (d + 1))) = inner ℝ (x' : EuclideanSpace ℝ (Fin (d + 1)))
-      (e : EuclideanSpace ℝ (Fin (d + 1))) → Q x = Q x')
-    (hr : ∀ x, (starRingEnd ℂ) (Q x) = Q x) :
-    ∃ g : ℝ[X], g.natDegree ≤ L ∧ ∀ x : Sph d, Q x = ((g.eval
-      (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
-        (e : EuclideanSpace ℝ (Fin (d + 1)))) : ℝ) : ℂ) := by
+      (e : EuclideanSpace ℝ (Fin (d + 1))) → Q x = Q x') :
+    ∃ g : ℂ[X], g.natDegree ≤ L ∧ ∀ x : Sph d, Q x = g.eval ((inner ℝ
+      (x : EuclideanSpace ℝ (Fin (d + 1))) (e : EuclideanSpace ℝ (Fin (d + 1))) : ℝ) : ℂ) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exact exists_eq_eval_inner_sphere_zero e hQ
   obtain ⟨q, hq, rfl⟩ := mem_spherePolys.1 hQ
   obtain ⟨f, hf⟩ := exists_greatCircle hd e
   obtain ⟨A, B, hA, -, h⟩ := circleRep_eval hq
     (fun i ↦ (e : EuclideanSpace ℝ (Fin (d + 1))) i) (fun i ↦ f i)
-  refine ⟨∑ k ∈ Finset.range (L + 1), Polynomial.C (A.coeff k).re * Polynomial.X ^ k,
-    Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦
-      (Polynomial.natDegree_C_mul_X_pow_le _ _).trans
-        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)), fun x ↦ ?_⟩
+  refine ⟨A, hA, fun x ↦ ?_⟩
   set t := inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
     (e : EuclideanSpace ℝ (Fin (d + 1))) with ht
   have htI : t ∈ Icc (-1 : ℝ) 1 := real_inner_mem_Icc_of_norm_eq_one
@@ -203,13 +239,29 @@ theorem exists_eq_eval_inner_of_mem_spherePolys (hd : 1 ≤ d) (e : Sph d) {L : 
       rw [hy]
       simp
     rw [hfun]
-  have hQA : restrictSphere d q x = A.eval (t : ℂ) := by
-    have h1 := key s hs
-    have h2 := key (-s) (by rw [neg_sq]; exact hs)
-    push_cast at h2
-    linear_combination (1 / 2 : ℂ) * h1 + (1 / 2 : ℂ) * h2
-  have hre : (restrictSphere d q x).re = restrictSphere d q x := Complex.conj_eq_iff_re.1 (hr x)
-  rw [← hre, hQA, Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hA), Polynomial.eval_finsetSum]
+  have h1 := key s hs
+  have h2 := key (-s) (by rw [neg_sq]; exact hs)
+  push_cast at h2
+  linear_combination (1 / 2 : ℂ) * h1 + (1 / 2 : ℂ) * h2
+
+/-- A real valued zonal polynomial of degree at most `L` on `𝕊^d` is a real polynomial of degree at
+most `L` in `⟨x, e⟩`. -/
+theorem exists_eq_eval_inner_of_mem_spherePolys_of_real (e : Sph d) {L : ℕ} {Q : C(Sph d, ℂ)}
+    (hQ : Q ∈ spherePolys d L)
+    (hz : ∀ x x' : Sph d, inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
+      (e : EuclideanSpace ℝ (Fin (d + 1))) = inner ℝ (x' : EuclideanSpace ℝ (Fin (d + 1)))
+      (e : EuclideanSpace ℝ (Fin (d + 1))) → Q x = Q x')
+    (hr : ∀ x, (starRingEnd ℂ) (Q x) = Q x) :
+    ∃ g : ℝ[X], g.natDegree ≤ L ∧ ∀ x : Sph d, Q x = ((g.eval
+      (inner ℝ (x : EuclideanSpace ℝ (Fin (d + 1)))
+        (e : EuclideanSpace ℝ (Fin (d + 1)))) : ℝ) : ℂ) := by
+  obtain ⟨g, hg, hQg⟩ := exists_eq_eval_inner_of_mem_spherePolys e hQ hz
+  refine ⟨∑ k ∈ Finset.range (L + 1), Polynomial.C (g.coeff k).re * Polynomial.X ^ k,
+    Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦
+      (Polynomial.natDegree_C_mul_X_pow_le _ _).trans
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)), fun x ↦ ?_⟩
+  have hre : (Q x).re = Q x := Complex.conj_eq_iff_re.1 (hr x)
+  rw [← hre, hQg x, Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hg), Polynomial.eval_finsetSum]
   congr 1
   rw [Complex.re_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

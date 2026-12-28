@@ -60,6 +60,11 @@ theorem measurePreserving_sphereMeasure_smul
     MeasurePreserving (fun x : Sph d ↦ e • x) (sphereMeasure d) (sphereMeasure d) :=
   measurePreserving_sphere_smul e
 
+/-- The normalized surface measure of `𝕊^d` is positive on the nonempty open sets. -/
+instance isOpenPosMeasure_normSphereMeasure : (normSphereMeasure d).IsOpenPosMeasure :=
+  have : (sphereMeasure d).IsOpenPosMeasure := inferInstance
+  Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.2 (measure_ne_top _ _))
+
 /-- A cap of positive radius has positive surface measure. -/
 theorem sphereMeasure_sphericalCap_ne_zero (u : Sph d) {r : ℝ} (hr : 0 < r) :
     sphereMeasure d (sphericalCap u r) ≠ 0 :=
