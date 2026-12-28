@@ -23,13 +23,16 @@ sequences, and Poisson integrals of Carleson measures.
 * `IsCarlesonWith.lintegral_poisson_le_three_mul`,
   `IsCarlesonWith.setLIntegral_compl_ball_one_div_norm_sub_sq_le`: Poisson integrals.
 * `integral_univ_inv_sub_sq_add_sq`: `∫ dx / ((x - a)² + y²) = π / |y|`.
+* `integrable_inv_sub_sq_add_sq`: the function is integrable if `y ≠ 0`.
 
 A sequence with weights `c` is the measure `(Measure.count.restrict Λ).withDensity c`.
 
 **Provenance.** `OrtegaCerdaSeip/Carleson/{Basic, Sequences, Poisson}.lean` of MR1682065 (same
 author, Apache-2.0). Changes: stated with `IsCarlesonWith`; separation is Euclidean separation (the
 source assumes separation for `|z - w| / (1 + |z - w̄|)`, which is stronger). The integral
-`∫ dx / ((x - a)² + y²)` with its integrability is new here.
+`∫ dx / ((x - a)² + y²)` with its integrability is added here: for `y > 0` it is Mathlib's Cauchy
+distribution without the normalization (`ProbabilityTheory.integral_cauchyPDFReal_eq_one`,
+`ProbabilityTheory.integrable_cauchyPDFReal`).
 -/
 
 public section
@@ -300,9 +303,23 @@ theorem integrable_inv_sub_sq_add_sq (a : ℝ) {y : ℝ} (hy : y ≠ 0) :
   field_simp
   ring
 
-/-- `∫ dx / ((x - a)² + y²) = π / |y|` for `y ≠ 0`. -/
-theorem integral_univ_inv_sub_sq_add_sq (a : ℝ) {y : ℝ} (hy : y ≠ 0) :
+/-- `∫ dx / ((x - a)² + y²) = π / |y|`; for `y = 0` both sides are `0`, by convention. -/
+theorem integral_univ_inv_sub_sq_add_sq (a y : ℝ) :
     ∫ x : ℝ, ((x - a) ^ 2 + y ^ 2)⁻¹ = π / |y| := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · have hn : ¬ Integrable fun x : ℝ ↦ ((x - a) ^ 2 + (0 : ℝ) ^ 2)⁻¹ := by
+      intro h
+      have h1 : Integrable fun x : ℝ ↦ (x ^ 2)⁻¹ := by
+        simpa using h.comp_add_right a
+      have h3 : IntegrableOn (fun x : ℝ ↦ x ^ (-2 : ℝ)) (Ioo 0 1) :=
+        h1.integrableOn.congr_fun (fun x hx ↦ by
+          simp only
+          rw [Real.rpow_neg hx.1.le]
+          norm_num) measurableSet_Ioo
+      have := (intervalIntegral.integrableOn_Ioo_rpow_iff (s := -2) one_pos).1 h3
+      norm_num at this
+    rw [integral_undef hn]
+    simp
   have h : ∀ x : ℝ, (x ^ 2 + y ^ 2)⁻¹ = (y ^ 2)⁻¹ * (1 + (y⁻¹ * x) ^ 2)⁻¹ := fun x ↦ by
     rw [← mul_inv]
     congr 1
