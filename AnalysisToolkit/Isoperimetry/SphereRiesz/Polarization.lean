@@ -73,6 +73,7 @@ theorem dist_le_dist_sphereReflect {v x y : Sph d}
       ‖(x : EuclideanSpace ℝ (Fin (d + 1))) - sphereReflect v y‖ ^ 2 := by
     rw [norm_sub_sq_real, norm_sub_sq_real, norm_eq_of_mem_sphere y,
       norm_eq_of_mem_sphere (sphereReflect v y)]
+    -- `sphereReflect v y` has as value the reflection of `y`
     change _ - 2 * inner ℝ _ (y : EuclideanSpace ℝ (Fin (d + 1))) + _ ≤
       _ - 2 * inner ℝ _ ((ℝ ∙ (v : EuclideanSpace ℝ (Fin (d + 1))))ᗮ.reflection y) + _
     linarith
@@ -92,15 +93,18 @@ theorem exists_sphereReflect_eq {x y : Sph d} (hxy : x ≠ y) : ∃ v : Sph d, s
   have hv : ‖a - b‖⁻¹ • (a - b) ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 := by
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hab.ne']
   refine ⟨⟨_, hv⟩, Subtype.ext ?_, ?_, fun e he ↦ ?_⟩
+  -- the value of `sphereReflect _ a` in the sphere is the reflection of `a`
   · change (ℝ ∙ (‖a - b‖⁻¹ • (a - b)))ᗮ.reflection a = b
     simp only [Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (inv_ne_zero hab.ne'))]
     exact Submodule.reflection_sub (ha1.trans hb1.symm)
+  -- unfold the side condition of `a`: a positive inner product with the normal
   · change 0 < inner ℝ a (‖a - b‖⁻¹ • (a - b))
     rw [real_inner_smul_right, inner_sub_right, real_inner_self_eq_norm_sq, ha1]
     have h := norm_sub_sq_real a b
     rw [ha1, hb1] at h
     have : 0 < ‖a - b‖ ^ 2 := by positivity
     exact mul_pos (inv_pos.2 hab) (by linarith)
+  -- unfold the side condition of `e`: a positive inner product with the normal
   · change 0 < inner ℝ (e : EuclideanSpace ℝ (Fin (d + 1))) (‖a - b‖⁻¹ • (a - b))
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm, ← ha, ← hb] at he
     have h := pow_lt_pow_left₀ he (norm_nonneg _) two_ne_zero

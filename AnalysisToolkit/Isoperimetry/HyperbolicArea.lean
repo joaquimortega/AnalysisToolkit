@@ -150,8 +150,7 @@ theorem riemannianVolume_upperHalfPlane_ball (o : UpperHalfPlane) {r : ℝ} (hr 
       rw [TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh (by simp) hw,
         TauCeti.pseudoHyperbolicExpr_zero_right]
     ext w
-    change w ∈ Metric.ball 0 1 ∧ _ ↔ _
-    rw [mem_ball_zero_iff, mem_ball_zero_iff]
+    rw [mem_ofPred_eq, mem_ball_zero_iff, mem_ball_zero_iff]
     exact ⟨fun h ↦ (key w h.1).1 h.2,
       fun h ↦ ⟨h.trans (Real.tanh_lt_one _), (key w (h.trans (Real.tanh_lt_one _))).2 h⟩⟩
   have hball : Metric.ball UpperHalfPlane.I r =

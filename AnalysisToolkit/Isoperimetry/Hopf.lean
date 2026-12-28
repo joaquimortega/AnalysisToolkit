@@ -59,7 +59,7 @@ def hopfQuadMap (ζ : EuclideanSpace ℂ (Fin 2)) : EuclideanSpace ℝ (Fin 3) :
 private lemma inner_C2 (x y : EuclideanSpace ℂ (Fin 2)) :
     ⟪x, y⟫_ℝ = (x 0).re * (y 0).re + (x 0).im * (y 0).im +
       ((x 1).re * (y 1).re + (x 1).im * (y 1).im) := by
-  change (inner ℂ x y).re = _
+  change (inner ℂ x y).re = _ -- the real inner product of `ℂ²` is the real part of the complex one
   simp [PiLp.inner_apply, Fin.sum_univ_two]
   ring
 
@@ -267,7 +267,7 @@ theorem hopfSphere_eq_hopfSphere_iff {ζ η : sphere (0 : EuclideanSpace ℂ (Fi
       (η : EuclideanSpace ℂ (Fin 2)) = c • (ζ : EuclideanSpace ℂ (Fin 2)) := by
   refine ⟨fun h ↦ exists_eq_smul_of_hopfQuadMap_eq (norm_eq_of_mem_sphere ζ)
     (norm_eq_of_mem_sphere η) (congrArg Subtype.val h), fun ⟨c, hc, h⟩ ↦ Subtype.ext ?_⟩
-  change hopfQuadMap ζ = hopfQuadMap η
+  change hopfQuadMap ζ = hopfQuadMap η -- the value of `hopfSphere ζ` is `hopfQuadMap ζ`
   rw [h, hopfQuadMap_smul, hc, one_pow, one_smul]
 
 /-- The Hopf map is continuous. -/
@@ -282,12 +282,13 @@ private def liftReflection (v : Sph 2) :
   toLinearEquiv := LinearEquiv.ofInvolutive (pauliLin v ∘ₗ quatLin) fun ζ ↦ by
     simp [pauliLin_quatLin, quatLin_quatLin, pauliLin_pauliLin]
   norm_map' ζ := by
-    change ‖pauliLin v (quatLin ζ)‖ = ‖ζ‖
+    change ‖pauliLin v (quatLin ζ)‖ = ‖ζ‖ -- `liftReflection v` is `pauliLin v` after `quatLin`
     rw [norm_pauliLin, norm_quatLin, norm_eq_of_mem_sphere, one_mul]
 
 private lemma hopfQuadMap_liftReflection (v : Sph 2) (ζ : EuclideanSpace ℂ (Fin 2)) :
     hopfQuadMap (liftReflection v ζ) =
       (ℝ ∙ (v : EuclideanSpace ℝ (Fin 3)))ᗮ.reflection (hopfQuadMap ζ) := by
+  -- `liftReflection v` is `pauliLin v` after `quatLin`
   change hopfQuadMap (pauliLin v (quatLin ζ)) = _
   rw [hopfQuadMap_pauliLin, hopfQuadMap_quatLin, Submodule.reflection_orthogonal_apply,
     Submodule.reflection_singleton_apply, norm_eq_of_mem_sphere]
@@ -409,6 +410,7 @@ private lemma sphereDiv_hopfLift {φ : EuclideanSpace ℝ (Fin 3) → EuclideanS
     have h2 : hopfQuadMap = fun ζ ↦ H (id ζ) (id ζ) := funext fun ζ ↦ (hopfLin_self ζ).symm
     rw [h2]
     refine h1.congr_fderiv (ContinuousLinearMap.ext fun η ↦ ?_)
+    -- evaluate the derivative of the bilinear map: one term for each argument of `hopfLin`
     change hopfLin ζ η + hopfLin η ζ = (2 : ℝ) • hopfLin ζ η
     rw [hopfLin_comm η, two_smul]
   have hg : HasFDerivAt (fun ζ ↦ φ (hopfQuadMap ζ)) (L ∘L ((2 : ℝ) • H ζ)) ζ :=
@@ -429,6 +431,7 @@ private lemma sphereDiv_hopfLift {φ : EuclideanSpace ℝ (Fin 3) → EuclideanS
           (P.flip ζ : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℂ (Fin 2)) =
         (2 : ℝ) • (L : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _) := by
       refine LinearMap.ext fun v ↦ ?_
+      -- evaluate the composition: `P.flip ζ` sends `v` to `pauliLin v ζ`
       change L ((2 : ℝ) • hopfLin ζ (pauliLin v ζ)) = (2 : ℝ) • L v
       rw [hopfLin_pauliLin, norm_eq_of_mem_sphere, one_pow, one_smul, map_smul]
     rw [h2, map_smul, smul_eq_mul] at h1
@@ -438,11 +441,13 @@ private lemma sphereDiv_hopfLift {φ : EuclideanSpace ℝ (Fin 3) → EuclideanS
   have hn : fderiv ℝ (hopfLift φ) ζ ζ = pauliLin (φ (hopfQuadMap ζ)) ζ +
       pauliLin ((2 : ℝ) • L (hopfQuadMap ζ)) ζ := by
     rw [hD]
+    -- evaluate the sum of linear maps: `P a ζ` is `pauliLin a ζ`
     change pauliLin (φ (hopfQuadMap ζ)) ζ + pauliLin (L ((2 : ℝ) • hopfLin ζ ζ)) ζ = _
     rw [hopfLin_self, map_smul]
   have ht' : ⟪φ (hopfQuadMap ζ), hopfQuadMap ζ⟫_ℝ = 0 := ht (hopfSphere ζ)
   rw [sphereDiv, hn, inner_add_left, inner_pauliLin_self, inner_pauliLin_self, ht', hD,
     ContinuousLinearMap.toLinearMap_add, map_add, hP, htr, real_inner_smul_left, sphereDiv]
+  -- the two traces and inner products, with the vanishing terms written as `0`
   change 0 + 2 * LinearMap.trace ℝ _ (L : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _) -
     (0 + 2 * ⟪L (hopfQuadMap ζ), hopfQuadMap ζ⟫_ℝ) = 2 * (LinearMap.trace ℝ _
       (L : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _) - ⟪L (hopfQuadMap ζ), hopfQuadMap ζ⟫_ℝ)
