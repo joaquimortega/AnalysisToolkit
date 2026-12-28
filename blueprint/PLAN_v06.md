@@ -108,3 +108,20 @@ Written and ported by its maintainer, who completes this section; merged at the 
 - **From group 9**: `Sphere/Euclidean/Zonal`, with `lintegral_geoDist` and `sphereArea_pos`. Not ported in group 11.
 - **From group 10**: `Isoperimetry/Polarization`. Not ported twice.
 - **From group 3**: the measure of the unit sphere of `ℂ²`, the uniqueness of the invariant measure and the measure of `ℂℙⁿ`. The Hopf map to `𝕊²` and the lift of tangent fields belong to group 11.
+- **Definitions** (`FinitePerimeter/Sphere/Defs`): `IsSphereTangent`, `sphereDiv`, `sphereTotalVariation`, `spherePerimeter` on the unit sphere of any finite dimensional real inner product space, with `uniformSphereMeasure`, so that `𝕊^d` and the sphere of `ℂ²` have
+  the same perimeter; `IsSphereWeakGradient`, `sphereGradEnergy`, `sphereInteraction`, `IsSphereMollifier` on `𝕊^d`. `IsSymmRearrangement e f g` in `Isoperimetry/SphereRiesz`.
+- **Files**: `FinitePerimeter/Sphere/{Defs,Rotations,Calculus,Regularization,Representation}` (Bourgain–Brezis–Mironescu and Dávila on `𝕊^d`), `Isoperimetry/SphereRiesz` (in two or three files), `Isoperimetry/SpherePerimeter` (the theorem, the value for balls, `𝕊²`),
+  `Isoperimetry/Hopf` (`ℂℙ¹`).
+- **Main statements**: `tendsto_sphereInteraction`, `tendsto_sphereInteraction_one`; `lintegral_mul_mul_le_of_isSymmRearrangement` (Riesz); `spherePerimeter_sphericalCap_le`; `spherePerimeter_sphericalCap`; `sqrt_le_spherePerimeter`; `two_mul_sqrt_le_spherePerimeter_of_circle`.
+
+**Proof of the theorem.** Let `ϱ_ε(θ) = c_ε θ 1_{θ ≤ ε}`, `c_ε⁻¹ = ∫ θ(x,y) 1_{θ(x,y) ≤ ε} dσ(x)`, which does not depend on `y`: a family of mollifiers as `ε → 0+`. Since `|1_A(x) - 1_A(y)| + 2·1_A(x)1_A(y) = 1_A(x) + 1_A(y)`,
+`I_ε(1_A) + 2c_ε J_ε(A) = 2c_ε σ(A) σ(B_ε)`, with `J_ε(A) = ∬ 1_A 1_A 1_{θ ≤ ε}`. By Riesz `J_ε(A) ≤ J_ε(C)`, and everything is finite, so `I_ε(1_C) ≤ I_ε(1_A)`. In the limit `K_d P(C) ≤ K_d P(A)`, `0 < K_d < ∞`.
+
+**The value for a ball** `C = {θ(x,e) < r}`, `0 < r < π`, `s = sin r`, `t = ⟨x,e⟩`. *From below:* the field `φ(x) = -2s(‖x‖²e - ⟨x,e⟩x)/(s² + ‖x‖² - ⟨x,e⟩²)` is smooth on `ℝ^{d+1}` and tangent; on the sphere `|φ| = 2s√(1-t²)/(s²+1-t²) ≤ 1`, with equality on `∂C`.
+With `χ(t) = 2s/(s²+1-t²)`, `div φ = d t χ(t) - (1-t²)χ'(t)`, so `div φ · (1-t²)^{d/2-1} = -(χ(t)(1-t²)^{d/2})'` and `∫_C div φ dσ = (ω_{d-1}/ω_d) χ(cos r) s^d = (ω_{d-1}/ω_d) s^{d-1}`.
+*From above:* for a test field `φ` and `h_n(x) = H(n(t - cos r))`, `H` a smooth step from `0` on `(-∞,0]` to `1` on `[1,∞)`, integration by parts gives `∫ h_n div φ ≤ ∫ |∇h_n| dσ = (ω_{d-1}/ω_d) ∫ n H'(n(cos θ - cos r)) sin^d θ dθ → (ω_{d-1}/ω_d) sin^{d-1} r`, and the left side tends to
+`∫_C div φ`. For `d = 2`: `σ(C) = (1 - cos r)/2 = a` and the value is `(sin r)/2 = √(a(1-a))`.
+
+**`ℂℙ¹`.** `π(ζ) = (⟨ζ, σ_j ζ⟩)_j`, `j = 1, 2, 3`, with the Pauli matrices: `𝕊³ → 𝕊²`. A tangent field `φ` of `𝕊²` gives the field `Ψ(ζ) = (∑ φ_j(π(ζ)) σ_j) ζ` on `ℂ²`. It is smooth; `Re⟨ζ, Ψ(ζ)⟩ = ⟨φ(x), x⟩ = 0` and `|Ψ(ζ)| = |φ(x)|`, `x = π(ζ)`, because `(v·σ)² = |v|²`.
+Since `tr σ_j = 0` and `Dπ_j(ζ)(σ_k ζ) = 2 Re⟨ζ, σ_jσ_kζ⟩ = 2δ_{jk}|ζ|²`, the trace of `DΨ(ζ)` is `2 tr Dφ(x)`; and `DΨ(ζ)ζ = (φ(x)·σ)ζ + (2Dφ(x)x·σ)ζ` gives the normal part `2⟨Dφ(x)x, x⟩`. So `div Ψ = 2 (div φ)∘π`.
+A circle-invariant `A` is `π⁻¹(B)` with `B = s⁻¹(A)`, `s` a Borel section of `π` (explicit), and `π` maps the measure of `𝕊³` to that of `𝕊²`. Hence `P(A) ≥ 2P(B) ≥ 2√(a(1-a))`.
