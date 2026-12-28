@@ -113,7 +113,7 @@ end HilbertBasis
 
 /-- A nonempty manifold of positive dimension is infinite. -/
 private lemma infinite_of_chartedSpace {d : ℕ} (hd : 0 < d) (M : Type*) [TopologicalSpace M]
-    [T1Space M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [Nonempty M] : Infinite M := by
+    [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [Nonempty M] : Infinite M := by
   obtain ⟨p⟩ := ‹Nonempty M›
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   refine ⟨fun hfin ↦ ?_⟩

@@ -259,7 +259,7 @@ theorem upperDensity_le_mul_of_eventually_le {κ : Type*} {q' : κ → X → ℝ
 and `φ` maps `l` to `l'`, then the lower density of `q'` along `l'` is at most `c` times that of `q`
 along `l`. -/
 theorem lowerDensity_le_mul_of_eventually_le {κ : Type*} {q' : κ → X → ℝ≥0∞} {l' : Filter κ}
-    [l.NeBot] (hc0 : c ≠ 0) (hc : c ≠ ∞) {φ : ι → κ}
+    (hc0 : c ≠ 0) (hc : c ≠ ∞) {φ : ι → κ}
     (hφ : Tendsto φ l l') (h : ∀ᶠ r in l, ∀ z ∈ S, q' (φ r) z ≤ c * q r z) :
     lowerDensity S q' l' ≤ c * lowerDensity S q l := by
   rw [← lowerDensity_const_mul hc0 hc]

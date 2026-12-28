@@ -104,7 +104,7 @@ theorem continuous_weighted (p : MvPolynomial (Fin n) ℂ) {w : Cn n → ℝ}
 
 /-- A continuous function is integrable for a finite measure carried by a compact set. -/
 theorem integrable_of_compl_null {X E : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [NormedAddCommGroup E] [SecondCountableTopologyEither X E]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E]
     {μ : Measure X} [IsFiniteMeasure μ] {K : Set X} (hK : IsCompact K) (hμ : μ Kᶜ = 0)
     {g : X → E} (hg : Continuous g) : Integrable g μ := by
   have h := hg.continuousOn.integrableOn_compact (μ := μ) hK

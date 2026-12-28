@@ -1129,7 +1129,7 @@ Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is t
 - `isDoubling_iff_forall_pos`: A measure is doubling if the doubling inequality holds for every ball of positive radius.
 - `measure_ball_le_pow_of_doubling_of_dist`: Iterated doubling for balls with different centres: `μ (ball y s) ≤ D ^ k μ (ball x t)` if `dist x y + s ≤ 2 ^ k t`.
 - `measure_ball_le_pow_dist_of_doubling`: **Comparison of balls of the same radius** for a doubling measure with constant `D ≤ 2 ^ m`: `μ (ball x s) ≤ 2 ^ m (1 + dist x y / s) ^ m μ (ball y s)`.
-- `lintegral_one_add_dist_div_pow_le`: **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against an s-finite doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`.
+- `lintegral_one_add_dist_div_pow_le`: **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against a doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`.
 
 ### In Mathlib and Tau Ceti
 
