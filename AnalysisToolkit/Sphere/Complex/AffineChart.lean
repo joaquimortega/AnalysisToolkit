@@ -243,6 +243,61 @@ private theorem apply_sphereDirection_toLp_cons
   push_cast
   ring
 
+/-- In polar coordinates, the integral of `f (x / ‖x‖)` against the Gaussian is the integral of
+`f` on the sphere. -/
+private theorem lintegral_sphereDirection_mul_gaussian
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f)
+    (e : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) :
+    ∫⁻ x : EuclideanSpace ℂ (Fin (d + 1)),
+        f (sphereDirection e x) * ENNReal.ofReal (Real.exp (-Real.pi * ‖x‖ ^ 2)) =
+      ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) := by
+  have h := lintegral_comp_norm_mul_comp_direction (E := EuclideanSpace ℂ (Fin (d + 1)))
+    (g := fun r ↦ ENNReal.ofReal (Real.exp (-Real.pi * r ^ 2))) (by fun_prop)
+    (F := fun x ↦ f (sphereDirection e x)) (hf.comp (measurable_sphereDirection e))
+  simp only [sphereDirection_coe, lintegral_gaussian_eq_one, one_mul] at h
+  rw [← h]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Measure.ae_ne volume (0 : EuclideanSpace ℂ (Fin (d + 1)))] with x hx
+  have hd : sphereDirection e (‖x‖⁻¹ • x) = sphereDirection e x := by
+    apply Subtype.ext
+    rw [coe_sphereDirection_of_ne_zero e hx, coe_sphereDirection_of_ne_zero e
+      (smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hx)) hx),
+      NormedSpace.normalize_smul_of_pos (inv_pos.2 (norm_pos_iff.2 hx))]
+  rw [hd, mul_comm]
+
+/-- The slice `a` of the Gaussian integral of a function invariant under the circle, in the
+coordinates `(a, a z)`. -/
+private theorem lintegral_sphereDirection_toLp_cons
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f)
+    (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ)
+    (e : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) {a : ℂ} (ha : a ≠ 0) :
+    ∫⁻ z : EuclideanSpace ℂ (Fin d),
+        f (sphereDirection e (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ))) *
+          ENNReal.ofReal (Real.exp
+            (-Real.pi * ‖WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)‖ ^ 2)) =
+      ∫⁻ z : EuclideanSpace ℂ (Fin d), f (affineUnitVector z) *
+        (ENNReal.ofReal (‖a‖ ^ (2 * d)) * ENNReal.ofReal (Real.exp
+          (-Real.pi * ‖WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ)‖ ^ 2))) := by
+  have hm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦
+      f (sphereDirection e (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ))) *
+        ENNReal.ofReal (Real.exp
+          (-Real.pi * ‖WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)‖ ^ 2)) := by
+    have hcons := (continuous_toLp_cons (d := d) (continuous_const (y := a))
+      continuous_id).measurable
+    exact (hf.comp ((measurable_sphereDirection e).comp hcons)).mul
+      ((by fun_prop : Measurable fun x : EuclideanSpace ℂ (Fin (d + 1)) ↦
+        ENNReal.ofReal (Real.exp (-Real.pi * ‖x‖ ^ 2))).comp hcons)
+  have hm' : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦
+      f (sphereDirection e (WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ))) *
+        ENNReal.ofReal (Real.exp
+          (-Real.pi * ‖WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ)‖ ^ 2)) :=
+    hm.comp (measurable_const_smul a)
+  rw [lintegral_eq_mul_lintegral_complex_smul ha hm,
+    ← lintegral_const_mul (ENNReal.ofReal (‖a‖ ^ (2 * d))) hm']
+  refine lintegral_congr fun z ↦ ?_
+  simp only [apply_sphereDirection_toLp_cons hinv e ha]
+  ring
+
 /-- The change of variables to the affine chart for measurable functions. -/
 private theorem lintegral_uniformSphereMeasure_of_measurable
     {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f)
@@ -254,24 +309,11 @@ private theorem lintegral_uniformSphereMeasure_of_measurable
     fun x ↦ ENNReal.ofReal (Real.exp (-Real.pi * ‖x‖ ^ 2))
   have hGm : Measurable G := by fun_prop
   set H : EuclideanSpace ℂ (Fin (d + 1)) → ℝ≥0∞ :=
-    fun x ↦ f (sphereDirection e x) * G x with hH
+    fun x ↦ f (sphereDirection e x) * G x
   have hHm : Measurable H := (hf.comp (measurable_sphereDirection e)).mul hGm
   -- the integral of `H` in polar coordinates is the integral of `f`
-  have h1 : ∫⁻ x, H x =
-      ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) := by
-    have h := lintegral_comp_norm_mul_comp_direction (E := EuclideanSpace ℂ (Fin (d + 1)))
-      (g := fun r ↦ ENNReal.ofReal (Real.exp (-Real.pi * r ^ 2))) (by fun_prop)
-      (F := fun x ↦ f (sphereDirection e x)) (hf.comp (measurable_sphereDirection e))
-    simp only [sphereDirection_coe, lintegral_gaussian_eq_one, one_mul] at h
-    rw [← h]
-    refine lintegral_congr_ae ?_
-    filter_upwards [Measure.ae_ne volume (0 : EuclideanSpace ℂ (Fin (d + 1)))] with x hx
-    have hd : sphereDirection e (‖x‖⁻¹ • x) = sphereDirection e x := by
-      apply Subtype.ext
-      rw [coe_sphereDirection_of_ne_zero e hx, coe_sphereDirection_of_ne_zero e
-        (smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hx)) hx),
-        NormedSpace.normalize_smul_of_pos (inv_pos.2 (norm_pos_iff.2 hx))]
-    rw [hH, hd, mul_comm]
+  have h1 : ∫⁻ x, H x = ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) :=
+    lintegral_sphereDirection_mul_gaussian hf e
   have hcons : Measurable fun p : ℂ × EuclideanSpace ℂ (Fin d) ↦
       WithLp.toLp 2 (Fin.cons p.1 p.2.ofLp : Fin (d + 1) → ℂ) :=
     (continuous_toLp_cons continuous_fst continuous_snd).measurable
@@ -283,7 +325,7 @@ private theorem lintegral_uniformSphereMeasure_of_measurable
         H (WithLp.toLp 2 (Fin.cons p.1 p.2.ofLp : Fin (d + 1) → ℂ)))
         (hHm.comp hcons).aemeasurable]
   set K : ℂ → EuclideanSpace ℂ (Fin d) → ℝ≥0∞ := fun a z ↦ ENNReal.ofReal (‖a‖ ^ (2 * d)) *
-    G (WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ)) with hK
+    G (WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ))
   have hKm : Measurable fun p : ℂ × EuclideanSpace ℂ (Fin d) ↦ K p.1 p.2 := by
     refine Measurable.mul (by fun_prop) (hGm.comp ?_)
     exact (continuous_toLp_cons continuous_fst (continuous_fst.smul continuous_snd)).measurable
@@ -291,16 +333,7 @@ private theorem lintegral_uniformSphereMeasure_of_measurable
       H (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)) =
       ∫⁻ z, f (affineUnitVector z) * K a z := by
     filter_upwards [Measure.ae_ne volume (0 : ℂ)] with a ha
-    have hm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦
-        H (WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)) :=
-      hHm.comp (continuous_toLp_cons continuous_const continuous_id).measurable
-    have hm' : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦
-        H (WithLp.toLp 2 (Fin.cons a (a • z).ofLp : Fin (d + 1) → ℂ)) :=
-      hm.comp (measurable_const_smul a)
-    rw [lintegral_eq_mul_lintegral_complex_smul ha hm, ← lintegral_const_mul _ hm']
-    refine lintegral_congr fun z ↦ ?_
-    simp only [hH, hK, apply_sphereDirection_toLp_cons hinv e ha]
-    ring
+    exact lintegral_sphereDirection_toLp_cons hf hinv e ha
   have hfm : Measurable fun z : EuclideanSpace ℂ (Fin d) ↦ f (affineUnitVector z) :=
     hf.comp continuous_affineUnitVector.measurable
   rw [← h1, h2, lintegral_congr_ae h3,

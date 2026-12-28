@@ -133,6 +133,16 @@ private theorem integral_gaussian_norm_pow [Nonempty ι] (N : ℕ) :
   have h1 : (N.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
   field_simp
 
+private theorem integrable_gaussian_norm_pow [Nonempty ι] (N : ℕ) :
+    Integrable fun x : EuclideanSpace ℂ ι ↦ ‖x‖ ^ (2 * N) * Real.exp (-Real.pi * ‖x‖ ^ 2) := by
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_gaussian_norm_pow]
+  have := Real.pi_pos
+  have : (0 : ℝ) < (N + (Fintype.card ι - 1)).factorial := by
+    exact_mod_cast Nat.factorial_pos _
+  have : (0 : ℝ) < (Fintype.card ι - 1).factorial := by exact_mod_cast Nat.factorial_pos _
+  positivity
+
 /-- **The moments of the uniform measure** of the unit sphere of `ℂⁿ`:
 `∫ |ζ^α|² dσ = (n-1)! α! / (|α| + n - 1)!`. -/
 theorem integral_uniformSphereMeasure_prod_norm_sq_pow [Nonempty ι] (α : ι → ℕ) :
@@ -167,14 +177,7 @@ theorem integral_uniformSphereMeasure_prod_norm_sq_pow [Nonempty ι] (α : ι �
         ← Finset.mul_sum, ← hα, mul_comm]
     rw [h1, hg]
     field_simp
-  have hint : Integrable fun x : EuclideanSpace ℂ ι ↦ g ‖x‖ := by
-    refine Integrable.of_integral_ne_zero ?_
-    rw [hg, integral_gaussian_norm_pow]
-    have := Real.pi_pos
-    have : (0 : ℝ) < (N + (Fintype.card ι - 1)).factorial := by
-      exact_mod_cast Nat.factorial_pos _
-    have : (0 : ℝ) < (Fintype.card ι - 1).factorial := by exact_mod_cast Nat.factorial_pos _
-    positivity
+  have hint : Integrable fun x : EuclideanSpace ℂ ι ↦ g ‖x‖ := integrable_gaussian_norm_pow N
   rw [lintegral_congr_ae hL, ← ofReal_integral_eq_lintegral_ofReal
       (integrable_gaussian_monomial α) (ae_of_all _ fun x ↦ by positivity),
     ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hg0),
