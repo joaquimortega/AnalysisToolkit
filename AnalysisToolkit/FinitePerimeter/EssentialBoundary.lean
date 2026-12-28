@@ -25,9 +25,11 @@ The essential interior, exterior and boundary are those of Tau Ceti
   or not, and every locally finite measure on a second countable pseudometric space.
 * `essentialBoundary_preimage_linearIsometryEquiv`: the essential boundary commutes with linear
   isometries.
-* `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary`: the perimeter of a set is the
-  Hausdorff measure `H^{d-1}` of its essential boundary, for every null measurable set in every
-  dimension `d ≥ 1`, also when the perimeter is infinite. Tau Ceti has it for `d ≥ 2` and locally
+* `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet`,
+  `perimeter_eq_euclideanHausdorffMeasure_essentialBoundary`: the perimeter of a set, in an open
+  set or in the whole space, is the measure `μHE[d - 1]` (the Hausdorff measure `H^{d-1}` with the
+  Euclidean normalization) of its essential boundary, for every null measurable set in every
+  dimension `d`, also when the perimeter is infinite. Tau Ceti has it for `d ≥ 2` and locally
   finite perimeter (`TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter`), for
   the line (`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter`) and the inequality `≤`
   (`TauCeti.perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter`).
@@ -185,38 +187,67 @@ theorem essentialBoundary_preimage_linearIsometryEquiv {F : Type*} [NormedAddCom
   ext x
   simp only [mem_essentialBoundary, mem_essentialInterior, mem_essentialExterior, mem_preimage, h]
 
-/-- **De Giorgi and Federer**: the perimeter of a set is the Hausdorff measure `H^{d-1}` of its
-essential boundary, also when one of them is infinite. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary [Nontrivial E] {s : Set E}
-    (hs : NullMeasurableSet s volume) :
-    TauCeti.perimeter volume ⊤ s =
-      μHE[Module.finrank ℝ E - 1] (essentialBoundary volume s) := by
-  refine le_antisymm (by
-    simpa using perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter ⊤ hs) ?_
+/-- **De Giorgi and Federer**: the perimeter of a set in an open set `Ω` is the measure `H^{d-1}`
+of the part of its essential boundary in `Ω`, also when one of them is infinite. Here `H^{d-1}` is
+`μHE[d - 1]`, the Hausdorff measure with the Euclidean normalization, which is not that of
+Mathlib's `μH[d - 1]`. In dimension `0` both sides are `0`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet
+    {s : Set E} (hs : NullMeasurableSet s volume) (Ω : TopologicalSpace.Opens E) :
+    TauCeti.perimeter volume Ω s =
+      μHE[Module.finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) := by
+  refine le_antisymm (perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter Ω hs) ?_
   -- it is enough to treat a Borel set
   obtain ⟨t, ht, hst⟩ := hs
   rw [essentialBoundary_congr_ae hst,
-    show TauCeti.perimeter volume ⊤ s = TauCeti.perimeter volume ⊤ t by
+    show TauCeti.perimeter volume Ω s = TauCeti.perimeter volume Ω t by
       rw [perimeter_def, perimeter_def]
       exact totalVariationOn_congr_ae (ae_restrict_of_ae (indicator_ae_eq_of_ae_eq_set hst))]
-  have hpos : 0 < Module.finrank ℝ E := Module.finrank_pos
-  rcases (by omega : Module.finrank ℝ E = 1 ∨ 2 ≤ Module.finrank ℝ E) with h1 | h2
+  rcases (by omega : Module.finrank ℝ E = 0 ∨ Module.finrank ℝ E = 1 ∨ 2 ≤ Module.finrank ℝ E) with
+    h0 | h1 | h2
+  · have : Subsingleton E := Module.finrank_zero_iff.1 h0
+    have hb : essentialBoundary volume t = ∅ := by
+      rcases Subsingleton.eq_empty_or_singleton (s := t) Set.subsingleton_of_subsingleton with
+        rfl | ⟨x, rfl⟩
+      · ext y
+        simp [mem_essentialBoundary, mem_essentialInterior, mem_essentialExterior,
+          hasDensityAt_iff]
+      · rw [show ({x} : Set E) = univ from Subsingleton.eq_univ_of_nonempty ⟨x, rfl⟩]
+        ext y
+        have hy (r : ℝ) (hr : r ∈ Ioi 0) : (1 : ℝ≥0∞) =
+            volume (univ ∩ Metric.closedBall y r) / volume (Metric.closedBall y r) := by
+          rw [univ_inter, ENNReal.div_self (Metric.measure_closedBall_pos _ _ hr).ne'
+            measure_closedBall_lt_top.ne]
+        simp only [mem_essentialBoundary, mem_essentialInterior, mem_empty_iff_false, iff_false]
+        exact fun h ↦ h.1 (hasDensityAt_iff.2
+          (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono hy)))
+    simp [hb]
   · let e : ℝ ≃ₗᵢ[ℝ] E :=
       (stdOrthonormalBasis ℝ ℝ).equiv (stdOrthonormalBasis ℝ E) (finCongr (by simp [h1]))
-    have h3 := e.perimeter_preimage (s := t) (V := ⊤) (Ω := ⊤) e.measurePreserving
-      e.symm.continuous.measurable (mapsTo_univ _ _) (mapsTo_univ _ _)
+    have h3 := e.perimeter_comap (s := t) (Ω := Ω) e.measurePreserving
+      e.symm.continuous.measurable
     rw [← h3, TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter
       (ht.preimage e.continuous.measurable).nullMeasurableSet, h1,
       essentialBoundary_preimage_linearIsometryEquiv,
       Nat.sub_self, euclideanHausdorffMeasure_zero_apply]
-    have h4 : (e ⁻¹' essentialBoundary volume t).encard =
-        (essentialBoundary volume t).encard :=
+    have h4 : (e ⁻¹' (essentialBoundary volume t ∩ Ω)).encard =
+        (essentialBoundary volume t ∩ Ω).encard :=
       Set.encard_preimage_of_bijective e.bijective _
-    simp [h4]
-  · by_cases htop : TauCeti.perimeter volume ⊤ t = (⊤ : ℝ≥0∞)
+    rw [← h4]
+    exact le_rfl
+  · by_cases htop : TauCeti.perimeter volume Ω t = (⊤ : ℝ≥0∞)
     · rw [htop]; exact le_top
-    · refine (perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter h2
+    · exact (perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter h2
         ((locallyIntegrable_const (1 : ℝ)).indicator ht |>.locallyIntegrableOn _)
-        fun K _ _ ↦ ⟨⊤, by simp, by rwa [← perimeter_def]⟩).ge.trans' (by simp)
+        fun K _ hK ↦ ⟨Ω, hK, by rwa [← perimeter_def]⟩).ge
+
+/-- **De Giorgi and Federer** on the whole space: the perimeter of a null measurable set is the
+measure `H^{d-1}` (`μHE[d - 1]`, with the Euclidean normalization) of its essential boundary, also
+when one of them is infinite. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary {s : Set E}
+    (hs : NullMeasurableSet s volume) :
+    TauCeti.perimeter volume ⊤ s =
+      μHE[Module.finrank ℝ E - 1] (essentialBoundary volume s) := by
+  simpa using perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet
+    hs ⊤
 
 end AnalysisToolkit

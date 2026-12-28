@@ -17,7 +17,7 @@ diagonal is an error term.
 ## Main results
 
 * `tendsto_lintegral_eNorm_sub_rpow_mul`: the double integrals of the increments against symmetric
-  weights of vanishing mass tend to zero.
+  weights of vanishing mass tend to zero, for any s-finite measure.
 * `tendsto_interaction_of_isWeakRadialMollifier`,
   `tendsto_interaction_one_of_isWeakRadialMollifier`.
 
@@ -33,25 +33,29 @@ open scoped ENNReal
 
 namespace AnalysisToolkit
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {ι : Type*} {l : Filter ι}
+variable {ι : Type*} {l : Filter ι}
+
+section ErrorTerms
+
+variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ] [NormedAddCommGroup F]
+  [MeasurableSpace F] [BorelSpace F]
 
 /-- The `p`-th power of the increments against a symmetric weight. -/
-private lemma lintegral_eNorm_sub_rpow_mul_le {f : E → ℝ} (hf : Measurable f) {p : ℝ}
-    (hp : 1 ≤ p) {w : E → E → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
+private lemma lintegral_eNorm_sub_rpow_mul_le {f : α → F} (hf : Measurable f) {p : ℝ}
+    (hp : 1 ≤ p) {w : α → α → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
     (hs : ∀ x y, w x y = w y x) :
-    ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w x y ≤
-      (2 : ℝ≥0∞) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y := by
+    ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w x y ∂μ ∂μ ≤
+      (2 : ℝ≥0∞) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y ∂μ ∂μ := by
   have hm1 : Measurable (Function.uncurry fun x y ↦ ‖f x‖ₑ ^ p * w x y) :=
     ((hf.comp measurable_fst).eNorm.pow_const p).mul hw
   have hm2 : Measurable (Function.uncurry fun x y ↦ ‖f y‖ₑ ^ p * w x y) :=
     ((hf.comp measurable_snd).eNorm.pow_const p).mul hw
-  have h1 : ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p * w x y = ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y :=
+  have h1 : ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p * w x y ∂μ ∂μ = ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y ∂μ ∂μ :=
     lintegral_congr fun x ↦ lintegral_const_mul _ (hw.comp measurable_prodMk_left)
-  have h2 : ∫⁻ x, ∫⁻ y, ‖f y‖ₑ ^ p * w x y = ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y := by
+  have h2 : ∫⁻ x, ∫⁻ y, ‖f y‖ₑ ^ p * w x y ∂μ ∂μ = ∫⁻ x, ‖f x‖ₑ ^ p * ∫⁻ y, w x y ∂μ ∂μ := by
     rw [lintegral_lintegral_swap hm2.aemeasurable, ← h1]
     simp only [hs]
-  have hle (x y : E) : ‖f x - f y‖ₑ ^ p * w x y ≤
+  have hle (x y : α) : ‖f x - f y‖ₑ ^ p * w x y ≤
       (2 : ℝ≥0∞) ^ (p - 1) * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) := by
     rw [← add_mul, ← mul_assoc]
     gcongr
@@ -62,8 +66,8 @@ private lemma lintegral_eNorm_sub_rpow_mul_le {f : E → ℝ} (hf : Measurable f
     conv_rhs => arg 2; rw [← ENNReal.rpow_one 2]
     rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, sub_add_cancel]
   refine (lintegral_mono fun x ↦ lintegral_mono (hle x)).trans_eq ?_
-  have h3 (x : E) : ∫⁻ y, (2 : ℝ≥0∞) ^ (p - 1) * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) =
-      2 ^ (p - 1) * ((∫⁻ y, ‖f x‖ₑ ^ p * w x y) + ∫⁻ y, ‖f y‖ₑ ^ p * w x y) := by
+  have h3 (x : α) : ∫⁻ y, (2 : ℝ≥0∞) ^ (p - 1) * (‖f x‖ₑ ^ p * w x y + ‖f y‖ₑ ^ p * w x y) ∂μ =
+      2 ^ (p - 1) * ((∫⁻ y, ‖f x‖ₑ ^ p * w x y ∂μ) + ∫⁻ y, ‖f y‖ₑ ^ p * w x y ∂μ) := by
     rw [lintegral_const_mul, lintegral_add_left]
     · exact hm1.comp measurable_prodMk_left
     · exact (hm1.comp measurable_prodMk_left).add (hm2.comp measurable_prodMk_left)
@@ -73,25 +77,18 @@ private lemma lintegral_eNorm_sub_rpow_mul_le {f : E → ℝ} (hf : Measurable f
   · exact hm1.lintegral_prod_right'
   · exact hm1.lintegral_prod_right'.add hm2.lintegral_prod_right'
 
-/-- `∫ |f|^p < ∞` for `f ∈ L^p`, with a real exponent. -/
-lemma lintegral_eNorm_rpow_ne_top {f : E → ℝ} {p : ℝ} (hp : 0 < p)
-    (hf : MemLp f (ENNReal.ofReal p)) : ∫⁻ x, ‖f x‖ₑ ^ p ≠ ⊤ := by
-  have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (p := ENNReal.ofReal p)
-    (by simpa using hp) ENNReal.ofReal_ne_top hf.eLpNorm_lt_top
-  rw [ENNReal.toReal_ofReal hp.le] at h
-  exact h.ne
-
-/-- Error terms: if the symmetric weights `w_i` have mass at most `S_i → 0` around every point
-where `f ≠ 0`, then `∬ |f(x) - f(y)|^p w_i(x, y) → 0` for `f ∈ L^p`. -/
-lemma tendsto_lintegral_eNorm_sub_rpow_mul {f : E → ℝ} (hf : Measurable f) {p : ℝ}
-    (hp : 1 ≤ p) (hN : ∫⁻ x, ‖f x‖ₑ ^ p ≠ ⊤) {w : ι → E → E → ℝ≥0∞}
+/-- Error terms: if the weights `w i` are measurable and symmetric with
+`∫⁻ y, w i x y ≤ S i` at every point `x` where `f x ≠ 0`, and `S i → 0`, then
+`∫∫ ‖f x - f y‖^p w i x y → 0` for measurable `f` with `∫ ‖f‖^p < ∞`. -/
+theorem tendsto_lintegral_eNorm_sub_rpow_mul {f : α → F} (hf : Measurable f) {p : ℝ}
+    (hp : 1 ≤ p) (hN : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ⊤) {w : ι → α → α → ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i))) (hs : ∀ i x y, w i x y = w i y x)
-    {S : ι → ℝ≥0∞} (hS : Tendsto S l (𝓝 0)) (hwS : ∀ i x, f x ≠ 0 → ∫⁻ y, w i x y ≤ S i) :
-    Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w i x y) l (𝓝 0) := by
+    {S : ι → ℝ≥0∞} (hS : Tendsto S l (𝓝 0)) (hwS : ∀ i x, f x ≠ 0 → ∫⁻ y, w i x y ∂μ ≤ S i) :
+    Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * w i x y ∂μ ∂μ) l (𝓝 0) := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have h2 : (2 : ℝ≥0∞) ^ p ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp0.le ENNReal.ofNat_ne_top
-  have hlim : Tendsto (fun i ↦ (2 : ℝ≥0∞) ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p) * S i)) l
-      (𝓝 (2 ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p) * 0))) :=
+  have hlim : Tendsto (fun i ↦ (2 : ℝ≥0∞) ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * S i)) l
+      (𝓝 (2 ^ p * ((∫⁻ x, ‖f x‖ₑ ^ p ∂μ) * 0))) :=
     ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hS (Or.inr hN)) (Or.inr h2)
   rw [mul_zero, mul_zero] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
@@ -104,6 +101,11 @@ lemma tendsto_lintegral_eNorm_sub_rpow_mul {f : E → ℝ} (hf : Measurable f) {
   · simp [h, ENNReal.zero_rpow_of_pos hp0]
   · gcongr
     exact hwS i x h
+
+end ErrorTerms
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- The truncation at distance one of a weak radial mollifier is a radial mollifier. -/
 private lemma IsWeakRadialMollifier.isRadialMollifier {p : ℝ} (hp : 0 ≤ p) {ϱ : ι → ℝ → ℝ≥0∞}
@@ -127,7 +129,7 @@ private lemma IsWeakRadialMollifier.isRadialMollifier {p : ℝ} (hp : 0 ≤ p) {
     · exact zero_le
 
 /-- The norm representation for weak radial mollifiers, from the one for radial mollifiers. -/
-private lemma tendsto_interaction_of_weak_of_forall [Nontrivial E] {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
+private lemma tendsto_interaction_of_weak_of_forall {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
     (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ)
     {L : ℝ≥0∞} (hL : ∀ ψ : ι → ℝ → ℝ≥0∞, IsRadialMollifier E l ψ →
       Tendsto (fun i ↦ interaction p (fun x y ↦ ψ i (dist x y)) f) l (𝓝 L)) :
@@ -137,7 +139,11 @@ private lemma tendsto_interaction_of_weak_of_forall [Nontrivial E] {p : ℝ} (hp
   have hae : f =ᵐ[volume] f' := hf.aestronglyMeasurable.ae_eq_mk
   have hfm : Measurable f' := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
   simp only [interaction_congr_ae p _ hae] at hL ⊢
-  have hNt := lintegral_eNorm_rpow_ne_top hp0 (hf.ae_eq hae)
+  have hNt : ∫⁻ x, ‖f' x‖ₑ ^ p ≠ ⊤ := by
+    have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (p := ENNReal.ofReal p)
+      (by simpa using hp0) ENNReal.ofReal_ne_top (hf.ae_eq hae).eLpNorm_lt_top
+    rw [ENNReal.toReal_ofReal hp0.le] at h
+    exact h.ne
   set ψ : ι → ℝ → ℝ≥0∞ := fun i ↦ (Iio 1).indicator (ϱ i)
   have hψ : IsRadialMollifier E l ψ := hϱ.isRadialMollifier hp0.le
   set W : ι → E → ℝ≥0∞ := fun i ↦
@@ -193,7 +199,7 @@ private lemma tendsto_interaction_of_weak_of_forall [Nontrivial E] {p : ℝ} (hp
 
 /-- The theorem of Bourgain, Brezis and Mironescu for `f ∈ L^p`, `1 < p < ∞`, and weak radial
 mollifiers, which need not be integrable at infinity. -/
-theorem tendsto_interaction_of_isWeakRadialMollifier [Nontrivial E] [l.IsCountablyGenerated]
+theorem tendsto_interaction_of_isWeakRadialMollifier [l.IsCountablyGenerated]
     {p : ℝ} (hp : 1 < p)
     {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞}
     (hϱ : IsWeakRadialMollifier E l p ϱ) :
@@ -205,7 +211,7 @@ theorem tendsto_interaction_of_isWeakRadialMollifier [Nontrivial E] [l.IsCountab
 
 /-- The theorem of Dávila for `f ∈ L¹` and weak radial mollifiers, which need not be integrable at
 infinity. -/
-theorem tendsto_interaction_one_of_isWeakRadialMollifier [Nontrivial E]
+theorem tendsto_interaction_one_of_isWeakRadialMollifier
     [l.IsCountablyGenerated] {f : E → ℝ}
     (hf : Integrable f) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l 1 ϱ) :
     Tendsto (fun i ↦ interaction 1 (fun x y ↦ ϱ i (dist x y)) f) l
