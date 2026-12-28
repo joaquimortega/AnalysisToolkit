@@ -21,15 +21,19 @@ normalized). The statements use only these definitions and Mathlib. A sum over t
 
 ## Main results
 
+The constants depend on the manifold, and `M` is only assumed to have a metric space structure where
+the Riemannian distance appears.
+
 * `IsLaplaceEigenbasis.local_weyl_law`: `∑_{lam_i ≤ L²} φ_i(x)² = c_d L^d + o(L^d)`, uniformly in
   `x`, with `c_d = (4π)^{-d/2} / Γ(d/2 + 1)`.
 * `IsLaplaceEigenbasis.weyl_law`: the number of eigenvalues `≤ L²` is `c_d V(M) L^d + o(L^d)`.
-* `IsLaplaceEigenbasis.heat_trace_diagonal`: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as
+* `IsLaplaceEigenbasis.heat_kernel_diagonal`: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as
   `t → 0`, uniformly in `x`.
 * `IsLaplaceEigenbasis.exists_kernel_le`, `IsLaplaceEigenbasis.exists_kernel_sub_le`: decay and
   Lipschitz bound of the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)`, `H` smooth, even and zero outside
   `(-1, 1)`.
-* `IsLaplaceEigenbasis.exists_finite_propagation`: finite propagation speed of `cos (t √(-Δ))`.
+* `IsLaplaceEigenbasis.exists_finite_propagation`: finite propagation speed of `cos (t √(-Δ))`,
+  with a constant that is not the optimal one.
 * `IsLaplaceEigenbasis.exists_sq_sum_le`, `IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le`: the
   bounds `‖f‖_∞² ≤ C L^d ‖f‖₂²` and `‖∇f‖_∞² ≤ C L^{d+2} ‖f‖₂²` for sums of eigenfunctions with
   `lam_i ≤ L²`.
@@ -53,7 +57,38 @@ open Spectral
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-variable {d : ℕ} {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+variable {d : ℕ} {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [MeasurableSpace M]
+  [BorelSpace M]
+  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
+
+omit [T2Space M] [CompactSpace M] [BorelSpace M] in
+/-- A manifold with a basis of eigenfunctions of the Laplacian has dimension at least `1`. -/
+theorem IsLaplaceEigenbasis.one_le_dim (h : IsLaplaceEigenbasis d V φ lam) : 1 ≤ d := by
+  by_contra hd
+  obtain rfl : d = 0 := by lia
+  have h0 : ∀ x, φ 1 x = 0 := fun x ↦ by
+    have : Subsingleton (TangentSpace (𝓡 0) x) :=
+      inferInstanceAs (Subsingleton (EuclideanSpace ℝ (Fin 0)))
+    have h1 := (h.eigenfunction 1).neg_laplacian x
+    rw [laplacian, Subsingleton.elim (ContinuousLinearMap.toLinearMap _) 0, map_zero, neg_zero,
+      eq_comm, mul_eq_zero] at h1
+    exact h1.resolve_left h.lam_one_pos.ne'
+  simpa [h0] using h.orthonormal 1 1
+
+/-- A compact Hausdorff manifold is metrizable. -/
+private theorem metrizableSpace_of_compact (d : ℕ) (M : Type*) [TopologicalSpace M] [T2Space M]
+    [CompactSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] :
+    TopologicalSpace.MetrizableSpace M := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (EuclideanSpace ℝ (Fin d)) M
+  infer_instance
+
+section Compact
+
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
   [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
   [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
@@ -67,14 +102,18 @@ private theorem idx_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
   ext i
   exact (SpectralSystem.mem_idx _).trans ((Real.sqrt_le_left hL).trans (hF i).symm)
 
+end Compact
+
 /-- **The local Weyl law**: `∑_{lam_i ≤ L²} φ_i(x)² = (4π)^{-d/2} / Γ(d/2 + 1) L^d + o(L^d)` as
 `L → ∞`, uniformly in `x`. -/
 theorem IsLaplaceEigenbasis.local_weyl_law (h : IsLaplaceEigenbasis d V φ lam)
-    (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
+    (hV : IsRiemannianVolume d V) {η : ℝ} (hη : 0 < η) :
     ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) → ∀ x : M,
       |∑ i ∈ F, φ i x ^ 2 - (4 * Real.pi) ^ (-(d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1) * L ^ d| ≤
         η * L ^ d := by
-  obtain ⟨L₀, hL₀, hw⟩ := (h.isLaplace_spectralSystem hV).weyl (by simpa using hd) hη
+  have := metrizableSpace_of_compact d M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
+  obtain ⟨L₀, hL₀, hw⟩ := (h.isLaplace_spectralSystem hV).weyl (by simpa using h.one_le_dim) hη
   refine ⟨L₀, hL₀, fun L hL F hF x ↦ ?_⟩
   have := hw L hL x
   rw [SpectralSystem.reproducingKernel, idx_spectralSystem h hV (hL₀.le.trans hL) hF,
@@ -86,7 +125,7 @@ theorem IsLaplaceEigenbasis.local_weyl_law (h : IsLaplaceEigenbasis d V φ lam)
 /-- **Weyl's law**: the number of eigenvalues `lam_i ≤ L²`, with multiplicity, is
 `(4π)^{-d/2} / Γ(d/2 + 1) V(M) L^d + o(L^d)` as `L → ∞`. -/
 theorem IsLaplaceEigenbasis.weyl_law (h : IsLaplaceEigenbasis d V φ lam)
-    (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) :
+    (hV : IsRiemannianVolume d V) :
     Tendsto (fun L : ℝ ↦ ({i | lam i ≤ L ^ 2}.ncard : ℝ) / L ^ d) atTop
       (𝓝 ((4 * Real.pi) ^ (-(d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1) * V.real Set.univ)) := by
   have := hV.isFiniteMeasure
@@ -96,7 +135,7 @@ theorem IsLaplaceEigenbasis.weyl_law (h : IsLaplaceEigenbasis d V φ lam)
   rw [Metric.tendsto_atTop]
   intro ε hε
   have hη : 0 < ε / (2 * (v + 1)) := by positivity
-  obtain ⟨L₀, hL₀, hw⟩ := h.local_weyl_law hV hd hη
+  obtain ⟨L₀, hL₀, hw⟩ := h.local_weyl_law hV hη
   refine ⟨L₀, fun L hL ↦ ?_⟩
   have hLd : 0 < L ^ d := pow_pos (hL₀.trans_le hL) d
   set F := (h.finite_setOf_le (L ^ 2)).toFinset with hFdef
@@ -125,13 +164,15 @@ theorem IsLaplaceEigenbasis.weyl_law (h : IsLaplaceEigenbasis d V φ lam)
     nlinarith
   nlinarith
 
-/-- **The heat trace on the diagonal**: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as `t → 0`,
+/-- **The heat kernel on the diagonal**: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as `t → 0`,
 uniformly in `x`. -/
-theorem IsLaplaceEigenbasis.heat_trace_diagonal (h : IsLaplaceEigenbasis d V φ lam)
+theorem IsLaplaceEigenbasis.heat_kernel_diagonal (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) {η : ℝ} (hη : 0 < η) :
     ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ x : M,
       |t ^ ((d : ℝ) / 2) * ∑' i, φ i x ^ 2 * Real.exp (-t * lam i) -
         (4 * Real.pi) ^ (-(d : ℝ) / 2)| ≤ η := by
+  have := metrizableSpace_of_compact d M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨t₀, ht₀, hw⟩ := (h.isLaplace_spectralSystem hV).heat_diagonal hη
   refine ⟨t₀, ht₀, fun t ht htt x ↦ ?_⟩
   have := hw t ht htt x
@@ -140,11 +181,13 @@ theorem IsLaplaceEigenbasis.heat_trace_diagonal (h : IsLaplaceEigenbasis d V φ 
   exact this
 
 /-- `‖f‖_∞² ≤ C L^d ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`,
-`1 ≤ L`. The constant depends only on the manifold and the basis. -/
+`1 ≤ L`. -/
 theorem IsLaplaceEigenbasis.exists_sq_sum_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) →
       ∀ (a : ℕ → ℝ) (x : M), (∑ i ∈ F, a i * φ i x) ^ 2 ≤ C * L ^ d * ∑ i ∈ F, a i ^ 2 := by
+  have := metrizableSpace_of_compact d M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).hasSupBound
   refine ⟨C, hC, fun L hL F hF a x ↦ ?_⟩
   have := hb L hL _ (SpectralSystem.sum_mem_bandlimited _ a) x
@@ -159,6 +202,8 @@ theorem IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le (h : IsLaplaceEigenba
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) →
       ∀ (a : ℕ → ℝ) (x : M), ‖gradient d (fun y ↦ ∑ i ∈ F, a i * φ i y) x‖ ^ 2 ≤
         C * L ^ (d + 2) * ∑ i ∈ F, a i ^ 2 := by
+  have := metrizableSpace_of_compact d M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).exists_gradient_le
   refine ⟨C, hC, fun L hL F hF a x ↦ ?_⟩
   have := hb L hL _ (SpectralSystem.sum_mem_bandlimited _ a) x
@@ -169,7 +214,12 @@ theorem IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le (h : IsLaplaceEigenba
 
 section Distance
 
-variable [IsRiemannianManifold (𝓡 d) M]
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)] [IsRiemannianManifold (𝓡 d) M]
+  {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
 
 /-- **Decay of the kernels of functions of the Laplacian.** If `H` is smooth, even and zero outside
 `(-1, 1)`, the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)` is at most `C L^d (1 + L d(x, y))^{-N}`, for
@@ -190,8 +240,9 @@ theorem IsLaplaceEigenbasis.exists_kernel_le (h : IsLaplaceEigenbasis d V φ lam
     finrank_euclideanSpace_fin] at this
   exact this
 
-/-- **Lipschitz bound of the kernels of functions of the Laplacian**, at distances
-`d(x, x') ≤ 1 / L`; the hypotheses are those of `exists_kernel_le`. -/
+/-- **Lipschitz bound of the kernels of functions of the Laplacian**: if `d(x, x') ≤ 1 / L`, the
+values of the kernel of `exists_kernel_le` at `(x, y)` and `(x', y)` differ by at most
+`C L^d (L d(x, x')) (1 + L d(x, y))^{-N}`. -/
 theorem IsLaplaceEigenbasis.exists_kernel_sub_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
     (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
@@ -211,7 +262,7 @@ theorem IsLaplaceEigenbasis.exists_kernel_sub_le (h : IsLaplaceEigenbasis d V φ
 
 /-- **Finite propagation speed** of the wave operators `cos (t √(-Δ))`: there is a speed `c` such
 that `⟨cos (t √(-Δ)) f, g⟩ = 0` if the supports of `f` and `g` are at distance at least
-`r > c |t|`. -/
+`r > c |t|`. Here `c` is some constant of the manifold; the optimal value `1` is not proved. -/
 theorem IsLaplaceEigenbasis.exists_finite_propagation (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) :
     ∃ c : ℝ, 0 < c ∧ ∀ f g : M → ℝ, MemLp f 2 V → MemLp g 2 V → ∀ t r : ℝ, c * |t| < r →
