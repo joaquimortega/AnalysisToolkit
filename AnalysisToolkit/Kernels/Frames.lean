@@ -125,30 +125,11 @@ theorem IsFrame.exists_isFrameOperator [CompleteSpace H] {x : ι → H} {A B : �
         inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
     rw [this, RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg _), show ‖U v‖ ^ 2 = _ from hL v]
     exact hx.le_tsum v
-  have hbelow : ∀ v, ‖v‖ ≤ A⁻¹ * ‖T v‖ := fun v ↦ by
-    rw [inv_mul_eq_div, le_div_iff₀' hx.pos]
-    rcases (norm_nonneg v).eq_or_lt' with h0 | h0
-    · rw [h0, mul_zero]
-      exact norm_nonneg _
-    · refine le_of_mul_le_mul_right ?_ h0
-      rw [mul_assoc, ← sq, mul_comm ‖T v‖]
-      exact (hlow v).trans (norm_inner_le_norm _ _)
-  have hanti : AntilipschitzWith A⁻¹.toNNReal T :=
-    T.antilipschitz_of_bound fun v ↦ by
-      rw [Real.coe_toNNReal _ (inv_nonneg.2 hx.pos.le)]
-      exact hbelow v
-  refine ⟨T, hT, hanti.injective, ?_⟩
-  have hclosed : IsClosed (T.range : Set H) := hanti.isClosed_range T.uniformContinuous
-  have : CompleteSpace T.range := hclosed.completeSpace_coe
-  have htop : T.range = ⊤ := by
-    rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
-    intro w hw
-    have h0 := hlow w
-    rw [Submodule.mem_orthogonal'] at hw
-    rw [hw (T w) (LinearMap.mem_range_self _ w), norm_zero] at h0
-    have : ‖w‖ ^ 2 = 0 := le_antisymm (nonpos_of_mul_nonpos_right h0 hx.pos) (sq_nonneg _)
-    simpa using this
-  exact LinearMap.range_eq_top.1 htop
+  refine ⟨T, hT, ContinuousLinearMap.isUnit_iff_bijective.1 <|
+    ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map T (c := A.toNNReal)
+      (Real.toNNReal_pos.2 hx.pos) fun v ↦ ?_⟩
+  rw [Real.coe_toNNReal _ hx.pos.le, mul_comm, norm_inner_symm]
+  exact hlow v
 
 /-- If `T` is the frame operator of `x` and `y` is the dual family, `T yᵢ = xᵢ`, then
 `⟪xᵢ, yᵢ⟫` is a real number of `[0, 1]`. -/
@@ -304,6 +285,39 @@ theorem sum_norm_inner_sq_le_iff [Fintype ι] {x : ι → H} {B : ℝ} (hB : 0 �
         _ = _ := by ring
     exact key _ _ (by positivity) h4
 
+/-- If `A ∑ ‖bᵢ‖² ≤ ‖∑ bᵢ xᵢ‖²` for all `b` and `u = ∑ bᵢ xᵢ` has `⟪xⱼ, u⟫ = aⱼ`, then
+`‖u‖² ≤ A⁻¹ ∑ ‖aᵢ‖²`. -/
+private theorem sq_norm_sum_smul_le_inv_mul [Fintype ι] {x : ι → H} {A : ℝ} (hA : 0 < A)
+    (h : ∀ a : ι → 𝕜, A * ∑ i, ‖a i‖ ^ 2 ≤ ‖∑ i, a i • x i‖ ^ 2) (b a : ι → 𝕜)
+    (hb : ∀ j, inner 𝕜 (x j) (∑ i, b i • x i) = a j) :
+    ‖∑ i, b i • x i‖ ^ 2 ≤ A⁻¹ * ∑ i, ‖a i‖ ^ 2 := by
+  set u := ∑ i, b i • x i with hu
+  set S := ∑ i, ‖a i‖ ^ 2
+  set R := ∑ i, ‖b i‖ ^ 2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hR : 0 ≤ R := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have h2 : ‖u‖ ^ 2 ≤ √R * √S := by
+    have h3 : ‖u‖ ^ 2 = ‖∑ i, conj (b i) * a i‖ := by
+      have h0 : inner 𝕜 u u = ∑ i, conj (b i) * a i := by
+        conv_lhs => enter [2]; rw [hu]
+        simp only [sum_inner, inner_smul_left, hb]
+      rw [← h0, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
+    rw [h3]
+    refine (norm_sum_le _ _).trans ?_
+    simp only [norm_mul, RCLike.norm_conj]
+    exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+  have h4 : (‖u‖ ^ 2) ^ 2 ≤ R * S := by
+    calc _ ≤ (√R * √S) ^ 2 := by gcongr
+      _ = _ := by rw [mul_pow, Real.sq_sqrt hR, Real.sq_sqrt hS]
+  have h5 : A * R ≤ ‖u‖ ^ 2 := h b
+  rw [inv_mul_eq_div, le_div_iff₀' hA]
+  by_contra! hlt
+  have h6 : 0 < ‖u‖ ^ 2 := pos_of_mul_pos_right (hS.trans_lt hlt) hA.le
+  have h7 : A * (R * S) ≤ ‖u‖ ^ 2 * S := by
+    rw [← mul_assoc]
+    gcongr
+  nlinarith [mul_lt_mul_of_pos_left hlt h6]
+
 /-- **The dual basis of a finite Riesz sequence.** If `A ∑ ‖aᵢ‖² ≤ ‖∑ aᵢ xᵢ‖²` for all `a`, with
 `0 < A`, there are `yᵢ` in the span of the `xᵢ`, biorthogonal to them, and with
 `‖∑ aᵢ yᵢ‖² ≤ A⁻¹ ∑ ‖aᵢ‖²`. -/
@@ -349,30 +363,8 @@ theorem exists_dual_basis [Fintype ι] [DecidableEq ι] {x : ι → H} {A : ℝ}
       rw [← hs, inner_sum]
       simp only [inner_smul_right, hxy]
       simp
-    set S := ∑ i, ‖a i‖ ^ 2
-    set R := ∑ i, ‖b i‖ ^ 2
-    have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    have hR : 0 ≤ R := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    have h2 : ‖L b‖ ^ 2 ≤ √R * √S := by
-      have h3 : ‖L b‖ ^ 2 = ‖∑ i, conj (b i) * a i‖ := by
-        have h0 := hin b (L b)
-        simp only [h1] at h0
-        rw [← h0, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
-      rw [h3]
-      refine (norm_sum_le _ _).trans ?_
-      simp only [norm_mul, RCLike.norm_conj]
-      exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-    have h4 : (‖L b‖ ^ 2) ^ 2 ≤ R * S := by
-      calc _ ≤ (√R * √S) ^ 2 := by gcongr
-        _ = _ := by rw [mul_pow, Real.sq_sqrt hR, Real.sq_sqrt hS]
-    have h5 : A * R ≤ ‖L b‖ ^ 2 := by rw [hL]; exact h b
-    rw [inv_mul_eq_div, le_div_iff₀' hA]
-    by_contra! hlt
-    have h6 : 0 < ‖L b‖ ^ 2 := pos_of_mul_pos_right (hS.trans_lt hlt) hA.le
-    have h7 : A * (R * S) ≤ ‖L b‖ ^ 2 * S := by
-      rw [← mul_assoc]
-      gcongr
-    nlinarith [mul_lt_mul_of_pos_left hlt h6]
+    simp only [hL] at h1 ⊢
+    exact sq_norm_sum_smul_le_inv_mul hA h b a h1
 
 /-- If `y` is a family in the span of `x` which is biorthogonal to it, `u ↦ ∑ ⟪yᵢ, u⟫ xᵢ` is the
 orthogonal projection onto the span of `x`. -/
