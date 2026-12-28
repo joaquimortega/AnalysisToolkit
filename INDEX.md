@@ -11,7 +11,7 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Local estimates of holomorphic functions](#local-estimates-of-holomorphic-functions)
 - [Jensen's inequality for finitely many zeros](#jensens-inequality-for-finitely-many-zeros)
 - [Weighted L² theory of the d-bar operator](#weighted-l-theory-of-the-d-bar-operator)
-- [The d-bar equation in several variables](#the-d-bar-equation-in-several-variables)
+- [The d-bar equation in ℂⁿ](#the-d-bar-equation-in-)
 - [Subharmonic weights](#subharmonic-weights)
 - [Averaging kernels and potentials](#averaging-kernels-and-potentials)
 - [Geometry of the unit disc](#geometry-of-the-unit-disc)
@@ -338,52 +338,64 @@ For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le`
 
 - `LinearMap.exists_comp_eq_of_norm_le`: a functional bounded by `‖A d‖` factors through `A` (`TauCeti.Analysis.Normed.Operator.Extend`)
 
-## The d-bar equation in several variables
+## The d-bar equation in ℂⁿ
 
-Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely.
+`(0,1)`-forms are maps to the antilinear maps, `∂̄` is `TauCeti.conjWirtingerDeriv` and the Levi form `TauCeti.leviForm`, with `L(v, v) = ∑ ∂²φ/∂zⱼ∂z̄ₖ vⱼ v̄ₖ`, without other factors. Hörmander's theorem is for `ℂⁿ`, the weight `e^{-φ}` with `φ` of class `C²` and Levi form at least `c‖v‖²`, `c > 0`, and smooth data, with the constant `c⁻¹`; pseudoconvex domains and weights that are only plurisubharmonic are not here. In one variable `exists_isWeakDbarSol_setLIntegral_le` has any open set, a variable lower bound and measurable data.
 
-### `AnalysisToolkit.Dbar.Several.Hormander`
+### `AnalysisToolkit.Dbar.Several.Defs`
 
-- `exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a smooth real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
-
-### `AnalysisToolkit.Dbar.Several.Duality`
-
-- `exists_integral_mul_conj_dbarAdj_eq_of_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let the Levi form of `φ` be at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
-
-### `AnalysisToolkit.Dbar.Several.Estimate`
-
-- `mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`: **The basic estimate for weakly closed forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, let `β` be a `(0,1)`-form with coefficients in `L²(e^{-φ})` which is `∂̄`-closed in the sense of distributions, and let `b ∈ L²(e^{-φ})` be its weak adjoint, `∫ ⟨∂̄w, β⟩ e^{-φ} = ∫ w b̄ e^{-φ}` for all test functions `w`.
-
-### `AnalysisToolkit.Dbar.Several.Mollify`
-
-- `mul_integral_norm_sq_le_of_hasCompactSupport`: **The basic estimate for compactly supported weak forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, and `β` a `(0,1)`-form with compactly supported coefficients in `L²`, such that, in the sense of distributions, `-∑ⱼ ∂ⱼβⱼ = b - ∑ⱼ (∂ⱼφ) βⱼ` and `∂̄ᵢβⱼ - ∂̄ⱼβᵢ = θᵢⱼ`, with `b` and `θᵢⱼ` compactly supported in `L²`.
-
-### `AnalysisToolkit.Dbar.Several.BasicEstimate`
-
+- **`IsDbarClosed`**: The `(0,1)`-form `g`, given as a map to the antilinear maps, is `∂̄`-closed: `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`.
+- `contDiff_conjWirtingerDeriv`: `∂̄u`, as a map to the antilinear maps, is `Cⁿ` if `u` is `Cⁿ⁺¹`.
+- `isDbarClosed_conjWirtingerDeriv`: `∂̄u` of a `C²` function `u` is `∂̄`-closed.
+- `isDbarClosed_iff_single`: **Closedness in coordinates**: a differentiable `(0,1)`-form on `ℂⁿ` is `∂̄`-closed if and only if `∂̄ᵢgⱼ = ∂̄ⱼgᵢ` everywhere, where `gⱼ z = g z (EuclideanSpace.single j 1)` are its coefficients.
+- `contDiff_iff_forall_apply_single`: A `(0,1)`-form on `ℂⁿ` is `Cⁿ` if and only if its coefficients are.
+- `norm_sq_eq_sum_norm_sq_apply_single`: The norm of a `(0,1)`-covector on `ℂⁿ` is the Euclidean norm of its coefficients.
 - **`dbarAdj`**: The **formal adjoint** of `∂̄` on `(0,1)`-forms `α = ∑ αⱼ dz̄ⱼ` in `L²(e^{-φ})`: `dbarAdj φ α = -∑ⱼ (∂ⱼαⱼ - (∂ⱼφ) αⱼ)`, where `∂ⱼ` is `TauCeti.wirtingerDeriv` in the `j`-th coordinate direction.
-- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: for a test form `α` and a smooth function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
-- `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if the Levi form of `φ` is at least `c ‖v‖²`, then for every smooth compactly supported `(0,1)`-form `α`, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
 
 ### `AnalysisToolkit.Dbar.Several.WeaklyHolomorphic`
 
-- **`IsDbarClosed`**: A `(0,1)`-form `g`, given as a map to the antilinear maps, is smooth and `∂̄`-closed: `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`.
-- `IsDbarClosed.contDiff_apply`: The values of a smooth `∂̄`-closed form on a fixed vector are smooth.
-- `isDbarClosed_conjWirtingerDeriv`: `∂̄u` of a smooth function `u` is a smooth `∂̄`-closed form.
-- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` for `C¹` functions `u`, `χ` on a finite dimensional complex space, one of which, `χ`, has compact support.
-- `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: Weyl's lemma: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
+- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` if `u` is `C¹` on the open set `U` of a finite dimensional complex space and `χ` is a `C¹` function with compact support in `U`.
+- `exists_differentiableOn_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on an open set `U` of `ℂⁿ`: let `u` be locally integrable on `U` with `∫ u ∂̄ᵥχ = 0` for every vector `v` and every smooth `χ` with compact support in `U`.
+- `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on `ℂⁿ`: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
 
 ### `AnalysisToolkit.Dbar.Several.Levi`
 
 - `integral_mul_leviForm_eq_integral_leviForm_mul`: **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is Tau Ceti's `leviForm`.
 - `le_circleAverage_of_re_leviForm_nonneg`: **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u` be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and have `L_u(v, v) ≥ 0`.
 
+### `AnalysisToolkit.Dbar.Several.BasicEstimate`
+
+- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C²`, then for a `(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
+- `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if `φ` is `C²` and its Levi form is at least `c ‖v‖²` (`c` may be any real number), then for every `(0,1)`-form `α` with compactly supported `C²` coefficients, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
+
+### `AnalysisToolkit.Dbar.Several.Mollify`
+
+- `integral_sum_conjWirtingerDeriv_mul_eq_of_forall_contDiff`: **A weak `∂̄` equation holds against `C¹` test functions** as soon as it holds against smooth ones: let `aⱼ` and `b` be locally integrable on `ℂⁿ` and `vⱼ` vectors such that `∫ ∑ⱼ (∂̄_{vⱼ}χ) aⱼ = ∫ χ b` for every smooth `χ` with compact support.
+
+### `AnalysisToolkit.Dbar.Several.Estimate`
+
+- `mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`: **The basic estimate for weakly closed forms.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, where `c` is any real number.
+
+### `AnalysisToolkit.Dbar.Several.Duality`
+
+- `exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, `0 < c`, and `g` a `∂̄`-closed `(0,1)`-form of class `C¹` on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞`.
+
+### `AnalysisToolkit.Dbar.Several.Hormander`
+
+- `exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
+- `exists_contDiff_conjWirtingerDeriv_eq_lintegral_le_of_const_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`, without integrability hypothesis.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form.
+- `exists_contDiff_conjWirtingerDeriv_single_eq_of_const_le_leviForm`: **Hörmander's `L²` theorem in coordinates.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `fⱼ` smooth functions with `∂fⱼ/∂z̄ᵢ = ∂fᵢ/∂z̄ⱼ` and `∫ (∑ |fⱼ|²) e^{-φ} < ∞`.
+
 ### In Mathlib and Tau Ceti
 
 - `TauCeti.leviForm`: the Levi form of a real function, with its calculus (`TauCeti.Analysis.Complex.LeviForm.Basic`)
 - `TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm`: the Levi form as a mixed second Wirtinger derivative (`TauCeti.Analysis.Complex.Wirtinger.LeviForm`)
-- `TauCeti.exists_contDiff_conjWirtingerDeriv_eq`: smooth solutions of `∂̄u = g` for smooth closed forms, without estimate (`TauCeti.Analysis.Complex.Wirtinger.WholeSpace`)
+- `TauCeti.exists_contDiff_conjWirtingerDeriv_eq`: a smooth solution of `∂̄u = g` on a finite dimensional space, without estimates (`TauCeti.Analysis.Complex.Wirtinger.WholeSpace`)
+- `TauCeti.delBarCoeff`: `∂̄` on `(0,q)`-forms in coordinates (`TauCeti.Analysis.Complex.Wirtinger.Forms`)
 - `TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq`: Weyl's lemma for `∂̄` in one variable (`TauCeti.Analysis.Complex.Wirtinger.Weyl`)
+- `TauCeti.leviForm_norm_sq`: the Levi form of `‖z‖²` is the inner product (`TauCeti.Analysis.Complex.QuadraticLeviForm`)
 - `TauCeti.sum_re_leviForm_apply_self`: the trace of the Levi form is `Δ/4` (`TauCeti.Analysis.Complex.LeviForm.Laplacian`)
+- `TauCeti.le_average_toSphere_of_laplacian_nonneg`: sub-mean values on spheres for functions with nonnegative Laplacian (`TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`)
 
 ## Subharmonic weights
 

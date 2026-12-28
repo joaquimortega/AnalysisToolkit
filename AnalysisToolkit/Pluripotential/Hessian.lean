@@ -123,7 +123,8 @@ theorem posSemidef_complexHessian_iff {u : Cn n → ℝ} {z : Cn n} (hu : ContDi
 
 /-- If the complex Hessian of a `C²` function `u` at `z` is at least `c` times the identity, then
 the Levi form of `u` at `z` satisfies `c ‖v‖² ≤ L_u(v, v)`. This is the hypothesis on the weight in
-Hörmander's theorem (`AnalysisToolkit.exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`). -/
+Hörmander's theorem
+(`AnalysisToolkit.exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm`). -/
 theorem mul_sq_norm_le_re_leviForm_of_posSemidef {u : Cn n → ℝ} {z : Cn n}
     (hu : ContDiffAt ℝ 2 u z) {c : ℝ}
     (h : (complexHessian u z - (c : ℂ) • 1).PosSemidef) (v : Cn n) :

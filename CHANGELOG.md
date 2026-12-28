@@ -6,7 +6,7 @@ Releases are tags and are never moved. Public names are only added; a name that 
 
 Only additions in the library; the names of v0.5.0 do not change.
 
-- **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight with a lower bound of its Levi form, with a smooth solution, and the parts of its proof
+- **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a `C²` weight with a constant lower bound of its Levi form and smooth data, with a smooth solution, for forms as antilinear maps and in coordinates, and the parts of its proof
   that are useful alone (basic estimate, duality, mollification, weakly holomorphic functions).
 - **Fekete points and Lagrange functions** (`Kernels/{Lagrange, Fekete}`), for a finite dimensional space of functions with values in a normed field: existence, Lagrange functions bounded by `1`, separation from a Bernstein inequality.
 - **The sphere of `ℂⁿ` and `ℂℙⁿ`** (`Sphere/Complex/`): invariance and uniqueness of the measure of the sphere, integrals of monomials, laws of blocks of coordinates, change of variables to the affine chart with the

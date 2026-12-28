@@ -74,15 +74,18 @@ related = [
 ]
 
 [[topic]]
-title = "The d-bar equation in several variables"
-intro = "Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely."
-modules = ["Dbar.Several.Hormander", "Dbar.Several.Duality", "Dbar.Several.Estimate", "Dbar.Several.Mollify", "Dbar.Several.BasicEstimate", "Dbar.Several.WeaklyHolomorphic", "Dbar.Several.Levi"]
+title = "The d-bar equation in ℂⁿ"
+intro = "`(0,1)`-forms are maps to the antilinear maps, `∂̄` is `TauCeti.conjWirtingerDeriv` and the Levi form `TauCeti.leviForm`, with `L(v, v) = ∑ ∂²φ/∂zⱼ∂z̄ₖ vⱼ v̄ₖ`, without other factors. Hörmander's theorem is for `ℂⁿ`, the weight `e^{-φ}` with `φ` of class `C²` and Levi form at least `c‖v‖²`, `c > 0`, and smooth data, with the constant `c⁻¹`; pseudoconvex domains and weights that are only plurisubharmonic are not here. In one variable `exists_isWeakDbarSol_setLIntegral_le` has any open set, a variable lower bound and measurable data."
+modules = ["Dbar.Several.Defs", "Dbar.Several.WeaklyHolomorphic", "Dbar.Several.Levi", "Dbar.Several.BasicEstimate", "Dbar.Several.Mollify", "Dbar.Several.Estimate", "Dbar.Several.Duality", "Dbar.Several.Hormander"]
 related = [
   { names = ["TauCeti.leviForm"], module = "TauCeti.Analysis.Complex.LeviForm.Basic", text = "the Levi form of a real function, with its calculus" },
   { names = ["TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm"], module = "TauCeti.Analysis.Complex.Wirtinger.LeviForm", text = "the Levi form as a mixed second Wirtinger derivative" },
-  { names = ["TauCeti.exists_contDiff_conjWirtingerDeriv_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.WholeSpace", text = "smooth solutions of `∂̄u = g` for smooth closed forms, without estimate" },
+  { names = ["TauCeti.exists_contDiff_conjWirtingerDeriv_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.WholeSpace", text = "a smooth solution of `∂̄u = g` on a finite dimensional space, without estimates" },
+  { names = ["TauCeti.delBarCoeff"], module = "TauCeti.Analysis.Complex.Wirtinger.Forms", text = "`∂̄` on `(0,q)`-forms in coordinates" },
   { names = ["TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.Weyl", text = "Weyl's lemma for `∂̄` in one variable" },
+  { names = ["TauCeti.leviForm_norm_sq"], module = "TauCeti.Analysis.Complex.QuadraticLeviForm", text = "the Levi form of `‖z‖²` is the inner product" },
   { names = ["TauCeti.sum_re_leviForm_apply_self"], module = "TauCeti.Analysis.Complex.LeviForm.Laplacian", text = "the trace of the Levi form is `Δ/4`" },
+  { names = ["TauCeti.le_average_toSphere_of_laplacian_nonneg"], module = "TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic", text = "sub-mean values on spheres for functions with nonnegative Laplacian" },
 ]
 
 [[topic]]

@@ -31,6 +31,7 @@ public import AnalysisToolkit.Dbar.Approximation
 public import AnalysisToolkit.Dbar.Duality
 public import AnalysisToolkit.Dbar.Hormander
 public import AnalysisToolkit.Dbar.Several.BasicEstimate
+public import AnalysisToolkit.Dbar.Several.Defs
 public import AnalysisToolkit.Dbar.Several.Duality
 public import AnalysisToolkit.Dbar.Several.Estimate
 public import AnalysisToolkit.Dbar.Several.Hormander
