@@ -153,6 +153,28 @@ private lemma reflFactor_logDeriv {α z : ℂ} (hz : ‖z‖ = 1) (hzα : z - α
     rw [abs_le]
     constructor <;> linarith
 
+/-- A sum of complex numbers is dominated by another one whose terms have the same imaginary parts
+and real parts at least as large in modulus. -/
+private lemma norm_multiset_sum_le_of_abs_re_le {s : Multiset ℂ} (f g : ℂ → ℂ)
+    (h : ∀ α ∈ s, |(f α).re| ≤ (g α).re ∧ (g α).im = (f α).im) :
+    ‖(s.map f).sum‖ ≤ ‖(s.map g).sum‖ := by
+  have hre (f : ℂ → ℂ) : (s.map f).sum.re = (s.map fun α ↦ (f α).re).sum := by
+    rw [← Complex.coe_reAddGroupHom, map_multiset_sum, Multiset.map_map]; rfl
+  have him (f : ℂ → ℂ) : (s.map f).sum.im = (s.map fun α ↦ (f α).im).sum := by
+    rw [← Complex.coe_imAddGroupHom, map_multiset_sum, Multiset.map_map]; rfl
+  rw [Complex.norm_def, Complex.norm_def]
+  refine Real.sqrt_le_sqrt ?_
+  rw [Complex.normSq_apply, Complex.normSq_apply, ← sq, ← sq, ← sq, ← sq]
+  refine add_le_add (sq_le_sq.2 ?_) (le_of_eq ?_)
+  · rw [hre, hre]
+    refine le_trans ?_ (le_abs_self _)
+    refine le_trans Multiset.abs_sum_le_sum_abs ?_
+    rw [Multiset.map_map]
+    exact Multiset.sum_map_le_sum_map _ _ fun α hα ↦ (h α hα).1
+  · rw [him, him]
+    exact congrArg (fun t ↦ t ^ 2) (congrArg _ (Multiset.map_congr rfl fun α hα ↦
+      (h α hα).2.symm))
+
 /-- On the unit circle, `|q'| ≤ |R'|` where `R` is obtained from `q` by reflecting the roots
 outside the disc. -/
 private lemma norm_eval_derivative_le_refl (a : ℂ) (s : Multiset ℂ) {z : ℂ} (hz : ‖z‖ = 1)
@@ -189,23 +211,8 @@ private lemma norm_eval_derivative_le_refl (a : ℂ) (s : Multiset ℂ) {z : ℂ
       rw [← norm_ne_zero_iff, norm_eval_reflFactor hz, norm_ne_zero_iff]
       exact hne α hα
   have hsum : ‖(s.map fun α ↦ z / (z - α)).sum‖ ≤
-      ‖(s.map fun α ↦ z * ((reflFactor α).derivative.eval z / (reflFactor α).eval z)).sum‖ := by
-    have hre (f : ℂ → ℂ) : (s.map f).sum.re = (s.map fun α ↦ (f α).re).sum := by
-      rw [← Complex.coe_reAddGroupHom, map_multiset_sum, Multiset.map_map]; rfl
-    have him (f : ℂ → ℂ) : (s.map f).sum.im = (s.map fun α ↦ (f α).im).sum := by
-      rw [← Complex.coe_imAddGroupHom, map_multiset_sum, Multiset.map_map]; rfl
-    rw [Complex.norm_def, Complex.norm_def]
-    refine Real.sqrt_le_sqrt ?_
-    rw [Complex.normSq_apply, Complex.normSq_apply, ← sq, ← sq, ← sq, ← sq]
-    refine add_le_add (sq_le_sq.2 ?_) (le_of_eq ?_)
-    · rw [hre, hre]
-      refine le_trans ?_ (le_abs_self _)
-      refine le_trans Multiset.abs_sum_le_sum_abs ?_
-      rw [Multiset.map_map]
-      exact Multiset.sum_map_le_sum_map _ _ fun α hα ↦ (reflFactor_logDeriv hz (hne α hα)).1
-    · rw [him, him]
-      exact congrArg (fun t ↦ t ^ 2) (congrArg _ (Multiset.map_congr rfl fun α hα ↦
-        (reflFactor_logDeriv hz (hne α hα)).2.symm))
+      ‖(s.map fun α ↦ z * ((reflFactor α).derivative.eval z / (reflFactor α).eval z)).sum‖ :=
+    norm_multiset_sum_le_of_abs_re_le _ _ fun α hα ↦ reflFactor_logDeriv hz (hne α hα)
   rw [← hlP, ← hlR, norm_mul, norm_mul, hz, one_mul, one_mul, norm_div, norm_div, hnorm] at hsum
   have := (div_le_div_iff_of_pos_right (norm_pos_iff.2 hP0)).1 hsum
   rw [derivative_C_mul, derivative_C_mul, eval_C_mul, eval_C_mul, norm_mul, norm_mul]
@@ -225,6 +232,32 @@ private lemma mahlerMeasure_le_of_norm_eval_le {f g : ℂ[X]} (hf : f ≠ 0) (hg
   filter_upwards [hc.ae_notMem volume] with θ hθ
   rw [mem_preimage, mem_union, not_or] at hθ
   exact Real.log_le_log (norm_pos_iff.2 hθ.2) (h _ (by simp) hθ.1)
+
+/-- For a polynomial with its roots in the closed unit disc, the Mahler measure of the derivative
+is the modulus of its leading coefficient: by Gauss-Lucas its roots are in the disc too. -/
+private lemma mahlerMeasure_derivative_of_rootSet_subset {R : ℂ[X]} (hd : 0 < R.natDegree)
+    (hroots : R.rootSet ℂ ⊆ closedBall 0 1) :
+    R.derivative.mahlerMeasure = R.natDegree * ‖R.leadingCoeff‖ := by
+  have hR'deg : R.derivative.natDegree = R.natDegree - 1 := by rw [natDegree_derivative]
+  have hR'lc : ‖R.derivative.leadingCoeff‖ = R.natDegree * ‖R.leadingCoeff‖ := by
+    rw [leadingCoeff, hR'deg, coeff_derivative, Nat.sub_add_cancel hd, coeff_natDegree,
+      norm_mul, mul_comm]
+    congr 1
+    rw [← Nat.cast_add_one, Nat.sub_add_cancel hd, Complex.norm_natCast]
+  have hR' : R.derivative ≠ 0 := by
+    intro h
+    have := derivative_eq_zero.1 h
+    omega
+  rw [← hR'lc, mahlerMeasure_eq_leadingCoeff_mul_prod_roots, Multiset.prod_eq_one, mul_one]
+  intro x hx
+  obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hx
+  have hz' : z ∈ R.derivative.rootSet ℂ := by
+    rw [mem_rootSet, coe_aeval_eq_eval]
+    exact ⟨hR', (mem_roots hR').1 hz⟩
+  have hRpos : 0 < R.degree := natDegree_pos_iff_degree_pos.1 hd
+  have := convexHull_min hroots (convex_closedBall (0 : ℂ) 1)
+    (rootSet_derivative_subset_convexHull_rootSet hRpos hz')
+  exact max_eq_left (by simpa using this)
 
 /-- **Mahler's inequality** `M(q') ≤ n M(q)` for the Mahler measure of the derivative of a
 polynomial of degree at most `n`. -/
@@ -264,13 +297,6 @@ theorem mahlerMeasure_derivative_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤
       Multiset.prod_eq_zero_iff, Multiset.map_map] at hz
     obtain ⟨α, _, h⟩ := Multiset.mem_map.1 hz
     simpa using norm_le_one_of_eval_reflFactor_eq_zero h
-  have hR'deg : R.derivative.natDegree = q.natDegree - 1 := by
-    rw [natDegree_derivative, hRdeg]
-  have hR'lc : ‖R.derivative.leadingCoeff‖ = q.natDegree * q.mahlerMeasure := by
-    rw [leadingCoeff, hR'deg, coeff_derivative, Nat.sub_add_cancel hd, ← hRdeg, coeff_natDegree,
-      norm_mul, hRlc, mul_comm, hRdeg]
-    congr 1
-    rw [← Nat.cast_add_one, Nat.sub_add_cancel hd, Complex.norm_natCast]
   have hq' : q.derivative ≠ 0 := by
     intro h
     exact hd.ne' (derivative_eq_zero.1 h)
@@ -283,19 +309,8 @@ theorem mahlerMeasure_derivative_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤
       fun z hz hzs ↦ ?_
     have := norm_eval_derivative_le_refl q.leadingCoeff q.roots hz (by simpa using hzs)
     rwa [← hsplit] at this
-  have hR'M : R.derivative.mahlerMeasure = ‖R.derivative.leadingCoeff‖ := by
-    rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, Multiset.prod_eq_one, mul_one]
-    intro x hx
-    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hx
-    have hz' : z ∈ R.derivative.rootSet ℂ := by
-      rw [mem_rootSet, coe_aeval_eq_eval]
-      exact ⟨hR', (mem_roots hR').1 hz⟩
-    have hRpos : 0 < R.degree := natDegree_pos_iff_degree_pos.1 (hRdeg ▸ hd)
-    have := convexHull_min hRroots (convex_closedBall (0 : ℂ) 1)
-      (rootSet_derivative_subset_convexHull_rootSet hRpos hz')
-    exact max_eq_left (by simpa using this)
   refine hle.trans ?_
-  rw [hR'M, hR'lc]
+  rw [mahlerMeasure_derivative_of_rootSet_subset (hRdeg ▸ hd) hRroots, hRdeg, hRlc]
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hq) q.mahlerMeasure_nonneg
 
 end AnalysisToolkit

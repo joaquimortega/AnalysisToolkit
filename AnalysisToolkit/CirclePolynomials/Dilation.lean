@@ -247,6 +247,72 @@ private theorem setIntegral_annulus_norm_eval_rpow (hp : 0 ≤ p) (q : ℂ[X]) {
   rw [h, smul_eq_mul]
   simp only [hg, circlePow, circleMap_zero_eq_mul_circleExp]
 
+/-- The integral of `|q(r·)| ^ p` over the circle depends continuously on the radius. -/
+private theorem continuous_circlePow_dilate (hp : 0 ≤ p) (q : ℂ[X]) :
+    Continuous fun r : ℝ ↦ circlePow p (fun z ↦ q.eval (r * z)) := by
+  have h : Continuous fun x : ℝ × ℝ ↦ ‖q.eval (x.1 * (Circle.exp x.2 : ℂ))‖ ^ p :=
+    Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun r θ : ℝ ↦ ‖q.eval (r * (Circle.exp θ : ℂ))‖ ^ p) h _ _
+
+/-- The lower bound over the radii: the outer half `1 < r < 1 + 1 / n` of the annulus. -/
+private theorem circlePow_div_le_integral_annulus (hp : 0 < p) (q : ℂ[X]) {n : ℕ}
+    (hn0 : (0 : ℝ) < n) {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
+    circlePow p (q.eval ·) * (1 / n) ≤
+      ∫ r in a..(1 + 1 / (n : ℝ)), r * circlePow p (fun z ↦ q.eval (r * z)) := by
+  set b := 1 + 1 / (n : ℝ) with hb
+  have hn2 : (0 : ℝ) < 1 / n := by positivity
+  set I := circlePow p (q.eval ·)
+  set J : ℝ → ℝ := fun r ↦ circlePow p (fun z ↦ q.eval (r * z))
+  have hJ0 : ∀ r, 0 ≤ J r := fun r ↦ circlePow_nonneg _ _
+  have hint : ∀ c d : ℝ, IntervalIntegrable (fun r ↦ r * J r) volume c d :=
+    fun c d ↦ (continuous_id.mul (continuous_circlePow_dilate hp.le q)).intervalIntegrable c d
+  have h1 : (∫ _ in (1 : ℝ)..b, I) ≤ ∫ r in (1 : ℝ)..b, r * J r := by
+    refine intervalIntegral.integral_mono_on (by linarith) intervalIntegrable_const
+      (hint _ _) fun r hr ↦ ?_
+    have hmono := monotoneOn_circlePow (R := b + 1) hp (differentiableOn_eval q _)
+      (show (1 : ℝ) ∈ Ico (0 : ℝ) (b + 1) from ⟨zero_le_one, by linarith⟩)
+      (show r ∈ Ico (0 : ℝ) (b + 1) from ⟨by linarith [hr.1], by linarith [hr.2]⟩) hr.1
+    simp only [Complex.ofReal_one, one_mul] at hmono
+    exact hmono.trans (le_mul_of_one_le_left (hJ0 r) hr.1)
+  have h2 : (∫ r in (1 : ℝ)..b, r * J r) ≤ ∫ r in a..b, r * J r := by
+    refine intervalIntegral.integral_mono_interval ha1 (by linarith) le_rfl ?_ (hint _ _)
+    refine (ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun r hr ↦ ?_)
+    exact mul_nonneg (ha0.trans hr.1.le) (hJ0 r)
+  rw [intervalIntegral.integral_const, smul_eq_mul, show b - 1 = 1 / (n : ℝ) by
+    rw [hb]; ring, mul_comm] at h1
+  exact h1.trans h2
+
+/-- The upper bound over the radii of the annulus. -/
+private theorem integral_annulus_le_circlePow (hp : 0 < p) {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]}
+    (hq : q.natDegree ≤ n) :
+    ∫ r in (1 - 1 / (n : ℝ))..(1 + 1 / (n : ℝ)), r * circlePow p (fun z ↦ q.eval (r * z)) ≤
+      2 * (Real.exp p * circlePow p (q.eval ·)) * (2 / n) := by
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hn1 : 1 / (n : ℝ) ≤ 1 := by
+    rw [div_le_one hn0]
+    exact_mod_cast hn
+  have hn2 : (0 : ℝ) < 1 / n := by positivity
+  set a := 1 - 1 / (n : ℝ) with ha
+  set b := 1 + 1 / (n : ℝ) with hb
+  have ha0 : 0 ≤ a := by linarith
+  have hab : a ≤ b := by linarith
+  have h1 : (∫ r in a..b, r * circlePow p (fun z ↦ q.eval (r * z))) ≤
+      ∫ _ in a..b, 2 * (Real.exp p * circlePow p (q.eval ·)) := by
+    refine intervalIntegral.integral_mono_on hab
+      ((continuous_id.mul (continuous_circlePow_dilate hp.le q)).intervalIntegrable _ _)
+      intervalIntegrable_const fun r hr ↦ ?_
+    have hr0 : 0 ≤ r := ha0.trans hr.1
+    have hrb : r ≤ (n + 1) / n := by
+      refine hr.2.trans_eq ?_
+      rw [hb]
+      field_simp
+    exact mul_le_mul (by linarith [hr.2]) (circlePow_dilate_le_exp hp hn hq hr0 hrb)
+      (circlePow_nonneg _ _) zero_le_two
+  rw [intervalIntegral.integral_const, smul_eq_mul, show b - a = 2 / (n : ℝ) by
+    rw [ha, hb]; ring, mul_comm] at h1
+  exact h1
+
 private theorem circlePow_annulus (hp : 0 < p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (q : ℂ[X]), 1 ≤ n → q.natDegree ≤ n →
       C⁻¹ * circlePow p (q.eval ·) ≤
@@ -259,56 +325,21 @@ private theorem circlePow_annulus (hp : 0 < p) :
     rw [div_le_one hn0]
     exact_mod_cast hn
   have hn2 : (0 : ℝ) < 1 / n := by positivity
-  set a := 1 - 1 / (n : ℝ) with ha
-  set b := 1 + 1 / (n : ℝ) with hb
+  set a := 1 - 1 / (n : ℝ)
+  set b := 1 + 1 / (n : ℝ)
   have ha0 : 0 ≤ a := by linarith
   have hab : a ≤ b := by linarith
   set I := circlePow p (q.eval ·)
   have hI0 : 0 ≤ I := circlePow_nonneg _ _
   set J : ℝ → ℝ := fun r ↦ circlePow p (fun z ↦ q.eval (r * z))
-  have hJ0 : ∀ r, 0 ≤ J r := fun r ↦ circlePow_nonneg _ _
-  have hJc : Continuous J := by
-    have h : Continuous fun x : ℝ × ℝ ↦ ‖q.eval (x.1 * (Circle.exp x.2 : ℂ))‖ ^ p :=
-      Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
-    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun r θ : ℝ ↦ ‖q.eval (r * (Circle.exp θ : ℂ))‖ ^ p) h _ _
   set g : ℂ → ℝ := fun z ↦ ‖q.eval z‖ ^ p
   have hpolar : (∫ z in {z : ℂ | a < ‖z‖ ∧ ‖z‖ < b}, g z) = ∫ r in a..b, r * J r :=
     setIntegral_annulus_norm_eval_rpow hp.le q ha0 hab
   rw [hpolar]
-  have hint : ∀ c d : ℝ, IntervalIntegrable (fun r ↦ r * J r) volume c d :=
-    fun c d ↦ (continuous_id.mul hJc).intervalIntegrable c d
-  have hlow : I * (1 / n) ≤ ∫ r in a..b, r * J r := by
-    have h1 : (∫ _ in (1 : ℝ)..b, I) ≤ ∫ r in (1 : ℝ)..b, r * J r := by
-      refine intervalIntegral.integral_mono_on (by linarith) intervalIntegrable_const
-        (hint _ _) fun r hr ↦ ?_
-      have hmono := monotoneOn_circlePow (R := b + 1) hp (differentiableOn_eval q _)
-        (show (1 : ℝ) ∈ Ico (0 : ℝ) (b + 1) from ⟨zero_le_one, by linarith⟩)
-        (show r ∈ Ico (0 : ℝ) (b + 1) from ⟨by linarith [hr.1], by linarith [hr.2]⟩) hr.1
-      simp only [Complex.ofReal_one, one_mul] at hmono
-      exact hmono.trans (le_mul_of_one_le_left (hJ0 r) hr.1)
-    have h2 : (∫ r in (1 : ℝ)..b, r * J r) ≤ ∫ r in a..b, r * J r := by
-      refine intervalIntegral.integral_mono_interval (by linarith) (by linarith) le_rfl ?_
-        (hint _ _)
-      refine (ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun r hr ↦ ?_)
-      exact mul_nonneg (ha0.trans hr.1.le) (hJ0 r)
-    rw [intervalIntegral.integral_const, smul_eq_mul, show b - 1 = 1 / (n : ℝ) by
-      rw [hb]; ring, mul_comm] at h1
-    exact h1.trans h2
-  have hup : (∫ r in a..b, r * J r) ≤ 2 * (Real.exp p * I) * (2 / n) := by
-    have h1 : (∫ r in a..b, r * J r) ≤ ∫ _ in a..b, 2 * (Real.exp p * I) := by
-      refine intervalIntegral.integral_mono_on hab (hint _ _) intervalIntegrable_const
-        fun r hr ↦ ?_
-      have hr0 : 0 ≤ r := ha0.trans hr.1
-      have hrb : r ≤ (n + 1) / n := by
-        refine hr.2.trans_eq ?_
-        rw [hb]
-        field_simp
-      exact mul_le_mul (by linarith [hr.2]) (circlePow_dilate_le_exp hp hn hq hr0 hrb)
-        (hJ0 r) zero_le_two
-    rw [intervalIntegral.integral_const, smul_eq_mul, show b - a = 2 / (n : ℝ) by
-      rw [ha, hb]; ring, mul_comm] at h1
-    exact h1
+  have hlow : I * (1 / n) ≤ ∫ r in a..b, r * J r :=
+    circlePow_div_le_integral_annulus hp q hn0 ha0 (by linarith)
+  have hup : (∫ r in a..b, r * J r) ≤ 2 * (Real.exp p * I) * (2 / n) :=
+    integral_annulus_le_circlePow hp hn hq
   constructor
   · have h1 : I ≤ n * ∫ r in a..b, r * J r := by
       refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hlow hn0.le)

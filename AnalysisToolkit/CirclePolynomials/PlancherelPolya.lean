@@ -79,6 +79,37 @@ private lemma half_le_norm_sum_exp_pow (k : ℕ) {θ : ℝ} (hkθ : (k : ℝ) * 
   rw [Complex.norm_natCast, norm_sub_rev] at this
   linarith
 
+/-- The sum of the first `k + 1` powers of `X` has degree at most `k`. -/
+private lemma natDegree_geomSum_le (k : ℕ) :
+    (∑ j ∈ Finset.range (k + 1), X ^ j : ℂ[X]).natDegree ≤ k :=
+  natDegree_sum_le_of_forall_le _ _ fun j hj ↦
+    (natDegree_X_pow_le j).trans (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
+
+/-- The mean of the square of the sum of the first `k + 1` powers on the circle, by Parseval. -/
+private lemma circleAverage_norm_sq_geomSum (k : ℕ) :
+    Real.circleAverage (fun z ↦ ‖(∑ j ∈ Finset.range (k + 1), X ^ j : ℂ[X]).eval z‖ ^ 2) 0 1 =
+      (k + 1 : ℕ) := by
+  set D : ℂ[X] := ∑ j ∈ Finset.range (k + 1), X ^ j with hD
+  have hcoeff (j : ℕ) (hj : j ∈ Finset.range (k + 1)) : ‖D.coeff j‖ ^ 2 = 1 := by
+    rw [hD, finsetSum_coeff]
+    simp only [coeff_X_pow, Finset.sum_ite_eq, ite_eq_left hj, norm_one, one_pow]
+  have hsum : ∑ j ∈ D.support, ‖D.coeff j‖ ^ 2 =
+      ∑ j ∈ Finset.range (k + 1), ‖D.coeff j‖ ^ 2 := by
+    refine Finset.sum_subset (supp_subset_range (Nat.lt_succ_of_le (natDegree_geomSum_le k)))
+      fun j _ hj ↦ ?_
+    rw [notMem_support_iff.1 hj, norm_zero, zero_pow two_ne_zero]
+  rw [← sum_sq_norm_coeff_eq_circleAverage, hsum, Finset.sum_congr rfl hcoeff,
+    Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+
+/-- The mean of the first `k + 1` powers of a point of the circle is in the closed unit disc. -/
+private lemma norm_inv_mul_sum_pow_le_one (k : ℕ) (z : Circle) :
+    ‖((k + 1 : ℕ) : ℂ)⁻¹ * ∑ j ∈ Finset.range (k + 1), (z : ℂ) ^ j‖ ≤ 1 := by
+  have h : ‖∑ j ∈ Finset.range (k + 1), (z : ℂ) ^ j‖ ≤ (k + 1 : ℕ) := by
+    refine (norm_sum_le _ _).trans_eq ?_
+    simp [Circle.norm_coe]
+  rw [norm_mul, norm_inv, Complex.norm_natCast, inv_mul_le_one₀ (by positivity)]
+  exact h
+
 /-- There is a polynomial `a` of degree at most `K`, bounded by `1` on the circle, with `a(1) = 1`,
 `|a| ≥ 1/4` on the arc `|θ| ≤ 1 / K`, and mean of `|a| ^ p` at most `2 / (K + 1)` for all
 `p ≥ 1`. -/
@@ -94,19 +125,13 @@ private theorem exists_localizer (K : ℕ) :
   have hDev (w : ℂ) : D.eval w = ∑ j ∈ Finset.range (k + 1), w ^ j := by
     simp only [hD, eval_finsetSum, eval_pow, eval_X]
   have hb (z : Circle) : ‖c * D.eval (z : ℂ)‖ ≤ 1 := by
-    have h : ‖D.eval (z : ℂ)‖ ≤ (k + 1 : ℕ) := by
-      rw [hDev]
-      refine (norm_sum_le _ _).trans_eq ?_
-      simp [Circle.norm_coe]
-    rw [norm_mul, hcn, inv_mul_le_one₀ hk1]
-    exact h
+    rw [hDev]
+    exact norm_inv_mul_sum_pow_le_one k z
   have ha (w : ℂ) : ((C c * D) ^ 2).eval w = (c * D.eval w) ^ 2 := by
     rw [eval_pow, eval_mul, eval_C]
   refine ⟨(C c * D) ^ 2, ?_, ?_, fun z ↦ ?_, fun θ hθ ↦ ?_, fun p hp ↦ ?_⟩
-  · have hDd : D.natDegree ≤ k := natDegree_sum_le_of_forall_le _ _ fun j hj ↦
-      (natDegree_X_pow_le j).trans (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
-    refine natDegree_pow_le.trans ?_
-    have := (natDegree_C_mul_le c D).trans hDd
+  · refine natDegree_pow_le.trans ?_
+    have := (natDegree_C_mul_le c D).trans (natDegree_geomSum_le k)
     omega
   · have h1 : c * D.eval 1 = 1 := by
       simp only [hDev, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, hc]
@@ -122,20 +147,7 @@ private theorem exists_localizer (K : ℕ) :
       exact half_le_norm_sum_exp_pow k hkθ
     rw [ha, norm_pow]
     nlinarith
-  · have hdeg : D.natDegree < k + 1 := Nat.lt_succ_of_le <|
-      natDegree_sum_le_of_forall_le _ _ fun j hj ↦
-        (natDegree_X_pow_le j).trans (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
-    have hDint : Real.circleAverage (fun z ↦ ‖D.eval z‖ ^ 2) 0 1 = (k + 1 : ℕ) := by
-      have hcoeff (j : ℕ) (hj : j ∈ Finset.range (k + 1)) : ‖D.coeff j‖ ^ 2 = 1 := by
-        rw [hD, finsetSum_coeff]
-        simp only [coeff_X_pow, Finset.sum_ite_eq, ite_eq_left hj, norm_one, one_pow]
-      have hsum : ∑ j ∈ D.support, ‖D.coeff j‖ ^ 2 =
-          ∑ j ∈ Finset.range (k + 1), ‖D.coeff j‖ ^ 2 := by
-        refine Finset.sum_subset (supp_subset_range hdeg) fun j _ hj ↦ ?_
-        rw [notMem_support_iff.1 hj, norm_zero, zero_pow two_ne_zero]
-      rw [← sum_sq_norm_coeff_eq_circleAverage, hsum, Finset.sum_congr rfl hcoeff,
-        Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    have hp0 : 0 ≤ p := zero_le_one.trans hp
+  · have hp0 : 0 ≤ p := zero_le_one.trans hp
     have hle : Real.circleAverage (fun z ↦ ‖((C c * D) ^ 2).eval z‖ ^ p) 0 1 ≤
         Real.circleAverage (fun z ↦ ‖c‖ ^ 2 • ‖D.eval z‖ ^ 2) 0 1 := by
       refine Real.circleAverage_mono
@@ -148,7 +160,7 @@ private theorem exists_localizer (K : ℕ) :
         (pow_le_one₀ (norm_nonneg _) (hb ⟨z, mem_sphere_zero_iff_norm.2 hz1⟩))
         zero_le_one hp).trans_eq (Real.rpow_one _)
     refine hle.trans ?_
-    rw [Real.circleAverage_fun_smul, hDint, hcn, smul_eq_mul]
+    rw [Real.circleAverage_fun_smul, circleAverage_norm_sq_geomSum k, hcn, smul_eq_mul]
     have h2 : (K : ℝ) + 1 ≤ 2 * (k + 1 : ℕ) := by
       exact_mod_cast (show K + 1 ≤ 2 * (k + 1) by omega)
     rw [show (((k + 1 : ℕ) : ℝ)⁻¹) ^ 2 * (k + 1 : ℕ) = 1 / (k + 1 : ℕ) by field_simp,
@@ -212,6 +224,74 @@ private theorem card_filter_le {n : ℕ} (hn : 1 ≤ n) {ι : Type u} [Fintype �
     (by rw [Nat.cast_ofNat, mul_one_div]; gcongr; norm_num) hA (x₀ - 4 / n)
   simpa using h
 
+/-- If every point lies in at most `A` of the discs `ball (z j) r`, all contained in `K`, then the
+sum of the integrals over the discs is at most `A` times the integral over `K`. -/
+private theorem sum_setIntegral_ball_le_mul {ι : Type u} [Fintype ι] (z : ι → ℂ) {r A : ℝ}
+    {g : ℂ → ℝ} {K : Set ℂ} (hg0 : ∀ ζ, 0 ≤ g ζ) (hgK : IntegrableOn g K)
+    (hsub : ∀ j, ball (z j) r ⊆ K) (hA : ∀ w, ({j | z j ∈ ball w r}.ncard : ℝ) ≤ A) :
+    ∑ j, ∫ ζ in ball (z j) r, g ζ ≤ A * ∫ ζ in K, g ζ := by
+  classical
+  have h1 : ∀ j, ∫ ζ in ball (z j) r, g ζ = ∫ ζ in K, (ball (z j) r).indicator g ζ := by
+    intro j
+    rw [setIntegral_indicator measurableSet_ball, inter_eq_self_of_subset_right (hsub j)]
+  have hint (j) : IntegrableOn ((ball (z j) r).indicator g) K :=
+    hgK.indicator measurableSet_ball
+  rw [Finset.sum_congr rfl fun j _ ↦ h1 j, ← integral_finsetSum _ fun j _ ↦ hint j,
+    ← integral_const_mul]
+  refine integral_mono (integrable_finsetSum _ fun j _ ↦ hint j) (hgK.const_mul _) fun ζ ↦ ?_
+  simp only [indicator_apply]
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  refine mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_) (hA ζ)) (hg0 ζ)
+  rw [← ncard_coe_finset]
+  simp [mem_ball, dist_comm]
+
+/-- The integral of `|q| ^ p` over a thin annulus close to the unit circle, in polar coordinates. -/
+private theorem setIntegral_annulus_norm_eval_rpow_le (hp : 0 < p) {n : ℕ} (hn : 1 ≤ n)
+    {q : ℂ[X]} (hq : q.natDegree ≤ n) {β a b : ℝ} (hβ0 : 0 ≤ β) (ha0 : 0 ≤ a) (hab : a ≤ b)
+    (hbn : b ≤ 1 + β / n) (hba : b - a ≤ 2 * β / n) :
+    ∫ ζ in ball (0 : ℂ) b \ ball 0 a, ‖q.eval ζ‖ ^ p ≤ 2 * π * (1 + β) *
+      (Real.exp (p * β) * Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1) * (2 * β / n) := by
+  set I := Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1
+  have hI : 0 ≤ I :=
+    Real.circleAverage_nonneg_of_nonneg fun z _ ↦ Real.rpow_nonneg (norm_nonneg _) _
+  set g : ℂ → ℝ := fun ζ ↦ ‖q.eval ζ‖ ^ p
+  have hb1 : b ≤ 1 + β := hbn.trans (by gcongr; exact div_le_self hβ0 (by exact_mod_cast hn))
+  have hgc : Continuous g := Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
+  have hg0 : ∀ ζ, 0 ≤ g ζ := fun ζ ↦ Real.rpow_nonneg (norm_nonneg _) _
+  have hgi (r : ℝ) : IntegrableOn g (ball 0 r) :=
+    (hgc.continuousOn.integrableOn_compact (isCompact_closedBall 0 r)).mono_set
+      ball_subset_closedBall
+  have h1 : ∫ ζ in ball (0 : ℂ) b \ ball 0 a, g ζ =
+      ∫ s in a..b, (2 * π * s) • Real.circleAverage g 0 s := by
+    have : Continuous fun s ↦ Real.circleAverage g 0 s := by
+      simp only [Real.circleAverage_def, smul_eq_mul]
+      refine continuous_const.mul ?_
+      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+        (f := fun s θ : ℝ ↦ g (circleMap 0 s θ)) ?_ _ _
+      exact hgc.comp (by unfold circleMap; fun_prop)
+    have hii (c d : ℝ) : IntervalIntegrable
+        (fun s ↦ (2 * π * s) • Real.circleAverage g 0 s) volume c d :=
+      Continuous.intervalIntegrable (by fun_prop) _ _
+    rw [setIntegral_sdiff measurableSet_ball (hgi b) (ball_subset_ball hab),
+      setIntegral_ball_eq_intervalIntegral_circleAverage 0 (ha0.trans hab) (hgi b),
+      setIntegral_ball_eq_intervalIntegral_circleAverage 0 ha0 (hgi a),
+      intervalIntegral.integral_interval_sub_left (hii _ _) (hii _ _)]
+  have h2 := intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b)
+    (f := fun s ↦ (2 * π * s) • Real.circleAverage g 0 s)
+    (C := 2 * π * (1 + β) * (Real.exp (p * β) * I)) fun s hs ↦ by
+      rw [uIoc_of_le hab] at hs
+      have hs0 : 0 ≤ s := ha0.trans hs.1.le
+      have h3 : 0 ≤ Real.circleAverage g 0 s :=
+        Real.circleAverage_nonneg_of_nonneg fun z _ ↦ hg0 z
+      rw [smul_eq_mul, Real.norm_of_nonneg (by positivity)]
+      exact mul_le_mul (by gcongr; exact hs.2.trans hb1)
+        (circleAverage_norm_eval_rpow_le_exp_mul hp hn hq hβ0 hs0 (hs.2.trans hbn)) h3 (by
+        positivity)
+  rw [h1]
+  refine (le_abs_self _).trans (h2.trans ?_)
+  rw [abs_of_nonneg (sub_nonneg.2 hab)]
+  gcongr
+
 /-- **The Plancherel-Pólya inequality for polynomials, points near the circle**: if the points `z_j`
 lie in the annulus `||z| - 1| ≤ γ / n` and every disc of radius `1 / n` contains at most `A` of
 them, then `∑ |q(z_j)| ^ p ≤ C A n ‖q‖_p ^ p` for the polynomials of degree at most `n`, with `C`
@@ -228,18 +308,14 @@ theorem exists_sum_norm_eval_rpow_le_of_ncard_ball_le (hp : 0 < p) {γ : ℝ} (h
   have hβ0 : 0 < β := by positivity
   refine ⟨4 * β * (1 + β) * Real.exp (p * β), by positivity, fun n hn ι _ z A hz hA q hq ↦ ?_⟩
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hA0 : 0 ≤ A := (Nat.cast_nonneg _).trans (hA 0)
   set I := Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1
-  have hI : 0 ≤ I :=
-    Real.circleAverage_nonneg_of_nonneg fun z _ ↦ Real.rpow_nonneg (norm_nonneg _) _
   set g : ℂ → ℝ := fun ζ ↦ ‖q.eval ζ‖ ^ p
   have hgc : Continuous g := Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
   have hg0 : ∀ ζ, 0 ≤ g ζ := fun ζ ↦ Real.rpow_nonneg (norm_nonneg _) _
   set a := max 0 (1 - β / n)
   set b := 1 + β / n with hb
   have ha0 : 0 ≤ a := le_max_left _ _
-  have hb1 : b ≤ 1 + β := by rw [hb]; gcongr; exact div_le_self hβ0.le hn1
   have hab : a ≤ b := max_le (by positivity) (by rw [hb]; linarith [div_pos hβ0 hn0])
   have hba : b - a ≤ 2 * β / n := by
     have : 1 - β / n ≤ a := le_max_right _ _
@@ -258,50 +334,10 @@ theorem exists_sum_norm_eval_rpow_le_of_ncard_ball_le (hp : 0 < p) {γ : ℝ} (h
     refine ⟨by rw [mem_ball_zero_iff]; linarith [h1.2, h2.2], ?_⟩
     rw [mem_ball_zero_iff, not_lt]
     exact max_le (norm_nonneg _) (by linarith [h1.1, h2.1])
-  have hsum : ∑ j, ∫ ζ in ball (z j) (1 / n), g ζ ≤ A * ∫ ζ in K, g ζ := by
-    have h1 : ∀ j, ∫ ζ in ball (z j) (1 / n), g ζ =
-        ∫ ζ in K, (ball (z j) (1 / n)).indicator g ζ := by
-      intro j
-      rw [setIntegral_indicator measurableSet_ball, inter_eq_self_of_subset_right (hsub j)]
-    have hint (j) : IntegrableOn ((ball (z j) (1 / n)).indicator g) K :=
-      hgK.indicator measurableSet_ball
-    rw [Finset.sum_congr rfl fun j _ ↦ h1 j, ← integral_finsetSum _ fun j _ ↦ hint j,
-      ← integral_const_mul]
-    refine integral_mono (integrable_finsetSum _ fun j _ ↦ hint j) (hgK.const_mul _) fun ζ ↦ ?_
-    simp only [indicator_apply]
-    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-    refine mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_) (hA ζ)) (hg0 ζ)
-    rw [← ncard_coe_finset]
-    simp [mem_ball, dist_comm]
-  have hK : ∫ ζ in K, g ζ ≤ 2 * π * (1 + β) * (Real.exp (p * β) * I) * (2 * β / n) := by
-    have h1 : ∫ ζ in K, g ζ = ∫ s in a..b, (2 * π * s) • Real.circleAverage g 0 s := by
-      have : Continuous fun s ↦ Real.circleAverage g 0 s := by
-        simp only [Real.circleAverage_def, smul_eq_mul]
-        refine continuous_const.mul ?_
-        refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-          (f := fun s θ : ℝ ↦ g (circleMap 0 s θ)) ?_ _ _
-        exact hgc.comp (by unfold circleMap; fun_prop)
-      have hii (c d : ℝ) : IntervalIntegrable
-          (fun s ↦ (2 * π * s) • Real.circleAverage g 0 s) volume c d :=
-        Continuous.intervalIntegrable (by fun_prop) _ _
-      rw [setIntegral_sdiff measurableSet_ball (hgi b) (ball_subset_ball hab),
-        setIntegral_ball_eq_intervalIntegral_circleAverage 0 (ha0.trans hab) (hgi b),
-        setIntegral_ball_eq_intervalIntegral_circleAverage 0 ha0 (hgi a),
-        intervalIntegral.integral_interval_sub_left (hii _ _) (hii _ _)]
-    have h2 := intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b)
-      (f := fun s ↦ (2 * π * s) • Real.circleAverage g 0 s)
-      (C := 2 * π * (1 + β) * (Real.exp (p * β) * I)) fun s hs ↦ by
-        rw [uIoc_of_le hab] at hs
-        have hs0 : 0 ≤ s := ha0.trans hs.1.le
-        have h3 : 0 ≤ Real.circleAverage g 0 s :=
-          Real.circleAverage_nonneg_of_nonneg fun z _ ↦ hg0 z
-        rw [smul_eq_mul, Real.norm_of_nonneg (by positivity)]
-        exact mul_le_mul (by gcongr; exact hs.2.trans hb1)
-          (circleAverage_norm_eval_rpow_le_exp_mul hp hn hq hβ0.le hs0 hs.2) h3 (by positivity)
-    rw [h1]
-    refine (le_abs_self _).trans (h2.trans ?_)
-    rw [abs_of_nonneg (sub_nonneg.2 hab)]
-    gcongr
+  have hsum : ∑ j, ∫ ζ in ball (z j) (1 / n), g ζ ≤ A * ∫ ζ in K, g ζ :=
+    sum_setIntegral_ball_le_mul (fun j ↦ (z j)) hg0 hgK hsub hA
+  have hK : ∫ ζ in K, g ζ ≤ 2 * π * (1 + β) * (Real.exp (p * β) * I) * (2 * β / n) :=
+    setIntegral_annulus_norm_eval_rpow_le hp hn hq hβ0.le ha0 hab le_rfl hba
   calc ∑ j, ‖q.eval (z j)‖ ^ p
       ≤ ∑ j, (n : ℝ) ^ 2 / π * ∫ ζ in ball (z j) (1 / n), g ζ := Finset.sum_le_sum fun j _ ↦
         norm_eval_rpow_le_integral_ball hp.le hn q _
@@ -426,31 +462,16 @@ theorem circleAverage_norm_eval_rpow_pos (hp : 0 < p) {q : ℂ[X]} (hq : q ≠ 0
       fun _ _ ↦ (isPreconnected_sphere (by simp) (0 : ℂ) 1).infinite_of_nontrivial
         ⟨1, by simp, -1, by simp, by norm_num⟩
 
-/-- The converse of the Plancherel-Pólya inequality, `0 < p`: if `∑ |q(z_j)| ^ p ≤ B ‖q‖_p ^ p`
-for the polynomials of degree at most `n`, then every arc of length `1 / n` contains at most
-`C B / n` points. -/
-theorem exists_ncard_arc_le_of_sum_norm_eval_rpow_le (hp : 0 < p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1 ≤ n → ∀ {ι : Type u} [Fintype ι] (z : ι → Circle) (B : ℝ),
-      (∀ q : ℂ[X], q.natDegree ≤ n →
-        ∑ j, ‖q.eval (z j : ℂ)‖ ^ p ≤ B * Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1) →
-      ∀ x, ({j | z j ∈ Circle.exp '' Ioo x (x + 1 / n)}.ncard : ℝ) ≤ C * B / n := by
-  classical
-  -- the localizing polynomial is raised to a power `m ≥ 1 / p`
-  set m := ⌈1 / p⌉₊
-  have hm1 : 1 ≤ m := Nat.one_le_ceil_iff.2 (by positivity)
-  have : (0 : ℝ) < m := by exact_mod_cast hm1
-  have hmp : 1 ≤ m * p := by
-    have := Nat.le_ceil (1 / p)
-    rwa [div_le_iff₀ hp] at this
-  refine ⟨4 ^ (m * p) * (2 * m), by positivity, fun n hn ι _ z B hB x ↦ ?_⟩
+/-- The test polynomial of the converse inequality: degree at most `n`, mean of `|q| ^ p` of
+order `1 / n`, and bounded below on a given arc of length `1 / n`. -/
+private theorem exists_testPolynomial (hp : 0 < p) {n m : ℕ} (hn : 1 ≤ n) (hm1 : 1 ≤ m)
+    (hmp : 1 ≤ m * p) (x : ℝ) :
+    ∃ q : ℂ[X], q.natDegree ≤ n ∧
+      Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1 ≤ 2 * m / n ∧
+      ∀ z ∈ Circle.exp '' Ioo x (x + 1 / n), (1 / 4 : ℝ) ^ (m * p) ≤ ‖q.eval (z : ℂ)‖ ^ p := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have : (0 : ℝ) < m := by exact_mod_cast hm1
   obtain ⟨a, hadeg, -, -, halow, haint⟩ := exists_localizer (n / m)
-  have hB0 : 0 ≤ B := by
-    have h := hB 1 (by simp)
-    simp only [eval_one, norm_one, Real.one_rpow, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, mul_one] at h
-    rw [Real.circleAverage_const, mul_one] at h
-    exact (Nat.cast_nonneg _).trans h
   set w := Circle.exp (x + 1 / (2 * n))
   set q : ℂ[X] := (a ^ m).comp (C ((w⁻¹ : Circle) : ℂ) * X) with hqdef
   have hpow (y : ℂ) : ‖y ^ m‖ ^ p = ‖y‖ ^ (m * p) := by
@@ -468,44 +489,66 @@ theorem exists_ncard_arc_le_of_sum_norm_eval_rpow_le (hp : 0 < p) :
       Real.circleAverage (fun z ↦ ‖a.eval z‖ ^ (m * p)) 0 1 := by
     simp only [hqeval]
     exact circleAverage_comp_circle_mul (fun z ↦ ‖a.eval z‖ ^ (m * p)) w⁻¹
-  set S := Finset.univ.filter fun j ↦ z j ∈ Circle.exp '' Ioo x (x + 1 / n)
-  have hScard : {j | z j ∈ Circle.exp '' Ioo x (x + 1 / n)}.ncard = S.card := by
-    rw [← ncard_coe_finset]
-    simp [S]
-  have hdiv : ((n / m : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n m
-  have hlow : ∀ j ∈ S, (1 / 4 : ℝ) ^ (m * p) ≤ ‖q.eval (z j : ℂ)‖ ^ p := by
-    intro j hj
-    obtain ⟨t, ht, htz⟩ := (Finset.mem_filter.1 hj).2
-    have h1 : ((w⁻¹ : Circle) : ℂ) * z j = Circle.exp (t - (x + 1 / (2 * n))) := by
-      rw [← htz, ← Circle.coe_mul, Circle.exp_sub, div_eq_inv_mul]
-    rw [hqeval, h1]
-    refine Real.rpow_le_rpow (by norm_num) (halow _ ?_) (by positivity)
-    have h2 : |t - (x + 1 / (2 * n))| ≤ 1 / (2 * n) := by
-      have h3 : (1 : ℝ) / n = 1 / (2 * n) + 1 / (2 * n) := by
-        field_simp
-        ring
-      rw [abs_le]
-      constructor <;> linarith [ht.1, ht.2]
-    refine (mul_le_mul h2 hdiv (Nat.cast_nonneg _) (by positivity)).trans ?_
-    have h4 : 1 / (2 * (n : ℝ)) * n = 1 / 2 := by field_simp
-    rw [h4]
-    norm_num
   have hK : 2 / (((n / m : ℕ) : ℝ) + 1) ≤ 2 * m / n := by
     have h5 : (n : ℝ) ≤ m * ((n / m : ℕ) + 1) := by
       exact_mod_cast (Nat.lt_mul_div_succ n hm1).le
     rw [div_le_div_iff₀ (by positivity) hn0]
     linarith
+  refine ⟨q, hqdeg, hqI.trans_le ((haint _ hmp).trans hK), fun z ⟨t, ht, htz⟩ ↦ ?_⟩
+  have h1 : ((w⁻¹ : Circle) : ℂ) * z = Circle.exp (t - (x + 1 / (2 * n))) := by
+    rw [← htz, ← Circle.coe_mul, Circle.exp_sub, div_eq_inv_mul]
+  rw [hqeval, h1]
+  refine Real.rpow_le_rpow (by norm_num) (halow _ ?_) (by positivity)
+  have h2 : |t - (x + 1 / (2 * n))| ≤ 1 / (2 * n) := by
+    have h3 : (1 : ℝ) / n = 1 / (2 * n) + 1 / (2 * n) := by
+      field_simp
+      ring
+    rw [abs_le]
+    constructor <;> linarith [ht.1, ht.2]
+  have hdiv : ((n / m : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n m
+  refine (mul_le_mul h2 hdiv (Nat.cast_nonneg _) (by positivity)).trans ?_
+  have h4 : 1 / (2 * (n : ℝ)) * n = 1 / 2 := by field_simp
+  rw [h4]
+  norm_num
+
+/-- The converse of the Plancherel-Pólya inequality, `0 < p`: if `∑ |q(z_j)| ^ p ≤ B ‖q‖_p ^ p`
+for the polynomials of degree at most `n`, then every arc of length `1 / n` contains at most
+`C B / n` points. -/
+theorem exists_ncard_arc_le_of_sum_norm_eval_rpow_le (hp : 0 < p) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1 ≤ n → ∀ {ι : Type u} [Fintype ι] (z : ι → Circle) (B : ℝ),
+      (∀ q : ℂ[X], q.natDegree ≤ n →
+        ∑ j, ‖q.eval (z j : ℂ)‖ ^ p ≤ B * Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1) →
+      ∀ x, ({j | z j ∈ Circle.exp '' Ioo x (x + 1 / n)}.ncard : ℝ) ≤ C * B / n := by
+  classical
+  -- the localizing polynomial is raised to a power `m ≥ 1 / p`
+  set m := ⌈1 / p⌉₊
+  have hm1 : 1 ≤ m := Nat.one_le_ceil_iff.2 (by positivity)
+  have : (0 : ℝ) < m := by exact_mod_cast hm1
+  have hmp : 1 ≤ m * p := by
+    have := Nat.le_ceil (1 / p)
+    rwa [div_le_iff₀ hp] at this
+  refine ⟨4 ^ (m * p) * (2 * m), by positivity, fun n hn ι _ z B hB x ↦ ?_⟩
+  have hB0 : 0 ≤ B := by
+    have h := hB 1 (by simp)
+    simp only [eval_one, norm_one, Real.one_rpow, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul, mul_one] at h
+    rw [Real.circleAverage_const, mul_one] at h
+    exact (Nat.cast_nonneg _).trans h
+  obtain ⟨q, hqdeg, hqI, hlow⟩ := exists_testPolynomial hp hn hm1 hmp x
+  set S := Finset.univ.filter fun j ↦ z j ∈ Circle.exp '' Ioo x (x + 1 / n)
+  have hScard : {j | z j ∈ Circle.exp '' Ioo x (x + 1 / n)}.ncard = S.card := by
+    rw [← ncard_coe_finset]
+    simp [S]
   have h1 : (S.card : ℝ) * (1 / 4) ^ (m * p) ≤ B * (2 * m / n) := by
     calc (S.card : ℝ) * (1 / 4) ^ (m * p) = ∑ _j ∈ S, (1 / 4 : ℝ) ^ (m * p) := by
           rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ j ∈ S, ‖q.eval (z j : ℂ)‖ ^ p := Finset.sum_le_sum hlow
+      _ ≤ ∑ j ∈ S, ‖q.eval (z j : ℂ)‖ ^ p :=
+          Finset.sum_le_sum fun j hj ↦ hlow _ (Finset.mem_filter.1 hj).2
       _ ≤ ∑ j, ‖q.eval (z j : ℂ)‖ ^ p :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
             fun _ _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
       _ ≤ B * Real.circleAverage (fun z ↦ ‖q.eval z‖ ^ p) 0 1 := hB q hqdeg
-      _ ≤ B * (2 * m / n) := by
-          rw [hqI]
-          exact mul_le_mul_of_nonneg_left ((haint _ hmp).trans hK) hB0
+      _ ≤ B * (2 * m / n) := mul_le_mul_of_nonneg_left hqI hB0
   rw [one_div, Real.inv_rpow (by norm_num), ← div_eq_mul_inv,
     div_le_iff₀ (by positivity)] at h1
   rw [hScard]
