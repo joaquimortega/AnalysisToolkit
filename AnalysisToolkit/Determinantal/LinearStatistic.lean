@@ -83,8 +83,7 @@ private theorem integrable_fst_mul_norm_sq [SFinite μ] (hK : IsProjectionKernel
   refine hi.congr (.of_forall fun x ↦ ?_)
   have hnn (y : X) : ‖h x * ‖K x y‖ ^ 2‖ = h x * ‖K x y‖ ^ 2 :=
     Real.norm_of_nonneg (mul_nonneg (h0 _) (sq_nonneg _))
-  change (K x x).re * h x = ∫ y, ‖h x * ‖K x y‖ ^ 2‖ ∂μ
-  simp only [hnn]
+  simp only [Pi.mul_apply, hnn]
   rw [integral_const_mul, hK.integral_norm_sq, mul_comm]
 
 private theorem integrable_snd_mul_norm_sq [SFinite μ] (hK : IsProjectionKernel μ K) {h : X → ℝ}
