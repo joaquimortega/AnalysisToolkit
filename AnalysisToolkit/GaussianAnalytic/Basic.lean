@@ -32,9 +32,10 @@ for the disc, `∑ ‖uₙ‖²` is in general not bounded on compact sets of th
 
 ## Main results
 
-The matrices `(K(zᵢ, zⱼ))` and `(θ(zᵢ, zⱼ))` are positive semidefinite, `‖θ‖ ≤ 1`, and for a
-system `K` is continuous and holomorphic in the first variable.  There is a sequence of independent
-standard complex Gaussians (`AnalysisToolkit.exists_isStdComplexGaussianSeq`).
+The matrices `(K(zᵢ, zⱼ))`, where the series converges, and `(θ(zᵢ, zⱼ))` are positive
+semidefinite, `‖θ‖ ≤ 1`, and for a system `K` is continuous and holomorphic in the first variable.
+There is a sequence of independent standard complex Gaussians
+(`AnalysisToolkit.exists_isStdComplexGaussianSeq`).
 
 **Provenance.** MR3254523, `RandomZeros/Defs.lean`, `System.lean`, `System/Vector.lean`,
 `Correlation.lean` (same author, Apache-2.0).  The Gaussian law of the coefficients is that of Tau
@@ -115,10 +116,10 @@ section AnyType
 
 variable {X : Type*} {u : ℕ → X → ℂ}
 
-/-- The series `∑ uₙ(z) conj uₙ(w)` converges. -/
-private theorem summable_mul_conj (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
-    Summable fun n ↦ u n z * conj (u n w) := by
-  refine Summable.of_norm_bounded (((hu z).add (hu w)).div_const 2) fun n ↦ ?_
+/-- The series `∑ uₙ(z) conj uₙ(w)` converges if `∑ ‖uₙ‖²` converges at `z` and at `w`. -/
+private theorem summable_mul_conj {z w : X} (hz : Summable fun n ↦ ‖u n z‖ ^ 2)
+    (hw : Summable fun n ↦ ‖u n w‖ ^ 2) : Summable fun n ↦ u n z * conj (u n w) := by
+  refine Summable.of_norm_bounded ((hz.add hw).div_const 2) fun n ↦ ?_
   rw [norm_mul, RCLike.norm_conj]
   linarith [two_mul_le_add_sq ‖u n z‖ ‖u n w‖]
 
@@ -135,10 +136,29 @@ theorem conj_covKernel (z w : X) : conj (covKernel u z w) = covKernel u w z := b
   rw [covKernel, covKernel, Complex.conj_tsum]
   exact tsum_congr fun n ↦ by simp [mul_comm]
 
-/-- If `∑ ‖uₙ‖²` converges at every point, the series of the covariance kernel converges to it. -/
-theorem hasSum_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
+/-- If `∑ ‖uₙ‖²` converges at `z` and at `w`, the series of the covariance kernel converges to
+`K(z, w)`. -/
+theorem hasSum_covKernel {z w : X} (hz : Summable fun n ↦ ‖u n z‖ ^ 2)
+    (hw : Summable fun n ↦ ‖u n w‖ ^ 2) :
     HasSum (fun n ↦ u n z * conj (u n w)) (covKernel u z w) :=
-  (summable_mul_conj hu z w).hasSum
+  (summable_mul_conj hz hw).hasSum
+
+/-- `K(z, z) = 0` where `∑ ‖uₙ(z)‖²` diverges. -/
+private theorem covKernel_self_of_not_summable {z : X} (hz : ¬Summable fun n ↦ ‖u n z‖ ^ 2) :
+    covKernel u z z = 0 := by
+  rw [covKernel_self, tsum_eq_zero_of_not_summable hz, ofReal_zero]
+
+/-- `θ(z, w) = 0` where `∑ ‖uₙ(z)‖²` or `∑ ‖uₙ(w)‖²` diverges. -/
+private theorem corrKernel_of_not_summable {z w : X}
+    (h : ¬((Summable fun n ↦ ‖u n z‖ ^ 2) ∧ Summable fun n ↦ ‖u n w‖ ^ 2)) :
+    corrKernel u z w = 0 := by
+  rcases not_and_or.1 h with h | h <;> simp [corrKernel, covKernel_self_of_not_summable h]
+
+/-- If `K(z, z) > 0` then `∑ ‖uₙ(z)‖²` converges. -/
+theorem summable_norm_sq_of_covKernel_self_pos {z : X} (hz : 0 < (covKernel u z z).re) :
+    Summable fun n ↦ ‖u n z‖ ^ 2 := by
+  by_contra h
+  simp [covKernel_self_of_not_summable h] at hz
 
 end AnyType
 
@@ -279,34 +299,22 @@ section AnyType
 
 variable {X : Type*} {u : ℕ → X → ℂ}
 
-/-- The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point. -/
-theorem posSemidef_covKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
-    (z : ι → X) : (Matrix.of fun i j ↦ covKernel u (z i) (z j)).PosSemidef := by
-  convert (Matrix.posSemidef_gram ℂ fun i ↦ kernelVec hu (z i)).transpose using 1
+/-- The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at the points
+`zᵢ`. -/
+theorem posSemidef_covKernel {ι : Type*} (z : ι → X)
+    (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
+    (Matrix.of fun i j ↦ covKernel u (z i) (z j)).PosSemidef := by
+  convert (Matrix.posSemidef_gram ℂ
+    (kernelVec (u := fun n i ↦ u n (z i)) hu)).transpose using 1
   ext i j
   rw [Matrix.transpose_apply, Matrix.gram_apply, ← covKernel_eq_inner hu, Matrix.of_apply]
-
-/-- `|θ(z, w)| ≤ 1` if `∑ ‖uₙ‖²` converges at every point. -/
-theorem norm_corrKernel_le_one (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) (z w : X) :
-    ‖corrKernel u z w‖ ≤ 1 := by
-  rw [corrKernel, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    re_covKernel_self hu, re_covKernel_self hu, covKernel_eq_inner hu, ← mul_pow,
-    Real.sqrt_sq (by positivity)]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  rw [mul_comm]
-  exact norm_inner_le_norm _ _
-
-/-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
-theorem corrKernel_self {z : X} (hz : 0 < (covKernel u z z).re) : corrKernel u z z = 1 := by
-  rw [corrKernel, Real.sqrt_mul_self hz.le]
-  rw [covKernel_self, Complex.ofReal_re] at hz ⊢
-  exact div_self (Complex.ofReal_ne_zero.2 hz.ne')
+  rfl
 
 /-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point. -/
-theorem posSemidef_corrKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {ι : Type*}
-    (z : ι → X) : (Matrix.of fun i j ↦ corrKernel u (z i) (z j)).PosSemidef := by
-  have h := (Matrix.posSemidef_gram ℂ fun i ↦
-    ((‖kernelVec hu (z i)‖⁻¹ : ℝ) : ℂ) • kernelVec hu (z i)).transpose
+private theorem posSemidef_corrKernel_of_summable (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) :
+    (Matrix.of (corrKernel u)).PosSemidef := by
+  have h := (Matrix.posSemidef_gram ℂ fun z ↦
+    ((‖kernelVec hu z‖⁻¹ : ℝ) : ℂ) • kernelVec hu z).transpose
   convert h using 1
   ext i j
   rw [Matrix.transpose_apply, Matrix.gram_apply, inner_smul_left, inner_smul_right, conj_ofReal,
@@ -317,9 +325,46 @@ theorem posSemidef_corrKernel (hu : ∀ z, Summable fun n ↦ ‖u n z‖ ^ 2) {
   rw [div_eq_mul_inv, mul_inv]
   ring
 
+/-- The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite. Where `∑ ‖uₙ(zᵢ)‖²` diverges, the row and
+the column of `zᵢ` are `0`. -/
+theorem posSemidef_corrKernel (u : ℕ → X → ℂ) {ι : Type*} (z : ι → X) :
+    (Matrix.of fun i j ↦ corrKernel u (z i) (z j)).PosSemidef := by
+  classical
+  set v : ℕ → ι → ℂ := fun n i ↦ if Summable fun m ↦ ‖u m (z i)‖ ^ 2 then u n (z i) else 0
+  have hv (i : ι) : Summable fun n ↦ ‖v n i‖ ^ 2 := by
+    by_cases h : Summable fun m ↦ ‖u m (z i)‖ ^ 2 <;> simp [v, h]
+  convert posSemidef_corrKernel_of_summable hv using 1
+  ext i j
+  rw [Matrix.of_apply, Matrix.of_apply]
+  by_cases h : (Summable fun m ↦ ‖u m (z i)‖ ^ 2) ∧ Summable fun m ↦ ‖u m (z j)‖ ^ 2
+  · simp [corrKernel, covKernel, v, h.1, h.2]
+  · rw [corrKernel_of_not_summable h]
+    rcases not_and_or.1 h with h | h <;> simp [corrKernel, covKernel, v, h]
+
+/-- `θ(z, z) = 1` where `K(z, z) > 0`. -/
+theorem corrKernel_self {z : X} (hz : 0 < (covKernel u z z).re) : corrKernel u z z = 1 := by
+  rw [corrKernel, Real.sqrt_mul_self hz.le]
+  rw [covKernel_self, Complex.ofReal_re] at hz ⊢
+  exact div_self (Complex.ofReal_ne_zero.2 hz.ne')
+
 /-- The normalized correlation is Hermitian. -/
 theorem conj_corrKernel (u : ℕ → X → ℂ) (z w : X) : conj (corrKernel u z w) = corrKernel u w z := by
   rw [corrKernel, corrKernel, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
+
+/-- `‖θ(z, w)‖ ≤ 1`. -/
+theorem norm_corrKernel_le_one (u : ℕ → X → ℂ) (z w : X) : ‖corrKernel u z w‖ ≤ 1 := by
+  by_cases h : (Summable fun n ↦ ‖u n z‖ ^ 2) ∧ Summable fun n ↦ ‖u n w‖ ^ 2
+  swap
+  · simp [corrKernel_of_not_summable h]
+  -- the restriction of the `uₙ` to the points `z` and `w`
+  have hu : ∀ b : Bool, Summable fun n ↦ ‖u n (bif b then z else w)‖ ^ 2 := by simp [h.1, h.2]
+  change ‖corrKernel (fun n b ↦ u n (bif b then z else w)) true false‖ ≤ 1
+  rw [corrKernel, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+    re_covKernel_self hu, re_covKernel_self hu, covKernel_eq_inner hu, ← mul_pow,
+    Real.sqrt_sq (by positivity)]
+  refine div_le_one_of_le₀ ?_ (by positivity)
+  rw [mul_comm]
+  exact norm_inner_le_norm _ _
 
 /-- The modulus of the normalized correlation is symmetric. -/
 theorem norm_corrKernel_comm (u : ℕ → X → ℂ) (z w : X) :

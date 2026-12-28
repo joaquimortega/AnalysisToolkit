@@ -8,6 +8,7 @@ module
 public import Mathlib
 public import AnalysisToolkit.GaussianAnalytic.LogCovariance
 public import AnalysisToolkit.GaussianAnalytic.RandomZeros
+import all AnalysisToolkit.GaussianAnalytic.RandomZeros
 import AnalysisToolkit.GaussianAnalytic.LogMoments
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 
@@ -32,7 +33,8 @@ compact support:
 
 The linear statistic equals, almost surely, a multiple of `∫ Δψ log ‖f̂‖` plus a constant, so its
 mean and variance follow from Fubini's theorem and the mean and covariance of `log ‖f̂(z)‖`.  If
-all the `uₙ` vanish, both sides are `0`; otherwise `K(z, z) > 0` almost everywhere.
+all the `uₙ` vanish, both sides are `0`; otherwise `K(z, z) > 0` almost everywhere.  A private lemma
+on this case is read from `AnalysisToolkit.GaussianAnalytic.RandomZeros` with `import all`.
 
 **Provenance.** MR3254523, `RandomZeros/MeanVariance.lean` (same author, Apache-2.0).  The
 hypothesis `0 < K(z, z)` everywhere is removed.
@@ -53,29 +55,30 @@ private theorem laplacian_facts {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (h�
 
 section LogNormGaf
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
+variable {Ω X : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → X → ℂ}
 
 /-- `log |f̂(z)|` is square integrable. -/
-private theorem memLp_log_norm_normGaf (hu : IsGAFSystem u)
-    (ha : IsStdComplexGaussianSeq a P) {z : ℂ} (hz : 0 < (covKernel u z z).re) :
+private theorem memLp_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P) {z : X}
+    (hz : 0 < (covKernel u z z).re) :
     MemLp (fun ω ↦ Real.log ‖normGaf u a ω z‖) 2 P := by
-  have hlaw := hasLaw_normGaf_apply hu ha hz
+  have hlaw := hasLaw_normGaf_apply ha hz
   have h := memLp_log_norm_properComplexGaussianScalar 2 (by simp)
   rw [← hlaw.map_eq] at h
   exact h.comp_of_map hlaw.aemeasurable
 
 /-- `E log |f̂(z)| = -γ / 2`. -/
-private theorem integral_log_norm_normGaf (hu : IsGAFSystem u)
-    (ha : IsStdComplexGaussianSeq a P) {z : ℂ} (hz : 0 < (covKernel u z z).re) :
+private theorem integral_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P) {z : X}
+    (hz : 0 < (covKernel u z z).re) :
     ∫ ω, Real.log ‖normGaf u a ω z‖ ∂P = -Real.eulerMascheroniConstant / 2 := by
   rw [← integral_log_norm_properComplexGaussianScalar]
-  exact (hasLaw_normGaf_apply hu ha hz).integral_comp
+  exact (hasLaw_normGaf_apply ha hz).integral_comp
     (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
 
 /-- **Covariance of the logarithms** of two values of the normalized function:
-`Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`. -/
-theorem covariance_log_norm_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    {z w : ℂ} (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
+`Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`; the
+`uₙ` are functions on any type. -/
+theorem covariance_log_norm_normGaf (ha : IsStdComplexGaussianSeq a P)
+    {z w : X} (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
     covariance (fun ω ↦ Real.log ‖normGaf u a ω z‖) (fun ω ↦ Real.log ‖normGaf u a ω w‖) P =
       dilog (‖corrKernel u z w‖ ^ 2) / 4 := by
   have hmat : (Matrix.of fun i j ↦ corrKernel u (![z, w] i) (![z, w] j)) =
@@ -83,19 +86,20 @@ theorem covariance_log_norm_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGauss
     have h1 : corrKernel u w z = conj (corrKernel u z w) := (conj_corrKernel u z w).symm
     ext i j
     fin_cases i <;> fin_cases j <;> simp [corrKernel_self hz, corrKernel_self hw, h1]
-  have hlaw := hasLaw_normGaf hu ha (![z, w])
+  have hlaw := hasLaw_normGaf ha (![z, w]) (Fin.forall_fin_two.2
+    ⟨summable_norm_sq_of_covKernel_self_pos hz, summable_norm_sq_of_covKernel_self_pos hw⟩)
   rw [hmat] at hlaw
-  simpa using covariance_log_norm (norm_corrKernel_le_one hu.summable z w) hlaw
+  simpa using covariance_log_norm hlaw
 
 /-- `E (log |f̂(z)| log |f̂(w)|) = Li₂(|θ(z, w)|²) / 4 + (γ / 2)²`. -/
-private theorem integral_log_normGaf_mul (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    {z w : ℂ} (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
+private theorem integral_log_normGaf_mul (ha : IsStdComplexGaussianSeq a P)
+    {z w : X} (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
     ∫ ω, Real.log ‖normGaf u a ω z‖ * Real.log ‖normGaf u a ω w‖ ∂P =
       dilog (‖corrKernel u z w‖ ^ 2) / 4 + (-Real.eulerMascheroniConstant / 2) ^ 2 := by
   have := ha.isProbabilityMeasure
-  have hcov := covariance_log_norm_normGaf hu ha hz hw
-  rw [covariance_eq_sub (memLp_log_norm_normGaf hu ha hz) (memLp_log_norm_normGaf hu ha hw),
-    integral_log_norm_normGaf hu ha hz, integral_log_norm_normGaf hu ha hw] at hcov
+  have hcov := covariance_log_norm_normGaf ha hz hw
+  rw [covariance_eq_sub (memLp_log_norm_normGaf ha hz) (memLp_log_norm_normGaf ha hw),
+    integral_log_norm_normGaf ha hz, integral_log_norm_normGaf ha hw] at hcov
   simp only [Pi.mul_apply] at hcov
   rw [sq (-Real.eulerMascheroniConstant / 2)]
   linarith
@@ -186,13 +190,13 @@ private theorem integrable_mul_mul_field (hGm : Measurable (Function.uncurry G))
 
 end Field
 
-/-- For `h` continuous with compact support, `∫ h log |f̂| dm` is in `L²(P)`, has mean
+/-- For `h` measurable and integrable, `∫ h log |f̂| dm` is in `L²(P)`, has mean
 `-(γ/2) ∫ h dm` and variance `¼ ∬ h(z) h(w) Li₂(|θ(z, w)|²)`, if `K(z, z) > 0` almost
 everywhere. -/
-private theorem integral_mul_log_normGaf {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u) (hK : ∀ᵐ z, 0 < (covKernel u z z).re)
-    (ha : IsStdComplexGaussianSeq a P) {h : ℂ → ℝ} (hh : Continuous h)
-    (hhc : HasCompactSupport h) :
+private theorem integral_mul_log_normGaf_of_measurable {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u)
+    (hK : ∀ᵐ z, 0 < (covKernel u z z).re) (ha : IsStdComplexGaussianSeq a P)
+    {h : ℂ → ℝ} (hh : Measurable h) (hhi : Integrable h) :
     MemLp (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) 2 P ∧
       ∫ ω, (∫ z, h z * Real.log ‖normGaf u a ω z‖) ∂P =
         -Real.eulerMascheroniConstant / 2 * ∫ z, h z ∧
@@ -200,7 +204,8 @@ private theorem integral_mul_log_normGaf {Ω : Type*} [MeasurableSpace Ω] {P : 
         4⁻¹ * ∫ z, ∫ w, h z * h w * dilog (‖corrKernel u z w‖ ^ 2) := by
   have := ha.isProbabilityMeasure
   -- a jointly measurable version of `log |f̂|`
-  obtain ⟨F, hFm, hF⟩ := exists_measurable_gaf hu ha
+  obtain ⟨F, hFm, hF⟩ := exists_measurable_gaf
+    (fun n ↦ (hu.differentiable n).continuous.measurable) fun n ↦ (ha.hasLaw n).aemeasurable
   set G : Ω → ℂ → ℝ := fun ω z ↦ Real.log ‖F ω z / (√(covKernel u z z).re : ℂ)‖ with hG
   set γ₀ : ℝ := -Real.eulerMascheroniConstant / 2
   have hKc : Continuous fun z ↦ covKernel u z z :=
@@ -215,24 +220,23 @@ private theorem integral_mul_log_normGaf {Ω : Type*} [MeasurableSpace Ω] {P : 
   have hae (z : ℂ) : (fun ω ↦ Real.log ‖normGaf u a ω z‖) =ᵐ[P] fun ω ↦ G ω z :=
     hGn.mono fun ω hω ↦ hω z
   have hmem : ∀ᵐ z, MemLp (fun ω ↦ G ω z) 2 P := hK.mono fun z hz ↦
-    (memLp_log_norm_normGaf hu ha hz).ae_eq (hae z)
+    (memLp_log_norm_normGaf ha hz).ae_eq (hae z)
   set M : ℝ := ∫ x, Real.log ‖x‖ ^ 2 ∂properComplexGaussianScalar with hM
   have hsq : ∀ᵐ z, ∫ ω, G ω z ^ 2 ∂P = M := hK.mono fun z hz ↦ by
-    rw [hM, ← (hasLaw_normGaf_apply hu ha hz).integral_comp (f := fun x ↦ Real.log ‖x‖ ^ 2)
+    rw [hM, ← (hasLaw_normGaf_apply ha hz).integral_comp (f := fun x ↦ Real.log ‖x‖ ^ 2)
       ((Real.measurable_log.comp measurable_norm).pow_const 2).aestronglyMeasurable]
     exact integral_congr_ae ((hae z).mono fun ω hω ↦ by simp only [Function.comp, hω])
   have hmean : ∀ᵐ z, ∫ ω, G ω z ∂P = γ₀ := hK.mono fun z hz ↦ by
-    rw [← integral_congr_ae (hae z), integral_log_norm_normGaf hu ha hz]
+    rw [← integral_congr_ae (hae z), integral_log_norm_normGaf ha hz]
   have hprodmean (z w : ℂ) (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
       ∫ ω, G ω z * G ω w ∂P = dilog (‖corrKernel u z w‖ ^ 2) / 4 + γ₀ ^ 2 := by
-    rw [← integral_log_normGaf_mul hu ha hz hw]
+    rw [← integral_log_normGaf_mul ha hz hw]
     refine integral_congr_ae (hGn.mono fun ω hω ↦ ?_)
     simp only [hω]
-  have hhi : Integrable h := hh.integrable_of_hasCompactSupport hhc
-  have h1 := integrable_mul_field hGm hmem hsq hh.measurable hhi
+  have h1 := integrable_mul_field hGm hmem hsq hh hhi
   set H : Ω → ℂ × ℂ → ℝ := fun ω q ↦ (h q.1 * G ω q.1) * (h q.2 * G ω q.2) with hH
   have h2 : Integrable (Function.uncurry H) (P.prod (volume.prod volume)) :=
-    integrable_mul_mul_field hGm hmem hsq hh.measurable hhi
+    integrable_mul_mul_field hGm hmem hsq hh hhi
   set Y : Ω → ℝ := fun ω ↦ ∫ z, h z * G ω z with hY
   have hYae : (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) =ᵐ[P] Y := by
     refine hGn.mono fun ω hω ↦ ?_
@@ -284,6 +288,26 @@ private theorem integral_mul_log_normGaf {Ω : Type*} [MeasurableSpace Ω] {P : 
     rw [integral_prod _ hD']
     ring
 
+/-- The same for `h` integrable. -/
+private theorem integral_mul_log_normGaf {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u) (hK : ∀ᵐ z, 0 < (covKernel u z z).re)
+    (ha : IsStdComplexGaussianSeq a P) {h : ℂ → ℝ} (hh : Integrable h) :
+    MemLp (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) 2 P ∧
+      ∫ ω, (∫ z, h z * Real.log ‖normGaf u a ω z‖) ∂P =
+        -Real.eulerMascheroniConstant / 2 * ∫ z, h z ∧
+      variance (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) P =
+        4⁻¹ * ∫ z, ∫ w, h z * h w * dilog (‖corrKernel u z w‖ ^ 2) := by
+  obtain ⟨h', hm, hae⟩ : ∃ h' : ℂ → ℝ, Measurable h' ∧ h =ᵐ[volume] h' :=
+    ⟨_, hh.aestronglyMeasurable.stronglyMeasurable_mk.measurable, hh.aestronglyMeasurable.ae_eq_mk⟩
+  have e₁ (g : ℂ → ℝ) : ∫ z, h z * g z = ∫ z, h' z * g z :=
+    integral_congr_ae (hae.mono fun z hz ↦ by simp only [hz])
+  have e₂ : ∫ z, ∫ w, h z * h w * dilog (‖corrKernel u z w‖ ^ 2) =
+      ∫ z, ∫ w, h' z * h' w * dilog (‖corrKernel u z w‖ ^ 2) :=
+    integral_congr_ae (hae.mono fun z hz ↦ integral_congr_ae (hae.mono fun w hw ↦ by
+      simp only [hz, hw]))
+  simp only [e₁, e₂, integral_congr_ae hae]
+  exact integral_mul_log_normGaf_of_measurable hu hK ha hm (hh.congr hae)
+
 section Statements
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
@@ -297,38 +321,31 @@ omit [MeasurableSpace Ω] in
 /-- If all the `uₙ` vanish then so does the counting measure of the zeros of the sum. -/
 private theorem zeroMeasure_gaf_eq_zero (h : ∀ n, u n = 0) (ω : Ω) :
     zeroMeasure (gaf u a ω) = 0 := by
-  have h0 : gaf u a ω = 0 := by
-    funext z
-    simp only [gaf, h, Pi.zero_apply, mul_zero, Finset.sum_const_zero]
-    exact tendsto_const_nhds.limUnder_eq
-  rw [h0, zeroMeasure_zero]
+  rw [gaf_eq_zero h, zeroMeasure_zero]
 
-/-- For `h` continuous with compact support, `∫ h log ‖f̂‖` is in `L²(P)`.  The common zeros of the
-`uₙ` are allowed. -/
+/-- For `h` integrable, `∫ h log ‖f̂‖` is in `L²(P)`.  The common zeros of the `uₙ` are allowed. -/
 theorem memLp_integral_mul_log_normGaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    {h : ℂ → ℝ} (hh : Continuous h) (hhc : HasCompactSupport h) :
+    {h : ℂ → ℝ} (hh : Integrable h) :
     MemLp (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) 2 P := by
   have := ha.isProbabilityMeasure
   by_cases hu0 : ∀ n, u n = 0
   · simp [normGaf_eq_zero hu0]
   push Not at hu0
   obtain ⟨n, hn⟩ := hu0
-  exact (integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha hh hhc).1
+  exact (integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha hh).1
 
-/-- `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` continuous with compact support, if `K(z, z) > 0` for
-almost every `z`. -/
+/-- `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` integrable, if `K(z, z) > 0` for almost every `z`. -/
 theorem integral_integral_mul_log_normGaf (hu : IsGAFSystem u)
     (hK : ∀ᵐ z, 0 < (covKernel u z z).re) (ha : IsStdComplexGaussianSeq a P) {h : ℂ → ℝ}
-    (hh : Continuous h) (hhc : HasCompactSupport h) :
+    (hh : Integrable h) :
     ∫ ω, (∫ z, h z * Real.log ‖normGaf u a ω z‖) ∂P =
       -Real.eulerMascheroniConstant / 2 * ∫ z, h z :=
-  (integral_mul_log_normGaf hu hK ha hh hhc).2.1
+  (integral_mul_log_normGaf hu hK ha hh).2.1
 
-/-- `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` continuous with compact support.
-The common zeros of the `uₙ` are allowed. -/
+/-- `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` integrable.  The
+common zeros of the `uₙ` are allowed. -/
 theorem variance_integral_mul_log_normGaf (hu : IsGAFSystem u)
-    (ha : IsStdComplexGaussianSeq a P) {h : ℂ → ℝ} (hh : Continuous h)
-    (hhc : HasCompactSupport h) :
+    (ha : IsStdComplexGaussianSeq a P) {h : ℂ → ℝ} (hh : Integrable h) :
     variance (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) P =
       4⁻¹ * ∫ z, ∫ w, h z * h w * dilog (‖corrKernel u z w‖ ^ 2) := by
   by_cases hu0 : ∀ n, u n = 0
@@ -338,19 +355,45 @@ theorem variance_integral_mul_log_normGaf (hu : IsGAFSystem u)
     exact variance_zero P
   push Not at hu0
   obtain ⟨n, hn⟩ := hu0
-  exact (integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha hh hhc).2.2
+  exact (integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha hh).2.2
 
-/-- The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are
-square integrable.  The common zeros of the `uₙ` are allowed. -/
-theorem memLp_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) :
+private theorem memLp_integral_zeroMeasure_of_contDiff (hu : IsGAFSystem u)
+    (ha : IsStdComplexGaussianSeq a P) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hψc : HasCompactSupport ψ) :
     MemLp (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) 2 P := by
   have := ha.isProbabilityMeasure
   obtain ⟨hc, hcs, -⟩ := laplacian_facts hψ hψc
-  have hL := memLp_integral_mul_log_normGaf hu ha hc hcs
+  have hL := memLp_integral_mul_log_normGaf hu ha (hc.integrable_of_hasCompactSupport hcs)
   have hL' := (hL.const_mul (2 * Real.pi)⁻¹).add (memLp_const (p := 2)
     ((4 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log (covKernel u z z).re))
   exact hL'.ae_eq ((ae_integral_zeroMeasure_gaf hu ha hψ hψc).mono fun ω hω ↦ hω.symm)
+
+/-- The linear statistics `∫ ψ dn` of the zeros, for `ψ` measurable and bounded with compact
+support, are square integrable.  In particular the number of zeros in a bounded Borel set has
+finite variance.  The common zeros of the `uₙ` are allowed. -/
+theorem memLp_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
+    {ψ : ℂ → ℝ} (hψ : Measurable ψ) (hψb : ∃ C, ∀ z, ‖ψ z‖ ≤ C) (hψc : HasCompactSupport ψ) :
+    MemLp (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) 2 P := by
+  obtain ⟨C, hC⟩ := hψb
+  obtain ⟨R, hR0, hR⟩ := hψc.isCompact.isBounded.subset_closedBall_lt 0 0
+  -- `|ψ|` is at most a multiple of a smooth function
+  let f : ContDiffBump (0 : ℂ) := ⟨R, R + 1, hR0, lt_add_one R⟩
+  have hf : ∀ z, ‖ψ z‖ ≤ C * f z := fun z ↦ by
+    by_cases hz : z ∈ tsupport ψ
+    · rw [f.one_of_mem_closedBall (hR hz), mul_one]
+      exact hC z
+    · rw [image_eq_zero_of_notMem_tsupport hz, norm_zero]
+      exact mul_nonneg ((norm_nonneg _).trans (hC 0)) f.nonneg
+  refine ((memLp_integral_zeroMeasure_of_contDiff hu ha (f.contDiff (n := 2))
+    f.hasCompactSupport).const_mul C).mono
+    (aemeasurable_integral_zeroMeasure hu ha hψ).aestronglyMeasurable ?_
+  filter_upwards [ae_differentiable_gaf hu ha] with ω hω
+  have := isFiniteMeasureOnCompacts_zeroMeasure hω
+  have hi : Integrable (fun z ↦ C * f z) (zeroMeasure (gaf u a ω)) :=
+    (f.continuous.integrable_of_hasCompactSupport f.hasCompactSupport).const_mul C
+  refine (norm_integral_le_of_norm_le hi (.of_forall hf)).trans ?_
+  rw [integral_const_mul]
+  exact le_abs_self _
 
 /-- **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the
 counting measure of the zeros and `ψ` is of class `C²` with compact support.  The common zeros of
@@ -365,8 +408,9 @@ theorem integral_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGau
   · simp [zeroMeasure_gaf_eq_zero hu0, covKernel, hu0]
   push Not at hu0
   obtain ⟨n, hn⟩ := hu0
-  have hL := memLp_integral_mul_log_normGaf hu ha hc hcs
-  have hE := integral_integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha hc hcs
+  have hL := memLp_integral_mul_log_normGaf hu ha (hc.integrable_of_hasCompactSupport hcs)
+  have hE := integral_integral_mul_log_normGaf hu (hu.ae_covKernel_self_pos hn) ha
+    (hc.integrable_of_hasCompactSupport hcs)
   rw [integral_congr_ae (ae_integral_zeroMeasure_gaf hu ha hψ hψc),
     integral_add ((hL.integrable one_le_two).const_mul _)
     (integrable_const _), integral_const_mul, hE, h0, integral_const, probReal_univ, one_smul]
@@ -381,10 +425,10 @@ theorem variance_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGau
       (16 * Real.pi ^ 2)⁻¹ * ∫ z, ∫ w, Δ ψ z * Δ ψ w * dilog (‖corrKernel u z w‖ ^ 2) := by
   have := ha.isProbabilityMeasure
   obtain ⟨hc, hcs, -⟩ := laplacian_facts hψ hψc
-  have hL := memLp_integral_mul_log_normGaf hu ha hc hcs
+  have hL := memLp_integral_mul_log_normGaf hu ha (hc.integrable_of_hasCompactSupport hcs)
   rw [variance_congr (ae_integral_zeroMeasure_gaf hu ha hψ hψc),
     variance_add_const (hL.aestronglyMeasurable.const_mul _), variance_const_mul,
-    variance_integral_mul_log_normGaf hu ha hc hcs]
+    variance_integral_mul_log_normGaf hu ha (hc.integrable_of_hasCompactSupport hcs)]
   ring
 
 end Statements

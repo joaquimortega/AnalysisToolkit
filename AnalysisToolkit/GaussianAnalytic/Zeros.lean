@@ -8,6 +8,7 @@ module
 public import Mathlib
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 import all AnalysisToolkit.Complex.LogModulus
+import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -83,12 +84,10 @@ theorem zeroMeasure_singleton (f : ℂ → ℂ) (z : ℂ) :
 
 /-- The zeros of a nonzero entire function in a compact set are finitely many. -/
 private theorem finite_zeros_inter (hf : Differentiable ℂ f) (hf0 : f ≠ 0) {K : Set ℂ}
-    (hK : IsCompact K) : (K ∩ {z | f z = 0}).Finite := by
-  have hfa : AnalyticOnNhd ℂ f univ := fun z _ ↦ hf.analyticAt z
-  have h := (hfa.eqOn_zero_or_eventually_ne_zero_of_preconnected isPreconnected_univ).resolve_left
-    fun h ↦ hf0 (funext fun z ↦ h (mem_univ z))
-  refine (hK.finite_sdiff_of_mem_codiscreteWithin
-    (codiscreteWithin_mono (subset_univ K) h)).subset fun z hz ↦ ⟨hz.1, fun hne ↦ hne hz.2⟩
+    (hK : IsCompact K) : (K ∩ {z | f z = 0}).Finite :=
+  have ⟨w, hw⟩ := Function.ne_iff.1 hf0
+  AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact (fun z _ ↦ hf.analyticAt z)
+    isPreconnected_univ (mem_univ w) hw hK (subset_univ K)
 
 /-- The order of a nonzero entire function at a point is finite. -/
 private theorem analyticOrderAt_ne_top_of_ne_zero (hf : Differentiable ℂ f) (hf0 : f ≠ 0)
