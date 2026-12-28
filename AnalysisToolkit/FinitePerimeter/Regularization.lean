@@ -181,24 +181,82 @@ theorem lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn (φ : Cont
   exact φ.totalVariationOn_normed_convolution_le (hf.locallyIntegrableOn _)
     fun _ _ ↦ subset_univ _
 
-/-- **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`. For `p = 1`
-it is false: the right side is then the total variation, and `gradEnergy 1 f = ∞` for the indicator
-of a ball in dimension `d ≥ 1`. -/
-theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
-    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
-    {p : ℝ} (hp : 1 < p) :
-    gradEnergy p f ≤ liminf (fun n ↦
-      ∫⁻ x, ‖fderiv ℝ ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f) x‖ₑ ^ p) atTop := by
-  set F : ℕ → E → ℝ := fun n ↦ (φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f
-  have hF (n : ℕ) : ContDiff ℝ 1 (F n) :=
-    (contDiff_mollification (φ n) hf).of_le (by exact_mod_cast le_top)
-  change _ ≤ liminf (fun n ↦ ∫⁻ x, ‖fderiv ℝ (F n) x‖ₑ ^ p) atTop
-  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
-  rcases eq_or_ne c ⊤ with rfl | hctop
-  · exact le_top
+/-- The integrals of functions against a derivative of a test function converge when the functions
+converge in `L^1` on compact sets. -/
+private lemma tendsto_integral_fderiv_smul_of_tendsto_setLIntegral {F : ℕ → E → ℝ} {f : E → ℝ}
+    (hF : ∀ n, LocallyIntegrable (F n)) (hf : LocallyIntegrable f)
+    (hlim : ∀ K : Set E, IsCompact K →
+      Tendsto (fun n ↦ ∫⁻ x in K, ‖F n x - f x‖ₑ) atTop (𝓝 0))
+    {g : E → ℝ} (hg : ContDiff ℝ 1 g) (hgs : HasCompactSupport g) (v : E) :
+    Tendsto (fun n ↦ ∫ x, fderiv ℝ g x v • F n x) atTop (𝓝 (∫ x, fderiv ℝ g x v • f x)) := by
+  have hdc : Continuous fun x ↦ fderiv ℝ g x v :=
+    (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hds : HasCompactSupport fun x ↦ fderiv ℝ g x v := hgs.fderiv_apply (𝕜 := ℝ) v
+  have hfd (u : E → ℝ) (hu : LocallyIntegrable u) : Integrable fun x ↦ fderiv ℝ g x v • u x :=
+    hu.integrable_smul_left_of_hasCompactSupport hdc hds
+  obtain ⟨M, hM⟩ := hds.exists_bound_of_continuous hdc
+  refine tendsto_integral_of_L1 _ (hfd f hf).aestronglyMeasurable
+    (.of_forall fun n ↦ hfd _ (hF n)) ?_
+  have h0 := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal M) (hlim _ hds)
+    (.inr ENNReal.ofReal_ne_top)
+  rw [mul_zero] at h0
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ zero_le)
+    fun n ↦ ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← setLIntegral_eq_of_support_subset (s := tsupport fun x ↦ fderiv ℝ g x v)]
+  · refine lintegral_mono fun x ↦ ?_
+    rw [← smul_sub, eNorm_smul]
+    gcongr
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (hM x)
+  · refine Function.support_subset_iff'.2 fun x hx ↦ ?_
+    simp [image_eq_zero_of_notMem_tsupport (f := fun x ↦ fderiv ℝ g x v) hx]
+
+/-- Integration by parts of a `C¹` function against a test function, with the gradient. -/
+private lemma integral_fderiv_smul_eq_neg_integral_mul_inner_gradient {F g : E → ℝ}
+    (hF : ContDiff ℝ 1 F) (hg : ContDiff ℝ ∞ g) (hgs : HasCompactSupport g) (v : E) :
+    ∫ x, fderiv ℝ g x v • F x = -∫ x, g x * ⟪gradient F x, v⟫_ℝ := by
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
+  have hw : HasWeakFDerivOn volume ⊤ F (fderiv ℝ F) :=
+    hasWeakFDerivOn_of_differentiableOn
+      ((hF.continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn _)
+      fun x _ ↦ hF.differentiable one_ne_zero x
+  have h := (hasWeakFDerivOn_iff.1 hw v).integral_lineDeriv_smul_eq_neg_integral_smul
+    ⟨g, hg, hgs, by simp⟩
+  simp only [TestFunction.coe_mk, ((hg1.differentiable one_ne_zero) _).lineDeriv_eq_fderiv] at h
+  simpa only [gradient, InnerProductSpace.toDual_symm_apply, smul_eq_mul] using h
+
+/-- If `C¹` functions converge to `f` in `L^1` on compact sets and their gradients converge weakly
+to `H`, then `H` represents the weak derivative of `f`. -/
+private lemma hasWeakFDerivOn_of_tendsto_integral_mul_inner_gradient {F : ℕ → E → ℝ} {f : E → ℝ}
+    {H : E → E} (hF : ∀ n, ContDiff ℝ 1 (F n)) (hf : LocallyIntegrable f)
+    (hH : LocallyIntegrable H)
+    (hlim : ∀ K : Set E, IsCompact K →
+      Tendsto (fun n ↦ ∫⁻ x in K, ‖F n x - f x‖ₑ) atTop (𝓝 0))
+    (hgrad : ∀ g : E → ℝ, Continuous g → HasCompactSupport g → ∀ v : E,
+      Tendsto (fun n ↦ ∫ x, g x * ⟪gradient (F n) x, v⟫_ℝ) atTop (𝓝 (∫ x, g x * ⟪H x, v⟫_ℝ))) :
+    HasWeakFDerivOn volume ⊤ f (fun x ↦ innerSL ℝ (H x)) := by
+  refine hasWeakFDerivOn_of_forall_integral_fderiv_smul hf ?_ (fun g hg hgs v ↦ ?_) ⊤
+  · exact fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).integrableAtFilter_comp (hH x)
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
+  have h1 := tendsto_integral_fderiv_smul_of_tendsto_setLIntegral
+    (fun n ↦ (hF n).continuous.locallyIntegrable) hf hlim hg1 hgs v
+  have h2 : Tendsto (fun n ↦ ∫ x, fderiv ℝ g x v • F n x) atTop
+      (𝓝 (-∫ x, g x * ⟪H x, v⟫_ℝ)) :=
+    (hgrad g hg.continuous hgs v).neg.congr fun n ↦
+      (integral_fderiv_smul_eq_neg_integral_mul_inner_gradient (hF n) hg hgs v).symm
+  simpa only [innerSL_apply_apply, smul_eq_mul] using tendsto_nhds_unique h1 h2
+
+/-- `C¹` functions with gradients bounded in `L^p`, `p > 1`, have a subsequence whose gradients
+converge weakly, to a field that satisfies the same bound. -/
+private lemma exists_strictMono_tendsto_integral_mul_inner_gradient {F : ℕ → E → ℝ}
+    (hF : ∀ n, ContDiff ℝ 1 (F n)) {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞} (hctop : c ≠ ⊤)
+    (hle : ∀ n, ∫⁻ x, ‖fderiv ℝ (F n) x‖ₑ ^ p ≤ c) :
+    ∃ H : E → E, LocallyIntegrable H ∧ ∫⁻ x, ‖H x‖ₑ ^ p ≤ c ∧ ∃ σ : ℕ → ℕ, StrictMono σ ∧
+      ∀ g : E → ℝ, Continuous g → HasCompactSupport g → ∀ v : E,
+        Tendsto (fun k ↦ ∫ x, g x * ⟪gradient (F (σ k)) x, v⟫_ℝ) atTop
+          (𝓝 (∫ x, g x * ⟪H x, v⟫_ℝ)) := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  obtain ⟨ns, hns, hle⟩ := extraction_of_frequently_atTop (frequently_lt_of_liminf_lt
-    (by isBoundedDefault) hc)
   set P : ℝ≥0∞ := ENNReal.ofReal p
   set Q : ℝ≥0∞ := ENNReal.ofReal p.conjExponent
   have hpq := Real.HolderConjugate.conjExponent hp
@@ -217,76 +275,53 @@ theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : 
   set C : ℝ≥0 := (c ^ (1 / p)).toNNReal
   have hC : (C : ℝ≥0∞) = c ^ (1 / p) :=
     ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg (by positivity) hctop)
-  have hu (k : ℕ) : eLpNorm (gradient (F (ns k))) P volume ≤ C := by
+  have hu (n : ℕ) : eLpNorm (gradient (F n)) P volume ≤ C := by
     rw [heL _ (hgc _).aestronglyMeasurable, hC]
     simp only [hnorm]
-    exact ENNReal.rpow_le_rpow (hle k).le (by positivity)
+    exact ENNReal.rpow_le_rpow (hle n) (by positivity)
   obtain ⟨H, hH, hHC, σ, hσ, hlim⟩ :=
     MeasureTheory.Lp.exists_strictMono_tendsto_integral_inner_of_eLpNorm_le
       (μ := (volume : Measure E)) (p := P) (q := Q) ENNReal.ofReal_ne_top C hu
-  have hHw : HasWeakFDerivOn volume ⊤ f (fun x ↦ innerSL ℝ (H x)) := by
-    refine hasWeakFDerivOn_of_forall_integral_fderiv_smul hf ?_ (fun g hg hgs v ↦ ?_) ⊤
-    · exact fun x ↦ (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).integrableAtFilter_comp
-        (hH.locallyIntegrable Fact.out x)
-    have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
-    have hdc : Continuous fun x ↦ fderiv ℝ g x v :=
-      (hg1.continuous_fderiv one_ne_zero).clm_apply continuous_const
-    have hds : HasCompactSupport fun x ↦ fderiv ℝ g x v := hgs.fderiv_apply (𝕜 := ℝ) v
-    have hfd (u : E → ℝ) (hu : LocallyIntegrable u) :
-        Integrable fun x ↦ fderiv ℝ g x v • u x :=
-      hu.integrable_smul_left_of_hasCompactSupport hdc hds
-    -- the limit of the left hand sides
-    have h2 : Tendsto (fun n ↦ ∫ x, fderiv ℝ g x v • F n x) atTop
-        (𝓝 (∫ x, fderiv ℝ g x v • f x)) := by
-      obtain ⟨M, hM⟩ := hds.exists_bound_of_continuous hdc
-      refine tendsto_integral_of_L1 _ (hfd f hf).aestronglyMeasurable
-        (.of_forall fun n ↦ hfd _ (hF n).continuous.locallyIntegrable) ?_
-      have h0 := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal M)
-        (TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub hφ hf hds)
-        (.inr ENNReal.ofReal_ne_top)
-      rw [mul_zero] at h0
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-        ← setLIntegral_eq_of_support_subset (s := tsupport fun x ↦ fderiv ℝ g x v)]
-      · refine lintegral_mono fun x ↦ ?_
-        rw [← smul_sub, eNorm_smul]
-        gcongr
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hM x)
-      · refine Function.support_subset_iff'.2 fun x hx ↦ ?_
-        simp [image_eq_zero_of_notMem_tsupport (f := fun x ↦ fderiv ℝ g x v) hx]
-    -- the limit of the right hand sides
-    have hgv : MemLp (fun x ↦ g x • v) Q volume :=
-      (hg.continuous.smul continuous_const).memLp_of_hasCompactSupport hgs.smul_right
-    have h1 := hlim (hgv.toLp _)
-    have hcongr (u : E → E) : ∫ x, ⟪u x, hgv.toLp _ x⟫_ℝ = ∫ x, g x * ⟪u x, v⟫_ℝ := by
-      refine integral_congr_ae (hgv.coeFn_toLp.mono fun x hx ↦ ?_)
-      simp only [hx, real_inner_smul_right]
-    simp only [hcongr] at h1
-    have hparts (n : ℕ) :
-        ∫ x, fderiv ℝ g x v • F n x = -∫ x, g x * ⟪gradient (F n) x, v⟫_ℝ := by
-      have hw : HasWeakFDerivOn volume ⊤ (F n) (fderiv ℝ (F n)) :=
-        hasWeakFDerivOn_of_differentiableOn
-          (((hF n).continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn _)
-          fun x _ ↦ (hF n).differentiable one_ne_zero x
-      have h := (hasWeakFDerivOn_iff.1 hw v).integral_lineDeriv_smul_eq_neg_integral_smul
-        ⟨g, hg, hgs, by simp⟩
-      simp only [TestFunction.coe_mk,
-        ((hg1.differentiable one_ne_zero) _).lineDeriv_eq_fderiv] at h
-      simpa only [gradient, InnerProductSpace.toDual_symm_apply, smul_eq_mul] using h
-    have h3 := h2.comp (hns.tendsto_atTop.comp hσ.tendsto_atTop)
-    have h4 : Tendsto (fun k ↦ ∫ x, fderiv ℝ g x v • F (ns (σ k)) x) atTop
-        (𝓝 (-∫ x, g x * ⟪H x, v⟫_ℝ)) :=
-      h1.neg.congr fun k ↦ (hparts _).symm
-    simpa only [innerSL_apply_apply, smul_eq_mul] using tendsto_nhds_unique h3 h4
+  rw [heL _ hH.aestronglyMeasurable, hC] at hHC
+  refine ⟨H, hH.locallyIntegrable Fact.out,
+    (ENNReal.rpow_le_rpow_iff (by positivity : (0 : ℝ) < 1 / p)).1 hHC, σ, hσ,
+    fun g hg hgs v ↦ ?_⟩
+  have hgv : MemLp (fun x ↦ g x • v) Q volume :=
+    (hg.smul continuous_const).memLp_of_hasCompactSupport hgs.smul_right
+  have hcongr (u : E → E) : ∫ x, ⟪u x, hgv.toLp _ x⟫_ℝ = ∫ x, g x * ⟪u x, v⟫_ℝ := by
+    refine integral_congr_ae (hgv.coeFn_toLp.mono fun x hx ↦ ?_)
+    simp only [hx, real_inner_smul_right]
+  simpa only [hcongr] using hlim (hgv.toLp _)
+
+/-- **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`. For `p = 1`
+it is false: the right side is then the total variation, and `gradEnergy 1 f = ∞` for the indicator
+of a ball in dimension `d ≥ 1`. -/
+theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
+    {p : ℝ} (hp : 1 < p) :
+    gradEnergy p f ≤ liminf (fun n ↦
+      ∫⁻ x, ‖fderiv ℝ ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f) x‖ₑ ^ p) atTop := by
+  set F : ℕ → E → ℝ := fun n ↦ (φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f
+  have hF (n : ℕ) : ContDiff ℝ 1 (F n) :=
+    (contDiff_mollification (φ n) hf).of_le (by exact_mod_cast le_top)
+  -- the right side is the liminf of the energies of the mollifications `F n`
+  change _ ≤ liminf (fun n ↦ ∫⁻ x, ‖fderiv ℝ (F n) x‖ₑ ^ p) atTop
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  rcases eq_or_ne c ⊤ with rfl | hctop
+  · exact le_top
+  obtain ⟨ns, hns, hle⟩ := extraction_of_frequently_atTop (frequently_lt_of_liminf_lt
+    (by isBoundedDefault) hc)
+  obtain ⟨H, hH, hHc, σ, hσ, hlim⟩ :=
+    exists_strictMono_tendsto_integral_mul_inner_gradient (fun k ↦ hF (ns k)) hp hctop
+      fun k ↦ (hle k).le
+  have hHw : HasWeakFDerivOn volume ⊤ f (fun x ↦ innerSL ℝ (H x)) :=
+    hasWeakFDerivOn_of_tendsto_integral_mul_inner_gradient (fun k ↦ hF (ns (σ k))) hf hH
+      (fun K hK ↦ (TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub hφ hf hK).comp
+        (hns.tendsto_atTop.comp hσ.tendsto_atTop)) hlim
   rw [hHw.gradEnergy_eq]
-  have h5 := hHC
-  rw [heL _ hH.aestronglyMeasurable, hC] at h5
-  have h6 : ∫⁻ x, ‖innerSL ℝ (H x)‖ₑ ^ p = ∫⁻ x, ‖H x‖ₑ ^ p :=
+  have h : ∫⁻ x, ‖innerSL ℝ (H x)‖ₑ ^ p = ∫⁻ x, ‖H x‖ₑ ^ p :=
     lintegral_congr fun x ↦ by rw [← ofReal_norm, innerSL_apply_norm, ofReal_norm]
-  rw [h6]
-  exact (ENNReal.rpow_le_rpow_iff (by positivity : (0 : ℝ) < 1 / p)).1 h5
+  rwa [h]
 
 /-- The weight `g(|x - y|) / |x - y|^p` of the double integral with a radial function `g`. -/
 private def radialWeight (p : ℝ) (g : ℝ → ℝ≥0∞) (x y : E) : ℝ≥0∞ :=
@@ -314,53 +349,38 @@ private lemma mollification_congr (φ : ContDiffBump (0 : E)) {f f' : E → ℝ}
   simp only [Function.comp_apply] at hz
   rw [hz]
 
-/-- Mollification does not increase the double integral with a radial weight. -/
-theorem interaction_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E → ℝ}
-    (hf : LocallyIntegrable f) {p : ℝ} (hp : 1 ≤ p) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
-    interaction p (fun x y ↦ g (dist x y)) (φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) ≤
-      interaction p (fun x y ↦ g (dist x y)) f := by
-  have hm := hf.aestronglyMeasurable
-  set f' := hm.mk f
-  have hae : f =ᵐ[volume] f' := hm.ae_eq_mk
-  have hf' : LocallyIntegrable f' := fun x ↦ by
-    obtain ⟨V, hV, hi⟩ := hf x
-    exact ⟨V, hV, hi.congr_fun_ae (ae_restrict_of_ae hae)⟩
-  have hfm : Measurable f' := hm.stronglyMeasurable_mk.measurable
-  rw [mollification_congr φ hae, interaction_congr_ae p _ hae]
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  set w : E → ℝ≥0∞ := fun z ↦ ‖φ.normed volume z‖ₑ
-  have hw : Measurable w := measurable_enorm_normed φ
-  set c : E → E → ℝ≥0∞ := radialWeight p g with hc
-  have hcm : Measurable (Function.uncurry c) := measurable_radialWeight p hg
-  set F : E → E → ℝ≥0∞ := fun x y ↦ ‖f' x - f' y‖ₑ ^ p * c x y with hF
-  have hFm : Measurable (Function.uncurry F) :=
-    (((hfm.comp measurable_fst).sub (hfm.comp measurable_snd)).eNorm.pow_const p).mul hcm
-  rw [interaction_eq_radialWeight, interaction_eq_radialWeight, ← hc]
-  set u := φ.normed volume ⋆[lsmul ℝ ℝ, volume] f'
-  have hex (x : E) : Integrable fun z ↦ φ.normed volume z * f' (x - z) := by
-    have h : ConvolutionExistsAt (φ.normed volume) f' x (lsmul ℝ ℝ) volume :=
-      φ.hasCompactSupport_normed.convolutionExists_left _ φ.continuous_normed hf' x
+/-- The difference of two values of a mollification is controlled, in `L^p`, by the mean of the
+differences of the translates of the function. -/
+private lemma eNorm_normed_convolution_sub_rpow_le (φ : ContDiffBump (0 : E)) {f : E → ℝ}
+    (hf : LocallyIntegrable f) (hfm : Measurable f) {p : ℝ} (hp : 1 ≤ p) (x y : E) :
+    ‖(φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) x -
+        (φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) y‖ₑ ^ p ≤
+      ∫⁻ z, ‖φ.normed volume z‖ₑ * ‖f (x - z) - f (y - z)‖ₑ ^ p := by
+  set u := φ.normed volume ⋆[lsmul ℝ ℝ, volume] f
+  have hex (x : E) : Integrable fun z ↦ φ.normed volume z * f (x - z) := by
+    have h : ConvolutionExistsAt (φ.normed volume) f x (lsmul ℝ ℝ) volume :=
+      φ.hasCompactSupport_normed.convolutionExists_left _ φ.continuous_normed hf x
     exact h.integrable
-  have htrans (x y z : E) : F (x - z) (y - z) = ‖f' (x - z) - f' (y - z)‖ₑ ^ p * c x y := by
-    simp only [hF, hc, radialWeight, edist_sub_right, dist_sub_right]
-  have hpt (x y : E) : ‖u x - u y‖ₑ ^ p * c x y ≤ ∫⁻ z, w z * F (x - z) (y - z) := by
-    have hdm : Measurable fun z ↦ ‖f' (x - z) - f' (y - z)‖ₑ :=
-      ((hfm.comp (measurable_const.sub measurable_id)).sub
-        (hfm.comp (measurable_const.sub measurable_id))).eNorm
-    have hle : ‖u x - u y‖ₑ ≤ ∫⁻ z, w z * ‖f' (x - z) - f' (y - z)‖ₑ := by
-      have hux (x : E) : u x = ∫ z, φ.normed volume z * f' (x - z) := rfl
-      rw [hux, hux, ← integral_sub (hex x) (hex y)]
-      refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun z ↦ ?_)
-      rw [← mul_sub, eNorm_mul]
-    have hj := (ENNReal.rpow_le_rpow hle hp0).trans
-      (rpow_lintegral_mul_le hw hdm.aemeasurable (lintegral_enorm_normed φ) hp)
-    refine (mul_le_mul_left hj (c x y)).trans_eq ?_
-    rw [← lintegral_mul_const'' _ (by fun_prop)]
-    simp_rw [htrans, mul_assoc]
+  have hdm : Measurable fun z ↦ ‖f (x - z) - f (y - z)‖ₑ :=
+    ((hfm.comp (measurable_const.sub measurable_id)).sub
+      (hfm.comp (measurable_const.sub measurable_id))).eNorm
+  have hle : ‖u x - u y‖ₑ ≤ ∫⁻ z, ‖φ.normed volume z‖ₑ * ‖f (x - z) - f (y - z)‖ₑ := by
+    have hux (x : E) : u x = ∫ z, φ.normed volume z * f (x - z) := rfl
+    rw [hux, hux, ← integral_sub (hex x) (hex y)]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun z ↦ ?_)
+    rw [← mul_sub, eNorm_mul]
+  exact (ENNReal.rpow_le_rpow hle (zero_le_one.trans hp)).trans
+    (rpow_lintegral_mul_le (measurable_enorm_normed φ) hdm.aemeasurable
+      (lintegral_enorm_normed φ) hp)
+
+/-- A mean of translates along the diagonal does not change a double integral. -/
+private lemma lintegral_lintegral_lintegral_mul_sub_sub {w : E → ℝ≥0∞}
+    (hw : Measurable w) (h1 : ∫⁻ z, w z = 1) {F : E → E → ℝ≥0∞}
+    (hFm : Measurable (Function.uncurry F)) :
+    ∫⁻ x, ∫⁻ y, ∫⁻ z, w z * F (x - z) (y - z) = ∫⁻ x, ∫⁻ y, F x y := by
   have hmeas : Measurable fun q : (E × E) × E ↦ w q.2 * F (q.1.1 - q.2) (q.1.2 - q.2) :=
     (hw.comp measurable_snd).mul (hFm.comp (f := fun q : (E × E) × E ↦
       (q.1.1 - q.2, q.1.2 - q.2)) (by fun_prop))
-  refine (lintegral_mono fun x ↦ lintegral_mono fun y ↦ hpt x y).trans_eq ?_
   have hswap (x : E) : ∫⁻ y, ∫⁻ z, w z * F (x - z) (y - z) =
       ∫⁻ z, ∫⁻ y, w z * F (x - z) (y - z) :=
     lintegral_lintegral_swap (hmeas.comp (f := fun q : E × E ↦ ((x, q.1), q.2))
@@ -382,7 +402,43 @@ theorem interaction_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E →
         hm1.comp (measurable_id.sub_const z)),
       lintegral_sub_right_eq_self (fun x ↦ ∫⁻ y, F x y)]
   simp_rw [hz]
-  rw [lintegral_mul_const _ hw, lintegral_enorm_normed, one_mul]
+  rw [lintegral_mul_const _ hw, h1, one_mul]
+
+/-- Mollification does not increase the double integral with a radial weight. -/
+theorem interaction_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E → ℝ}
+    (hf : LocallyIntegrable f) {p : ℝ} (hp : 1 ≤ p) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    interaction p (fun x y ↦ g (dist x y)) (φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) ≤
+      interaction p (fun x y ↦ g (dist x y)) f := by
+  have hm := hf.aestronglyMeasurable
+  set f' := hm.mk f
+  have hae : f =ᵐ[volume] f' := hm.ae_eq_mk
+  have hf' : LocallyIntegrable f' := fun x ↦ by
+    obtain ⟨V, hV, hi⟩ := hf x
+    exact ⟨V, hV, hi.congr_fun_ae (ae_restrict_of_ae hae)⟩
+  have hfm : Measurable f' := hm.stronglyMeasurable_mk.measurable
+  rw [mollification_congr φ hae, interaction_congr_ae p _ hae]
+  set w : E → ℝ≥0∞ := fun z ↦ ‖φ.normed volume z‖ₑ
+  have hw : Measurable w := measurable_enorm_normed φ
+  set c : E → E → ℝ≥0∞ := radialWeight p g with hc
+  have hcm : Measurable (Function.uncurry c) := measurable_radialWeight p hg
+  set F : E → E → ℝ≥0∞ := fun x y ↦ ‖f' x - f' y‖ₑ ^ p * c x y with hF
+  have hFm : Measurable (Function.uncurry F) :=
+    (((hfm.comp measurable_fst).sub (hfm.comp measurable_snd)).eNorm.pow_const p).mul hcm
+  rw [interaction_eq_radialWeight, interaction_eq_radialWeight, ← hc]
+  set u := φ.normed volume ⋆[lsmul ℝ ℝ, volume] f'
+  have htrans (x y z : E) : F (x - z) (y - z) = ‖f' (x - z) - f' (y - z)‖ₑ ^ p * c x y := by
+    simp only [hF, hc, radialWeight, edist_sub_right, dist_sub_right]
+  have hpt (x y : E) : ‖u x - u y‖ₑ ^ p * c x y ≤ ∫⁻ z, w z * F (x - z) (y - z) := by
+    refine (mul_le_mul_left (eNorm_normed_convolution_sub_rpow_le φ hf' hfm hp x y)
+      (c x y)).trans_eq ?_
+    have hdm : Measurable fun z ↦ ‖f' (x - z) - f' (y - z)‖ₑ :=
+      ((hfm.comp (measurable_const.sub measurable_id)).sub
+        (hfm.comp (measurable_const.sub measurable_id))).eNorm
+    rw [← lintegral_mul_const'' (f := fun z ↦ w z * ‖f' (x - z) - f' (y - z)‖ₑ ^ p) _
+      (hw.mul (hdm.pow_const p)).aemeasurable]
+    simp_rw [htrans, w, mul_assoc]
+  refine (lintegral_mono fun x ↦ lintegral_mono fun y ↦ hpt x y).trans_eq ?_
+  exact lintegral_lintegral_lintegral_mul_sub_sub hw (lintegral_enorm_normed φ) hFm
 
 /-- The double integral is lower semicontinuous under almost everywhere convergence. -/
 private lemma interaction_le_liminf_of_ae_tendsto {u : ℕ → E → ℝ} (hr : ∀ n, Measurable (u n))
