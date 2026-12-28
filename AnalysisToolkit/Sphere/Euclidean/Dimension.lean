@@ -19,7 +19,8 @@ orthogonal in `L²` of the sphere and whose dimensions are known in Tau Ceti.
 
 ## Main results
 
-* `finrank_sphericalHarmonics`, `integral_mul_star_eq_zero_of_mem_sphericalHarmonics`.
+* `finrank_sphericalHarmonics`, `finrank_sphericalHarmonics_eq_choose`,
+  `finrank_sphericalHarmonics_eq_choose_sub`, `integral_mul_star_eq_zero_of_mem_sphericalHarmonics`.
 * `spherePolysDim_eq_sum`, `spherePolysDim_eq`, `exists_spherePolysDim_bounds`.
 * `tendsto_spherePolysDim_div_pow`: `spherePolysDim d L / L ^ d → 2 / d!`;
   `tendsto_spherePolysDim_div`: the ratio of the dimensions for `m(L) / L → t`.
@@ -332,5 +333,60 @@ theorem tendsto_spherePolysDim_div (hd : 1 ≤ d) {m : ℕ → ℕ} {t : ℝ}
   refine div_le_div₀ (by positivity) (h (m L)).2 (by positivity) (le_trans ?_ this)
   gcongr
   linarith
+
+/-- The dimension of the spherical harmonics of degree `l` on `𝕊^d`, with binomial coefficients. -/
+theorem finrank_sphericalHarmonics_eq_choose_sub (d l : ℕ) :
+    finrank ℂ (sphericalHarmonics d l) =
+      (d + l).choose l - if 2 ≤ l then (d + l - 2).choose (l - 2) else 0 := by
+  rw [finrank_sphericalHarmonics,
+    MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub (Fintype.card_fin _)]
+
+/-- **The dimension of the spherical harmonics** of degree `l` on `𝕊^d`:
+`(2l+d-1)/(l+d-1) binom(l+d-1, l)`. The hypothesis `2 ≤ d + l` excludes `l = 0` with `d ≤ 1`,
+where the formula has no meaning; `finrank_sphericalHarmonics_eq_choose_sub` has no hypothesis. -/
+theorem finrank_sphericalHarmonics_eq_choose (d l : ℕ) (h : 2 ≤ d + l) :
+    (finrank ℂ (sphericalHarmonics d l) : ℝ) =
+      (2 * l + d - 1) / (l + d - 1) * ((l + d - 1).choose l : ℝ) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · obtain ⟨e, rfl⟩ : ∃ e, l = e + 2 := ⟨l - 2, by omega⟩
+    rw [finrank_sphericalHarmonics, MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub
+      (m := 0) (by simp)]
+    simp
+  cases l with
+  | zero =>
+    have h0 : finrank ℂ (sphericalHarmonics d 0) = 1 := by
+      have := spherePolysDim_eq_sum hd 0
+      rw [spherePolysDim_zero, Finset.sum_range_one] at this
+      exact this.symm
+    have : (d : ℝ) - 1 ≠ 0 := by
+      have : (2 : ℝ) ≤ d := by exact_mod_cast (show 2 ≤ d by omega)
+      linarith
+    simp [h0, this]
+  | succ m =>
+    have h1 := spherePolysDim_eq_sum hd (m + 1)
+    rw [Finset.sum_range_succ, ← spherePolysDim_eq_sum hd m] at h1
+    have h2 : (finrank ℂ (sphericalHarmonics d (m + 1)) : ℝ) =
+        spherePolysDim d (m + 1) - spherePolysDim d m := by
+      rw [h1]
+      push_cast
+      ring
+    have e1 : d + (m + 1) - 1 = d + m := by omega
+    have e2 : m + 1 + d - 1 = d + m := by omega
+    have h3 := Nat.add_one_mul_choose_eq (d + m - 1) m
+    rw [show d + m - 1 + 1 = d + m by omega] at h3
+    have h4 : ((d + m).choose (m + 1) : ℝ) =
+        (d + m) * (d + m - 1).choose m / (m + 1) := by
+      rw [eq_div_iff (by positivity)]
+      exact_mod_cast h3.symm
+    rw [h2, spherePolysDim_eq hd, spherePolysDim_eq hd, e1, e2, h4]
+    have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+    have : (d : ℝ) ≠ 0 := by positivity
+    have : (m : ℝ) + 1 + d - 1 ≠ 0 := by
+      have : (0 : ℝ) < m + 1 + d - 1 := by linarith
+      positivity
+    push_cast
+    field_simp
+    ring
 
 end AnalysisToolkit

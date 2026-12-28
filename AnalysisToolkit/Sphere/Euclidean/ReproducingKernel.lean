@@ -7,13 +7,16 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Kernels.FiniteDimensional
+public import AnalysisToolkit.Kernels.Projection
 public import AnalysisToolkit.Sphere.Euclidean.Defs
+public import AnalysisToolkit.Sphere.Euclidean.Geodesic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
 import AnalysisToolkit.Sphere.Euclidean.Caps
 import AnalysisToolkit.Sphere.Euclidean.Dimension
 import AnalysisToolkit.Sphere.Euclidean.Harmonics
 import AnalysisToolkit.Sphere.Euclidean.Polynomials
+import AnalysisToolkit.Sphere.Euclidean.Surface
 import AnalysisToolkit.Sphere.Euclidean.Zonal
 import AnalysisToolkit.Sphere.Euclidean.ZonalPolynomials
 import AnalysisToolkit.Sphere.Jacobi.Gegenbauer
@@ -31,22 +34,22 @@ The spaces `spherePolys d L` and `sphericalHarmonics d l`, as spaces of function
 
 * `isReproducingKernel_spherePolys` (`d ≥ 1`): the kernel of the polynomials of degree at most `L`
   is `(dim / P_L(1)) P_L(⟨x, y⟩)`, with `P_L = P_L^{(d/2, d/2-1)}`.
-* `isReproducingKernel_sphericalHarmonics` (`d ≥ 2`): the kernel of the harmonics of degree `l` is
-  `(2l+d-1)/(d-1) C_l^{(d-1)/2}(⟨x, y⟩)`.
-* `sum_eval_gegenbauer_eq`: the first is the sum of the second.
-* `finrank_sphericalHarmonics_eq_choose`: the dimension of the harmonics of degree `l`.
+* `isReproducingKernel_sphericalHarmonics` (`d ≥ 1`): the kernel of the harmonics of degree `l` is
+  `(dim / P_l(1)) P_l(⟨x, y⟩)`, with `P_l = P_l^{(d/2-1, d/2-1)}`; in Gegenbauer form
+  `(2l+d-1)/(d-1) C_l^{(d-1)/2}(⟨x, y⟩)` for `d ≥ 2`, and `2 cos (l θ)` on the circle.
+* `sum_eval_gegenbauer_eq_eval_jacobi`: the first is the sum of the second.
+* `isProjectionKernel_spherePolys`, `isProjectionKernel_sphericalHarmonics`.
 
+For `Q ∈ spherePolys d L` use
+`(isReproducingKernel_spherePolys hd L).integral_eq Q (Submodule.mem_map_of_mem hQ) x`.
 The kernel is unique (`AnalysisToolkit.IsReproducingKernel.unique`, with
-`isL2Subspace_map_coeFn`), and it is a projection kernel
-(`AnalysisToolkit.IsReproducingKernel.isProjectionKernel`).
+`AnalysisToolkit.isL2Subspace_map_coeFn`).
 
-The kernel of an invariant space is invariant under isometries, so `K(·, e)` is a polynomial `g` of
-degree at most `L` in `⟨·, e⟩`. Testing against the functions `(1 - ⟨·, e⟩) r(⟨·, e⟩)` shows that
-`g` is orthogonal to the lower degrees for the weight of `P^{(d/2, d/2-1)}`.
+The kernel of an invariant space is invariant under isometries, so `K(·, e)` is a polynomial in
+`⟨·, e⟩`; testing shows that it is orthogonal to the lower degrees for the weight of `P_L`.
 
-**Provenance.** `HarmonicEnsemble/Kernel/{Reproducing, HarmonicDimension, Gegenbauer}.lean` of
-MR3550366 (same author, Apache-2.0). The source's own predicate of reproducing kernel is replaced
-by `AnalysisToolkit.IsReproducingKernel`.
+**Provenance.** `HarmonicEnsemble/Kernel/{Reproducing, Gegenbauer}.lean` of MR3550366 (same
+author, Apache-2.0); its predicate of reproducing kernel is `AnalysisToolkit.IsReproducingKernel`.
 -/
 
 public section
@@ -70,19 +73,6 @@ local notation "𝔓[" d ", " n "]" =>
 
 /-- `C_l^{(d-1)/2}`. -/
 local notation "ℭ[" d ", " l "]" => Polynomial.gegenbauer ((((d : ℕ) : ℝ) - 1) / 2) l
-
-/-- A finite dimensional space of continuous functions on `𝕊^d` is a subspace of
-`L²(normSphereMeasure d)`. -/
-theorem isL2Subspace_map_coeFn (V : Submodule ℂ C(Sph d, ℂ)) [FiniteDimensional ℂ V] :
-    IsL2Subspace (𝔉 V) (normSphereMeasure d) := by
-  have : (sphereMeasure d).IsOpenPosMeasure := inferInstance
-  have : (normSphereMeasure d).IsOpenPosMeasure :=
-    Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.2 (measure_ne_top _ _))
-  refine ⟨inferInstance, fun f hf ↦ ?_, fun f hf h ↦ ?_⟩
-  · obtain ⟨Q, -, rfl⟩ := Submodule.mem_map.1 hf
-    exact (map_continuous Q).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  · obtain ⟨Q, -, rfl⟩ := Submodule.mem_map.1 hf
-    exact (Continuous.ae_eq_iff_eq _ (map_continuous Q) continuous_const).1 h
 
 /-- The dimension of the space of functions is that of the space of continuous functions. -/
 private lemma finrank_map_coeFn (V : Submodule ℂ C(Sph d, ℂ)) : finrank ℂ (𝔉 V) = finrank ℂ V :=
@@ -137,7 +127,7 @@ private lemma apply_smul_eq {V : Submodule ℂ C(Sph d, ℂ)} [FiniteDimensional
           (Measure.map (fun u : Sph d ↦ T • u) (normSphereMeasure d)) :=
         (hcont.mul (map_continuous P)).aestronglyMeasurable
       rw [integral_map hmp.measurable.aemeasurable hm]
-  exact congrFun (congrFun (h.unique (isL2Subspace_map_coeFn V) hk) x) y
+  exact congrFun (congrFun (h.unique (isL2Subspace_map_coeFn _ V) hk) x) y
 
 /-! ### The kernel of the polynomials -/
 
@@ -214,7 +204,7 @@ private lemma apply_self_eq {L : ℕ} {k : Sph d → Sph d → ℂ}
   have h : ∀ x, k x x = k e e := fun x ↦ by
     obtain ⟨T, hT⟩ := exists_smul_sphere_eq x e
     rw [← hinv T, hT]
-  have htr := hk.integral_re_diag (isL2Subspace_map_coeFn _)
+  have htr := hk.integral_re_diag (isL2Subspace_map_coeFn _ _)
   simp only [h, integral_const, probReal_univ, one_smul, finrank_map_coeFn] at htr
   rw [← hk.ofReal_re_diag, htr]
   rfl
@@ -222,7 +212,7 @@ private lemma apply_self_eq {L : ℕ} {k : Sph d → Sph d → ℂ}
 private theorem isReproducingKernel_kernelPoly (hd : 1 ≤ d) (L : ℕ) :
     IsReproducingKernel (𝔉(spherePolys d L)) (normSphereMeasure d) fun x y : Sph d ↦
       (((kernelPoly d L).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by
-  have hV := isL2Subspace_map_coeFn (spherePolys d L)
+  have hV := isL2Subspace_map_coeFn (normSphereMeasure d) (spherePolys d L)
   obtain ⟨k, hk⟩ := hV.exists_isReproducingKernel
   suffices k = fun x y : Sph d ↦
       (((kernelPoly d L).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) from this ▸ hk
@@ -234,7 +224,7 @@ private theorem isReproducingKernel_kernelPoly (hd : 1 ≤ d) (L : ℕ) :
     rw [hk.conj_symm hV, hsymm]
   funext x e
   obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1 (hk.mem_left hV e)
-  obtain ⟨g, hg, hQg⟩ := exists_eq_eval_inner_of_mem_spherePolys hd e hQ
+  obtain ⟨g, hg, hQg⟩ := exists_eq_eval_inner_of_mem_spherePolys_of_real e hQ
     (fun x x' h ↦ by
       obtain ⟨T, h1, -, h3⟩ := exists_isometry_swap x x'
       rw [hQk, hQk, ← hinv T x e, h1, h3 e h])
@@ -264,53 +254,6 @@ theorem isReproducingKernel_spherePolys (hd : 1 ≤ d) (L : ℕ) :
       (((spherePolysDim d L / (𝔓[d, L]).eval 1 *
         (𝔓[d, L]).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) := by
   simpa only [kernelPoly, Polynomial.eval_C_mul] using isReproducingKernel_kernelPoly hd L
-
-/-! ### The dimension of the harmonics -/
-
-/-- **The dimension of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 1`:
-`(2l+d-1)/(l+d-1) binom(l+d-1, l)`. The hypothesis `2 ≤ d + l` excludes `d = 1`, `l = 0`, where the
-formula has no meaning. -/
-theorem finrank_sphericalHarmonics_eq_choose (hd : 1 ≤ d) (l : ℕ) (h : 2 ≤ d + l) :
-    (finrank ℂ (sphericalHarmonics d l) : ℝ) =
-      (2 * l + d - 1) / (l + d - 1) * ((l + d - 1).choose l : ℝ) := by
-  cases l with
-  | zero =>
-    have h0 : finrank ℂ (sphericalHarmonics d 0) = 1 := by
-      have := spherePolysDim_eq_sum hd 0
-      rw [spherePolysDim_zero, Finset.sum_range_one] at this
-      exact this.symm
-    have : (d : ℝ) - 1 ≠ 0 := by
-      have : (2 : ℝ) ≤ d := by exact_mod_cast (show 2 ≤ d by omega)
-      linarith
-    simp [h0, this]
-  | succ m =>
-    have h1 := spherePolysDim_eq_sum hd (m + 1)
-    rw [Finset.sum_range_succ, ← spherePolysDim_eq_sum hd m] at h1
-    have h2 : (finrank ℂ (sphericalHarmonics d (m + 1)) : ℝ) =
-        spherePolysDim d (m + 1) - spherePolysDim d m := by
-      rw [h1]
-      push_cast
-      ring
-    have e1 : d + (m + 1) - 1 = d + m := by omega
-    have e2 : m + 1 + d - 1 = d + m := by omega
-    have h3 := Nat.add_one_mul_choose_eq (d + m - 1) m
-    rw [show d + m - 1 + 1 = d + m by omega] at h3
-    have h4 : ((d + m).choose (m + 1) : ℝ) =
-        (d + m) * (d + m - 1).choose m / (m + 1) := by
-      rw [eq_div_iff (by positivity)]
-      exact_mod_cast h3.symm
-    rw [h2, spherePolysDim_eq hd, spherePolysDim_eq hd, e1, e2, h4]
-    have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-    have : (d : ℝ) ≠ 0 := by positivity
-    have : (m : ℝ) + 1 + d - 1 ≠ 0 := by
-      have : (0 : ℝ) < m + 1 + d - 1 := by linarith
-      positivity
-    push_cast
-    field_simp
-    ring
-
-/-! ### The kernel of the harmonics of one degree -/
 
 /-- The harmonics of degree `l` are orthogonal to the polynomials of degree `m < l`. -/
 private lemma integral_mul_eq_zero_of_lt (hd : 1 ≤ d) {l m : ℕ} (hml : m < l)
@@ -350,7 +293,7 @@ harmonics of degree `m + 1`. -/
 private theorem isReproducingKernel_sub (hd : 1 ≤ d) (m : ℕ) :
     IsReproducingKernel (𝔉(sphericalHarmonics d (m + 1))) (normSphereMeasure d) fun x y : Sph d ↦
       (((kernelPoly d (m + 1) - kernelPoly d m).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by
-  have hH := isL2Subspace_map_coeFn (sphericalHarmonics d (m + 1))
+  have hH := isL2Subspace_map_coeFn (normSphereMeasure d) (sphericalHarmonics d (m + 1))
   obtain ⟨k, hk⟩ := hH.exists_isReproducingKernel
   have hKm := isReproducingKernel_kernelPoly hd m
   set Km : Sph d → Sph d → ℂ := fun x y : Sph d ↦
@@ -374,8 +317,7 @@ private theorem isReproducingKernel_sub (hd : 1 ≤ d) (m : ℕ) :
         rw [hRk]
         exact (Complex.conj_ofReal _).symm
       have hi : ∀ A B : C(Sph d, ℂ), Integrable (fun y ↦ A y * B y) (normSphereMeasure d) :=
-        fun A B ↦
-          (map_continuous (A * B)).integrable_of_compactSpace (μ := normSphereMeasure d)
+        fun A B ↦ (map_continuous (A * B)).integrable_of_compactSpace (μ := normSphereMeasure d)
       have h1 := hk.integral_eq P2 (mem_map_coeFn.2 ⟨P2, hP2, fun _ ↦ rfl⟩) x
       have h2 := hKm.integral_eq P1 (mem_map_coeFn.2 ⟨P1, hP1, fun _ ↦ rfl⟩) x
       change ∫ y, Km x y * P1 y ∂normSphereMeasure d = P1 x at h2
@@ -395,7 +337,7 @@ private theorem isReproducingKernel_sub (hd : 1 ≤ d) (m : ℕ) :
         integral_add (hi _ _) (hi _ _), integral_add (hi _ _) (hi _ _), h3, h4, h1, h2,
         ← hPf, add_apply]
       ring
-  have h := hsum.unique (isL2Subspace_map_coeFn _) (isReproducingKernel_kernelPoly hd (m + 1))
+  have h := hsum.unique (isL2Subspace_map_coeFn _ _) (isReproducingKernel_kernelPoly hd (m + 1))
   have hk' : k = fun x y : Sph d ↦
       (((kernelPoly d (m + 1) - kernelPoly d m).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by
     funext x y
@@ -416,12 +358,87 @@ private theorem eval_one_gegenbauerPoly (hd : 2 ≤ d) (k : ℕ) :
   push_cast
   field_simp
 
+/-- The difference of the kernel polynomials of degrees `m + 1` and `m` is a multiple of
+`P_{m+1}^{(d/2-1, d/2-1)}`. -/
+private lemma kernelPoly_succ_sub (hd : 1 ≤ d) (m : ℕ) :
+    ∃ c : ℝ, kernelPoly d (m + 1) - kernelPoly d m =
+      Polynomial.C c * Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) (m + 1) := by
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hb : (-1 : ℝ) < (d : ℝ) / 2 - 1 := by linarith
+  set g := kernelPoly d (m + 1) - kernelPoly d m
+  obtain ⟨e⟩ : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  have hker := isReproducingKernel_sub hd m
+  have hdeg : g.natDegree ≤ m + 1 :=
+    (Polynomial.natDegree_sub_le _ _).trans (max_le (natDegree_kernelPoly_le _ _)
+      ((natDegree_kernelPoly_le _ _).trans (Nat.le_succ m)))
+  have horth : ∀ r : ℝ[X], r.degree < (m + 1 : ℕ) → ∫ t, g.eval t * r.eval t
+      ∂Polynomial.jacobiMeasure ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) = 0 := by
+    intro r hr
+    have hrm : r.natDegree ≤ m := by
+      rcases eq_or_ne r 0 with rfl | hr0
+      · simp
+      exact Nat.lt_succ_iff.1 ((Polynomial.natDegree_lt_iff_degree_lt hr0).2 hr)
+    obtain ⟨R, hR, hRr⟩ := exists_zonal_mem_spherePolys e hrm
+    obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1
+      (hker.mem_left (isL2Subspace_map_coeFn _ _) e)
+    have h := integral_mul_eq_zero_of_lt hd (Nat.lt_succ_self m) hQ hR
+    have h1 : ∀ y : Sph d, Q y * R y =
+        (((g * r).eval (inner ℝ (y : 𝔼 d) (e : 𝔼 d)) : ℝ) : ℂ) := fun y ↦ by
+      rw [hQk, hRr, ← Complex.ofReal_mul, Polynomial.eval_mul]
+    simp only [h1, integral_complex_ofReal] at h
+    have h2 := integral_eval_inner hd e (g * r)
+    rw [show ∫ u : Sph d, (g * r).eval (inner ℝ (u : 𝔼 d) (e : 𝔼 d)) ∂normSphereMeasure d = 0 by
+      exact_mod_cast h] at h2
+    have h3 := (mul_eq_zero.1 h2.symm).resolve_left
+      (div_pos (sphereArea_pos _) (sphereArea_pos _)).ne'
+    simpa only [Polynomial.eval_mul] using h3
+  exact exists_eq_C_mul_jacobi_of_orthogonal hb hb hdeg horth
+
+/-- The value at `1` of the difference of the kernel polynomials is the dimension of the
+harmonics. -/
+private lemma eval_one_kernelPoly_succ_sub (hd : 1 ≤ d) (m : ℕ) :
+    (kernelPoly d (m + 1) - kernelPoly d m).eval 1 =
+      finrank ℂ (sphericalHarmonics d (m + 1)) := by
+  have h := spherePolysDim_eq_sum hd (m + 1)
+  rw [Finset.sum_range_succ, ← spherePolysDim_eq_sum hd m] at h
+  rw [Polynomial.eval_sub, eval_one_kernelPoly, eval_one_kernelPoly, h]
+  push_cast
+  ring
+
+/-- **The reproducing kernel of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 1`:
+`K(x, y) = (dim / P_l(1)) P_l(⟨x, y⟩)` with `P_l = P_l^{(d/2-1, d/2-1)}`. -/
+theorem isReproducingKernel_sphericalHarmonics (hd : 1 ≤ d) (l : ℕ) :
+    IsReproducingKernel (𝔉(sphericalHarmonics d l)) (normSphereMeasure d) fun x y : Sph d ↦
+      (((finrank ℂ (sphericalHarmonics d l) /
+          (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval 1 *
+        (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval
+          (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) := by
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hb : (-1 : ℝ) < (d : ℝ) / 2 - 1 := by linarith
+  cases l with
+  | zero =>
+    have h0 : sphericalHarmonics d 0 = spherePolys d 0 := by
+      rw [spherePolys_eq_iSup]
+      simp
+    have hfr : finrank ℂ (spherePolys d 0) = spherePolysDim d 0 := rfl
+    have h := isReproducingKernel_spherePolys hd 0
+    rw [h0, hfr]
+    simpa only [Polynomial.jacobi_zero] using h
+  | succ m =>
+    obtain ⟨c, hc⟩ := kernelPoly_succ_sub hd m
+    have h1 := eval_one_kernelPoly_succ_sub hd m
+    have hP := (eval_one_jacobi_pos hb ((d : ℝ) / 2 - 1) (m + 1)).ne'
+    have hcv : c = finrank ℂ (sphericalHarmonics d (m + 1)) /
+        (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) (m + 1)).eval 1 := by
+      rw [eq_div_iff hP, ← h1, hc, Polynomial.eval_C_mul]
+    simpa only [hc, hcv, Polynomial.eval_C_mul] using isReproducingKernel_sub hd m
+
 /-- `C_k^{(d-1)/2} = (d-1)_k / (d/2)_k · P_k^{(d/2-1, d/2-1)}`. -/
 private theorem gegenbauer_eq_C_mul_jacobi (hd : 1 ≤ d) (k : ℕ) : ℭ[d, k] =
     Polynomial.C ((ascPochhammer ℝ k).eval ((d : ℝ) - 1) / (ascPochhammer ℝ k).eval ((d : ℝ) / 2)) *
       Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) k := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  rw [gegenbauer_eq_jacobi (by linarith) k,
+  rw [gegenbauer_eq_jacobi_of_neg_half_lt (by linarith) k,
     show 2 * (((d : ℝ) - 1) / 2) = d - 1 by ring,
     show ((d : ℝ) - 1) / 2 + 1 / 2 = d / 2 by ring,
     show ((d : ℝ) - 1) / 2 - 1 / 2 = d / 2 - 1 by ring]
@@ -446,35 +463,9 @@ private theorem C_mul_gegenbauer_eq_sub (hd : 2 ≤ d) (m : ℕ) :
       kernelPoly d (m + 1) - kernelPoly d m := by
   have hd1 : 1 ≤ d := by omega
   have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd
-  have hb : (-1 : ℝ) < (d : ℝ) / 2 - 1 := by linarith
-  set g := kernelPoly d (m + 1) - kernelPoly d m with hg
-  obtain ⟨e⟩ : Nonempty (Sph d) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have hker := isReproducingKernel_sub hd1 m
-  have hdeg : g.natDegree ≤ m + 1 :=
-    (Polynomial.natDegree_sub_le _ _).trans (max_le (natDegree_kernelPoly_le _ _)
-      ((natDegree_kernelPoly_le _ _).trans (Nat.le_succ m)))
-  have horth : ∀ r : ℝ[X], r.degree < (m + 1 : ℕ) → ∫ t, g.eval t * r.eval t
-      ∂Polynomial.jacobiMeasure ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) = 0 := by
-    intro r hr
-    have hrm : r.natDegree ≤ m := by
-      rcases eq_or_ne r 0 with rfl | hr0
-      · simp
-      exact Nat.lt_succ_iff.1 ((Polynomial.natDegree_lt_iff_degree_lt hr0).2 hr)
-    obtain ⟨R, hR, hRr⟩ := exists_zonal_mem_spherePolys e hrm
-    obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1
-      (hker.mem_left (isL2Subspace_map_coeFn _) e)
-    have h := integral_mul_eq_zero_of_lt hd1 (Nat.lt_succ_self m) hQ hR
-    have h1 : ∀ y : Sph d, Q y * R y =
-        (((g * r).eval (inner ℝ (y : 𝔼 d) (e : 𝔼 d)) : ℝ) : ℂ) := fun y ↦ by
-      rw [hQk, hRr, ← Complex.ofReal_mul, Polynomial.eval_mul]
-    simp only [h1, integral_complex_ofReal] at h
-    have h2 := integral_eval_inner hd1 e (g * r)
-    rw [show ∫ u : Sph d, (g * r).eval (inner ℝ (u : 𝔼 d) (e : 𝔼 d)) ∂normSphereMeasure d = 0 by
-      exact_mod_cast h] at h2
-    have h3 := (mul_eq_zero.1 h2.symm).resolve_left
-      (div_pos (sphereArea_pos _) (sphereArea_pos _)).ne'
-    simpa only [Polynomial.eval_mul] using h3
-  obtain ⟨c, hc⟩ := exists_eq_C_mul_jacobi_of_orthogonal hb hb hdeg horth
+  obtain ⟨c, hc⟩ := kernelPoly_succ_sub hd1 m
+  have h1 := eval_one_kernelPoly_succ_sub hd1 m
+  set g := kernelPoly d (m + 1) - kernelPoly d m
   set q := (ascPochhammer ℝ (m + 1)).eval ((d : ℝ) - 1) /
     (ascPochhammer ℝ (m + 1)).eval ((d : ℝ) / 2) with hq
   have hq0 : q ≠ 0 := (div_pos (ascPochhammer_pos _ _ (by linarith))
@@ -483,18 +474,12 @@ private theorem C_mul_gegenbauer_eq_sub (hd : 2 ≤ d) (m : ℕ) :
     rw [gegenbauer_eq_C_mul_jacobi hd1, ← hq, ← mul_assoc, ← Polynomial.C_mul,
       div_mul_cancel₀ _ hq0]
     exact hc
-  have h1 : g.eval 1 = finrank ℂ (sphericalHarmonics d (m + 1)) := by
-    have h := spherePolysDim_eq_sum hd1 (m + 1)
-    rw [Finset.sum_range_succ, ← spherePolysDim_eq_sum hd1 m] at h
-    rw [hg, Polynomial.eval_sub, eval_one_kernelPoly, eval_one_kernelPoly, h]
-    push_cast
-    ring
   have hch := choose_eq_div_mul_choose hd m
   have hC1 : (0 : ℝ) < ((d + (m + 1) - 2).choose (m + 1) : ℝ) := by
     exact_mod_cast Nat.choose_pos (by omega)
   have hcq : c / q = (2 * ((m + 1 : ℕ) : ℝ) + d - 1) / (d - 1) := by
     rw [hgC, Polynomial.eval_C_mul, eval_one_gegenbauerPoly hd,
-      finrank_sphericalHarmonics_eq_choose hd1 _ (by omega), hch] at h1
+      finrank_sphericalHarmonics_eq_choose d _ (by omega), hch] at h1
     have h2 : ((m + 1 : ℕ) : ℝ) + d - 1 ≠ 0 := by
       have : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) + d - 1 := by
         have : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
@@ -515,7 +500,7 @@ private lemma C_mul_gegenbauer_zero (hd : 2 ≤ d) :
 
 /-- **The reproducing kernel of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 2`, is the
 zonal harmonic `(2l+d-1)/(d-1) C_l^{(d-1)/2}(⟨x, y⟩)`. -/
-theorem isReproducingKernel_sphericalHarmonics (hd : 2 ≤ d) (l : ℕ) :
+theorem isReproducingKernel_sphericalHarmonics_gegenbauer (hd : 2 ≤ d) (l : ℕ) :
     IsReproducingKernel (𝔉(sphericalHarmonics d l)) (normSphereMeasure d) fun x y : Sph d ↦
       (((2 * l + d - 1) / (d - 1) *
         (ℭ[d, l]).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by
@@ -533,7 +518,7 @@ theorem isReproducingKernel_sphericalHarmonics (hd : 2 ≤ d) (l : ℕ) :
     exact isReproducingKernel_sub hd1 m
 
 /-- **The kernel of the polynomials is the sum of the zonal harmonics**, `d ≥ 2`. -/
-theorem sum_eval_gegenbauer_eq (hd : 2 ≤ d) (L : ℕ) (t : ℝ) :
+theorem sum_eval_gegenbauer_eq_eval_jacobi (hd : 2 ≤ d) (L : ℕ) (t : ℝ) :
     ∑ l ∈ Finset.range (L + 1), (2 * l + d - 1) / (d - 1) * (ℭ[d, l]).eval t =
       spherePolysDim d L / (𝔓[d, L]).eval 1 * (𝔓[d, L]).eval t := by
   rw [← Polynomial.eval_C_mul, ← kernelPoly]
@@ -543,5 +528,71 @@ theorem sum_eval_gegenbauer_eq (hd : 2 ≤ d) (L : ℕ) (t : ℝ) :
     rw [Finset.sum_range_succ, ih, ← Polynomial.eval_C_mul, C_mul_gegenbauer_eq_sub hd,
       Polynomial.eval_sub]
     ring
+
+/-- `P_l^{(-1/2,-1/2)}(cos t) = P_l(1) cos (l t)`. -/
+private lemma eval_cos_jacobi_neg_half (l : ℕ) (t : ℝ) :
+    (Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval (Real.cos t) =
+      (Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval 1 * Real.cos (l * t) := by
+  have h := Polynomial.eq_C_mul_jacobi_of_ode_real (α := -(1 / 2)) (β := -(1 / 2)) (by norm_num)
+    (n := l) (p := Polynomial.Chebyshev.T ℝ l) (by rw [Polynomial.Chebyshev.natDegree_T]; simp) (by
+      have h := Polynomial.Chebyshev.one_sub_X_sq_mul_derivative_derivative_T_eq_poly_in_T
+        (R := ℝ) (l : ℤ)
+      have e1 : (-(1 / 2) - -(1 / 2) : ℝ) = 0 := by norm_num
+      have e2 : (-(1 / 2) + -(1 / 2) + 2 : ℝ) = 1 := by norm_num
+      have e3 : ((l : ℝ) * (l + -(1 / 2) + -(1 / 2) + 1) : ℝ) = (l : ℝ) ^ 2 := by ring
+      rw [e1, e2, e3]
+      simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
+        Int.cast_natCast, map_zero, map_one, map_pow, map_natCast] at h ⊢
+      linear_combination h)
+  have h1 := congrArg (Polynomial.eval 1) h
+  have h2 := congrArg (Polynomial.eval (Real.cos t)) h
+  rw [Polynomial.eval_C_mul] at h1 h2
+  rw [Polynomial.Chebyshev.T_real_cos] at h2
+  simp only [Polynomial.Chebyshev.T_eval_one] at h1
+  push_cast at h2
+  rw [h2]
+  linear_combination (-(Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval (Real.cos t)) * (-h1)
+
+/-- On the circle the reproducing kernel of the harmonics of degree `l ≥ 1` is `2 cos (l θ)`, where
+`θ` is the geodesic distance. -/
+theorem isReproducingKernel_sphericalHarmonics_circle {l : ℕ} (hl : 1 ≤ l) :
+    IsReproducingKernel (𝔉(sphericalHarmonics 1 l)) (normSphereMeasure 1) fun x y : Sph 1 ↦
+      ((2 * Real.cos (l * geoDist x y) : ℝ) : ℂ) := by
+  have h := isReproducingKernel_sphericalHarmonics le_rfl l
+  have hf : (finrank ℂ (sphericalHarmonics 1 l) : ℝ) = 2 := by
+    rw [finrank_sphericalHarmonics,
+      MvPolynomial.finrank_harmonicSubmodule_of_card_eq_two (by simp) (by omega)]
+    norm_num
+  have e : (((1 : ℕ) : ℝ) / 2 - 1) = -(1 / 2) := by norm_num
+  rw [hf, e] at h
+  have hP : (Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval 1 ≠ 0 :=
+    (eval_one_jacobi_pos (by norm_num) _ l).ne'
+  have key : ∀ x y : Sph 1, 2 * Real.cos (l * geoDist x y) =
+      2 / (Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval 1 *
+        (Polynomial.jacobi (-(1 / 2) : ℝ) (-(1 / 2)) l).eval
+          (inner ℝ (x : 𝔼 1) (y : 𝔼 1)) := fun x y ↦ by
+    rw [← cos_geoDist, eval_cos_jacobi_neg_half]
+    field_simp
+  simpa only [key] using h
+
+/-- The kernel of `spherePolys d L` is a projection kernel, `d ≥ 1`. -/
+theorem isProjectionKernel_spherePolys (hd : 1 ≤ d) (L : ℕ) :
+    IsProjectionKernel (normSphereMeasure d) fun x y : Sph d ↦
+      (((spherePolysDim d L / (𝔓[d, L]).eval 1 *
+        (𝔓[d, L]).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) :=
+  (isReproducingKernel_spherePolys hd L).isProjectionKernel (isL2Subspace_map_coeFn _ _) (by
+    simp only [Function.uncurry_def]
+    fun_prop)
+
+/-- The kernel of `sphericalHarmonics d l` is a projection kernel, `d ≥ 1`. -/
+theorem isProjectionKernel_sphericalHarmonics (hd : 1 ≤ d) (l : ℕ) :
+    IsProjectionKernel (normSphereMeasure d) fun x y : Sph d ↦
+      (((finrank ℂ (sphericalHarmonics d l) /
+          (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval 1 *
+        (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval
+          (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) :=
+  (isReproducingKernel_sphericalHarmonics hd l).isProjectionKernel (isL2Subspace_map_coeFn _ _) (by
+    simp only [Function.uncurry_def]
+    fun_prop)
 
 end AnalysisToolkit
