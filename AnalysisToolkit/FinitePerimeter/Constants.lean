@@ -175,6 +175,50 @@ private lemma integral_norm_rpow_mul_exp_neg_sq_norm [Nontrivial E] {p : ℝ} (h
   have := Real.Gamma_pos_of_pos (s := (Module.finrank ℝ E : ℝ) / 2) (by positivity)
   field_simp
 
+/-- The Gaussian moment `∫ |⟨u, h⟩|^p e^{-|h|²} dh` for a unit vector `u`. -/
+private lemma integral_abs_inner_rpow_mul_exp_neg_sq_norm {m : ℕ}
+    (hm : Module.finrank ℝ E = m + 1) {p : ℝ} (hp : -1 < p) {u : E} (hu : ‖u‖ = 1) :
+    ∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) =
+      Real.Gamma ((p + 1) / 2) * √Real.pi ^ m := by
+  have hon : Orthonormal ℝ (({0} : Set (Fin (m + 1))).domRestrict fun _ ↦ u) :=
+    ⟨fun _ ↦ hu, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
+  obtain ⟨b, hb⟩ := hon.exists_orthonormalBasis_extension_of_card_eq (by simp [hm])
+  have hb0 : b 0 = u := hb 0 rfl
+  -- the integral over `E`, in the coordinates of `b`
+  rw [← integral_abs_rpow_mul_exp_neg_sq_norm m hp,
+    ← b.measurePreserving_repr_symm.integral_comp
+      b.repr.symm.toHomeomorph.measurableEmbedding]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [LinearIsometryEquiv.norm_map, ← hb0, ← b.repr_apply_apply,
+    LinearIsometryEquiv.apply_symm_apply]
+
+/-- In polar coordinates, the direction of `h` can replace `h` in the Gaussian moment of
+`|⟨u, h⟩|^p`, with the weight `|h|^p`. -/
+private lemma lintegral_ofReal_rpow_mul_eNorm_inner_direction {p : ℝ} {u : E} (hu : ‖u‖ = 1)
+    (hint : Integrable fun h : E ↦ |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) :
+    ∫⁻ h : E, ENNReal.ofReal (‖h‖ ^ p * Real.exp (-‖h‖ ^ 2)) * ‖⟪u, ‖h‖⁻¹ • h⟫_ℝ‖ₑ ^ p =
+      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun h ↦ by positivity)]
+  refine lintegral_congr_ae ?_
+  -- for `p < 0` the points orthogonal to `u` have to be left out
+  have hnull : ∀ᵐ h : E, ⟪u, h⟫_ℝ ≠ 0 := by
+    have h := Measure.addHaar_submodule volume (LinearMap.ker (innerSL ℝ u : E →ₗ[ℝ] ℝ))
+      fun h ↦ by
+        simpa [hu] using (h ▸ Submodule.mem_top : u ∈ LinearMap.ker (innerSL ℝ u).toLinearMap)
+    exact compl_mem_ae_iff.2 (by simpa using h)
+  filter_upwards [hnull] with h hi
+  have hh : h ≠ 0 := fun h0 ↦ hi (by rw [h0, inner_zero_right])
+  have hh' : 0 < ‖h‖ := norm_pos_iff.2 hh
+  have hi' : 0 < |⟪u, ‖h‖⁻¹ • h⟫_ℝ| := by
+    rw [inner_smul_right]
+    exact abs_pos.2 (mul_ne_zero (inv_ne_zero hh'.ne') hi)
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_pos hi',
+    ← ENNReal.ofReal_mul (by positivity), inner_smul_right, abs_mul, abs_inv, abs_norm,
+    Real.mul_rpow (by positivity) (abs_nonneg _), Real.inv_rpow hh'.le]
+  congr 1
+  have := (Real.rpow_pos_of_pos hh' p).ne'
+  field_simp
+
 /-- The mean of `|⟨u, ξ⟩|^p` for a unit vector `u`, computed with a Gaussian. -/
 private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : -1 < p) {u : E}
     (hu : ‖u‖ = 1) :
@@ -182,19 +226,7 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : -1 
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) := by
   obtain ⟨m, hm⟩ : ∃ m, Module.finrank ℝ E = m + 1 :=
     Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
-  have hon : Orthonormal ℝ (({0} : Set (Fin (m + 1))).domRestrict fun _ ↦ u) :=
-    ⟨fun _ ↦ hu, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
-  obtain ⟨b, hb⟩ := hon.exists_orthonormalBasis_extension_of_card_eq (by simp [hm])
-  have hb0 : b 0 = u := hb 0 rfl
-  -- the integral over `E`, in the coordinates of `b`
-  have hcoord : ∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) =
-      Real.Gamma ((p + 1) / 2) * √Real.pi ^ m := by
-    rw [← integral_abs_rpow_mul_exp_neg_sq_norm m hp,
-      ← b.measurePreserving_repr_symm.integral_comp
-        b.repr.symm.toHomeomorph.measurableEmbedding]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp only [LinearIsometryEquiv.norm_map, ← hb0, ← b.repr_apply_apply,
-      LinearIsometryEquiv.apply_symm_apply]
+  have hcoord := integral_abs_inner_rpow_mul_exp_neg_sq_norm hm hp hu
   have hint1 : Integrable fun h : E ↦ |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2) := by
     refine Integrable.of_integral_ne_zero ?_
     rw [hcoord]
@@ -207,31 +239,12 @@ private lemma lintegral_eNorm_inner_rpow_unit [Nontrivial E] {p : ℝ} (hp : -1 
     refine Integrable.of_integral_ne_zero ?_
     rw [integral_norm_rpow_mul_exp_neg_sq_norm hp]
     positivity
-  set g : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ p * Real.exp (-r ^ 2)) with hg
+  set g : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ p * Real.exp (-r ^ 2))
   have hpol := lintegral_comp_norm_mul_comp_direction (E := E) (g := g) (by fun_prop)
     (F := fun x ↦ ‖⟪u, x⟫_ℝ‖ₑ ^ p) (by fun_prop)
   have hl : ∫⁻ h : E, g ‖h‖ * ‖⟪u, ‖h‖⁻¹ • h⟫_ℝ‖ₑ ^ p =
-      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hint1 (ae_of_all _ fun h ↦ by positivity)]
-    refine lintegral_congr_ae ?_
-    -- for `p < 0` the points orthogonal to `u` have to be left out
-    have hnull : ∀ᵐ h : E, ⟪u, h⟫_ℝ ≠ 0 := by
-      have h := Measure.addHaar_submodule volume (LinearMap.ker (innerSL ℝ u : E →ₗ[ℝ] ℝ))
-        fun h ↦ by
-          simpa [hu] using (h ▸ Submodule.mem_top : u ∈ LinearMap.ker (innerSL ℝ u).toLinearMap)
-      exact compl_mem_ae_iff.2 (by simpa using h)
-    filter_upwards [hnull] with h hi
-    have hh : h ≠ 0 := fun h0 ↦ hi (by rw [h0, inner_zero_right])
-    have hh' : 0 < ‖h‖ := norm_pos_iff.2 hh
-    have hi' : 0 < |⟪u, ‖h‖⁻¹ • h⟫_ℝ| := by
-      rw [inner_smul_right]
-      exact abs_pos.2 (mul_ne_zero (inv_ne_zero hh'.ne') hi)
-    rw [hg, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_pos hi',
-      ← ENNReal.ofReal_mul (by positivity), inner_smul_right, abs_mul, abs_inv, abs_norm,
-      Real.mul_rpow (by positivity) (abs_nonneg _), Real.inv_rpow hh'.le]
-    congr 1
-    have := (Real.rpow_pos_of_pos hh' p).ne'
-    field_simp
+      ENNReal.ofReal (∫ h : E, |⟪u, h⟫_ℝ| ^ p * Real.exp (-‖h‖ ^ 2)) :=
+    lintegral_ofReal_rpow_mul_eNorm_inner_direction hu hint1
   have hr : ∫⁻ h : E, g ‖h‖ = ENNReal.ofReal (∫ h : E, ‖h‖ ^ p * Real.exp (-‖h‖ ^ 2)) :=
     (ofReal_integral_eq_lintegral_ofReal hint2 (ae_of_all _ fun h ↦ by positivity)).symm
   rw [hl, hr, hcoord, integral_norm_rpow_mul_exp_neg_sq_norm hp] at hpol
