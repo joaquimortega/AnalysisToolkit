@@ -78,6 +78,32 @@ private lemma tendsto_sum_const_mul_measure_thickening {X ι : Type*} [MetricSpa
   exact (tendsto_measure_thickening_of_isClosed
     ⟨1, one_pos, (hP i hi).isBounded.thickening.measure_lt_top.ne⟩ (hP i hi).isClosed).comp h1
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T3Space M]
+  [SecondCountableTopology M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- A manifold on which a set with smooth boundary has a boundary point has positive dimension. -/
+private lemma nontrivial_of_hasSmoothBoundary {A : Set M} (hsm : HasSmoothBoundary I A) {p : M}
+    (hp : p ∈ frontier A) : Nontrivial E := by
+  obtain ⟨W, -, -, ρ, -, -, hρ, -⟩ := hsm p hp
+  by_contra hE
+  have : Subsingleton (TangentSpace I p) := not_nontrivial_iff_subsingleton.1 hE
+  exact hρ (Subsingleton.elim _ _)
+
+/-- The estimate of the sum of the measures of the projections `v i` of the pieces, of areas `w i`,
+in dimension `n`. -/
+private lemma sum_pow_mul_lt {ι : Type*} [Fintype ι] {c S r : ℝ≥0∞} {n : ℕ} (hn : 1 ≤ n)
+    {v w : ι → ℝ≥0∞} (hv : ∀ i, v i ≤ c ^ (n - 1) * w i) (hw : ∑ i, w i ≤ S)
+    (h : c ^ (2 * n + 1) * S < r) : ∑ i, c ^ (n + 2) * v i < r := by
+  refine lt_of_le_of_lt ?_ h
+  calc ∑ i, c ^ (n + 2) * v i ≤ ∑ i, c ^ (2 * n + 1) * w i := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [show 2 * n + 1 = (n + 2) + (n - 1) by omega, pow_add _ (n + 2), mul_assoc]
+        exact mul_le_mul_right (hv i) _
+    _ ≤ c ^ (2 * n + 1) * S := by
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_right hw _
+
 /-- **The upper Minkowski content of a smooth boundary is at most its area**:
 `|A_ε| ≤ |A| + ε r` for small `ε > 0`, for every `r > |∂A|`. -/
 theorem HasSmoothBoundary.eventually_riemannianVolume_thickening_le {A : Set M}
@@ -94,11 +120,7 @@ theorem HasSmoothBoundary.eventually_riemannianVolume_thickening_le {A : Set M}
     obtain ⟨a, ha, hxa⟩ := (Metric.mem_thickening_iff_exists_edist_lt _ _).1 hx
     obtain ⟨q, hq, -⟩ := exists_mem_frontier_edist_lt (I := I) hA hxA ha hxa
     simp [hfr] at hq
-  have : Nontrivial E := by
-    obtain ⟨W, -, -, ρ, -, -, hρ, -⟩ := hsm p hp
-    by_contra hE
-    have : Subsingleton (TangentSpace I p) := not_nontrivial_iff_subsingleton.1 hE
-    exact hρ (Subsingleton.elim _ _)
+  have : Nontrivial E := nontrivial_of_hasSmoothBoundary hsm hp
   set ℋ := hypersurfaceMeasure I M
   have htop : ℋ (frontier A) ≠ ⊤ := hr.ne_top
   set n := finrank ℝ E
@@ -119,17 +141,8 @@ theorem HasSmoothBoundary.eventually_riemannianVolume_thickening_le {A : Set M}
       (𝓝 (∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i))) :=
     tendsto_sum_const_mul_measure_thickening volume (fun i _ ↦ hPc i)
       (ENNReal.pow_ne_top ENNReal.coe_ne_top) (by positivity)
-  have hVr : ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i) < r := by
-    have hn : 1 ≤ n := finrank_pos
-    refine lt_of_le_of_lt ?_ hηr
-    calc ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i)
-        ≤ ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (K i) := by
-          refine Finset.sum_le_sum fun i _ ↦ ?_
-          rw [show 2 * n + 1 = (n + 2) + (n - 1) by omega, pow_add _ (n + 2), mul_assoc]
-          exact mul_le_mul_right (hPvol i) _
-      _ ≤ ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (frontier A) := by
-          rw [← Finset.mul_sum]
-          exact mul_le_mul_right hKsum _
+  have hVr : ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i) < r :=
+    sum_pow_mul_lt finrank_pos hPvol hKsum hηr
   -- conclusion
   have hpiece := eventually_all.2 fun i ↦
     (Φ i).eventually_volume_le hη1 (hs i) (hKsub i)

@@ -199,6 +199,50 @@ private theorem exists_null_radius (hη : η < 1) [MeasurableSpace M] [BorelSpac
   rwa [inter_eq_left.2 fun x (hx : x ∈ S s) ↦ hx.1.1] at hs
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
+/-- In the chart, a point outside `A` at distance less than `ε` of a point `q` of `∂A`, both in the
+cylinder, lies in a thin slab above the graph, over a neighbourhood of the projection of `q`. -/
+private theorem dist_fst_lt_and_mem_slab {x q : M} (hx : x ∈ Φ.chart.source)
+    (hx1 : dist (Φ.chart x).fst Φ.base < Φ.radius)
+    (hx2 : dist (Φ.chart x).snd (Φ.graph Φ.base) < Φ.radius) (hq : q ∈ Φ.chart.source)
+    (hq1 : dist (Φ.chart q).fst Φ.base < Φ.radius)
+    (hq2 : dist (Φ.chart q).snd (Φ.graph Φ.base) < Φ.radius) (hxA : x ∉ A) (hqA : q ∈ frontier A)
+    {ε : ℝ}
+    (hxq : letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+      edist x q < ENNReal.ofReal ε) :
+    dist (Φ.chart x).fst (Φ.chart q).fst < (1 + η) * ε ∧
+      (Φ.chart x).snd - Φ.graph (Φ.chart x).fst ∈ Icc 0 ((1 + η) * ((1 + η) * ε)) := by
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  set ε' : ℝ := (1 + η) * ε
+  have hd : dist (Φ.chart x) (Φ.chart q) < ε' := by
+    rw [← edist_lt_ofReal]
+    refine (Φ.lipschitz hx hq).trans_lt ?_
+    rw [show ε' = (1 + η) * ε from rfl,
+      ENNReal.ofReal_mul (by positivity), ← NNReal.coe_one, ← NNReal.coe_add,
+      ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.mul_lt_mul_right (by simp) ENNReal.coe_ne_top hxq
+  have hfst : dist (Φ.chart x).fst (Φ.chart q).fst < ε' := by
+    refine lt_of_le_of_lt ?_ hd
+    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_fst]
+    exact WithLp.norm_fst_le _ _
+  have hsnd : dist (Φ.chart x).snd (Φ.chart q).snd < ε' := by
+    refine lt_of_le_of_lt ?_ hd
+    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_snd]
+    exact WithLp.norm_snd_le _ _
+  have hzq := Φ.eq_graph q hq hq1 hq2 hqA
+  have hge : Φ.graph (Φ.chart x).fst ≤ (Φ.chart x).snd :=
+    not_lt.1 fun h ↦ hxA ((Φ.mem_iff x hx hx1 hx2).2 h)
+  have hle : (Φ.chart x).snd - Φ.graph (Φ.chart x).fst ≤ (1 + η) * ε' := by
+    have h1 := Φ.lipschitz_graph.dist_le_mul (Φ.chart q).fst (Φ.chart x).fst
+    rw [dist_comm (Φ.chart q).fst, Real.dist_eq] at h1
+    have h2 : (η : ℝ) * dist (Φ.chart x).fst (Φ.chart q).fst ≤ η * ε' :=
+      mul_le_mul_of_nonneg_left hfst.le η.coe_nonneg
+    rw [Real.dist_eq, hzq] at hsnd
+    have h3 := (abs_lt.1 hsnd).2
+    have h4 := (le_abs_self _).trans (h1.trans h2)
+    linarith
+  exact ⟨hfst, sub_nonneg.2 hge, hle⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] in
 /-- The points outside `A` close to a piece `K` of `∂A` in a box are, in the chart, in a thin slab
 above the graph, over a neighbourhood of the projection of `K`. -/
 private theorem subset_image_symm_slab (hη : η < 1) {s : ℝ} (hs : s < Φ.radius) {K : Set M}
@@ -221,7 +265,6 @@ private theorem subset_image_symm_slab (hη : η < 1) {s : ℝ} (hs : s < Φ.rad
     exact ⟨hxs, h1.trans_lt hs, h2.trans_lt (Φ.height_lt_radius hη)⟩
   obtain ⟨δ, hδ, hsub⟩ := (Φ.isCompact_box hη hs).exists_thickening_subset_open hOo hbO
   filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
-  set ε' : ℝ := (1 + η) * ε with hε'
   rintro x ⟨hxA, q, hqK, hxq⟩
   have hqb := (hK hqK).2
   have hxO : x ∈ O := by
@@ -229,34 +272,9 @@ private theorem subset_image_symm_slab (hη : η < 1) {s : ℝ} (hs : s < Φ.rad
     exact hxq.trans_le (ENNReal.ofReal_le_ofReal hε.2.le)
   obtain ⟨hxs, hx1, hx2⟩ := hxO
   obtain ⟨hqs, hq1, hq2⟩ := hbO hqb
-  have hd : dist (Φ.chart x) (Φ.chart q) < ε' := by
-    rw [← edist_lt_ofReal]
-    refine (Φ.lipschitz hxs hqs).trans_lt ?_
-    rw [hε', ENNReal.ofReal_mul (by positivity), ← NNReal.coe_one, ← NNReal.coe_add,
-      ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.mul_lt_mul_right (by simp) ENNReal.coe_ne_top hxq
-  have hfst : dist (Φ.chart x).fst (Φ.chart q).fst < ε' := by
-    refine lt_of_le_of_lt ?_ hd
-    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_fst]
-    exact WithLp.norm_fst_le _ _
-  have hsnd : dist (Φ.chart x).snd (Φ.chart q).snd < ε' := by
-    refine lt_of_le_of_lt ?_ hd
-    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_snd]
-    exact WithLp.norm_snd_le _ _
-  have hzq := Φ.eq_graph q hqs hq1 hq2 (hK hqK).1
-  have hge : Φ.graph (Φ.chart x).fst ≤ (Φ.chart x).snd :=
-    not_lt.1 fun h ↦ hxA ((Φ.mem_iff x hxs hx1 hx2).2 h)
-  have hle : (Φ.chart x).snd - Φ.graph (Φ.chart x).fst ≤ (1 + η) * ε' := by
-    have h1 := Φ.lipschitz_graph.dist_le_mul (Φ.chart q).fst (Φ.chart x).fst
-    rw [dist_comm (Φ.chart q).fst, Real.dist_eq] at h1
-    have h2 : (η : ℝ) * dist (Φ.chart x).fst (Φ.chart q).fst ≤ η * ε' :=
-      mul_le_mul_of_nonneg_left hfst.le η.coe_nonneg
-    rw [Real.dist_eq, hzq] at hsnd
-    have h3 := (abs_lt.1 hsnd).2
-    have h4 := (le_abs_self _).trans (h1.trans h2)
-    linarith
-  refine ⟨Φ.chart x, ⟨⟨?_, sub_nonneg.2 hge, hle⟩, Φ.chart.map_source hxs⟩,
-    Φ.chart.left_inv hxs⟩
+  obtain ⟨hfst, hslab⟩ :=
+    Φ.dist_fst_lt_and_mem_slab hxs hx1 hx2 hqs hq1 hq2 hxA (hK hqK).1 hxq
+  refine ⟨Φ.chart x, ⟨⟨?_, hslab⟩, Φ.chart.map_source hxs⟩, Φ.chart.left_inv hxs⟩
   exact Metric.mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hqK, hfst⟩
 
 /-- **One piece.** The points outside `A` within distance `ε` of a compact piece `K` of `∂A` in a
