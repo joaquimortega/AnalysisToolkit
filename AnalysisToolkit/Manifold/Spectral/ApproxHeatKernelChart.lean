@@ -520,8 +520,9 @@ private lemma integral_sq_chartGaussian (hχ : IsChartCutoff r χ)
   have hUm : MeasurableSet U := measurableSet_closedBall
   set A := chartGram I p y
   set Γ : ℝ → E → ℝ := fun s ↦ gaussian (finBasis ℝ E) A s
+  -- unfold `Γ`
   change _ = ∫ x, U.indicator (fun x ↦ chartDensity I p x * χ (x - y) ^ 2) x *
-    Γ (s / 2) (x - y) ∂(finBasis ℝ E).addHaar -- unfold `Γ`
+    Γ (s / 2) (x - y) ∂(finBasis ℝ E).addHaar
   set Φ : E → ℝ := U.indicator fun x ↦ chartDensity I p x * χ (x - y) ^ 2 with hΦ
   have h := integral_mul_chartLift (I := I) (p := p) (y := y) hUm hUt hball
     (hχ.mul_eq_zero (Γ s)) (F := fun t ↦ t ^ 2) (zero_pow two_ne_zero) (fun _ ↦ 1)
