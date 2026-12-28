@@ -294,6 +294,41 @@ private lemma hopfQuadMap_liftReflection (v : Sph 2) (ζ : EuclideanSpace ℂ (F
   simp only [inner_neg_right, one_pow, one_smul, RCLike.ofReal_real_eq_id, id, div_one]
   module
 
+/-- The image of the uniform measure of `𝕊³` under the Hopf map is invariant under the
+reflections. -/
+private lemma map_reflection_map_hopfSphere (v : EuclideanSpace ℝ (Fin 3)) :
+    ((uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere).map
+        (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) =
+      (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere := by
+  have hπ : Measurable hopfSphere := continuous_hopfSphere.measurable
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h : (fun x : Sph 2 ↦ (ℝ ∙ (0 : EuclideanSpace ℝ (Fin 3)))ᗮ.reflection • x) = id := by
+      ext1 x
+      refine Subtype.ext ?_
+      rw [LinearIsometryEquiv.coe_smul_unitSphere]
+      exact Submodule.reflection_mem_subspace_eq_self (by simp)
+    rw [h, Measure.map_id]
+  set u : Sph 2 := ⟨‖v‖⁻¹ • v, by simp [norm_smul, hv]⟩
+  have hspan : (ℝ ∙ v) = ℝ ∙ (u : EuclideanSpace ℝ (Fin 3)) :=
+    (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (by simpa using hv)) v).symm
+  have hcomm : (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) ∘ hopfSphere =
+      hopfSphere ∘ Subtype.map (liftReflection u) fun x hx ↦ by simpa using hx := by
+    ext1 ζ
+    refine Subtype.ext ?_
+    -- both sides as points of `ℝ³`
+    change (((ℝ ∙ v)ᗮ.reflection • hopfSphere ζ : Sph 2) : EuclideanSpace ℝ (Fin 3)) =
+      hopfQuadMap (liftReflection u ζ)
+    rw [LinearIsometryEquiv.coe_smul_unitSphere]
+    -- the point of the sphere `hopfSphere ζ` is `hopfQuadMap ζ`
+    change (ℝ ∙ v)ᗮ.reflection (hopfQuadMap ζ) = hopfQuadMap (liftReflection u ζ)
+    rw [hopfQuadMap_liftReflection]
+    simp only [hspan]
+  have hs : Measurable fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x :=
+    (continuous_const_smul _).measurable
+  rw [Measure.map_map hs hπ, hcomm, ← Measure.map_map hπ
+    ((liftReflection u).continuous.measurable.subtype_map _),
+    LinearIsometryEquiv.map_uniformSphereMeasure]
+
 /-- The Hopf map sends the uniform measure of `𝕊³` to the one of `𝕊²`. -/
 theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere =
     normSphereMeasure 2 := by
@@ -304,32 +339,8 @@ theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map
     rw [hν, Measure.map_apply hπ .univ, preimage_univ, measure_univ]⟩
   -- invariance under reflections
   have hrefl (v : EuclideanSpace ℝ (Fin 3)) :
-      ν.map (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) = ν := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · have h : (fun x : Sph 2 ↦ (ℝ ∙ (0 : EuclideanSpace ℝ (Fin 3)))ᗮ.reflection • x) = id := by
-        ext1 x
-        refine Subtype.ext ?_
-        rw [LinearIsometryEquiv.coe_smul_unitSphere]
-        exact Submodule.reflection_mem_subspace_eq_self (by simp)
-      rw [h, Measure.map_id]
-    set u : Sph 2 := ⟨‖v‖⁻¹ • v, by simp [norm_smul, hv]⟩
-    have hspan : (ℝ ∙ v) = ℝ ∙ (u : EuclideanSpace ℝ (Fin 3)) :=
-      (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (by simpa using hv)) v).symm
-    have hcomm : (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) ∘ hopfSphere =
-        hopfSphere ∘ Subtype.map (liftReflection u) fun x hx ↦ by simpa using hx := by
-      ext1 ζ
-      refine Subtype.ext ?_
-      change (((ℝ ∙ v)ᗮ.reflection • hopfSphere ζ : Sph 2) : EuclideanSpace ℝ (Fin 3)) =
-        hopfQuadMap (liftReflection u ζ)
-      rw [LinearIsometryEquiv.coe_smul_unitSphere]
-      change (ℝ ∙ v)ᗮ.reflection (hopfQuadMap ζ) = hopfQuadMap (liftReflection u ζ)
-      rw [hopfQuadMap_liftReflection]
-      simp only [hspan]
-    have hs : Measurable fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x :=
-      (continuous_const_smul _).measurable
-    rw [hν, Measure.map_map hs hπ, hcomm, ← Measure.map_map hπ
-      ((liftReflection u).continuous.measurable.subtype_map _),
-      LinearIsometryEquiv.map_uniformSphereMeasure]
+      ν.map (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) = ν :=
+    map_reflection_map_hopfSphere v
   -- invariance under all isometries
   have hall (A : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3)) :
       ν.map (fun x : Sph 2 ↦ A • x) = ν := by

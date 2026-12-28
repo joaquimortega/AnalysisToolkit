@@ -224,6 +224,93 @@ private theorem integral_Ioi_pow_mul_bump_sq_pos (n : ℕ) (χ : ContDiffBump (1
   · refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun r (hr : 0 < r) ↦ ?_)
     exact mul_nonneg (pow_nonneg hr.le _) χ.nonneg
 
+/-- A bump of `‖z‖²` about `1` with radius `1/2` vanishes near the origin. -/
+private theorem eventuallyEq_zero_bump_norm_sq (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2) :
+    (fun z : Amb d ↦ χ (‖z‖ ^ 2)) =ᶠ[𝓝 0] 0 := by
+  have h : ∀ᶠ z : Amb d in 𝓝 0, ‖z‖ ^ 2 < 1 / 2 :=
+    (continuous_norm.pow 2).continuousAt.eventually_lt continuousAt_const (by simp)
+  filter_upwards [h] with z hz
+  refine χ.zero_of_le_dist ?_
+  rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith), hχ]
+  linarith
+
+/-- A radial cut-off about the sphere of a field of class `C¹` away from the origin is of class
+`C¹`. -/
+private theorem contDiff_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2)
+    {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ) :
+    ContDiff ℝ 1 fun z ↦ χ (‖z‖ ^ 2) • W z := by
+  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
+  by_cases hz : z = 0
+  · subst hz
+    refine (contDiffAt_const (c := (0 : Amb d))).congr_of_eventuallyEq ?_
+    filter_upwards [eventuallyEq_zero_bump_norm_sq χ hχ] with y hy
+    simp [hy]
+  · exact (χ.contDiff.comp (contDiff_norm_sq ℝ)).contDiffAt.smul
+      (hW.contDiffAt (isOpen_compl_singleton.mem_nhds hz))
+
+/-- A radial cut-off about the sphere has compact support. -/
+private theorem hasCompactSupport_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ))
+    (hχ : χ.rOut = 1 / 2) (W : Amb d → Amb d) :
+    HasCompactSupport fun z ↦ χ (‖z‖ ^ 2) • W z := by
+  refine HasCompactSupport.intro (isCompact_closedBall (0 : Amb d) 2) fun z hz ↦ ?_
+  have h2 : 2 < ‖z‖ := by simpa using hz
+  have : χ (‖z‖ ^ 2) = 0 := by
+    refine χ.zero_of_le_dist ?_
+    have : (4 : ℝ) ≤ ‖z‖ ^ 2 := by nlinarith
+    rw [Real.dist_eq, abs_of_nonneg (by linarith), hχ]
+    linarith
+  simp [this]
+
+/-- The divergence of a radial cut-off of a field normal to the radius. -/
+private theorem divergence_bump_norm_sq_smul (χ : ContDiffBump (1 : ℝ)) (hχ : χ.rOut = 1 / 2)
+    {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ) (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) (z : Amb d) :
+    divergence (fun y ↦ χ (‖y‖ ^ 2) • W y) z = χ (‖z‖ ^ 2) * divergence W z := by
+  by_cases hz : z = 0
+  · subst hz
+    have hβ0 := eventuallyEq_zero_bump_norm_sq (d := d) χ hχ
+    have h0 : (fun y ↦ χ (‖y‖ ^ 2) • W y) =ᶠ[𝓝 0] fun _ ↦ 0 := by
+      filter_upwards [hβ0] with y hy
+      simp [hy]
+    have h1 : χ (‖(0 : Amb d)‖ ^ 2) = 0 := hβ0.self_of_nhds
+    rw [divergence, h0.fderiv_eq, h1]
+    simp
+  exact divergence_comp_norm_sq_smul
+    ((χ.contDiff (n := 1)).differentiable one_ne_zero _)
+    ((hW.differentiableOn one_ne_zero).differentiableAt (isOpen_compl_singleton.mem_nhds hz))
+    (hperp z)
+
+/-- Polar coordinates: the integral of the divergence of a radial cut-off of a field homogeneous
+of degree `0` is a radial integral times the integral over the sphere. -/
+private theorem integral_divergence_bump_norm_sq_smul (hd : 0 < d) (χ : ContDiffBump (1 : ℝ))
+    (hχ : χ.rOut = 1 / 2) {W : Amb d → Amb d} (hW : ContDiffOn ℝ 1 W {0}ᶜ)
+    (hhom : ∀ t : ℝ, 0 < t → ∀ z, W (t • z) = W z) (hperp : ∀ z, ⟪z, W z⟫_ℝ = 0) :
+    ∫ z, divergence (fun y ↦ χ (‖y‖ ^ 2) • W y) z =
+      (∫ r in Ioi (0 : ℝ), r ^ (d - 1) * χ (r ^ 2)) *
+        ∫ x : Sph d, divergence W x ∂sphereMeasure d := by
+  set Z : Amb d → Amb d := fun z ↦ χ (‖z‖ ^ 2) • W z with hZdef
+  have hZint : Integrable (divergence Z) := by
+    refine (continuous_divergence_of_contDiff
+      (contDiff_bump_norm_sq_smul χ hχ hW)).integrable_of_hasCompactSupport ?_
+    refine ((hasCompactSupport_bump_norm_sq_smul χ hχ W).fderiv ℝ).comp_left
+      (g := fun L : Amb d →L[ℝ] Amb d ↦
+        LinearMap.trace ℝ (Amb d) (L : Amb d →ₗ[ℝ] Amb d)) ?_
+    simp
+  rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hZint]
+  set k : ℕ := Module.finrank ℝ (Amb d) - 1 with hk
+  have hkd : k = d := by simp [hk]
+  have hin : ∀ u : Sph d, (∫ r in Ioi (0 : ℝ), r ^ k • divergence Z (r • (u : Amb d))) =
+      (∫ r in Ioi (0 : ℝ), r ^ (d - 1) * χ (r ^ 2)) * divergence W u := by
+    intro u
+    rw [← integral_mul_const]
+    refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+    have hpow : r ^ d = r ^ (d - 1) * r := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
+    have hnorm : ‖r • (u : Amb d)‖ = r := by simp [norm_smul, abs_of_pos hr]
+    simp only [hZdef, divergence_bump_norm_sq_smul χ hχ hW hperp, hnorm,
+      divergence_smul_of_homogeneous hhom hr, smul_eq_mul, hkd, hpow]
+    field_simp
+  simp only [hin]
+  rw [integral_const_mul]
+
 /-- The integral over the sphere of the divergence of a field homogeneous of degree `0` and
 normal to the radius vanishes. -/
 private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d}
@@ -237,80 +324,12 @@ private theorem integral_divergence_sphere_eq_zero {W : Amb d → Amb d}
       filter_upwards [isOpen_compl_singleton.mem_nhds (ne_zero_of_mem_unit_sphere x)] with z hz
       exact eq_zero_of_inner_eq_zero_of_dim_zero hz (by rw [real_inner_comm, hperp])
     simp [divergence, h0.fderiv_eq]
+  -- the cut-off field has compact support, so the integral of its divergence vanishes
   let χ : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-  set β : Amb d → ℝ := fun z ↦ χ (‖z‖ ^ 2) with hβ
-  have hβs : ContDiff ℝ 1 β := χ.contDiff.comp (contDiff_norm_sq ℝ)
-  have hβ0 : β =ᶠ[𝓝 0] 0 := by
-    have h : ∀ᶠ z : Amb d in 𝓝 0, ‖z‖ ^ 2 < 1 / 2 :=
-      (continuous_norm.pow 2).continuousAt.eventually_lt continuousAt_const (by simp)
-    filter_upwards [h] with z hz
-    refine χ.zero_of_le_dist ?_
-    rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith)]
-    change (1 / 2 : ℝ) ≤ 1 - ‖z‖ ^ 2
-    linarith
-  set Z : Amb d → Amb d := fun z ↦ β z • W z with hZdef
-  have hZ : ContDiff ℝ 1 Z := by
-    refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    by_cases hz : z = 0
-    · subst hz
-      refine (contDiffAt_const (c := (0 : Amb d))).congr_of_eventuallyEq ?_
-      filter_upwards [hβ0] with y hy
-      simp [hZdef, hy]
-    · exact hβs.contDiffAt.smul (hW.contDiffAt (isOpen_compl_singleton.mem_nhds hz))
-  have hZc : HasCompactSupport Z := by
-    refine HasCompactSupport.intro (isCompact_closedBall (0 : Amb d) 2) fun z hz ↦ ?_
-    have h2 : 2 < ‖z‖ := by simpa using hz
-    have : β z = 0 := by
-      refine χ.zero_of_le_dist ?_
-      have : (4 : ℝ) ≤ ‖z‖ ^ 2 := by nlinarith
-      rw [Real.dist_eq, abs_of_nonneg (by linarith)]
-      change (1 / 2 : ℝ) ≤ ‖z‖ ^ 2 - 1
-      linarith
-    simp [hZdef, this]
-  have hdivZ : ∀ z, divergence Z z = β z * divergence W z := by
-    intro z
-    by_cases hz : z = 0
-    · subst hz
-      have h0 : Z =ᶠ[𝓝 0] fun _ ↦ 0 := by
-        filter_upwards [hβ0] with y hy
-        simp [hZdef, hy]
-      rw [divergence, h0.fderiv_eq, hβ0.self_of_nhds]
-      simp
-    exact divergence_comp_norm_sq_smul
-      ((χ.contDiff (n := 1)).differentiable one_ne_zero _)
-      ((hW.differentiableOn one_ne_zero).differentiableAt (isOpen_compl_singleton.mem_nhds hz))
-      (hperp z)
-  have hZint : Integrable (divergence Z) := by
-    refine (continuous_divergence_of_contDiff hZ).integrable_of_hasCompactSupport ?_
-    refine (hZc.fderiv ℝ).comp_left (g := fun L : Amb d →L[ℝ] Amb d ↦
-      LinearMap.trace ℝ (Amb d) (L : Amb d →ₗ[ℝ] Amb d)) ?_
-    simp
-  have h0 := integral_divergence_eq_zero hZ hZc
-  rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hZint] at h0
-  set k : ℕ := Module.finrank ℝ (Amb d) - 1 with hk
-  have hkd : k = d := by simp [hk]
-  set ρ : ℝ → ℝ := fun r ↦ r ^ k * (χ (r ^ 2) * r⁻¹) with hρ
-  have hin : ∀ u : Sph d, (∫ r in Ioi (0 : ℝ), r ^ k • divergence Z (r • (u : Amb d))) =
-      (∫ r in Ioi (0 : ℝ), ρ r) * divergence W u := by
-    intro u
-    rw [← integral_mul_const]
-    refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    rw [hdivZ, divergence_smul_of_homogeneous hhom hr, smul_eq_mul]
-    have : β (r • (u : Amb d)) = χ (r ^ 2) := by
-      simp [hβ, norm_smul]
-    rw [this, hρ]
-    ring
-  simp only [hin] at h0
-  rw [integral_const_mul] at h0
-  have hρeq : EqOn ρ (fun r ↦ r ^ (k - 1) * χ (r ^ 2)) (Ioi 0) := by
-    intro r (hr : 0 < r)
-    have : r ^ k = r ^ (k - 1) * r := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-    simp only [hρ, this]
-    field_simp
-  have hpos : 0 < ∫ r in Ioi (0 : ℝ), ρ r := by
-    rw [setIntegral_congr_fun measurableSet_Ioi hρeq]
-    exact integral_Ioi_pow_mul_bump_sq_pos _ χ rfl
-  exact (mul_eq_zero.1 h0).resolve_left hpos.ne'
+  have h0 := integral_divergence_eq_zero (contDiff_bump_norm_sq_smul χ rfl hW)
+    (hasCompactSupport_bump_norm_sq_smul χ rfl W)
+  rw [integral_divergence_bump_norm_sq_smul hd χ rfl hW hhom hperp] at h0
+  exact (mul_eq_zero.1 h0).resolve_left (integral_Ioi_pow_mul_bump_sq_pos _ χ rfl).ne'
 
 /-- The trace of a continuous operator of rank one. -/
 private theorem trace_clm_smulRight (c : Amb d →L[ℝ] ℝ) (v : Amb d) :
