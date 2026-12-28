@@ -18,7 +18,8 @@ of a Euclidean space of dimension `d`, for a unit vector `e`.
 ## Main definitions and results
 
 * `bbmConst d p`: the constant `K_{d,p}`.
-* `bbmConst_pos`, `bbmConst_one`, `bbmConst_two`, `bbmConst_two_one`: positivity and values.
+* `bbmConst_pos`, `bbmConst_zero_left`, `bbmConst_one_left`, `bbmConst_one`, `bbmConst_two`,
+  `bbmConst_two_one`: positivity and values.
 * `lintegral_comp_norm_mul_comp_direction`: polar coordinates for a product of a radial function and
   a function of the direction.
 * `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} ‖v‖^p`, for the uniform probability
@@ -42,7 +43,8 @@ open scoped ENNReal InnerProductSpace
 namespace AnalysisToolkit
 
 /-- The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations. It
-is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d` (`lintegral_eNorm_inner_rpow`). -/
+is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d` (`lintegral_eNorm_inner_rpow`); the name
+stands for Bourgain–Brezis–Mironescu. It is `0` for `d = 0`, where the sphere is empty. -/
 @[expose] def bbmConst (d : ℕ) (p : ℝ) : ℝ :=
   Real.Gamma ((d : ℝ) / 2) * Real.Gamma ((p + 1) / 2) /
     (Real.Gamma (((d : ℝ) + p) / 2) * √Real.pi)
@@ -50,17 +52,30 @@ is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d` (`lintegral_eNo
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- `K_{d,p} > 0` for `d ≥ 1`, `p > 0`. -/
-theorem bbmConst_pos {d : ℕ} (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) : 0 < bbmConst d p := by
-  have : (0 : ℝ) < d := by exact_mod_cast hd
-  have := Real.Gamma_pos_of_pos (s := (d : ℝ) / 2) (by positivity)
-  have := Real.Gamma_pos_of_pos (s := (p + 1) / 2) (by positivity)
-  have := Real.Gamma_pos_of_pos (s := ((d : ℝ) + p) / 2) (by positivity)
+/-- `K_{0,p} = 0`: the sphere of a space of dimension `0` is empty. -/
+@[simp]
+theorem bbmConst_zero_left (p : ℝ) : bbmConst 0 p = 0 := by simp [bbmConst, Real.Gamma_zero]
+
+/-- `K_{d,p} > 0` for `d ≥ 1`, `p > -1`. -/
+theorem bbmConst_pos {d : ℕ} (hd : 1 ≤ d) {p : ℝ} (hp : -1 < p) : 0 < bbmConst d p := by
+  have h : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have := Real.Gamma_pos_of_pos (s := (d : ℝ) / 2) (by linarith)
+  have := Real.Gamma_pos_of_pos (s := (p + 1) / 2) (by linarith)
+  have := Real.Gamma_pos_of_pos (s := ((d : ℝ) + p) / 2) (by linarith)
   unfold bbmConst
   positivity
 
-/-- `K_{d,2} = 1/d`. -/
-theorem bbmConst_two {d : ℕ} (hd : 1 ≤ d) : bbmConst d 2 = 1 / d := by
+/-- `K_{1,p} = 1` for `p > -1`: on the line there is no constant. -/
+theorem bbmConst_one_left {p : ℝ} (hp : -1 < p) : bbmConst 1 p = 1 := by
+  have := Real.Gamma_pos_of_pos (s := ((1 : ℝ) + p) / 2) (by linarith)
+  have : 0 < √Real.pi := by positivity
+  rw [bbmConst, Nat.cast_one, Real.Gamma_one_half_eq, add_comm p 1]
+  field_simp
+
+/-- `K_{d,2} = 1/d`; for `d = 0` both sides are `0`. -/
+theorem bbmConst_two (d : ℕ) : bbmConst d 2 = 1 / d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
   have : (0 : ℝ) < d := by exact_mod_cast hd
   have := Real.Gamma_pos_of_pos (s := (d : ℝ) / 2) (by positivity)
   have h3 : Real.Gamma ((2 + 1) / 2) = √Real.pi / 2 := by
@@ -248,27 +263,5 @@ theorem lintegral_eNorm_inner_rpow [Nontrivial E] {p : ℝ} (hp : 0 < p) (v : E)
     rw [eNorm_mul, eNorm_norm, ENNReal.mul_rpow_of_nonneg _ _ hp.le]
   simp_rw [h]
   rw [lintegral_const_mul _ (by fun_prop), lintegral_eNorm_inner_rpow_unit hp hu, mul_comm]
-
-/-- The truncated means `∫ (|⟨v, ξ⟩| - η)₊^p dσ(ξ)` tend to `K_{d,p} |v|^p` as `η → 0`. -/
-theorem tendsto_lintegral_ofReal_abs_inner_sub_rpow [Nontrivial E] {p : ℝ} (hp : 0 < p) (v : E) :
-    Tendsto (fun η : ℝ ↦ ∫⁻ ξ : Metric.sphere (0 : E) 1,
-        ENNReal.ofReal (|⟪v, (ξ : E)⟫_ℝ| - η) ^ p ∂uniformSphereMeasure E) (𝓝[>] 0)
-      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p)) := by
-  rw [← lintegral_eNorm_inner_rpow hp v]
-  refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ ‖v‖ₑ ^ p)
-    (.of_forall fun η ↦ by fun_prop) ?_ ?_ (ae_of_all _ fun ξ ↦ ?_)
-  · filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-    refine ae_of_all _ fun ξ ↦ ENNReal.rpow_le_rpow ?_ hp.le
-    rw [← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := abs_real_inner_le_norm v (ξ : E)
-    rw [norm_eq_of_mem_sphere ξ, mul_one] at this
-    linarith
-  · rw [lintegral_const, measure_univ, mul_one]
-    exact ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top
-  · refine (ENNReal.continuous_rpow_const.tendsto _).comp ?_
-    rw [Real.eNorm_eq_ofReal_abs]
-    refine ENNReal.tendsto_ofReal (tendsto_nhdsWithin_of_tendsto_nhds ?_)
-    simpa using (tendsto_const_nhds (x := |⟪v, (ξ : E)⟫_ℝ|)).sub (tendsto_id (x := 𝓝 (0 : ℝ)))
 
 end AnalysisToolkit
