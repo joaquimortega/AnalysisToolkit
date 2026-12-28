@@ -301,8 +301,8 @@ private lemma tendsto_interaction_of_close_to_radial {p : ℝ} (hp : 1 ≤ p) {f
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hupp
     (fun i ↦ tsub_le_iff_right.2 (hBA i)) hAB
 
-/-- The case of asymptotically radial mollifiers from the norm representation for radial mollifiers: near the diagonal the
-asymptotically radial mollifiers are replaced by radial ones. -/
+/-- The norm representation for asymptotically radial mollifiers from the one for radial
+mollifiers: near the diagonal the kernels are replaced by radial ones. -/
 private lemma tendsto_interaction_asympRadial_of_forall {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
     (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f) {Ω : Set E}
     (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l p Ω ϱ)
