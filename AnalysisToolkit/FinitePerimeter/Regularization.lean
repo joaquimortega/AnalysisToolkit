@@ -28,7 +28,8 @@ statements for the total variation are in Tau Ceti
 * `lintegral_eNorm_fderiv_normed_convolution_rpow_le`, `interaction_normed_convolution_le`,
   `lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn`: mollification does not increase
   the energies.
-* `gradEnergy_le_liminf`, `interaction_le_liminf_normed_convolution`: lower semicontinuity.
+* `gradEnergy_le_liminf_normed_convolution`, `interaction_le_liminf_normed_convolution`: lower
+  semicontinuity.
 
 For `p > 1` the lower semicontinuity of the energy follows from the weak compactness of bounded sets
 of `L^p`.
@@ -76,7 +77,11 @@ private lemma measurable_enorm_normed (φ : ContDiffBump (0 : E)) :
   φ.continuous_normed.eNorm.measurable
 
 /-- The derivative of the mollification of a weakly differentiable function is the mollification of
-its weak derivative. -/
+its weak derivative.
+
+Tau Ceti has close results: `TauCeti.HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply`
+(`L^p` functions with weak derivative in `L^q`) and
+`TauCeti.hasWeakLineDerivOn_top_iff_convolution`. -/
 theorem fderiv_normed_convolution {f : E → ℝ} {U : E → E →L[ℝ] ℝ}
     (h : HasWeakFDerivOn volume ⊤ f U) (φ : ContDiffBump (0 : E)) (x : E) :
     fderiv ℝ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] f) x =
@@ -174,8 +179,10 @@ theorem lintegral_eNorm_fderiv_normed_convolution_le_totalVariationOn (φ : Cont
   exact φ.totalVariationOn_normed_convolution_le (hf.locallyIntegrableOn _)
     fun _ _ ↦ subset_univ _
 
-/-- **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`. -/
-theorem gradEnergy_le_liminf {φ : ℕ → ContDiffBump (0 : E)}
+/-- **Lower semicontinuity of the Sobolev energy** along mollifications, for `p > 1`. For `p = 1`
+it is false: the right side is then the total variation, and `gradEnergy 1 f = ∞` for the indicator
+of a ball. -/
+theorem gradEnergy_le_liminf_normed_convolution {φ : ℕ → ContDiffBump (0 : E)}
     (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {f : E → ℝ} (hf : LocallyIntegrable f)
     {p : ℝ} (hp : 1 < p) :
     gradEnergy p f ≤ liminf (fun n ↦

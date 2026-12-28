@@ -18,6 +18,9 @@ diagonal the kernels are replaced by radial ones, and the differences are error 
 
 * `tendsto_interaction_of_isAsympRadialMollifier`,
   `tendsto_interaction_one_of_isAsympRadialMollifier`.
+* `IsRadialMollifier.isWeakRadialMollifier`, `IsWeakRadialMollifier.isAsympRadialMollifier`: the
+  relations between the three kinds of mollifiers.
+* `isRadialMollifier_indicator_ball`: an example.
 
 **Provenance.** MR4805837, `LinearStatistics/NormRepresentation.lean` (same author, Apache-2.0).
 The radial profiles are no longer assumed to be nonnegative.
@@ -322,13 +325,18 @@ private lemma tendsto_interaction_asympRadial_of_forall {p : ℝ} (hp : 1 ≤ p)
     · simp only [f', indicator_of_notMem h, image_eq_zero_of_notMem_tsupport h]
   have hfm : Measurable f' := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable.indicator
     (isClosed_tsupport f).measurableSet
+  have hNt : ∫⁻ x, ‖f' x‖ₑ ^ p ≠ ⊤ := by
+    have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (p := ENNReal.ofReal p)
+      (by simpa using hp0) ENNReal.ofReal_ne_top (hf.ae_eq hae).eLpNorm_lt_top
+    rw [ENNReal.toReal_ofReal hp0.le] at h
+    exact h.ne
   simp only [interaction_congr_ae p _ hae] at hL ⊢
   obtain ⟨H, hHm, hHc⟩ := hϱ.exists_radial
   -- the cut-off radius; any number in `(0, 1)` works
   have hδ : (0 : ℝ) < 1 / 2 := by norm_num
   have hδ1 : (1 / 2 : ℝ) < 1 := by norm_num
   refine tendsto_interaction_of_close_to_radial hp hfm
-    (lintegral_eNorm_rpow_ne_top hp0 (hf.ae_eq hae)) (fun x hx ↦ mem_of_indicator_ne_zero hx)
+    hNt (fun x hx ↦ mem_of_indicator_ne_zero hx)
     hϱ.measurable hϱ.symm hϱ.ne_top hHm (hϱ.tendsto_compl_ball _ hδ K hK hs) ?_
     (hL _ (isRadialMollifier_of_asymp hp0 hϱ hK hs hx₀ hHm (hHc K hK hs) hδ hδ1))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hHc K hK hs)
@@ -348,7 +356,7 @@ private lemma eq_zero_of_tsupport_eq_empty {p : ℝ} (hp : 0 < p) {f : E → ℝ
 /-- **Asymptotically radial mollifiers**, `1 < p < ∞`: if `f ∈ L^p` has compact support contained
 in `Ω` and `ϱ i` are asymptotically radial `p`-mollifiers in `Ω`, the double integrals tend to
 `K_{d,p} ∫ ‖Df‖^p`. -/
-theorem tendsto_interaction_of_isAsympRadialMollifier [Nontrivial E] [l.IsCountablyGenerated]
+theorem tendsto_interaction_of_isAsympRadialMollifier [l.IsCountablyGenerated]
     {p : ℝ} (hp : 1 < p) {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
     {Ω : Set E} (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞}
     (hϱ : IsAsympRadialMollifier l p Ω ϱ) :
@@ -362,9 +370,10 @@ theorem tendsto_interaction_of_isAsympRadialMollifier [Nontrivial E] [l.IsCounta
     tendsto_interaction_of_isRadialMollifier (hf.locallyIntegrable (ENNReal.one_le_ofReal.2 hp.le))
       hp hψ
 
-/-- **Asymptotically radial mollifiers**, `p = 1`: the limit is `K_{d,1}` times the total
-variation. -/
-theorem tendsto_interaction_one_of_isAsympRadialMollifier [Nontrivial E] [l.IsCountablyGenerated]
+/-- **Asymptotically radial mollifiers**, `p = 1`: if `f` is integrable with compact support
+contained in `Ω` and `ϱ i` are asymptotically radial `1`-mollifiers in `Ω`, the double integrals
+tend to `K_{d,1}` times the total variation of `f`. -/
+theorem tendsto_interaction_one_of_isAsympRadialMollifier [l.IsCountablyGenerated]
     {f : E → ℝ} (hf : Integrable f) (hc : HasCompactSupport f) {Ω : Set E}
     (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l 1 Ω ϱ) :
     Tendsto (fun i ↦ interaction 1 (ϱ i) f) l
@@ -376,5 +385,91 @@ theorem tendsto_interaction_one_of_isAsympRadialMollifier [Nontrivial E] [l.IsCo
   exact tendsto_interaction_asympRadial_of_forall le_rfl
     (by rwa [ENNReal.ofReal_one, memLp_one_iff_integrable]) hc hs hϱ hx₀ fun _ hψ ↦
     tendsto_interaction_one_of_isRadialMollifier hf.locallyIntegrable hψ
+
+/-! ### Relations between the mollifiers, and an example -/
+
+/-- A family of radial mollifiers is a family of weak radial `p`-mollifiers for every `p ≥ 0`. -/
+theorem IsRadialMollifier.isWeakRadialMollifier {p : ℝ} (hp : 0 ≤ p) {ϱ : ι → ℝ → ℝ≥0∞}
+    (h : IsRadialMollifier E l ϱ) : IsWeakRadialMollifier E l p ϱ := by
+  refine ⟨h.measurable, fun δ hδ ↦ ?_, ?_⟩
+  · have h1 := ENNReal.Tendsto.const_mul (a := (ENNReal.ofReal δ ^ p)⁻¹)
+      (h.tendsto_compl_ball δ hδ) (.inr (by simp [ENNReal.rpow_eq_zero_iff, hδ, hp.not_gt]))
+    rw [mul_zero] at h1
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ ↦ zero_le)
+      fun i ↦ ?_
+    dsimp only
+    rw [← lintegral_const_mul' _ _ (by simp [ENNReal.rpow_eq_zero_iff, hδ, hp.not_gt])]
+    refine setLIntegral_mono' measurableSet_ball.compl fun x hx ↦ ?_
+    rw [div_eq_mul_inv, mul_comm]
+    gcongr
+    simp only [mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] at hx
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx
+  · have h0 := h.tendsto_compl_ball 1 one_pos
+    have h2 := ENNReal.Tendsto.sub h.tendsto_lintegral h0 (Or.inl ENNReal.one_ne_top)
+    rw [tsub_zero] at h2
+    refine h2.congr' ?_
+    filter_upwards [h0.eventually_lt_const zero_lt_one] with i hi
+    rw [← lintegral_add_compl (μ := volume) (fun x : E ↦ ϱ i ‖x‖)
+      (measurableSet_ball (x := (0 : E)) (ε := 1)),
+      ENNReal.add_sub_cancel_right (hi.trans ENNReal.one_lt_top).ne]
+
+/-- Finite weak radial `p`-mollifiers `ϱ i` give the asymptotically radial `p`-mollifiers
+`ϱ i (dist x y)`, in every set. -/
+theorem IsWeakRadialMollifier.isAsympRadialMollifier {p : ℝ} {ϱ : ι → ℝ → ℝ≥0∞}
+    (h : IsWeakRadialMollifier E l p ϱ) (hfin : ∀ i t, ϱ i t ≠ ⊤) (Ω : Set E) :
+    IsAsympRadialMollifier l p Ω fun i (x y : E) ↦ ϱ i (dist x y) := by
+  have hb (x : E) (δ : ℝ) : (dist x) ⁻¹' Iio δ = Metric.ball x δ := by ext y; simp [dist_comm]
+  have hb0 (δ : ℝ) : (fun v : E ↦ ‖v‖) ⁻¹' Iio δ = Metric.ball 0 δ := by ext y; simp
+  have hc (x : E) (δ : ℝ) : (dist x) ⁻¹' (Iio δ)ᶜ = (Metric.ball x δ)ᶜ := by
+    rw [preimage_compl, hb]
+  have hc0 (δ : ℝ) : (fun v : E ↦ ‖v‖) ⁻¹' (Iio δ)ᶜ = (Metric.ball 0 δ)ᶜ := by
+    rw [preimage_compl, hb0]
+  refine ⟨fun i ↦ (h.measurable i).comp (measurable_fst.dist measurable_snd),
+    fun δ hδ K _ _ ↦ ?_, fun K _ _ ↦ ?_, ⟨fun i t ↦ (ϱ i t).toReal,
+      fun i ↦ (h.measurable i).ennreal_toReal, fun K _ _ ↦ ?_⟩,
+    fun i x y ↦ hfin i _, fun i x y ↦ by rw [dist_comm]⟩
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (h.tendsto_compl_ball δ hδ) (fun _ ↦ zero_le) fun i ↦ iSup₂_le fun x _ ↦ le_of_eq ?_
+    have := setLIntegral_preimage_norm_eq_dist x (fun t ↦ ϱ i t / ENNReal.ofReal t ^ p) (Iio δ)ᶜ
+    rw [hc, hc0] at this
+    simpa only [edist_dist, ofReal_norm] using this.symm
+  · have h1 := (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp h.tendsto_ball
+    rw [Metric.tendstoUniformlyOn_iff]
+    intro ε hε
+    filter_upwards [(Metric.tendsto_nhds.1 h1) ε hε] with i hi x _
+    have := setLIntegral_preimage_norm_eq_dist x (ϱ i) (Iio 1)
+    rw [hb, hb0] at this
+    rw [← this, dist_comm]
+    simpa using hi
+  · simp only [sub_self, eNorm_zero, ENNReal.zero_div, lintegral_zero]
+    refine tendsto_const_nhds.congr fun _ ↦ ?_
+    symm
+    exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) zero_le
+
+/-- An example of radial mollifiers: the normalized indicators of the balls of radius
+`1 / (n + 1)`. -/
+theorem isRadialMollifier_indicator_ball : IsRadialMollifier E atTop fun (n : ℕ) ↦
+    (Iio (1 / ((n : ℝ) + 1))).indicator
+      fun _ ↦ (volume (Metric.ball (0 : E) (1 / (n + 1))))⁻¹ := by
+  have hi (n : ℕ) (c : ℝ≥0∞) (x : E) : (Iio (1 / ((n : ℝ) + 1))).indicator (fun _ ↦ c) ‖x‖ =
+      (Metric.ball (0 : E) (1 / (n + 1))).indicator (fun _ ↦ c) x := by
+    by_cases h : ‖x‖ < 1 / ((n : ℝ) + 1)
+    · rw [indicator_of_mem (by exact h), indicator_of_mem (by simpa using h)]
+    · rw [indicator_of_notMem (by exact h), indicator_of_notMem (by simpa using h)]
+  refine ⟨fun n ↦ measurable_const.indicator measurableSet_Iio, ?_, fun δ hδ ↦ ?_⟩
+  · refine tendsto_const_nhds.congr fun n ↦ ?_
+    simp only [hi]
+    rw [lintegral_indicator_const measurableSet_ball, ENNReal.inv_mul_cancel
+      (Metric.measure_ball_pos _ _ (by positivity)).ne' measure_ball_lt_top.ne]
+  · have h1 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [h1.eventually_lt_const hδ] with n hn
+    symm
+    rw [setLIntegral_eq_zero_iff measurableSet_ball.compl]
+    · refine ae_of_all _ fun x hx ↦ ?_
+      simp only [mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] at hx
+      exact indicator_of_notMem (by simpa using hn.le.trans hx) _
+    · exact (measurable_const.indicator measurableSet_Iio).comp measurable_norm
 
 end AnalysisToolkit
