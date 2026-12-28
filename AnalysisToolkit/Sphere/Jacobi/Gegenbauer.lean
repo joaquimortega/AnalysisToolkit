@@ -48,9 +48,7 @@ private theorem eval_one_gegenbauer_real (lam : ℝ) (k : ℕ) :
   push_cast
   ring
 
-/-- **Gegenbauer polynomials are Jacobi polynomials**:
-`C_k^λ = (2λ)_k / (λ + 1/2)_k · P_k^{(λ - 1/2, λ - 1/2)}` for `λ > -1/2`. -/
-theorem gegenbauer_eq_jacobi (k : ℕ) : ∀ lam : ℝ, -(1 / 2) < lam →
+private theorem gegenbauer_eq_jacobi_aux (k : ℕ) : ∀ lam : ℝ, -(1 / 2) < lam →
     Polynomial.gegenbauer lam k =
       Polynomial.C ((ascPochhammer ℝ k).eval (2 * lam) /
           (ascPochhammer ℝ k).eval (lam + 1 / 2)) *
@@ -111,6 +109,15 @@ theorem gegenbauer_eq_jacobi (k : ℕ) : ∀ lam : ℝ, -(1 / 2) < lam →
     rw [hC, Polynomial.eval_C] at h1
     rw [h1, map_zero, sub_eq_zero] at hC
     exact hC
+
+/-- **Gegenbauer polynomials are Jacobi polynomials**:
+`C_k^λ = (2λ)_k / (λ + 1/2)_k · P_k^{(λ - 1/2, λ - 1/2)}` for `λ > -1/2`. -/
+theorem gegenbauer_eq_jacobi {lam : ℝ} (hlam : -(1 / 2) < lam) (k : ℕ) :
+    Polynomial.gegenbauer lam k =
+      Polynomial.C ((ascPochhammer ℝ k).eval (2 * lam) /
+          (ascPochhammer ℝ k).eval (lam + 1 / 2)) *
+        Polynomial.jacobi (lam - 1 / 2) (lam - 1 / 2) k :=
+  gegenbauer_eq_jacobi_aux k lam hlam
 
 /-- A polynomial of degree at most `n` orthogonal to all polynomials of degree less than `n` is a
 multiple of the Jacobi polynomial `P_n^{(α,β)}`, for `α, β > -1`. -/

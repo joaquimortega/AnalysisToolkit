@@ -421,7 +421,7 @@ private theorem gegenbauer_eq_C_mul_jacobi (hd : 1 ≤ d) (k : ℕ) : ℭ[d, k] 
     Polynomial.C ((ascPochhammer ℝ k).eval ((d : ℝ) - 1) / (ascPochhammer ℝ k).eval ((d : ℝ) / 2)) *
       Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) k := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  rw [gegenbauer_eq_jacobi k _ (by linarith),
+  rw [gegenbauer_eq_jacobi (by linarith) k,
     show 2 * (((d : ℝ) - 1) / 2) = d - 1 by ring,
     show ((d : ℝ) - 1) / 2 + 1 / 2 = d / 2 by ring,
     show ((d : ℝ) - 1) / 2 - 1 / 2 = d / 2 - 1 by ring]
