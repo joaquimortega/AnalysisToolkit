@@ -92,33 +92,26 @@ private theorem norm_eval_derivative_le_of_roots {N : ℕ} {p : ℂ[X]} (hp : p.
   rw [h6, norm_mul, ← h7]
   gcongr
 
-/-- The bound `‖N q z - z q' z‖ ≤ N M`: it is the derivative of the reversed polynomial. -/
-private theorem norm_natCast_mul_eval_sub_le {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {M : ℝ}
-    (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖q.eval z‖ ≤ M) {z : ℂ} (hz : ‖z‖ = 1) :
-    ‖N * q.eval z - z * q.derivative.eval z‖ ≤ N * M := by
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at hz
-  set r := q.reflect N with hr
-  have hrdeg : r.natDegree ≤ N := by
+/-- The reversed polynomial `q.reflect N` is `x ^ N q(x⁻¹)`. -/
+private theorem eval_reflect_eq_eval_inv_mul_pow {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N)
+    {x : ℂ} (hx : x ≠ 0) : (q.reflect N).eval x = q.eval x⁻¹ * x ^ N := by
+  have hrdeg : (q.reflect N).natDegree ≤ N := by
     refine natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_
-    rw [hr, coeff_reflect, revAt_eq_self_of_lt hk]
+    rw [coeff_reflect, revAt_eq_self_of_lt hk]
     exact coeff_eq_zero_of_natDegree_lt (hq.trans_lt hk)
-  have heval : ∀ x : ℂ, x ≠ 0 → r.eval x = q.eval x⁻¹ * x ^ N := by
-    intro x hx
-    have : Invertible x := invertibleOfNonzero hx
-    have := eval₂_reflect_mul_pow (RingHom.id ℂ) x N r (by simpa using hrdeg)
-    rw [hr] at this ⊢
-    simp only [reflect_reflect, invOf_eq_inv, eval₂_id] at this
-    exact this.symm
-  have hrM : ∀ x : Circle, ‖r.eval (x : ℂ)‖ ≤ M := by
-    intro x
-    have hx : (x : ℂ) ≠ 0 := x.coe_ne_zero
-    rw [heval _ hx, norm_mul, norm_pow, Circle.norm_coe, one_pow, mul_one]
-    exact hM _ (by rw [norm_inv, Circle.norm_coe, inv_one])
-  have hder := norm_eval_derivative_le_of_forall_circle hrdeg hrM
-    ⟨z⁻¹, by simp [Submonoid.unitSphere, hz]⟩
-  change ‖r.derivative.eval z⁻¹‖ ≤ N * M at hder
+  have : Invertible x := invertibleOfNonzero hx
+  have := eval₂_reflect_mul_pow (RingHom.id ℂ) x N (q.reflect N) (by simpa using hrdeg)
+  simp only [reflect_reflect, invOf_eq_inv, eval₂_id] at this
+  exact this.symm
+
+/-- The derivative of the reversed polynomial at `z⁻¹`. -/
+private theorem eval_derivative_reflect_inv {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {z : ℂ}
+    (hz0 : z ≠ 0) :
+    (q.reflect N).derivative.eval z⁻¹ =
+      z * z⁻¹ ^ N * (N * q.eval z - z * q.derivative.eval z) := by
+  set r := q.reflect N with hr
+  have heval (x : ℂ) (hx : x ≠ 0) : r.eval x = q.eval x⁻¹ * x ^ N :=
+    eval_reflect_eq_eval_inv_mul_pow hq hx
   have h1 : HasDerivAt (fun x : ℂ ↦ r.eval x)
       (-(q.derivative.eval z) * z ^ 2 * z⁻¹ ^ N + q.eval z * (N * z⁻¹ ^ (N - 1))) z⁻¹ := by
     have hz' : z⁻¹ ≠ 0 := inv_ne_zero hz0
@@ -136,17 +129,39 @@ private theorem norm_natCast_mul_eval_sub_le {N : ℕ} {q : ℂ[X]} (hq : q.natD
     rw [e] at h2
     refine (h2.congr_of_eventuallyEq ?_).congr_deriv (by ring)
     filter_upwards [isOpen_ne.mem_nhds hz'] with x hx using heval x hx
-  rw [(r.hasDerivAt z⁻¹).unique h1] at hder
-  have key : -(q.derivative.eval z) * z ^ 2 * z⁻¹ ^ N + q.eval z * (N * z⁻¹ ^ (N - 1)) =
-      z * z⁻¹ ^ N * (N * q.eval z - z * q.derivative.eval z) := by
-    rcases N with - | n
-    · rw [derivative_of_natDegree_zero (Nat.le_zero.1 hq)]
-      simp
-    · have e : z * z⁻¹ ^ (n + 1) = z⁻¹ ^ n := by
-        rw [pow_succ', ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
-      rw [Nat.add_sub_cancel, e]
-      linear_combination (-(q.derivative.eval z) * z) * e
-  rwa [key, norm_mul, norm_mul, norm_pow, norm_inv, hz, inv_one, one_pow, one_mul, one_mul] at hder
+  rw [(r.hasDerivAt z⁻¹).unique h1]
+  rcases N with - | n
+  · rw [derivative_of_natDegree_zero (Nat.le_zero.1 hq)]
+    simp
+  · have e : z * z⁻¹ ^ (n + 1) = z⁻¹ ^ n := by
+      rw [pow_succ', ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
+    rw [Nat.add_sub_cancel, e]
+    linear_combination (-(q.derivative.eval z) * z) * e
+
+/-- The bound `‖N q z - z q' z‖ ≤ N M`: it is the derivative of the reversed polynomial. -/
+private theorem norm_natCast_mul_eval_sub_le {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {M : ℝ}
+    (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖q.eval z‖ ≤ M) {z : ℂ} (hz : ‖z‖ = 1) :
+    ‖N * q.eval z - z * q.derivative.eval z‖ ≤ N * M := by
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    simp at hz
+  set r := q.reflect N with hr
+  have hrdeg : r.natDegree ≤ N := by
+    refine natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_
+    rw [hr, coeff_reflect, revAt_eq_self_of_lt hk]
+    exact coeff_eq_zero_of_natDegree_lt (hq.trans_lt hk)
+  have hrM : ∀ x : Circle, ‖r.eval (x : ℂ)‖ ≤ M := by
+    intro x
+    have hx : (x : ℂ) ≠ 0 := x.coe_ne_zero
+    rw [hr, eval_reflect_eq_eval_inv_mul_pow hq hx, norm_mul, norm_pow, Circle.norm_coe, one_pow,
+      mul_one]
+    exact hM _ (by rw [norm_inv, Circle.norm_coe, inv_one])
+  have hder := norm_eval_derivative_le_of_forall_circle hrdeg hrM
+    ⟨z⁻¹, by simp [Submonoid.unitSphere, hz]⟩
+  -- the point of the circle is `z⁻¹`, as a complex number
+  change ‖r.derivative.eval z⁻¹‖ ≤ N * M at hder
+  rwa [hr, eval_derivative_reflect_inv hq hz0, norm_mul, norm_mul, norm_pow, norm_inv, hz, inv_one,
+    one_pow, one_mul, one_mul] at hder
 
 /-- **Malik's inequality**: if `q` has degree at most `N` and `‖q‖ ≤ M` on the unit circle, then
 `‖q' z‖ + ‖N q z - z q' z‖ ≤ N M` there. -/

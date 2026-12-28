@@ -112,6 +112,62 @@ private lemma integrable_log_norm_sub_circleMap {U : ℝ → ℂ} (hU : Continuo
     mul_nonneg Real.two_pi_pos.le Real.posLog_nonneg
   linarith
 
+/-- The comparison of the integrals of `log |U - w|` for `Q = X q' / n` and for `q`, at one `w`:
+Bernstein's inequality for the Mahler measure applied to `q - w X ^ n`. -/
+private theorem integral_log_norm_sub_le_of_derivative {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]}
+    (hq : q.natDegree ≤ n) {w : ℂ} (hQ : C (n : ℂ)⁻¹ * (X * q.derivative) ≠ C w * X ^ n) :
+    ∫ θ in (0 : ℝ)..2 * π, Real.log ‖(C (n : ℂ)⁻¹ * (X * q.derivative)).eval (Circle.exp θ : ℂ) *
+        ((Circle.exp θ : ℂ) ^ n)⁻¹ - w‖ ≤
+      ∫ θ in (0 : ℝ)..2 * π,
+        Real.log ‖q.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w‖ := by
+  set Q : ℂ[X] := C (n : ℂ)⁻¹ * (X * q.derivative) with hQdef
+  set P := q - C w * X ^ n with hP
+  have hrel : Q - C w * X ^ n = C (n : ℂ)⁻¹ * (X * P.derivative) := by
+    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    have hXn : (X : ℂ[X]) * X ^ (n - 1) = X ^ n := by
+      rw [← pow_succ', Nat.sub_add_cancel hn]
+    have hC : C (n : ℂ)⁻¹ * C (n : ℂ) = 1 := by rw [← C_mul, inv_mul_cancel₀ hn0, C_1]
+    rw [hP, derivative_sub, derivative_C_mul_X_pow, hQdef, C_mul]
+    linear_combination (C w * X ^ n) * hC + (C (n : ℂ)⁻¹ * C w * C (n : ℂ)) * hXn
+  have hQw : Q - C w * X ^ n ≠ 0 := sub_ne_zero.2 hQ
+  have hPdeg : P.natDegree ≤ n :=
+    (natDegree_sub_le _ _).trans (max_le hq (natDegree_C_mul_X_pow_le _ _))
+  have hM : (Q - C w * X ^ n).mahlerMeasure ≤ P.mahlerMeasure := by
+    have hX : (X : ℂ[X]).mahlerMeasure = 1 := by
+      simpa using mahlerMeasure_X_sub_C 0
+    rw [hrel, mahlerMeasure_mul, mahlerMeasure_mul, mahlerMeasure_const, hX, one_mul, norm_inv,
+      Complex.norm_natCast, inv_mul_le_iff₀ (by exact_mod_cast hn)]
+    exact mahlerMeasure_derivative_le hPdeg
+  have hlog := Real.log_le_log (mahlerMeasure_pos_of_ne_zero hQw) hM
+  rw [← logMahlerMeasure_eq_log_MahlerMeasure, ← logMahlerMeasure_eq_log_MahlerMeasure,
+    logMahlerMeasure_def, logMahlerMeasure_def, Real.circleAverage_def,
+    Real.circleAverage_def, smul_eq_mul, smul_eq_mul] at hlog
+  have hlog' := le_of_mul_le_mul_left hlog (inv_pos.2 Real.two_pi_pos)
+  have hval (f : ℂ[X]) (θ : ℝ) :
+      ‖f.eval (circleMap 0 1 θ) - w * circleMap 0 1 θ ^ n‖ =
+        ‖f.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w‖ := by
+    have h0 : (Circle.exp θ : ℂ) ^ n ≠ 0 := pow_ne_zero _ (Circle.coe_ne_zero _)
+    have : f.eval (Circle.exp θ : ℂ) - w * (Circle.exp θ : ℂ) ^ n =
+        (f.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w) *
+          (Circle.exp θ : ℂ) ^ n := by
+      rw [sub_mul, inv_mul_cancel_right₀ h0]
+    rw [circleMap_zero_eq_mul_circleExp, Complex.ofReal_one, one_mul, this, norm_mul, norm_pow,
+      Circle.norm_coe, one_pow, mul_one]
+  simpa only [hP, eval_sub, eval_mul, eval_C, eval_pow, eval_X, hval] using hlog'
+
+/-- The average over `|w| = a` of the integrals of `log |W - w|`, computed by Fubini. -/
+private theorem integral_integral_log_norm_sub_circleMap {W : ℝ → ℂ} (hW : Continuous W) {a : ℝ}
+    (ha : 0 < a) :
+    ∫ φ in Ioc 0 (2 * π), ∫ θ in Ioc 0 (2 * π), Real.log ‖W θ - circleMap 0 a φ‖ =
+      2 * π * (2 * π * Real.log a + ∫ θ in (0 : ℝ)..2 * π, Real.posLog (‖W θ‖ / a)) := by
+  rw [← integral_integral_swap (integrable_log_norm_sub_circleMap hW ha),
+    ← intervalIntegral.integral_of_le Real.two_pi_pos.le]
+  simp only [← intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    integral_log_norm_sub_circleMap ha]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add
+    intervalIntegrable_const ((continuous_posLog_norm_div hW a).intervalIntegrable _ _),
+    intervalIntegral.integral_const, smul_eq_mul, sub_zero]
+
 /-- The inequality `∫ log⁺ (|q'| / (n a)) ≤ ∫ log⁺ (|q| / a)`. -/
 private theorem integral_posLog_derivative_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.natDegree ≤ n)
     {a : ℝ} (ha : 0 < a) :
@@ -133,44 +189,6 @@ private theorem integral_posLog_derivative_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[
       Complex.norm_natCast, Circle.norm_coe, one_pow, inv_one, mul_one, one_mul]
     rw [inv_mul_eq_div, div_div]
   have hVn (θ : ℝ) : ‖V θ‖ = ‖q.eval (Circle.exp θ : ℂ)‖ := by simp [hVdef]
-  -- the comparison for one `w` of modulus `a`
-  have hw (φ : ℝ) (hφ : Q ≠ C (circleMap 0 a φ) * X ^ n) :
-      ∫ θ in (0 : ℝ)..2 * π, Real.log ‖U θ - circleMap 0 a φ‖ ≤
-        ∫ θ in (0 : ℝ)..2 * π, Real.log ‖V θ - circleMap 0 a φ‖ := by
-    set w := circleMap 0 a φ
-    set P := q - C w * X ^ n with hP
-    have hrel : Q - C w * X ^ n = C (n : ℂ)⁻¹ * (X * P.derivative) := by
-      have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      have hXn : (X : ℂ[X]) * X ^ (n - 1) = X ^ n := by
-        rw [← pow_succ', Nat.sub_add_cancel hn]
-      have hC : C (n : ℂ)⁻¹ * C (n : ℂ) = 1 := by rw [← C_mul, inv_mul_cancel₀ hn0, C_1]
-      rw [hP, derivative_sub, derivative_C_mul_X_pow, hQ, C_mul]
-      linear_combination (C w * X ^ n) * hC + (C (n : ℂ)⁻¹ * C w * C (n : ℂ)) * hXn
-    have hQw : Q - C w * X ^ n ≠ 0 := sub_ne_zero.2 hφ
-    have hPdeg : P.natDegree ≤ n :=
-      (natDegree_sub_le _ _).trans (max_le hq (natDegree_C_mul_X_pow_le _ _))
-    have hM : (Q - C w * X ^ n).mahlerMeasure ≤ P.mahlerMeasure := by
-      have hX : (X : ℂ[X]).mahlerMeasure = 1 := by
-        simpa using mahlerMeasure_X_sub_C 0
-      rw [hrel, mahlerMeasure_mul, mahlerMeasure_mul, mahlerMeasure_const, hX, one_mul, norm_inv,
-        Complex.norm_natCast, inv_mul_le_iff₀ (by exact_mod_cast hn)]
-      exact mahlerMeasure_derivative_le hPdeg
-    have hlog := Real.log_le_log (mahlerMeasure_pos_of_ne_zero hQw) hM
-    rw [← logMahlerMeasure_eq_log_MahlerMeasure, ← logMahlerMeasure_eq_log_MahlerMeasure,
-      logMahlerMeasure_def, logMahlerMeasure_def, Real.circleAverage_def,
-      Real.circleAverage_def, smul_eq_mul, smul_eq_mul] at hlog
-    have hlog' := le_of_mul_le_mul_left hlog (inv_pos.2 Real.two_pi_pos)
-    have hval (f : ℂ[X]) (θ : ℝ) :
-        ‖f.eval (circleMap 0 1 θ) - w * circleMap 0 1 θ ^ n‖ =
-          ‖f.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w‖ := by
-      have h0 : (Circle.exp θ : ℂ) ^ n ≠ 0 := pow_ne_zero _ (Circle.coe_ne_zero _)
-      have : f.eval (Circle.exp θ : ℂ) - w * (Circle.exp θ : ℂ) ^ n =
-          (f.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w) *
-            (Circle.exp θ : ℂ) ^ n := by
-        rw [sub_mul, inv_mul_cancel_right₀ h0]
-      rw [circleMap_zero_eq_mul_circleExp, Complex.ofReal_one, one_mul, this, norm_mul, norm_pow,
-        Circle.norm_coe, one_pow, mul_one]
-    simpa only [hP, eval_sub, eval_mul, eval_C, eval_pow, eval_X, hval] using hlog'
   -- average over `w` and exchange the integrals
   have hIU := integrable_log_norm_sub_circleMap hU ha
   have hIV := integrable_log_norm_sub_circleMap hV ha
@@ -184,38 +202,18 @@ private theorem integral_posLog_derivative_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[
     refine integral_mono_ae hIU.integral_prod_right hIV.integral_prod_right ?_
     filter_upwards [ae_restrict_of_ae (hcount.ae_notMem volume)] with φ hφ
     simp only [← intervalIntegral.integral_of_le Real.two_pi_pos.le]
-    exact hw φ hφ
-  have havg {W : ℝ → ℂ} (hW : Continuous W)
-      (hI : Integrable (Function.uncurry fun θ φ : ℝ ↦ Real.log ‖W θ - circleMap 0 a φ‖)
-        ((volume.restrict (Ioc 0 (2 * π))).prod (volume.restrict (Ioc 0 (2 * π))))) :
-      ∫ φ in Ioc 0 (2 * π), ∫ θ in Ioc 0 (2 * π), Real.log ‖W θ - circleMap 0 a φ‖ =
-        2 * π * (2 * π * Real.log a +
-          ∫ θ in (0 : ℝ)..2 * π, Real.posLog (‖W θ‖ / a)) := by
-    rw [← integral_integral_swap hI, ← intervalIntegral.integral_of_le Real.two_pi_pos.le]
-    simp only [← intervalIntegral.integral_of_le Real.two_pi_pos.le,
-      integral_log_norm_sub_circleMap ha]
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add
-      intervalIntegrable_const ((continuous_posLog_norm_div hW a).intervalIntegrable _ _),
-      intervalIntegral.integral_const, smul_eq_mul, sub_zero]
-  rw [havg hU hIU, havg hV hIV] at hmono
+    exact integral_log_norm_sub_le_of_derivative hn hq hφ
+  rw [integral_integral_log_norm_sub_circleMap hU ha,
+    integral_integral_log_norm_sub_circleMap hV ha] at hmono
   have := le_of_add_le_add_left (le_of_mul_le_mul_left hmono Real.two_pi_pos)
   simpa only [hUn, hVn] using this
 
 /-! ## From `log⁺` to `L^p` -/
 
-/-- `u ^ p = p² ∫₀^∞ a^{p-1} log⁺ (u / a) da`. -/
-private lemma lintegral_rpow_mul_posLog {p u : ℝ} (hp : 0 < p) (hu : 0 ≤ u) :
-    ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal (p ^ 2 * a ^ (p - 1) * Real.posLog (u / a)) =
-      ENNReal.ofReal (u ^ p) := by
-  have hzero : ∀ a, u ≤ a → 0 < a → Real.posLog (u / a) = 0 := fun a hua ha ↦ by
-    rw [Real.posLog_eq_zero_iff, abs_of_nonneg (by positivity), div_le_one ha]
-    exact hua
-  rcases hu.eq_or_lt with rfl | hu
-  · simp [Real.zero_rpow hp.ne']
-  have hlog : ∀ a ∈ Ioc 0 u, Real.posLog (u / a) = Real.log u - Real.log a := fun a ha ↦ by
-    rw [Real.posLog_eq_log, Real.log_div hu.ne' ha.1.ne']
-    rw [abs_of_pos (div_pos hu ha.1), one_le_div ha.1]
-    exact ha.2
+/-- `p² ∫₀^u a^{p-1} (log u - log a) da = u ^ p`. -/
+private lemma integrableOn_and_integral_rpow_mul_log_sub {p u : ℝ} (hp : 0 < p) (hu : 0 < u) :
+    IntegrableOn (fun a ↦ p ^ 2 * a ^ (p - 1) * (Real.log u - Real.log a)) (Ioc 0 u) ∧
+      ∫ a in (0 : ℝ)..u, p ^ 2 * a ^ (p - 1) * (Real.log u - Real.log a) = u ^ p := by
   set F : ℝ → ℝ := fun a ↦ a ^ p * (1 + p * Real.log u) - p * (Real.log a * a ^ p) with hF
   set f : ℝ → ℝ := fun a ↦ p ^ 2 * a ^ (p - 1) * (Real.log u - Real.log a) with hf
   have hderiv : ∀ a ∈ Ioo 0 u, HasDerivAt F (f a) a := fun a ha ↦ by
@@ -242,11 +240,26 @@ private lemma lintegral_rpow_mul_posLog {p u : ℝ} (hp : 0 < p) (hu : 0 ≤ u) 
       (sub_nonneg.2 (Real.log_le_log ha.1 ha.2.le))
   have hint : IntegrableOn f (Ioc 0 u) :=
     intervalIntegral.integrableOn_deriv_of_nonneg hcont hderiv hnonneg
-  have hftc : ∫ a in (0 : ℝ)..u, f a = u ^ p := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hu.le hcont hderiv
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hu.le).2 hint)]
-    simp only [hF, Real.zero_rpow hp.ne']
-    ring
+  refine ⟨hint, ?_⟩
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hu.le hcont hderiv
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hu.le).2 hint)]
+  simp only [hF, Real.zero_rpow hp.ne']
+  ring
+
+/-- `u ^ p = p² ∫₀^∞ a^{p-1} log⁺ (u / a) da`. -/
+private lemma lintegral_rpow_mul_posLog {p u : ℝ} (hp : 0 < p) (hu : 0 ≤ u) :
+    ∫⁻ a in Ioi (0 : ℝ), ENNReal.ofReal (p ^ 2 * a ^ (p - 1) * Real.posLog (u / a)) =
+      ENNReal.ofReal (u ^ p) := by
+  have hzero : ∀ a, u ≤ a → 0 < a → Real.posLog (u / a) = 0 := fun a hua ha ↦ by
+    rw [Real.posLog_eq_zero_iff, abs_of_nonneg (by positivity), div_le_one ha]
+    exact hua
+  rcases hu.eq_or_lt with rfl | hu
+  · simp [Real.zero_rpow hp.ne']
+  obtain ⟨hint, hftc⟩ := integrableOn_and_integral_rpow_mul_log_sub hp hu
+  have hlog : ∀ a ∈ Ioc 0 u, Real.posLog (u / a) = Real.log u - Real.log a := fun a ha ↦ by
+    rw [Real.posLog_eq_log, Real.log_div hu.ne' ha.1.ne']
+    rw [abs_of_pos (div_pos hu ha.1), one_le_div ha.1]
+    exact ha.2
   rw [← Ioc_union_Ioi_eq_Ioi hu.le, lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl),
     setLIntegral_eq_zero measurableSet_Ioi, add_zero]
   swap
@@ -254,7 +267,7 @@ private lemma lintegral_rpow_mul_posLog {p u : ℝ} (hp : 0 < p) (hu : 0 ≤ u) 
     simp [hzero a (le_of_lt ha) (hu.trans ha)]
   rw [← hftc, intervalIntegral.integral_of_le hu.le, ofReal_integral_eq_lintegral_ofReal hint]
   · refine setLIntegral_congr_fun measurableSet_Ioc fun a ha ↦ ?_
-    simp only [hf, hlog a ha]
+    simp only [hlog a ha]
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with a ha
     exact mul_nonneg (mul_nonneg (sq_nonneg p) (Real.rpow_nonneg ha.1.le _))
       (sub_nonneg.2 (Real.log_le_log ha.1 ha.2))

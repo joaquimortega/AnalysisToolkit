@@ -122,6 +122,20 @@ theorem halfPlaneBlaschkeFactor_conj (w z : ℂ) :
   rw [halfPlaneBlaschkeFactor, halfPlaneBlaschkeFactor, map_mul, ← h]
   simp
 
+/-- The estimate at the point `i` of normalization: `|b_w(i) - 1| ≤ 4 Im w / (1 + |w|²)`. -/
+private theorem norm_halfPlaneBlaschkeFactor_I_sub_one_le (hw : 0 < w.im) (hI : I - conj w ≠ 0)
+    (hP2 : 1 + ‖w‖ ^ 2 ≤ ‖I - conj w‖ ^ 2) :
+    ‖halfPlaneBlaschkeFactor w I - 1‖ ≤ 4 * (w.im / (1 + ‖w‖ ^ 2)) := by
+  have h3 := one_sub_pseudoHyperbolicHalfPlane_sq hI
+  have h4 := pseudoHyperbolicHalfPlane_nonneg I w
+  have h5 := pseudoHyperbolicHalfPlane_le_one (z := I) (w := w) (by simp) hw.le
+  rw [halfPlaneBlaschkeFactor_I, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs,
+    abs_sub_comm, abs_of_nonneg (by linarith)]
+  calc 1 - pseudoHyperbolicHalfPlane I w ≤ 1 - pseudoHyperbolicHalfPlane I w ^ 2 := by nlinarith
+    _ = 4 * w.im / ‖I - conj w‖ ^ 2 := by rw [h3, I_im, mul_one]
+    _ ≤ 4 * w.im / (1 + ‖w‖ ^ 2) := by gcongr
+    _ = _ := by ring
+
 /-- The estimate for the convergence of Blaschke products: for `Im w > 0`, `Im z ≥ η > 0` and
 `|z - i| ≤ R`, `|b_w(z) - 1| ≤ (4 + 2R(R/η + 1)) Im w / (1 + |w|²)`. -/
 theorem norm_halfPlaneBlaschkeFactor_sub_one_le (hw : 0 < w.im) {η R : ℝ} (hη : 0 < η)
@@ -165,16 +179,7 @@ theorem norm_halfPlaneBlaschkeFactor_sub_one_le (hw : 0 < w.im) {η R : ℝ} (h�
       _ ≤ 2 * R * (w.im / (1 + ‖w‖ ^ 2)) *
           ((R / η + 1) * (‖I - conj w‖ * ‖z - conj w‖)) := by gcongr
       _ = _ := by ring
-  have h2 : ‖halfPlaneBlaschkeFactor w I - 1‖ ≤ 4 * (w.im / (1 + ‖w‖ ^ 2)) := by
-    have h3 := one_sub_pseudoHyperbolicHalfPlane_sq hI
-    have h4 := pseudoHyperbolicHalfPlane_nonneg I w
-    have h5 := pseudoHyperbolicHalfPlane_le_one (z := I) (w := w) (by simp) hw.le
-    rw [halfPlaneBlaschkeFactor_I, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs,
-      abs_sub_comm, abs_of_nonneg (by linarith)]
-    calc 1 - pseudoHyperbolicHalfPlane I w ≤ 1 - pseudoHyperbolicHalfPlane I w ^ 2 := by nlinarith
-      _ = 4 * w.im / ‖I - conj w‖ ^ 2 := by rw [h3, I_im, mul_one]
-      _ ≤ 4 * w.im / (1 + ‖w‖ ^ 2) := by gcongr
-      _ = _ := by ring
+  have h2 := norm_halfPlaneBlaschkeFactor_I_sub_one_le hw hI hP2
   calc ‖halfPlaneBlaschkeFactor w z - 1‖
       ≤ ‖halfPlaneBlaschkeFactor w z - halfPlaneBlaschkeFactor w I‖ +
           ‖halfPlaneBlaschkeFactor w I - 1‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _

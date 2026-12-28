@@ -135,6 +135,86 @@ private theorem sum_log_quotient_ge (q J : ℕ) (hJ : 1 ≤ J) :
   push_cast at h2 ⊢
   linarith
 
+/-- A linear function of positive slope is not bounded by a logarithm. -/
+private theorem not_forall_mul_le_log {c : ℝ} (hc : 0 < c) (q : ℕ) (K : ℝ)
+    (key : ∀ J : ℕ, 1 ≤ J → c * J ≤ (q + 1) * Real.log (J + q) + K) : False := by
+  have hlim : Tendsto (fun J : ℕ ↦ (J : ℝ) + q) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  have hε : 0 < c / (2 * (q + 1)) := by positivity
+  have hlog := (Real.isLittleO_log_id_atTop.comp_tendsto hlim).def hε
+  have hbig : ∀ᶠ J : ℕ in atTop, c * q / 2 + K < c / 2 * J :=
+    (tendsto_natCast_atTop_atTop.const_mul_atTop (half_pos hc)).eventually_gt_atTop _
+  obtain ⟨J, hJlog, hJbig, hJ1⟩ := (hlog.and (hbig.and (eventually_ge_atTop 1))).exists
+  have hJ' : (1 : ℝ) ≤ J := by exact_mod_cast hJ1
+  have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg q
+  simp only [Function.comp, id_eq, Real.norm_eq_abs] at hJlog
+  rw [abs_of_nonneg (Real.log_nonneg (by linarith)),
+    abs_of_nonneg (show (0 : ℝ) ≤ J + q by linarith)] at hJlog
+  have h5 := mul_le_mul_of_nonneg_left hJlog (show (0 : ℝ) ≤ q + 1 by linarith)
+  have h6 : (q + 1) * (c / (2 * (q + 1)) * (J + q)) = c / 2 * J + c * q / 2 := by
+    field_simp
+  have := key J hJ1
+  linarith
+
+/-- Jensen's inequality with `J` zeros near the lattice of density `D`: the inequality that bounds
+`J` when `t < π D`. -/
+private theorem one_sub_mul_le_log_add (hd : Differentiable ℂ f) (hexp : IsExpTypeLE t f)
+    (hD : 0 < D) {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) {x : ℝ} (hx : f x ≠ 0)
+    {C : ℝ} {q J : ℕ} (hqC : 2 * D * (C + 1 / (2 * D) + |x|) ≤ q) (hJ : 1 ≤ J)
+    {ζ : ℕ → ℂ} (hinj : InjOn ζ (Iio J))
+    (hζ : ∀ j < J, f (ζ j) = 0 ∧ ‖ζ j‖ ≤ (j + 1) / (2 * D) + C) :
+    (1 - t / (Real.pi * D)) * J ≤ (q + 1) * Real.log (J + q) +
+      (Real.log M + 2 * t * (C + 1 / (2 * D) + |x|) / Real.pi - Real.log ‖f x‖ + 1) := by
+  have hC : 0 ≤ C + 1 / (2 * D) := by
+    have := (norm_nonneg _).trans (hζ 0 hJ).2
+    rwa [Nat.cast_zero, zero_add, add_comm] at this
+  set C' : ℝ := C + 1 / (2 * D) + |x|
+  have hC'0 : 0 ≤ C' := add_nonneg hC (abs_nonneg x)
+  set θ : ℝ := t / (Real.pi * D) with hθ
+  set K : ℝ := Real.log M + 2 * t * C' / Real.pi - Real.log ‖f x‖ + 1 with hK
+  have : (0 : ℝ) < J := by exact_mod_cast hJ
+  set R : ℝ := J / (2 * D) + C' with hR
+  have hRpos : 0 < R := add_pos_of_pos_of_nonneg (by positivity) hC'0
+  have hζx : ∀ j < J, ‖ζ j - x‖ ≤ (j + 1) / (2 * D) + C' := fun j hj ↦ by
+    have h1 := norm_sub_le (ζ j) x
+    rw [Complex.norm_real, Real.norm_eq_abs] at h1
+    have h2 := (hζ j hj).2
+    have h3 : 0 ≤ 1 / (2 * D) := by positivity
+    linarith
+  have hinj' : InjOn ζ (Finset.range J) := by rwa [Finset.coe_range]
+  have hsum := hexp.sum_log_div_norm_add_le hd hM hx hRpos.le
+    ((Finset.range J).image ζ) (by
+      intro u hu
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hu
+      rw [Finset.mem_range] at hj
+      refine ⟨(hζ j hj).1, (hζx j hj).trans ?_⟩
+      have : (j : ℝ) + 1 ≤ J := by exact_mod_cast hj
+      rw [hR]
+      gcongr)
+  rw [Finset.sum_image hinj'] at hsum
+  have hlow : ∑ j ∈ Finset.range J, Real.log ((J + q) / (j + 1 + q)) ≤
+      ∑ j ∈ Finset.range J, Real.log (R / ‖ζ j - x‖) := by
+    refine Finset.sum_le_sum fun j hj ↦ ?_
+    rw [Finset.mem_range] at hj
+    have hζ0 : ζ j - x ≠ 0 := sub_ne_zero.2 fun h ↦ hx (h ▸ (hζ j hj).1)
+    have hjJ : (j : ℝ) + 1 ≤ J := by exact_mod_cast hj
+    refine Real.log_le_log (by positivity) ?_
+    have h1 : ((J : ℝ) + q) / (j + 1 + q) ≤ (J + 2 * D * C') / (j + 1 + 2 * D * C') := by
+      have : 0 ≤ 2 * D * C' := mul_nonneg (by positivity) hC'0
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [mul_le_mul_of_nonneg_left hqC (sub_nonneg.2 hjJ)]
+    have h2 : (J + 2 * D * C') / (j + 1 + 2 * D * C') = R / ((j + 1) / (2 * D) + C') := by
+      rw [hR]
+      field_simp
+    exact h1.trans (h2.trans_le
+      (div_le_div_of_nonneg_left hRpos.le (norm_pos_iff.2 hζ0) (hζx j hj)))
+  have h3 := sum_log_quotient_ge q J hJ
+  have h4 : 2 * t * R / Real.pi = θ * J + 2 * t * C' / Real.pi := by
+    rw [hR, hθ]
+    field_simp
+  rw [hK]
+  linarith
+
 /-- **Too many zeros.** A function of `PW_t^∞` that for every `J` has `J` distinct zeros `ζ_j` with
 `‖ζ_j‖ ≤ (j + 1) / (2 D) + C`, where `t < π D`, is zero. -/
 theorem eq_zero_of_mem_paleyWienerLp_top_of_forall_exists_zeros (hf : f ∈ paleyWienerLp t ∞)
@@ -144,10 +224,6 @@ theorem eq_zero_of_mem_paleyWienerLp_top_of_forall_exists_zeros (hf : f ∈ pale
   rcases lt_or_ge t 0 with ht | ht
   · exact hexp.eq_zero_of_neg hd ht
   have hD : 0 < D := pos_of_mul_pos_right (ht.trans_lt htD) Real.pi_pos.le
-  have hC : 0 ≤ C + 1 / (2 * D) := by
-    obtain ⟨ζ, -, hζ⟩ := hz 1
-    have := (norm_nonneg _).trans (hζ 0 one_pos).2
-    rwa [Nat.cast_zero, zero_add, add_comm] at this
   -- a real point where `f` does not vanish
   by_contra hne
   obtain ⟨x, hx⟩ : ∃ x : ℝ, f x ≠ 0 := by
@@ -156,77 +232,17 @@ theorem eq_zero_of_mem_paleyWienerLp_top_of_forall_exists_zeros (hf : f ∈ pale
       (differentiableOn_const (0 : ℂ)) isOpen_univ isPreconnected_univ
       (mem_univ ((0 : ℝ) : ℂ)) (.of_forall h) (mem_univ z))
   set C' : ℝ := C + 1 / (2 * D) + |x|
-  have hC'0 : 0 ≤ C' := add_nonneg hC (abs_nonneg x)
   set q : ℕ := ⌈2 * D * C'⌉₊
   have hqC : 2 * D * C' ≤ q := Nat.le_ceil _
   set θ : ℝ := t / (Real.pi * D) with hθ
-  set K : ℝ := Real.log M + 2 * t * C' / Real.pi - Real.log ‖f x‖ + 1 with hK
-  have key : ∀ J : ℕ, 1 ≤ J → (1 - θ) * J ≤ (q + 1) * Real.log (J + q) + K := by
-    intro J hJ
-    have : (0 : ℝ) < J := by exact_mod_cast hJ
+  set K : ℝ := Real.log M + 2 * t * C' / Real.pi - Real.log ‖f x‖ + 1
+  have key (J : ℕ) (hJ : 1 ≤ J) : (1 - θ) * J ≤ (q + 1) * Real.log (J + q) + K := by
     obtain ⟨ζ, hinj, hζ⟩ := hz J
-    set R : ℝ := J / (2 * D) + C' with hR
-    have hRpos : 0 < R := add_pos_of_pos_of_nonneg (by positivity) hC'0
-    have hζx : ∀ j < J, ‖ζ j - x‖ ≤ (j + 1) / (2 * D) + C' := fun j hj ↦ by
-      have h1 := norm_sub_le (ζ j) x
-      rw [Complex.norm_real, Real.norm_eq_abs] at h1
-      have h2 := (hζ j hj).2
-      have h3 : 0 ≤ 1 / (2 * D) := by positivity
-      linarith
-    have hinj' : InjOn ζ (Finset.range J) := by rwa [Finset.coe_range]
-    have hsum := hexp.sum_log_div_norm_add_le hd hM hx hRpos.le
-      ((Finset.range J).image ζ) (by
-        intro u hu
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hu
-        rw [Finset.mem_range] at hj
-        refine ⟨(hζ j hj).1, (hζx j hj).trans ?_⟩
-        have : (j : ℝ) + 1 ≤ J := by exact_mod_cast hj
-        rw [hR]
-        gcongr)
-    rw [Finset.sum_image hinj'] at hsum
-    have hlow : ∑ j ∈ Finset.range J, Real.log ((J + q) / (j + 1 + q)) ≤
-        ∑ j ∈ Finset.range J, Real.log (R / ‖ζ j - x‖) := by
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      rw [Finset.mem_range] at hj
-      have hζ0 : ζ j - x ≠ 0 := sub_ne_zero.2 fun h ↦ hx (h ▸ (hζ j hj).1)
-      have hjJ : (j : ℝ) + 1 ≤ J := by exact_mod_cast hj
-      refine Real.log_le_log (by positivity) ?_
-      have h1 : ((J : ℝ) + q) / (j + 1 + q) ≤ (J + 2 * D * C') / (j + 1 + 2 * D * C') := by
-        have : 0 ≤ 2 * D * C' := mul_nonneg (by positivity) hC'0
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith [mul_le_mul_of_nonneg_left hqC (sub_nonneg.2 hjJ)]
-      have h2 : (J + 2 * D * C') / (j + 1 + 2 * D * C') = R / ((j + 1) / (2 * D) + C') := by
-        rw [hR]
-        field_simp
-      exact h1.trans (h2.trans_le
-        (div_le_div_of_nonneg_left hRpos.le (norm_pos_iff.2 hζ0) (hζx j hj)))
-    have h3 := sum_log_quotient_ge q J hJ
-    have h4 : 2 * t * R / Real.pi = θ * J + 2 * t * C' / Real.pi := by
-      rw [hR, hθ]
-      field_simp
-    rw [hK]
-    linarith
+    exact one_sub_mul_le_log_add hd hexp hD hM hx hqC hJ hinj hζ
   have hc : 0 < 1 - θ := by
     rw [sub_pos, hθ, div_lt_one (by positivity)]
     exact htD
-  have hlim : Tendsto (fun J : ℕ ↦ (J : ℝ) + q) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  have hε : 0 < (1 - θ) / (2 * (q + 1)) := by positivity
-  have hlog := (Real.isLittleO_log_id_atTop.comp_tendsto hlim).def hε
-  have hbig : ∀ᶠ J : ℕ in atTop, (1 - θ) * q / 2 + K < (1 - θ) / 2 * J :=
-    (tendsto_natCast_atTop_atTop.const_mul_atTop (half_pos hc)).eventually_gt_atTop _
-  obtain ⟨J, hJlog, hJbig, hJ1⟩ := (hlog.and (hbig.and (eventually_ge_atTop 1))).exists
-  have hJ' : (1 : ℝ) ≤ J := by exact_mod_cast hJ1
-  have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg q
-  simp only [Function.comp, id_eq, Real.norm_eq_abs] at hJlog
-  rw [abs_of_nonneg (Real.log_nonneg (by linarith)),
-    abs_of_nonneg (show (0 : ℝ) ≤ J + q by linarith)] at hJlog
-  have h5 := mul_le_mul_of_nonneg_left hJlog (show (0 : ℝ) ≤ q + 1 by linarith)
-  have h6 : (q + 1) * ((1 - θ) / (2 * (q + 1)) * (J + q)) =
-      (1 - θ) / 2 * J + (1 - θ) * q / 2 := by
-    field_simp
-  have := key J hJ1
-  linarith
+  exact not_forall_mul_le_log hc q K key
 
 /-- **Uniqueness for perturbed lattices.** A function of `PW_t^∞` that vanishes on an injective
 family `γ_k`, `k ∈ ℤ`, with `‖γ_k - k / D‖ ≤ L` and `t < π D`, is zero. -/
