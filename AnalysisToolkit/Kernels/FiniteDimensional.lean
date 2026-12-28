@@ -134,6 +134,7 @@ private theorem inner_model (hV : IsL2Subspace V ν) (F G : hV.Model) :
     inner 𝕜 F G = ∫ x, (hV.model.symm G : X → 𝕜) x * conj ((hV.model.symm F : X → 𝕜) x) ∂ν := by
   have key : ∀ f g : V, inner 𝕜 (hV.model f) (hV.model g)
       = ∫ x, (g : X → 𝕜) x * conj ((f : X → 𝕜) x) ∂ν := fun f g ↦ by
+    -- `hV.model f` is by definition the class of `f` in `L²(ν)`
     change inner 𝕜 (MemLp.toLp _ (hV.memLp f f.property))
       (MemLp.toLp _ (hV.memLp g g.property)) = _
     rw [L2.inner_def]
