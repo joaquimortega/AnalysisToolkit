@@ -16,6 +16,8 @@ The regularization of a function on the sphere, `f_n(x)`, the mean of `f(ν⁻¹
 near the identity, and the facts on the law of the random rotation: invariance, continuity in `L¹`,
 smoothness of the average, and conjugation of vector fields.
 
+These are auxiliary results, in the namespace `AnalysisToolkit.SphereRotation`.
+
 **Provenance.** MR4805837, `LinearStatistics/SphereCalculus/Rotations.lean` (same author,
 Apache-2.0).
 -/
@@ -25,7 +27,7 @@ Apache-2.0).
 open MeasureTheory Metric Set Filter Topology TauCeti.Probability
 open scoped ENNReal NNReal ContDiff InnerProductSpace
 
-namespace AnalysisToolkit
+namespace AnalysisToolkit.SphereRotation
 
 /-- The ambient space `ℝ^{d+1}` of `𝕊^d`. -/
 local notation "Amb" d:max => EuclideanSpace ℝ (Fin (d + 1))
@@ -458,4 +460,4 @@ theorem integral_sphereRegularize_mul_sphereDiv {g : Sph d → ℝ}
   simp only [inv_smul_smul_rot, sphereDiv_conjField ν hφ]
 
 
-end AnalysisToolkit
+end AnalysisToolkit.SphereRotation

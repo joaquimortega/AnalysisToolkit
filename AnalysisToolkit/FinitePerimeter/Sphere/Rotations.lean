@@ -27,6 +27,8 @@ If `g` is a random rotation, with the Haar measure of `O(d+1)`, the pair of poin
   rotations.
 * `lintegral_haarRot_inner`: the mean of `|⟨V(g e₀), g e₁⟩|^p` for a tangent field `V`.
 
+These are auxiliary results, in the namespace `AnalysisToolkit.SphereRotation`.
+
 **Provenance.** MR4805837, `LinearStatistics/SphereGeometry.lean` (same author, Apache-2.0).
 -/
 
@@ -35,7 +37,7 @@ If `g` is a random rotation, with the Haar measure of `O(d+1)`, the pair of poin
 open MeasureTheory Metric Set Filter Topology TauCeti.Probability
 open scoped ENNReal NNReal ContDiff InnerProductSpace
 
-namespace AnalysisToolkit
+namespace AnalysisToolkit.SphereRotation
 
 /-- The ambient space `ℝ^{d+1}` of `𝕊^d`. -/
 local notation "Amb" d:max => EuclideanSpace ℝ (Fin (d + 1))
@@ -50,7 +52,7 @@ variable {d : ℕ}
 
 /-- The orthogonal group is a topological group. The instance for a general inner product space is
 not found for `EuclideanSpace`. -/
-instance isTopologicalGroup_unitary_euclidean (d : ℕ) : IsTopologicalGroup (Rot d) := by
+scoped instance isTopologicalGroup_unitary_euclidean (d : ℕ) : IsTopologicalGroup (Rot d) := by
   have h (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
       IsTopologicalGroup (unitary (E →L[ℝ] E)) := inferInstance
   exact h _
@@ -358,4 +360,4 @@ theorem le_liminf_lintegral_haarRot_inner (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) 
   exact sub_le_sub_left hη.2.le _
 
 
-end AnalysisToolkit
+end AnalysisToolkit.SphereRotation

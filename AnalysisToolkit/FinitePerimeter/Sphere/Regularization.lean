@@ -27,6 +27,8 @@ open scoped ENNReal NNReal ContDiff InnerProductSpace
 
 namespace AnalysisToolkit
 
+open SphereRotation
+
 /-- The ambient space `ℝ^{d+1}` of `𝕊^d`. -/
 local notation "Amb" d:max => EuclideanSpace ℝ (Fin (d + 1))
 

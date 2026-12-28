@@ -37,6 +37,8 @@ open scoped ENNReal NNReal ContDiff InnerProductSpace
 
 namespace AnalysisToolkit
 
+open SphereRotation
+
 /-- The ambient space `ℝ^{d+1}` of `𝕊^d`. -/
 local notation "Amb" d:max => EuclideanSpace ℝ (Fin (d + 1))
 
@@ -500,7 +502,7 @@ private theorem tendsto_sphereInteraction_aux (hd : 1 ≤ d) {f : Sph d → ℝ}
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
   set K := ENNReal.ofReal (bbmConst d p)
-  have hK0 : K ≠ 0 := (ENNReal.ofReal_pos.2 (bbmConst_pos hd (zero_lt_one.trans_le hp))).ne'
+  have hK0 : K ≠ 0 := (ENNReal.ofReal_pos.2 (bbmConst_pos hd (by linarith))).ne'
   have hKt : K ≠ ⊤ := ENNReal.ofReal_ne_top
   have hmass : Tendsto (fun i ↦ sphereRadialMass d (ϱ i)) l (𝓝 1) :=
     (hϱ.tendsto_lintegral (greatCirclePoint d 0)).congr fun i ↦
