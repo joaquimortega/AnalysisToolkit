@@ -1734,7 +1734,7 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 ## Gaussian analytic functions
 
-`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. The laws of the values hold for functions on any type. Zeros of functions on a domain are not covered, nor are hole probabilities and limit theorems.
+`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. The laws of the values, the covariance and the correlation are for functions `uₙ` on any type; the holomorphy and the zeros of the sum are only for entire `uₙ`, not for functions on a domain. Hole probabilities and limit theorems are not covered.
 
 ### `AnalysisToolkit.GaussianAnalytic.Basic`
 
