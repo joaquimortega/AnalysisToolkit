@@ -120,6 +120,7 @@ public import AnalysisToolkit.Sphere.Euclidean.Plane
 public import AnalysisToolkit.Sphere.Euclidean.PlaneRotations
 public import AnalysisToolkit.Sphere.Euclidean.Polynomials
 public import AnalysisToolkit.Sphere.Euclidean.Surface
+public import AnalysisToolkit.Sphere.Euclidean.Zonal
 public import AnalysisToolkit.Sphere.PolynomialKernel
 public import AnalysisToolkit.Sphere.Rotations
 public import AnalysisToolkit.Sphere.SphericalCoordinates
