@@ -65,7 +65,7 @@ theorem contDiff_conjWirtingerDeriv {n : WithTop ℕ∞} {u : V → F} (hu : Con
       map_smul' := ContinuousLinearMap.complexAntilinearPart_smul } 1 fun Ψ ↦ by
       rw [one_mul]
       refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-      change ‖Ψ.complexAntilinearPart v‖ ≤ _
+      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
       have h₁ := Ψ.le_opNorm v
       have h₂ := Ψ.le_opNorm (I • v)
       rw [norm_smul, norm_I, one_mul] at h₂

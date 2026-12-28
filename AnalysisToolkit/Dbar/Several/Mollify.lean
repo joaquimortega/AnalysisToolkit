@@ -90,7 +90,7 @@ private theorem mol_eq_zero (k : ℕ) {f : EuclideanSpace ℂ ι → ℂ} {R : �
   by_cases ht : R < ‖t‖
   · simp [hf t ht]
   have h1 : (molBump ι k).rOut ≤ 1 := by
-    change 1 / ((k : ℝ) + 1) ≤ 1
+    dsimp only [molBump]
     rw [div_le_one (by positivity)]
     exact le_add_of_nonneg_left (Nat.cast_nonneg k)
   have h2 : x - t ∉ Function.support ((molBump ι k).normed volume) := by
