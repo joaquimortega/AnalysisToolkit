@@ -5,17 +5,27 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Spectral.Laplace
+public import Mathlib
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.LocalBallComparison
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.LocalBallComparison
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
-# The volume of balls
+# The volume of small balls and of annuli
 
-The volume of small balls, uniformly in the centre, and the volume of annuli.
+`M` is a compact Riemannian manifold without boundary, with its Riemannian distance and volume, and
+`m` is the dimension of the model space.
+
+## Main results
+
+* `exists_abs_volume_real_ball_sub_le`: `vol (B(z, r)) = ω_m r^m + o(r^m)` as `r → 0`, uniformly in
+  `z`, where `ω_m` is the volume of the unit ball of `EuclideanSpace ℝ (Fin m)`.
+* `exists_volume_ball`: the same with an unspecified positive constant.
+* `exists_volume_annulus_le`: `vol (B(z, r + t) \ B(z, r)) ≤ C t (r + t)^(m - 1)`, for all `z`,
+  `r ≥ 0` and `t > 0`, if `1 ≤ m`.
 
 ## Implementation notes
 
@@ -24,16 +34,17 @@ near each centre and `IsLocalDiffeomorphOn.riemannianVolume_eball_bounds_of_norm
 annuli no orthonormal frame is used: the exponential map is read in the trivialization of the
 tangent bundle, and the Haar measure of the annuli of the (varying) norms of the tangent spaces is
 computed by scaling.
+
+**Provenance.** `BeurlingLandau/Manifold/Volume.lean` of MR2956935 (same author, Apache-2.0);
+namespace changed, the constant of the ball asymptotics made explicit, long proofs divided.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Module Filter Bundle Set TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal NNReal Topology Manifold InnerProductSpace Pointwise
 
-namespace AnalysisToolkit.Spectral
-
-open RiemannianManifold
+namespace AnalysisToolkit.RiemannianManifold
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -43,6 +54,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M]
+
+/-- The Riemannian volume of a ball in an inner product space of dimension `n` is `s ^ n` times
+the volume of the unit ball of `EuclideanSpace ℝ (Fin n)`. -/
+private theorem riemannianVolume_eball_innerProductSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {n : ℕ}
+    (hn : finrank ℝ F = n) (w : F) {s : ℝ} (hs : 0 < s) :
+    riemannianVolume 𝓘(ℝ, F) F (Metric.eball w (ENNReal.ofReal s)) =
+      ENNReal.ofReal (s ^ n) * volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) := by
+  subst hn
+  rw [riemannianVolume_eq_volume, Metric.eball_ofReal, Measure.addHaar_ball_of_pos _ _ hs]
+  congr 1
+  have h := (stdOrthonormalBasis ℝ F).measurePreserving_repr.measure_preimage
+    (s := Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ F))) 1)
+    Metric.isOpen_ball.measurableSet.nullMeasurableSet
+  rwa [LinearIsometryEquiv.preimage_ball, map_zero] at h
 
 /-- Near each point, small balls have volume between `C ^ (-2m)` and `C ^ (2m)` times the Euclidean
 volume. -/
@@ -85,18 +111,8 @@ private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
       have := (hb x (hsub (Metric.eball_subset_closedEBall hx)) v).1
       rwa [inv_mul_le_iff₀ hC0] at this)
   have hdim : finrank ℝ (TangentSpace I p) = finrank ℝ E := rfl
-  have hvol (s : ℝ) (hs : 0 < s) :
-      riemannianVolume 𝓘(ℝ, TangentSpace I p) (TangentSpace I p)
-          (Metric.eball w (ENNReal.ofReal s)) =
-        ENNReal.ofReal (s ^ finrank ℝ E) *
-          volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1) := by
-    rw [riemannianVolume_eq_volume, Metric.eball_ofReal, Measure.addHaar_ball_of_pos _ _ hs, hdim]
-    congr 1
-    let b := (stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr hdim)
-    have h := b.measurePreserving_repr.measure_preimage
-      (s := Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1)
-      Metric.isOpen_ball.measurableSet.nullMeasurableSet
-    rwa [LinearIsometryEquiv.preimage_ball, map_zero] at h
+  have hvol (s : ℝ) (hs : 0 < s) :=
+    riemannianVolume_eball_innerProductSpace (F := TangentSpace I p) hdim w hs
   have hCr : (C : ℝ≥0∞) * ENNReal.ofReal r = ENNReal.ofReal (C * r) := by
     rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   have hdiv : ENNReal.ofReal r / (C : ℝ≥0∞) = ENNReal.ofReal (r / C) := by
@@ -124,15 +140,17 @@ private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
     linarith
 
 variable (I M) in
-/-- `vol (B(z, r)) = c₀ r^m + o(r^m)`, uniformly in `z`. -/
-theorem exists_volume_ball :
-    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ η : ℝ, 0 < η → ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ z : M,
-      |(riemannianVolume I M).real (Metric.ball z r) - c₀ * r ^ finrank ℝ E| ≤
-        η * r ^ finrank ℝ E := by
+/-- `vol (B(z, r)) = ω_m r^m + o(r^m)` as `r → 0`, uniformly in the centre `z`, where `ω_m` is the
+volume of the unit ball of `EuclideanSpace ℝ (Fin m)`. -/
+theorem exists_abs_volume_real_ball_sub_le {η : ℝ} (hη : 0 < η) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ z : M,
+      |(riemannianVolume I M).real (Metric.ball z r) -
+          volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1) *
+            r ^ finrank ℝ E| ≤ η * r ^ finrank ℝ E := by
+  simp only [measureReal_def volume]
   set c₀ := (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1)).toReal with hc₀
   have hc₀pos : 0 < c₀ :=
     ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne
-  refine ⟨c₀, hc₀pos, fun η hη ↦ ?_⟩
   set m := finrank ℝ E with hm
   have hlim : Tendsto (fun C : ℝ≥0 ↦ (C : ℝ) ^ (2 * m)) (𝓝[>] 1) (𝓝 1) := by
     have : Continuous fun C : ℝ≥0 ↦ (C : ℝ) ^ (2 * m) := by fun_prop
@@ -167,6 +185,17 @@ theorem exists_volume_ball :
     nlinarith [mul_nonneg (sub_nonneg.2 hK1) hη.le, mul_le_mul_of_nonneg_left hK1 hc₀pos.le]
   rw [abs_le]
   constructor <;> linarith
+
+variable (I M) in
+/-- `vol (B(z, r)) = c₀ r^m + o(r^m)` as `r → 0`, uniformly in the centre `z`, for some `c₀ > 0`.
+See `exists_abs_volume_real_ball_sub_le` for the value of `c₀`. -/
+theorem exists_volume_ball :
+    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ η : ℝ, 0 < η → ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ z : M,
+      |(riemannianVolume I M).real (Metric.ball z r) - c₀ * r ^ finrank ℝ E| ≤
+        η * r ^ finrank ℝ E :=
+  ⟨_, ENNReal.toReal_pos (Metric.measure_ball_pos volume
+      (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) one_pos).ne' measure_ball_lt_top.ne,
+    fun _ hη ↦ exists_abs_volume_real_ball_sub_le I M hη⟩
 
 omit [IsRiemannianManifold I M] [I.Boundaryless] in
 /-- The volume of a part of a compact subset of a chart source is controlled by the Haar measure of
@@ -304,34 +333,28 @@ private theorem exists_norm_symmL_eq_dist (z₀ : M) {z : M}
   rw [hav, hvn]
   exact Metric.dist_le_diam_of_mem isCompact_univ.isBounded (mem_univ _) (mem_univ _)
 
-/-- The part of an annulus centred near `z₀` that lies in a compact ball around `α` has volume
-bounded by the Haar measure of the corresponding annulus in the tangent space. -/
-private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E] (z₀ α : M)
-    {σ : ℝ} (hσ : Metric.closedBall α σ ⊆ (chartAt H α).source) {N : Set M} (hNcpt : IsCompact N)
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- A uniform bound for the Haar measure, in the chart at `α`, of the images under the exponential
+map (read in the trivialization at `z₀`) of bounded sets of vectors whose image lies in a compact
+set of the chart. -/
+private theorem exists_addHaar_image_riemannianExp_le [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] (z₀ α : M) {K N : Set M} (hK : IsClosed K)
+    (hKα : K ⊆ (extChartAt I α).source) (hNcpt : IsCompact N)
     (hNbase : N ⊆ (trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet)
-    (hNφ : N ⊆ (extChartAt I z₀).source) {B : ℝ} (hB : 0 < B)
-    (hnorm : ∀ z ∈ N, ∀ a : E,
-      ‖a‖ ≤ B * ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
-      riemannianVolume I M ((Metric.ball z (r + t) \ Metric.ball z r) ∩ Metric.closedBall α σ) ≤
-        ENNReal.ofReal c * (finBasis ℝ E).addHaar
-          {a | r ≤ ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ ∧
-            ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ < r + t} := by
+    (hNφ : N ⊆ (extChartAt I z₀).source) (R : ℝ) :
+    ∃ Δ : ℝ, 0 ≤ Δ ∧ ∀ z ∈ N, ∀ A : Set E, MeasurableSet A → A ⊆ Metric.closedBall 0 R →
+      (∀ a ∈ A, riemannianExp I M z
+        ((trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a) ∈ K) →
+      μ ((fun a ↦ extChartAt I α (riemannianExp I M z
+        ((trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a))) '' A) ≤
+        ENNReal.ofReal Δ * μ A := by
   set e := trivializationAt E (TangentSpace I : M → Type _) z₀
   set φ := extChartAt I z₀
-  set μ := (finBasis ℝ E).addHaar
-  -- the exponential map in the frame of the trivialization
   set F : M × E → M := fun q ↦ riemannianExp I M q.1 (e.symmL ℝ q.1 q.2)
   have hFsm : ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞ F (e.baseSet ×ˢ univ) :=
     contMDiffOn_riemannianExp_symmL z₀
-  set R := B * Metric.diam (univ : Set M)
-  set K := Metric.closedBall α σ
-  have hKcpt : IsCompact K := Metric.isClosed_closedBall.isCompact
   set ψ := extChartAt I α with hψ
-  obtain ⟨D, hD0, hD⟩ := exists_volume_le_addHaar_image (I := I) α hKcpt hσ
-  have hKψ : K ⊆ ψ.source := by
-    rw [hψ, extChartAt_source]
-    exact hσ
+  have hKψ : K ⊆ ψ.source := hKα
   -- the exponential map read in the charts
   set G : E × E → E := fun q ↦ ψ (F (φ.symm q.1, q.2)) with hG
   set W : Set (E × E) := (φ.target ∩ φ.symm ⁻¹' e.baseSet) ×ˢ univ ∩
@@ -369,9 +392,47 @@ private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E
     have h1 : IsCompact ((φ '' N) ×ˢ Metric.closedBall (0 : E) R) :=
       hφN.prod (isCompact_closedBall _ _)
     exact h1.of_isClosed_subset ((hFG.continuousOn.mono hsubV).preimage_isClosed_of_isClosed
-      h1.isClosed Metric.isClosed_closedBall) inter_subset_left
+      h1.isClosed hK) inter_subset_left
   have hQW : Q ⊆ W := fun q hq ↦ ⟨hsubV hq.1, hKψ hq.2⟩
   obtain ⟨Δ, hΔ0, hΔ⟩ := exists_addHaar_image_prodMk_le μ hWo hGsm hQcpt hQW
+  refine ⟨Δ, hΔ0, fun z hz A hA hAR hAK ↦ ?_⟩
+  have hmemQ (a : E) (ha : a ∈ A) : (φ z, a) ∈ Q := by
+    refine ⟨⟨mem_image_of_mem _ hz, hAR ha⟩, ?_⟩
+    rw [mem_preimage, φ.left_inv (hNφ hz)]
+    exact hAK a ha
+  have h := hΔ (φ z) A hA hmemQ
+  simpa only [hG, φ.left_inv (hNφ hz)] using h
+
+/-- The part of an annulus centred near `z₀` that lies in a compact ball around `α` has volume
+bounded by the Haar measure of the corresponding annulus in the tangent space. -/
+private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E] (z₀ α : M)
+    {σ : ℝ} (hσ : Metric.closedBall α σ ⊆ (chartAt H α).source) {N : Set M} (hNcpt : IsCompact N)
+    (hNbase : N ⊆ (trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet)
+    (hNφ : N ⊆ (extChartAt I z₀).source) {B : ℝ} (hB : 0 < B)
+    (hnorm : ∀ z ∈ N, ∀ a : E,
+      ‖a‖ ≤ B * ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
+      riemannianVolume I M ((Metric.ball z (r + t) \ Metric.ball z r) ∩ Metric.closedBall α σ) ≤
+        ENNReal.ofReal c * (finBasis ℝ E).addHaar
+          {a | r ≤ ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ ∧
+            ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ < r + t} := by
+  set e := trivializationAt E (TangentSpace I : M → Type _) z₀
+  set φ := extChartAt I z₀
+  set μ := (finBasis ℝ E).addHaar
+  -- the exponential map in the frame of the trivialization
+  set F : M × E → M := fun q ↦ riemannianExp I M q.1 (e.symmL ℝ q.1 q.2)
+  have hFsm : ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞ F (e.baseSet ×ˢ univ) :=
+    contMDiffOn_riemannianExp_symmL z₀
+  set R := B * Metric.diam (univ : Set M)
+  set K := Metric.closedBall α σ
+  have hKcpt : IsCompact K := Metric.isClosed_closedBall.isCompact
+  set ψ := extChartAt I α with hψ
+  obtain ⟨D, hD0, hD⟩ := exists_volume_le_addHaar_image (I := I) α hKcpt hσ
+  have hKψ : K ⊆ ψ.source := by
+    rw [hψ, extChartAt_source]
+    exact hσ
+  obtain ⟨Δ, hΔ0, hΔ⟩ := exists_addHaar_image_riemannianExp_le (I := I) μ z₀ α
+    Metric.isClosed_closedBall hKψ hNcpt hNbase hNφ R
   refine ⟨D * Δ, mul_nonneg hD0 hΔ0, fun z hz r t _ _ ↦ ?_⟩
   set S := (Metric.ball z (r + t) \ Metric.ball z r) ∩ K
   set A : Set E := {a | r ≤ ‖e.symmL ℝ z a‖ ∧ ‖e.symmL ℝ z a‖ < r + t} with hA
@@ -387,20 +448,16 @@ private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E
       (measurableSet_lt hc.measurable measurable_const)
   have hSmeas : MeasurableSet S :=
     (measurableSet_ball.diff measurableSet_ball).inter Metric.isClosed_closedBall.measurableSet
-  have himage : ψ '' S ⊆ (fun a ↦ G (φ z, a)) '' A' := by
+  have himage : ψ '' S ⊆ (fun a ↦ ψ (F (z, a))) '' A' := by
     rintro _ ⟨x, ⟨⟨hx1, hx2⟩, hxK⟩, rfl⟩
     rw [Metric.mem_ball, dist_comm] at hx1 hx2
     obtain ⟨a, ha, haB, hFa⟩ := exists_norm_symmL_eq_dist (I := I) z₀ (hNbase hz) hB.le
       (hnorm z hz) x
     change F (z, a) = x at hFa
-    refine ⟨a, ⟨⟨?_, haB⟩, by rwa [mem_preimage, hFa]⟩, by simp only [hG, φ.left_inv (hNφ hz), hFa]⟩
+    refine ⟨a, ⟨⟨?_, haB⟩, by rwa [mem_preimage, hFa]⟩, by simp only [hFa]⟩
     rw [hA, mem_ofPred_eq, ha]
     exact ⟨not_lt.1 hx2, hx1⟩
-  have hmemQ (a : E) (ha : a ∈ A') : (φ z, a) ∈ Q := by
-    refine ⟨⟨mem_image_of_mem _ hz, ha.1.2⟩, ?_⟩
-    rw [mem_preimage, φ.left_inv (hNφ hz)]
-    exact ha.2
-  have h2 := hΔ (φ z) A' hA'meas hmemQ
+  have h2 := hΔ z hz A' hA'meas (fun a ha ↦ ha.1.2) (fun a ha ↦ ha.2)
   rw [ENNReal.ofReal_mul hD0, mul_assoc]
   refine (hD S hSmeas inter_subset_right).trans (mul_le_mul_right ?_ _)
   exact (measure_mono himage).trans (h2.trans
@@ -465,7 +522,8 @@ private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ :
   ring
 
 variable (I M) in
-/-- The volume of the annuli, used in the proof of Lemma 5. -/
+/-- The volume of the annuli: `vol (B(z, r + t) \\ B(z, r)) ≤ C t (r + t)^(m - 1)`, where `m ≥ 1`
+is the dimension. -/
 theorem exists_volume_annulus_le (hm : 1 ≤ finrank ℝ E) :
     ∃ C : ℝ, 0 < C ∧ ∀ (z : M) (r t : ℝ), 0 ≤ r → 0 < t →
       (riemannianVolume I M).real (Metric.ball z (r + t) \ Metric.ball z r) ≤
@@ -481,4 +539,4 @@ theorem exists_volume_annulus_le (hm : 1 ≤ finrank ℝ E) :
   have : 0 ≤ (r + t) ^ (finrank ℝ E - 1) := pow_nonneg (by linarith) _
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hle ht.le) this
 
-end AnalysisToolkit.Spectral
+end AnalysisToolkit.RiemannianManifold
