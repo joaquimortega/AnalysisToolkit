@@ -276,7 +276,6 @@ private lemma ofReal_le_liminf_lintegral [Nontrivial E] {F : E → ℝ} {x v : E
       liminf (fun i ↦ ∫⁻ h : E, ‖F x - F (x + h)‖ₑ ^ p / ‖h‖ₑ ^ p * ϱ i ‖h‖) l := by
   set Φ : E → ℝ≥0∞ := fun w ↦ ENNReal.ofReal (|⟪v, w⟫_ℝ| - η) ^ p with hΦ
   set c := ∫⁻ ξ : Metric.sphere (0 : E) 1, Φ ξ ∂uniformSphereMeasure E with hc
-  change c ≤ _
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hasGradientAt_iff_isLittleO_nhds_zero.1 hv).def hη)
   have hΦm : Measurable Φ := by

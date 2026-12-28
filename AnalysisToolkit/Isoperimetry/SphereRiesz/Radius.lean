@@ -58,8 +58,9 @@ private theorem sphereMeasure_geoDist_eq (hd : 1 ≤ d) (e : Sph d) {r : ℝ} (h
   rw [lt_div_iff₀ (by linarith)] at h3
   calc _ ≤ sphereMeasure d (sphericalCap e δ \ sphericalCap e ((1 - t) * δ)) := by
         refine measure_mono fun x (hx : geoDist e x = r) ↦ ⟨?_, ?_⟩
-        · change geoDist e x < δ
+        · change geoDist e x < δ -- membership in `sphericalCap e δ` is `geoDist e x < δ`
           linarith
+        -- membership in `sphericalCap e ((1 - t) * δ)` is this inequality
         · change ¬ geoDist e x < (1 - t) * δ
           linarith
     _ ≤ _ := h e δ (hr.trans h2)
@@ -71,6 +72,7 @@ private theorem sphereMeasure_geoDist_eq (hd : 1 ≤ d) (e : Sph d) {r : ℝ} (h
 /-- The chordal spheres of `𝕊^d`, `d ≥ 1`, are null sets. -/
 theorem normSphereMeasure_metricSphere (hd : 1 ≤ d) (e : Sph d) (r : ℝ) :
     normSphereMeasure d (Metric.sphere e r) = 0 := by
+  -- `Metric.sphere e r` is by definition the set where `dist x e = r`
   change normSphereMeasure d {x | dist x e = r} = 0
   suffices h : sphereMeasure d {x | dist x e = r} = 0 by simp [normSphereMeasure, h]
   rcases eq_or_ne r 0 with rfl | hr
@@ -90,7 +92,7 @@ theorem normSphereMeasure_metricSphere (hd : 1 ≤ d) (e : Sph d) (r : ℝ) :
   have hmem : ∀ y : Sph d, geoDist e y / 2 ∈ Icc (-(Real.pi / 2)) (Real.pi / 2) := fun y ↦
     ⟨by linarith [geoDist_nonneg e y, Real.pi_pos], by linarith [geoDist_le_pi e y]⟩
   have := Real.injOn_sin (hmem x) (hmem x0) (by linarith)
-  change geoDist e x = geoDist e x0
+  change geoDist e x = geoDist e x0 -- membership in the level set of `geoDist e` is this equality
   linarith
 
 /-- On `𝕊^d`, `d ≥ 1`, every number in `(0, 1]` is the measure of the first open chordal ball with
@@ -99,8 +101,7 @@ theorem exists_normSphereMeasure_ball_eq (hd : 1 ≤ d) (e : Sph d) {m : ℝ≥0
     (hm1 : m ≤ 1) :
     ∃ R, normSphereMeasure d (Metric.ball e R) = m ∧
       ∀ r, normSphereMeasure d (Metric.ball e r) < m ↔ r < R := by
-  change ∃ R, normSphereMeasure d {x | dist x e < R} = m ∧
-    ∀ r, normSphereMeasure d {x | dist x e < r} < m ↔ r < R
+  simp only [Metric.ball]
   set F : ℝ → ℝ≥0∞ := fun r ↦ normSphereMeasure d {x | dist x e < r} with hF
   have hmono : Monotone F := fun a b hab ↦
     measure_mono fun x (hx : dist x e < a) ↦ hx.trans_le hab

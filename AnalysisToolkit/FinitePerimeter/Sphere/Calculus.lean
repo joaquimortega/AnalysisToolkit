@@ -82,6 +82,7 @@ theorem sphereHomExt_smul (f : Sph d → ℝ) {t : ℝ} (ht : 0 < t) (z : Amb d)
   rw [sphereHomExt, sphereHomExt, dite_eq_right (smul_ne_zero ht.ne' hz), dite_eq_right hz]
   congr 1
   refine Subtype.ext ?_
+  -- the value of `sphereHomExt` at a nonzero point is taken at its normalisation
   change ‖t • z‖⁻¹ • t • z = ‖z‖⁻¹ • z
   rw [norm_smul, Real.norm_of_nonneg ht.le, smul_smul]
   congr 1
@@ -103,7 +104,7 @@ private theorem integral_divergence_eq_zero [MeasurableSpace E] [BorelSpace E] {
     (hZ.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hc.fderiv (𝕜 := ℝ))
   set T : (E →L[ℝ] E) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
     ((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ))
-  change ∫ x, T (fderiv ℝ Z x) = 0
+  change ∫ x, T (fderiv ℝ Z x) = 0 -- unfold `divergence`: it is the trace `T` of the derivative
   rw [T.integral_comp_comm h, TauCeti.integral_fderiv_eq_zero_of_hasCompactSupport hZ hc, map_zero]
 
 /-- The divergence of a product. -/
@@ -432,6 +433,7 @@ theorem IsSphereC1.integral_mul_sphereDiv {f : Sph d → ℝ} (hf : IsSphereC1 f
     · simp [hz]
     have h := ht ⟨NormedSpace.normalize z, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize
         hz)⟩
+    -- `h` lives on the point of the subtype; state it for its value
     change ⟪φ (NormedSpace.normalize z), NormedSpace.normalize z⟫_ℝ = 0 at h
     rw [NormedSpace.normalize, inner_smul_right, mul_eq_zero, inv_eq_zero, norm_eq_zero] at h
     have h' := h.resolve_left hz

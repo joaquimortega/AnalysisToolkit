@@ -56,7 +56,6 @@ private theorem inversion_smul (z : UpperHalfPlane) :
 private theorem coe_inversion_smul (z : UpperHalfPlane) :
     ((inversion • z : UpperHalfPlane) : ℂ) = (starRingEnd ℂ z)⁻¹ := by
   rw [inversion_smul, UpperHalfPlane.coe_J_smul, UpperHalfPlane.modular_S_smul]
-  change -starRingEnd ℂ (-(z : ℂ))⁻¹ = _
   rw [map_inv₀, map_neg, inv_neg, neg_neg]
 
 /-- The inversion is an involution. -/

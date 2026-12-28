@@ -103,6 +103,7 @@ private theorem exists_spherePolarize_mem_lawClass (v : Sph d) {K : ℝ≥0} {f 
     ∃ h' ∈ lawClass K f, ⇑h' = spherePolarize v h := by
   have hL := lipschitzWith_spherePolarize v hh.1
   refine ⟨.mkOfCompact ⟨_, hL.continuous⟩, ⟨hL, fun x ↦ ?_, fun φ ↦ ?_⟩, rfl⟩
+  -- the value of the bundled map is `spherePolarize v h x`
   · change spherePolarize v h x ∈ Icc 0 ‖f‖
     unfold spherePolarize
     split_ifs

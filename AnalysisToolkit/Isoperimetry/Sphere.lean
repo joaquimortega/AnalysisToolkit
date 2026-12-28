@@ -58,6 +58,7 @@ which is the angle (and not the distance of `ℝ³`). -/
 @[reducible] private noncomputable def roundMetric : MetricSpace S2 :=
   letI := EMetricSpace.ofRiemannianMetric (𝓡 2) S2
   EMetricSpace.toMetricSpace fun x y ↦ by
+    -- `edist` of this structure is by definition the Riemannian distance
     change Manifold.riemannianEDist (𝓡 2) x y ≠ ⊤
     rw [riemannianEDist_sphere two_ne_zero]
     exact ENNReal.ofReal_ne_top
@@ -74,6 +75,7 @@ attribute [local instance 2000] roundMetric roundPseudoMetric roundPseudoEMetric
 
 /-- The distance of the sphere is the angle. -/
 private theorem dist_eq_angle (x y : S2) : dist x y = angle (x : E3) y := by
+  -- `dist` of `roundMetric` is the real value of the Riemannian distance
   change (Manifold.riemannianEDist (𝓡 2) x y).toReal = _
   rw [riemannianEDist_sphere two_ne_zero, ENNReal.toReal_ofReal (angle_nonneg _ _)]
 
@@ -224,7 +226,6 @@ theorem isoperimetricInequality_sphere_roundMetric :
     obtain ⟨o⟩ : Nonempty S2 := ⟨⟨EuclideanSpace.single 0 1, by simp⟩⟩
     have h := measure_thickening_ball_le exists_isReflection_sphere A o
       (r := r) (by rw [measure_ball_eq o h0.le h1.le]; exact hAr.ge) ε
-    change _ ≤ riemannianVolume (𝓡 2) S2 (Metric.thickening ε A)
     rw [← measure_ball_eq o (add_pos h0 hε.1).le hrε]
     exact (measure_mono (ball_add_subset_thickening o h0 hε.1 hrε)).trans h
 

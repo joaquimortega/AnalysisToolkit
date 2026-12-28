@@ -53,6 +53,7 @@ theorem sphereDiv_fun_smul {g : E → ℝ} {W : E → E} {x : sphere (0 : E) 1}
     ContinuousLinearMap.toLinearMap_smul, map_add, map_smul, smul_eq_mul, h]
   have h' : ⟪(g x • fderiv ℝ W x + (fderiv ℝ g x).smulRight (W x)) (x : E), (x : E)⟫_ℝ =
       g x * ⟪fderiv ℝ W x x, (x : E)⟫_ℝ := by
+    -- evaluate the sum and `smulRight` of continuous linear maps at `x`
     change ⟪g x • fderiv ℝ W x x + fderiv ℝ g x x • W x, (x : E)⟫_ℝ = _
     rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, ht, mul_zero, add_zero]
   rw [h']
@@ -122,6 +123,7 @@ private lemma sphereDiv_axisField (e : E) (x : sphere (0 : E) 1) :
   have h4 : ((2 • innerSL ℝ (x : E)).smulRight e -
       (⟪(x : E), e⟫_ℝ • ContinuousLinearMap.id ℝ E + (innerSL ℝ e).smulRight (x : E))) (x : E) =
         (2 : ℝ) • e - (2 * ⟪(x : E), e⟫_ℝ) • (x : E) := by
+    -- evaluate the difference and sum of continuous linear maps at `x`
     change (2 • innerSL ℝ (x : E)) (x : E) • e -
       (⟪(x : E), e⟫_ℝ • (x : E) + innerSL ℝ e (x : E) • (x : E)) = _
     have h5 : (2 • innerSL ℝ (x : E)) (x : E) = 2 := by
@@ -164,18 +166,20 @@ private lemma fderiv_capWeight_axisField {e x : E} (he : ‖e‖ = 1) (hx : ‖x
     ((hasDerivAt_inv hD.ne').comp_hasFDerivAt x hden).const_mul (-(2 * s))
   have h4 : (2 • innerSL ℝ x - (2 • ⟪x, e⟫_ℝ ^ (2 - 1)) • innerSL ℝ e) (axisField e x) =
       -(2 * ⟪x, e⟫_ℝ * (1 - ⟪x, e⟫_ℝ ^ 2)) := by
+    -- evaluate the difference and the scalar multiple of the linear maps at `axisField e x`
     change (2 • innerSL ℝ x) (axisField e x) -
       (2 • ⟪x, e⟫_ℝ ^ (2 - 1)) * innerSL ℝ e (axisField e x) = _
     have h5 : (2 • innerSL ℝ x) (axisField e x) = 0 := by
       have : innerSL ℝ x (axisField e x) = 0 := by
         rw [innerSL_apply_apply, real_inner_comm, inner_axisField_self]
       rw [two_smul]
-      change innerSL ℝ x (axisField e x) + innerSL ℝ x (axisField e x) = 0
+      rw [_root_.add_apply]
       rw [this, add_zero]
     rw [h5, innerSL_apply_apply, real_inner_comm (axisField e x) e, inner_axisField_axis he hx,
       nsmul_eq_mul]
     norm_num
   rw [h3.fderiv]
+  -- `fderiv` here is a double scalar multiple of a linear map; evaluate it
   change -(2 * s) * (-((s ^ 2 + (‖x‖ ^ 2 - ⟪x, e⟫_ℝ ^ 2)) ^ 2)⁻¹ *
     (2 • innerSL ℝ x - (2 • ⟪x, e⟫_ℝ ^ (2 - 1)) • innerSL ℝ e) (axisField e x)) = _
   rw [h4, hx, one_pow]

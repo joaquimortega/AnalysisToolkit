@@ -105,7 +105,7 @@ theorem exists_subseq_tendsto_integral_maDensity {u : ℕ → Cn n → ℝ} (hu 
     refine ⟨closedBall 0 R, isCompact_closedBall _ _, ?_⟩
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     refine le_trans ?_ hηε
-    change ν i _ ≤ _
+    change ν i _ ≤ _ -- the measure of the probability measure `P i` is `ν i`
     refine (measure_mono (compl_subset_compl.2 ball_subset_closedBall)).trans ?_
     rw [hset i measurableSet_ball.compl, setIntegral_compl measurableSet_ball (hi i),
       (hu i).integral_maDensity_eq_one (hC i)]
@@ -117,6 +117,7 @@ theorem exists_subseq_tendsto_integral_maDensity {u : ℕ → Cn n → ℝ} (hu 
   have h := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hm
     (BoundedContinuousFunction.ofNormedAddCommGroup f hf B hB)
   refine h.congr fun i ↦ ?_
+  -- the measure of `P (s i)` is `ν (s i)`, the bounded function is `f`
   change ∫ z, f z ∂ν (s i) = _
   rw [hν]
   beta_reduce
