@@ -136,14 +136,14 @@ variable {X : Type*} [MeasurableSpace X] {ι : Type*} {l : Filter ι} {σ : ι �
 private noncomputable def infConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) : ℝ≥0 :=
   ⨅ y, (min (f y) j + j * nnDist x y)
 
-/-- The infimal convolution lies below `min f j`. -/
 omit [MeasurableSpace X] in
+/-- The infimal convolution lies below `min f j`. -/
 private lemma infConv_le [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) :
     infConv f j x ≤ min (f x) j :=
   (ciInf_le (OrderBot.bddBelow _) x).trans (by simp)
 
-/-- The infimal convolution is `j`-Lipschitz. -/
 omit [MeasurableSpace X] in
+/-- The infimal convolution is `j`-Lipschitz. -/
 private lemma lipschitzWith_infConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) :
     LipschitzWith j (infConv f j) := by
   refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
@@ -231,21 +231,21 @@ private lemma exists_monotone_lipschitz_hasCompactSupport [PseudoMetricSpace X] 
 private noncomputable def supConv [PseudoMetricSpace X] (f : X → ℝ≥0) (j : ℕ) (x : X) : ℝ≥0 :=
   ⨆ y, (f y - j * nnDist x y)
 
-/-- The supremum defining the supremal convolution of a bounded function is finite. -/
 omit [MeasurableSpace X] in
+/-- The supremum defining the supremal convolution of a bounded function is finite. -/
 private lemma bddAbove_supConv [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0} (hB : ∀ x, f x ≤ B)
     (j : ℕ) (x : X) : BddAbove (range fun y ↦ f y - j * nnDist x y) :=
   ⟨B, forall_mem_range.2 fun y ↦ tsub_le_self.trans (hB y)⟩
 
-/-- The supremal convolution keeps the bound of the function. -/
 omit [MeasurableSpace X] in
+/-- The supremal convolution keeps the bound of the function. -/
 private lemma supConv_le [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0} (hB : ∀ x, f x ≤ B)
     (j : ℕ) (x : X) : supConv f j x ≤ B :=
   have : Nonempty X := ⟨x⟩
   ciSup_le fun y ↦ tsub_le_self.trans (hB y)
 
-/-- The supremal convolution of a bounded function is `j`-Lipschitz. -/
 omit [MeasurableSpace X] in
+/-- The supremal convolution of a bounded function is `j`-Lipschitz. -/
 private lemma lipschitzWith_supConv [PseudoMetricSpace X] {f : X → ℝ≥0} {B : ℝ≥0}
     (hB : ∀ x, f x ≤ B) (j : ℕ) : LipschitzWith j (supConv f j) := by
   refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
