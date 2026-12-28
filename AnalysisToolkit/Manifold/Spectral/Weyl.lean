@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AnalysisToolkit.Manifold.Spectral.MeanValue
-public import AnalysisToolkit.Spectral.Karamata
+public import AnalysisToolkit.Special.TauberianKaramata
 public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
