@@ -104,14 +104,12 @@ private theorem integral_energyDeriv_nonpos {ψ : M → ℝ} (hψ : ContMDiff I 
   set P : M → ℝ := fun x ↦ inner ℝ (mgradient I w x) (mgradient I u x)
   set R : M → ℝ := fun x ↦ inner ℝ (mgradient I ψ x) (mgradient I u x)
   have hu1 : ContMDiff I 𝓘(ℝ) 1 u := hu.of_le one_le_two
-  have hψ1 : ContMDiff I 𝓘(ℝ) 1 ψ := hψ.of_le (by simp)
   have hgreen : ∫ x, χ x * w x * L x ∂μ = -∫ x, (χ x * P x + w x * χ' x * R x) ∂μ := by
     simp only [← hΔu]
     exact integral_cutoff_mul_laplaceBeltrami hψ hθ hw hu β
   have hχc : Continuous χ := hθ.continuous.comp (hψ.continuous.sub continuous_const)
-  have hχ'c : Continuous χ' :=
-    (hθ.continuous_deriv (WithTop.coe_le_coe.2 le_top)).comp
-      (hψ.continuous.sub continuous_const)
+  have hχ'c : Continuous χ' := (hθ.continuous_deriv (WithTop.coe_le_coe.2 le_top)).comp
+    (hψ.continuous.sub continuous_const)
   have hwc : Continuous w := hw.continuous
   have hLc : Continuous L := by
     rw [← funext hΔu]
@@ -120,14 +118,14 @@ private theorem integral_energyDeriv_nonpos {ψ : M → ℝ} (hψ : ContMDiff I 
   have hPc : Continuous P := continuous_inner_mgradient hw hu1
   have hint : ∀ f : M → ℝ, Continuous f → Integrable f μ := fun f hf ↦
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hRc := continuous_inner_mgradient (I := I) (hψ.of_le (by simp)) hu1
   have i1 : Integrable (fun x ↦ χ x * w x * L x) μ := hint _ ((hχc.mul hwc).mul hLc)
   have i2 : Integrable (fun x ↦ χ x * P x + w x * χ' x * R x) μ :=
-    hint _ ((hχc.mul hPc).add ((hwc.mul hχ'c).mul (continuous_inner_mgradient hψ1 hu1)))
+    hint _ ((hχc.mul hPc).add ((hwc.mul hχ'c).mul hRc))
   set N : M → ℝ := fun x ↦
     -(χ' x * (a * (w x ^ 2 + ‖mgradient I u x‖ ^ 2) + 2 * w x * R x)) with hNdef
   have iN : Integrable N μ := hint _ (hχ'c.mul
-    ((continuous_const.mul ((hwc.pow 2).add hQc)).add
-    ((continuous_const.mul hwc).mul (continuous_inner_mgradient hψ1 hu1)))).neg
+    ((continuous_const.mul ((hwc.pow 2).add hQc)).add ((continuous_const.mul hwc).mul hRc))).neg
   have hsplit : ∀ x, χ' x * (-a) * (w x ^ 2 + ‖mgradient I u x‖ ^ 2) +
       χ x * (2 * w x * L x + 2 * P x) = N x + (2 * (χ x * w x * L x) +
       2 * (χ x * P x + w x * χ' x * R x)) := by
@@ -329,7 +327,6 @@ theorem SpectralSystem.IsLaplace.energy_le (h : S.IsLaplace I) {ψ : M → ℝ}
     ∫ x, θ (ψ x - a * t) * (∑ i ∈ F,
       c i * Real.cos (t * S.freq i) * S.φ i x) ^ 2 ∂riemannianVolume I M ≤
       ∫ x, θ (ψ x) * (∑ i ∈ F, c i * S.φ i x) ^ 2 ∂riemannianVolume I M := by
-  let μ := riemannianVolume I M
   let μ := riemannianVolume I M
   set w : ℝ → M → ℝ := fun s x ↦ ∑ i ∈ F, c i * Real.cos (s * S.freq i) * S.φ i x with hwdef
   set V : ℝ → (x : M) → TangentSpace I x := fun s x ↦
