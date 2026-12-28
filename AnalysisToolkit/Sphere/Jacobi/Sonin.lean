@@ -42,7 +42,8 @@ open Set Polynomial
 namespace AnalysisToolkit
 
 /-- `P_n^{(d/2, d/2-1)}`. -/
-local notation "𝔓" => fun (d n : ℕ) ↦ Polynomial.jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n
+local notation "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
 
 /-- Jordan's inequality on `[0, π]`: `θ / π ≤ sin (θ/2)` and `(π - θ) / π ≤ cos (θ/2)`. -/
 theorem div_pi_le_sin_half_and_cos_half {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi) :
@@ -83,9 +84,9 @@ private lemma sin_cos_eq_half_angle (θ : ℝ) :
 
 /-- The differential equation of `P_n^{(d/2, d/2-1)}`, evaluated at a point. -/
 private lemma jacobi_ode_half (d n : ℕ) (x : ℝ) :
-    (1 - x ^ 2) * (𝔓 d n).derivative.derivative.eval x -
-      (1 + (d + 1) * x) * (𝔓 d n).derivative.eval x +
-      n * (n + d) * (𝔓 d n).eval x = 0 := by
+    (1 - x ^ 2) * (𝔓[d, n]).derivative.derivative.eval x -
+      (1 + (d + 1) * x) * (𝔓[d, n]).derivative.eval x +
+      n * (n + d) * (𝔓[d, n]).eval x = 0 := by
   have h := congrArg (Polynomial.eval x) (one_sub_X_sq_mul_derivative_derivative_jacobi
     ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n)
   simp only [eval_add, eval_mul, eval_sub, eval_one, eval_pow, eval_X, eval_C, eval_zero] at h
@@ -160,12 +161,12 @@ private def potential (m n : ℕ) (t : ℝ) : ℝ :=
 
 /-- `u' / g`. -/
 private def slope (m n : ℕ) (t : ℝ) : ℝ :=
-  -Real.sin t * (𝔓 (m + 2) n).derivative.eval (Real.cos t) +
-    weightLogDeriv m t * (𝔓 (m + 2) n).eval (Real.cos t)
+  -Real.sin t * (𝔓[m + 2, n]).derivative.eval (Real.cos t) +
+    weightLogDeriv m t * (𝔓[m + 2, n]).eval (Real.cos t)
 
 /-- The energy `u² + u'² / φ`. -/
 private def energy (m n : ℕ) (t : ℝ) : ℝ :=
-  weight m t * ((𝔓 (m + 2) n).eval (Real.cos t) ^ 2 + slope m n t ^ 2 / potential m n t)
+  weight m t * ((𝔓[m + 2, n]).eval (Real.cos t) ^ 2 + slope m n t ^ 2 / potential m n t)
 
 /-- `n² / 2 ≤ φ` away from the ends. -/
 private lemma le_potential {m n : ℕ} (hn : 1 ≤ n) {t : ℝ}
@@ -217,8 +218,8 @@ private lemma hasDerivAt_weightLogDeriv {m : ℕ} {t : ℝ} (hs : Real.sin (t / 
 private lemma hasDerivAt_slope {m n : ℕ} {t : ℝ} (hs : Real.sin (t / 2) ≠ 0)
     (hk : Real.cos (t / 2) ≠ 0) :
     HasDerivAt (slope m n) (-weightLogDeriv m t * slope m n t -
-      potential m n t * (𝔓 (m + 2) n).eval (Real.cos t)) t := by
-  set p := 𝔓 (m + 2) n with hp
+      potential m n t * (𝔓[m + 2, n]).eval (Real.cos t)) t := by
+  set p := 𝔓[m + 2, n] with hp
   have hz : slope m n = fun t => -Real.sin t * p.derivative.eval (Real.cos t) +
       weightLogDeriv m t * p.eval (Real.cos t) := rfl
   rw [hz]
@@ -252,8 +253,8 @@ private lemma hasDerivAt_energy_jacobiPoly {m n : ℕ} {t : ℝ} (hs : Real.sin 
       ((coeffSin m * Real.cos (t / 2) ^ 4 - coeffCos m * Real.sin (t / 2) ^ 4) /
         (4 * Real.sin (t / 2) ^ 3 * Real.cos (t / 2) ^ 3)) *
       (slope m n t / potential m n t) ^ 2)) t := by
-  have hv : HasDerivAt (fun t => (𝔓 (m + 2) n).eval (Real.cos t))
-      (slope m n t - weightLogDeriv m t * (𝔓 (m + 2) n).eval (Real.cos t)) t :=
+  have hv : HasDerivAt (fun t => (𝔓[m + 2, n]).eval (Real.cos t))
+      (slope m n t - weightLogDeriv m t * (𝔓[m + 2, n]).eval (Real.cos t)) t :=
     (hasDerivAt_eval_cos _ t).congr_deriv (by rw [slope]; ring)
   exact hasDerivAt_energy (hasDerivAt_weight hs hk) hv (hasDerivAt_slope hs hk)
     (hasDerivAt_potential _ (coeffSin m) (coeffCos m) hs hk) h0
@@ -261,9 +262,9 @@ private lemma hasDerivAt_energy_jacobiPoly {m n : ℕ} {t : ℝ} (hs : Real.sin 
 /-- The energy is comparable with the bound of Sonin's function on `[-1, 1]`. -/
 private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {t M : ℝ}
     (hs : ((m : ℝ) + 3) / n ≤ Real.sin (t / 2)) (hk : ((m : ℝ) + 3) / n ≤ Real.cos (t / 2))
-    (hS : (1 - Real.cos t ^ 2) * (𝔓 (m + 2) n).derivative.eval (Real.cos t) ^ 2 ≤
+    (hS : (1 - Real.cos t ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos t) ^ 2 ≤
       n * (n + (m + 2 : ℕ)) * M ^ 2)
-    (hv : |(𝔓 (m + 2) n).eval (Real.cos t)| ≤ |M|) :
+    (hv : |(𝔓[m + 2, n]).eval (Real.cos t)| ≤ |M|) :
     energy m n t ≤ 11 * (weight m t * M ^ 2) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have h0 : (0 : ℝ) < (m + 3) / n := by positivity
@@ -272,7 +273,7 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
   have hφ := le_potential hn hs hk
   have hφ0 : 0 < potential m n t :=
     (by positivity : (0 : ℝ) < (n : ℝ) ^ 2 / 2).trans_le hφ
-  have hv2 : (𝔓 (m + 2) n).eval (Real.cos t) ^ 2 ≤ M ^ 2 := sq_le_sq.2 hv
+  have hv2 : (𝔓[m + 2, n]).eval (Real.cos t) ^ 2 ≤ M ^ 2 := sq_le_sq.2 hv
   have hw : weightLogDeriv m t ^ 2 ≤ (n : ℝ) ^ 2 / 4 := by
     have key : ∀ c x y : ℝ, 0 ≤ c → c ≤ (m + 3) / 2 → ((m : ℝ) + 3) / n ≤ x → 0 ≤ y →
         y ≤ 1 → 0 ≤ c * y / x ∧ c * y / x ≤ n / 2 := by
@@ -290,7 +291,7 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
     have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
     rw [sq_abs] at h4
     linarith
-  have hd : (Real.sin t * (𝔓 (m + 2) n).derivative.eval (Real.cos t)) ^ 2 ≤
+  have hd : (Real.sin t * (𝔓[m + 2, n]).derivative.eval (Real.cos t)) ^ 2 ≤
       2 * n ^ 2 * M ^ 2 := by
     have h1 := hS
     rw [← Real.sin_sq, ← mul_pow] at h1
@@ -298,13 +299,13 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
     push_cast
     linarith [mul_le_mul_of_nonneg_left (show (m : ℝ) + 2 ≤ n by linarith) hn'.le]
   have hz : slope m n t ^ 2 ≤ 5 * n ^ 2 * M ^ 2 := by
-    have h1 : (weightLogDeriv m t * (𝔓 (m + 2) n).eval (Real.cos t)) ^ 2 ≤
+    have h1 : (weightLogDeriv m t * (𝔓[m + 2, n]).eval (Real.cos t)) ^ 2 ≤
         n ^ 2 / 4 * M ^ 2 := by
       rw [mul_pow]
       exact mul_le_mul hw hv2 (sq_nonneg _) (by positivity)
     have h2 := add_sq_le
-      (a := Real.sin t * (𝔓 (m + 2) n).derivative.eval (Real.cos t) * -1)
-      (b := weightLogDeriv m t * (𝔓 (m + 2) n).eval (Real.cos t))
+      (a := Real.sin t * (𝔓[m + 2, n]).derivative.eval (Real.cos t) * -1)
+      (b := weightLogDeriv m t * (𝔓[m + 2, n]).eval (Real.cos t))
     rw [mul_neg_one, neg_sq, ← neg_mul] at h2
     have h3 := mul_nonneg (sq_nonneg (n : ℝ)) (sq_nonneg M)
     rw [slope]
@@ -390,14 +391,14 @@ theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M�
     (hθ₁ : 0 < θ₁) (hθ₂ : θ₂ < Real.pi)
     (hsn : ((m : ℝ) + 3) / n ≤ Real.sin (θ₁ / 2)) (hkn : ((m : ℝ) + 3) / n ≤ Real.cos (θ₂ / 2))
     (hn : 1 ≤ n)
-    (h₁ : (1 - Real.cos θ₁ ^ 2) * (𝔓 (m + 2) n).derivative.eval (Real.cos θ₁) ^ 2 ≤
+    (h₁ : (1 - Real.cos θ₁ ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos θ₁) ^ 2 ≤
       n * (n + (m + 2 : ℕ)) * M₁ ^ 2)
-    (h₁' : |(𝔓 (m + 2) n).eval (Real.cos θ₁)| ≤ |M₁|)
-    (h₂ : (1 - Real.cos θ₂ ^ 2) * (𝔓 (m + 2) n).derivative.eval (Real.cos θ₂) ^ 2 ≤
+    (h₁' : |(𝔓[m + 2, n]).eval (Real.cos θ₁)| ≤ |M₁|)
+    (h₂ : (1 - Real.cos θ₂ ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos θ₂) ^ 2 ≤
       n * (n + (m + 2 : ℕ)) * M₂ ^ 2)
-    (h₂' : |(𝔓 (m + 2) n).eval (Real.cos θ₂)| ≤ |M₂|) :
+    (h₂' : |(𝔓[m + 2, n]).eval (Real.cos θ₂)| ≤ |M₂|) :
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-        (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤
+        (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
       11 * max (Real.sin (θ₁ / 2) ^ (m + 3) * Real.cos (θ₁ / 2) ^ (m + 1) * M₁ ^ 2)
         (Real.sin (θ₂ / 2) ^ (m + 3) * Real.cos (θ₂ / 2) ^ (m + 1) * M₂ ^ 2) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -420,13 +421,13 @@ theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M�
   have hG0 : 0 ≤ weight m θ :=
     mul_nonneg (pow_nonneg ((h0.trans_le (hbounds θ hθ).1).le) _)
       (pow_nonneg ((h0.trans_le (hbounds θ hθ).2).le) _)
-  have hlow : weight m θ * (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤ energy m n θ :=
+  have hlow : weight m θ * (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ energy m n θ :=
     mul_le_mul_of_nonneg_left (le_add_of_nonneg_right
       (div_nonneg (sq_nonneg _) (hφ0 θ hθ).le)) hG0
   have hend : ∀ t ∈ Icc θ₁ θ₂, ∀ M : ℝ,
-      (1 - Real.cos t ^ 2) * (𝔓 (m + 2) n).derivative.eval (Real.cos t) ^ 2 ≤
+      (1 - Real.cos t ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos t) ^ 2 ≤
         n * (n + (m + 2 : ℕ)) * M ^ 2 →
-      |(𝔓 (m + 2) n).eval (Real.cos t)| ≤ |M| →
+      |(𝔓[m + 2, n]).eval (Real.cos t)| ≤ |M| →
       energy m n t ≤ 11 * (weight m t * M ^ 2) := fun t ht M hS hv =>
     energy_le hn hmn (hbounds t ht).1 (hbounds t ht).2 hS hv
   change weight m θ * _ ≤ 11 * max (weight m θ₁ * M₁ ^ 2) (weight m θ₂ * M₂ ^ 2)
@@ -441,9 +442,9 @@ theorem sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M₁ M�
 `u = sin (θ/2) P_n(cos θ)` satisfies `u'' + (n + 1/2)² u = 0`, so `(n + 1/2)² u² + u'²` is
 constant. -/
 theorem abs_eval_jacobi_cos_mul_sin_half_le {n : ℕ} (hn : 1 ≤ n) (θ : ℝ) :
-    |(𝔓 1 n).eval (Real.cos θ)| * |Real.sin (θ / 2)| ≤
-      (𝔓 1 n).eval 1 / (2 * n) := by
-  set p := 𝔓 1 n with hp
+    |(𝔓[1, n]).eval (Real.cos θ)| * |Real.sin (θ / 2)| ≤
+      (𝔓[1, n]).eval 1 / (2 * n) := by
+  set p := 𝔓[1, n] with hp
   set N : ℝ := n + 1 / 2 with hN
   let u : ℝ → ℝ := fun t => Real.sin (t / 2) * p.eval (Real.cos t)
   let u' : ℝ → ℝ := fun t => Real.cos (t / 2) / 2 * p.eval (Real.cos t) +

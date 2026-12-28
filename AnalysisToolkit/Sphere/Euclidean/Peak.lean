@@ -59,16 +59,17 @@ variable {d : ℕ}
 local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 
 /-- `P_n^{(d/2, d/2-1)}`. -/
-local notation "𝔓" => fun (d n : ℕ) ↦ Polynomial.jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n
+local notation "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
 
-private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓 d n).eval 1 :=
+private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓[d, n]).eval 1 :=
   eval_one_jacobi_pos (by linarith [d.cast_nonneg (α := ℝ)]) _ n
 
 /-- The normalized kernel decays: `|P_n(⟨u, v⟩) / P_n(1)| (1 + n θ) ≤ C`, where `θ` is the geodesic
 distance. -/
 private lemma exists_abs_eval_inner_div_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (n : ℕ)
-    (u v : Sph d), |(𝔓 d n).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) /
-      (𝔓 d n).eval 1| * (1 + n * geoDist u v) ≤ C := by
+    (u v : Sph d), |(𝔓[d, n]).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) /
+      (𝔓[d, n]).eval 1| * (1 + n * geoDist u v) ≤ C := by
   obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_mul_le hd
   refine ⟨max C 1, le_max_right _ _, fun n u v => ?_⟩
   have hP := eval_one_half_pos d n
@@ -112,7 +113,7 @@ theorem exists_zonal_peak (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ �
     have h2 := Nat.mod_lt L (show 0 < N by omega)
     rw [← hn, mul_comm] at h1
     omega
-  set P := 𝔓 d n
+  set P := 𝔓[d, n]
   have hP1 : 0 < P.eval 1 := eval_one_half_pos d n
   have heval : ∀ x : ℝ, (((Polynomial.C (P.eval 1)⁻¹ * P) ^ N).eval x) =
       (P.eval x / P.eval 1) ^ N := fun x ↦ by
@@ -149,9 +150,8 @@ theorem exists_zonal_peak (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ �
       _ = (|p| * (1 + L * dist u v)) ^ N := (mul_pow _ _ _).symm
       _ ≤ (C₁ * K) ^ N := by gcongr
 
-/-- **Peaking polynomials**: for every exponent `M` there are `J ∈ Π_L`, powers of the reproducing
-kernel at `z`, with `J(z) = 1`, `|J| ≤ 1` and `|J(u)| ≤ C (1 + L ‖u - z‖)^{-M}`, with `C`
-independent of `L` and `z`. -/
+/-- **Peaking polynomials**: for every exponent `M` there are `J ∈ spherePolys d L` with
+`J z = 1`, `0 ≤ J ≤ 1` and `J u ≤ C (1 + L dist u z)^{-M}`, with `C` independent of `L` and `z`. -/
 theorem exists_peak_mem_spherePolys (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (L : ℕ) (z : Sph d),
     ∃ J ∈ spherePolys d L, J z = 1 ∧ ‖J‖ ≤ 1 ∧ (∀ u, 0 ≤ (J u).re ∧ (J u).im = 0) ∧
       ∀ u, ‖J u‖ * (1 + L * dist u z) ^ M ≤ C := by

@@ -41,27 +41,28 @@ namespace AnalysisToolkit
 variable {d : ℕ}
 
 /-- `P_n^{(d/2, d/2-1)}`. -/
-local notation "𝔓" => fun (d n : ℕ) ↦ Polynomial.jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n
+local notation "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
 
 /-! ### The general facts for `(α, β) = (d/2, d/2 - 1)` -/
 
-private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓 d n).eval 1 :=
+private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓[d, n]).eval 1 :=
   eval_one_jacobi_pos (by linarith [d.cast_nonneg (α := ℝ)]) _ n
 
 private lemma exists_eval_one_half_bounds (d : ℕ) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
-    c * (n : ℝ) ^ ((d : ℝ) / 2) ≤ (𝔓 d n).eval 1 ∧
-      (𝔓 d n).eval 1 ≤ C * (n : ℝ) ^ ((d : ℝ) / 2) :=
+    c * (n : ℝ) ^ ((d : ℝ) / 2) ≤ (𝔓[d, n]).eval 1 ∧
+      (𝔓[d, n]).eval 1 ≤ C * (n : ℝ) ^ ((d : ℝ) / 2) :=
   exists_eval_one_jacobi_bounds (by linarith [d.cast_nonneg (α := ℝ)]) _
 
 private lemma exists_abs_eval_neg_one_half_le {d : ℕ} (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
-    |(𝔓 d n).eval (-1)| ≤ C * (n : ℝ) ^ ((d : ℝ) / 2 - 1) := by
+    |(𝔓[d, n]).eval (-1)| ≤ C * (n : ℝ) ^ ((d : ℝ) / 2 - 1) := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   obtain ⟨_, C, _, hC⟩ := exists_abs_eval_neg_one_jacobi_bounds ((d : ℝ) / 2)
     (β := (d : ℝ) / 2 - 1) (by linarith)
   exact ⟨C, fun n hn ↦ (hC n hn).2⟩
 
 private lemma abs_eval_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ}
-    (hx : x ∈ Icc (-1 : ℝ) 1) : |(𝔓 d n).eval x| ≤ (𝔓 d n).eval 1 := by
+    (hx : x ∈ Icc (-1 : ℝ) 1) : |(𝔓[d, n]).eval x| ≤ (𝔓[d, n]).eval 1 := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   exact abs_eval_jacobi_le_eval_one (by linarith) (by linarith) (by linarith) n hx
 
@@ -73,35 +74,35 @@ private lemma half_cond {d : ℕ} (hd : 1 ≤ d) {x : ℝ} (hx : x ≤ -1 / d) :
   exact ⟨by linarith, by nlinarith⟩
 
 private lemma abs_eval_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : -1 ≤ x)
-    (hx' : x ≤ -1 / d) : |(𝔓 d n).eval x| ≤ |(𝔓 d n).eval (-1)| := by
+    (hx' : x ≤ -1 / d) : |(𝔓[d, n]).eval x| ≤ |(𝔓[d, n]).eval (-1)| := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   exact abs_eval_jacobi_le_abs_eval_neg_one (by linarith) (by linarith) n
     ⟨hx, (half_cond hd hx').2⟩ (half_cond hd hx').1
 
 private lemma deriv_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
-    (1 - x ^ 2) * (𝔓 d n).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓 d n).eval 1 ^ 2 := by
+    (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval 1 ^ 2 := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have h := sonin_jacobi_le_eval_one (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
     (by linarith) (by linarith) (by linarith) n hx
   rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
-  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓 d n).eval x ^ 2 := by positivity
+  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
   linarith
 
 private lemma deriv_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : -1 ≤ x)
     (hx' : x ≤ -1 / d) :
-    (1 - x ^ 2) * (𝔓 d n).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓 d n).eval (-1) ^ 2 := by
+    (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval (-1) ^ 2 := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have h := sonin_jacobi_le_eval_neg_one (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
     (by linarith) n ⟨hx, (half_cond hd hx').2⟩ (half_cond hd hx').1
   rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
-  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓 d n).eval x ^ 2 := by positivity
+  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
   linarith
 
 /-! ### The region away from the ends -/
 
 /-- For `d = 1`, `|P_n(cos θ)| sin (θ/2) ≤ C n^{-1/2}` on the whole of `(0, π)`. -/
 private theorem exists_abs_eval_cos_jacobi_one_mul_sin_le : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
-    ∀ θ ∈ Ioo 0 Real.pi, |(𝔓 1 n).eval (Real.cos θ)| * Real.sin (θ / 2) ≤
+    ∀ θ ∈ Ioo 0 Real.pi, |(𝔓[1, n]).eval (Real.cos θ)| * Real.sin (θ / 2) ≤
       C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
   obtain ⟨_, C, _, hC⟩ := exists_eval_one_half_bounds 1
   refine ⟨C / 2, fun n hn θ hθ => ?_⟩
@@ -185,10 +186,10 @@ values at `θ = c/n` and `θ = π - c/n`, `c = π (m + 3)`. -/
 private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (hn : 1 ≤ n)
     (hlarge : 3 * (m + 3) ≤ n) (h1 : Real.pi * (m + 3) / n ≤ θ)
     (h2 : θ ≤ Real.pi - Real.pi * (m + 3) / n)
-    (hP₁ : (𝔓 (m + 2) n).eval 1 ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2))
-    (hP₂ : (𝔓 (m + 2) n).eval (-1) ^ 2 ≤ C₂ ^ 2 * n ^ m) :
+    (hP₁ : (𝔓[m + 2, n]).eval 1 ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2))
+    (hP₂ : (𝔓[m + 2, n]).eval (-1) ^ 2 ≤ C₂ ^ 2 * n ^ m) :
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-        (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤
+        (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
       11 * ((Real.pi * (m + 3)) ^ (m + 3) * C₁ ^ 2 +
         (Real.pi * (m + 3)) ^ (m + 1) * C₂ ^ 2) / n := by
   set c : ℝ := Real.pi * (m + 3) with hc
@@ -215,7 +216,7 @@ private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (h
     rwa [sub_sub_cancel] at h
   have hmain := sq_eval_jacobi_cos_le_max_endpoints m n (θ := θ) (θ₁ := c / n)
     (θ₂ := Real.pi - c / n)
-    (M₁ := (𝔓 (m + 2) n).eval 1) (M₂ := (𝔓 (m + 2) n).eval (-1))
+    (M₁ := (𝔓[m + 2, n]).eval 1) (M₂ := (𝔓[m + 2, n]).eval (-1))
     ⟨h1, h2⟩ hcn (by linarith) hsn hkn hn
     (deriv_half_le_one (by omega) n hend₁)
     ((abs_eval_half_le_one (by omega) n hend₁).trans (le_abs_self _))
@@ -235,7 +236,7 @@ private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (h
 private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
     Real.pi * (m + 3) / n ≤ θ → θ ≤ Real.pi - Real.pi * (m + 3) / n →
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-      (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤ C / n := by
+      (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ C / n := by
   obtain ⟨_, C₁, _, hC₁⟩ := exists_eval_one_half_bounds (m + 2)
   obtain ⟨C₂, hC₂⟩ := exists_abs_eval_neg_one_half_le (d := m + 2) (by omega)
   set K₁ : ℝ := 11 * ((Real.pi * (m + 3)) ^ (m + 3) * C₁ ^ 2 +
@@ -245,21 +246,22 @@ private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : �
   have hK₂0 : 0 ≤ K₂ := by positivity
   refine ⟨K₁ + K₂, fun n hn θ h1 h2 => ?_⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hP1 : (𝔓 (m + 2) n).eval 1 ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2) := by
+  have hP1 : (𝔓[m + 2, n]).eval 1 ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2) := by
     have h := pow_le_pow_left₀ (eval_one_half_pos (m + 2) n).le (hC₁ n hn).2 2
     rwa [mul_pow, sq_rpow_natCast_div_two hn'.le] at h
-  have hM : (𝔓 (m + 2) n).eval (-1) ^ 2 ≤ C₂ ^ 2 * n ^ m := by
+  have hM : (𝔓[m + 2, n]).eval (-1) ^ 2 ≤ C₂ ^ 2 * n ^ m := by
     have h := pow_le_pow_left₀ (abs_nonneg _) (hC₂ n hn) 2
-    rwa [sq_abs, mul_pow, natCast_add_two_div_two_sub_one,
-      sq_rpow_natCast_div_two hn'.le] at h
+    have e : ((n : ℝ) ^ (((m + 2 : ℕ) : ℝ) / 2 - 1)) ^ 2 = (n : ℝ) ^ m := by
+      rw [natCast_add_two_div_two_sub_one, sq_rpow_natCast_div_two hn'.le]
+    rwa [sq_abs, mul_pow, e] at h
   rcases lt_or_ge n (3 * (m + 3)) with hsmall | hlarge
   · have hcn : 0 < Real.pi * (m + 3) / n := div_pos (by positivity) hn'
     have hs0 : 0 ≤ Real.sin (θ / 2) :=
       Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
     have hk0 : 0 ≤ Real.cos (θ / 2) := Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩
     have hx : Real.cos θ ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
-    have hv : (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤
-        (𝔓 (m + 2) n).eval 1 ^ 2 :=
+    have hv : (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
+        (𝔓[m + 2, n]).eval 1 ^ 2 :=
       sq_le_sq.2 ((abs_eval_half_le_one (by omega) n hx).trans (le_abs_self _))
     have hG : Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) ≤ 1 :=
       (mul_le_of_le_one_right (pow_nonneg hs0 _)
@@ -277,7 +279,7 @@ private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : �
 private lemma exists_weighted_sq_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
     Real.pi * (d + 1) / n ≤ θ → θ ≤ Real.pi - Real.pi * (d + 1) / n →
     Real.sin (θ / 2) ^ (d + 1) * Real.cos (θ / 2) ^ (d - 1) *
-      (𝔓 d n).eval (Real.cos θ) ^ 2 ≤ C / n := by
+      (𝔓[d, n]).eval (Real.cos θ) ^ 2 ≤ C / n := by
   obtain rfl | ⟨m, rfl⟩ : d = 1 ∨ ∃ m, d = m + 2 := by
     rcases d with _ | _ | m
     · omega
@@ -312,7 +314,7 @@ private lemma exists_weighted_sq_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1
 /-- **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: for `c/n ≤ θ ≤ π - c/n`,
 `|P_n(cos θ)| ≤ C n^{-1/2} sin (θ/2) ^ (-(d+1)/2) cos (θ/2) ^ (-(d-1)/2)`. -/
 theorem exists_abs_eval_cos_jacobi_le (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
-    ∀ θ : ℝ, c / n ≤ θ → θ ≤ Real.pi - c / n → |(𝔓 d n).eval (Real.cos θ)| ≤
+    ∀ θ : ℝ, c / n ≤ θ → θ ≤ Real.pi - c / n → |(𝔓[d, n]).eval (Real.cos θ)| ≤
       C * (n : ℝ) ^ (-(1 / 2) : ℝ) * Real.sin (θ / 2) ^ (-(((d : ℝ) + 1) / 2)) *
         Real.cos (θ / 2) ^ (-(((d : ℝ) - 1) / 2)) := by
   obtain ⟨C, hC⟩ := exists_weighted_sq_le hd
@@ -323,7 +325,7 @@ theorem exists_abs_eval_cos_jacobi_le (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 
     Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
   have hk : 0 < Real.cos (θ / 2) := Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
   have h := Real.abs_le_sqrt (show (Real.sin (θ / 2) ^ (((d : ℝ) + 1) / 2) *
-      Real.cos (θ / 2) ^ (((d : ℝ) - 1) / 2) * (𝔓 d n).eval (Real.cos θ)) ^ 2 ≤
+      Real.cos (θ / 2) ^ (((d : ℝ) - 1) / 2) * (𝔓[d, n]).eval (Real.cos θ)) ^ 2 ≤
       C / n by
     have e1 : ((d : ℝ) + 1) / 2 = ((d + 1 : ℕ) : ℝ) / 2 := by push_cast; ring
     have e2 : ((d : ℝ) - 1) / 2 = ((d - 1 : ℕ) : ℝ) / 2 := by rw [Nat.cast_sub hd, Nat.cast_one]
@@ -406,15 +408,15 @@ private lemma sq_mul_le_of_pi_div_two_le {m n : ℕ} {θ C v : ℝ} (hn : 1 ≤ 
 /-- The bound `|P_n(cos θ)| (1 + n θ) ≤ M P_n(1)` where `1 + n θ ≤ M`: maximum at `1`. -/
 private lemma abs_eval_cos_mul_le_of_le (hd : 1 ≤ d) (n : ℕ) {θ M : ℝ} (h0 : 0 ≤ θ)
     (hM : 1 + n * θ ≤ M) :
-    |(𝔓 d n).eval (Real.cos θ)| * (1 + n * θ) ≤ M * (𝔓 d n).eval 1 := by
+    |(𝔓[d, n]).eval (Real.cos θ)| * (1 + n * θ) ≤ M * (𝔓[d, n]).eval 1 := by
   rw [mul_comm M]
   exact mul_le_mul (abs_eval_half_le_one hd n
     ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩) hM (by positivity) (eval_one_half_pos d n).le
 
 /-- The case `d = 1` of the bound on `[0, π]`. -/
 private lemma abs_eval_cos_jacobi_one_mul_le (n : ℕ) {θ : ℝ} (h0 : 0 ≤ θ)
-    (hθ : θ ≤ Real.pi) : |(𝔓 1 n).eval (Real.cos θ)| * (1 + n * θ) ≤
-      (1 + Real.pi / 2) * (𝔓 1 n).eval 1 := by
+    (hθ : θ ≤ Real.pi) : |(𝔓[1, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
+      (1 + Real.pi / 2) * (𝔓[1, n]).eval 1 := by
   have hpi := Real.pi_pos
   have hP := eval_one_half_pos 1 n
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -425,10 +427,10 @@ private lemma abs_eval_cos_jacobi_one_mul_le (n : ℕ) {θ : ℝ} (h0 : 0 ≤ θ
   have h3 := (mul_le_mul_of_nonneg_left hs (abs_nonneg _)).trans
     (abs_eval_jacobi_cos_mul_sin_half_le hn θ)
   have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ Real.pi * n)
-  have e1 : Real.pi * n * (|(𝔓 1 n).eval (Real.cos θ)| * (θ / Real.pi)) =
-      |(𝔓 1 n).eval (Real.cos θ)| * (n * θ) := by field_simp
-  have e2 : Real.pi * n * ((𝔓 1 n).eval 1 / (2 * n)) =
-      Real.pi / 2 * (𝔓 1 n).eval 1 := by field_simp
+  have e1 : Real.pi * n * (|(𝔓[1, n]).eval (Real.cos θ)| * (θ / Real.pi)) =
+      |(𝔓[1, n]).eval (Real.cos θ)| * (n * θ) := by field_simp
+  have e2 : Real.pi * n * ((𝔓[1, n]).eval 1 / (2 * n)) =
+      Real.pi / 2 * (𝔓[1, n]).eval 1 := by field_simp
   rw [e1, e2] at h4
   have h5 := abs_eval_half_le_one le_rfl n
     (x := Real.cos θ) ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
@@ -445,7 +447,7 @@ private lemma le_sqrt_mul_rpow {m n : ℕ} {a M : ℝ} (h : a ^ 2 ≤ M * (n : �
 gives `|P_n(cos θ)| (1 + n θ) ≤ K n^{d/2}`. -/
 private lemma exists_abs_eval_cos_mul_le_middle (m : ℕ) : ∃ K : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
     Real.pi * (m + 3) / n ≤ θ → θ ≤ Real.pi - Real.pi * (m + 3) / n →
-    |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
+    |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
       K * (n : ℝ) ^ (((m + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC⟩ := exists_weighted_sq_le_of_two_le m
   have hpi := Real.pi_pos
@@ -466,7 +468,7 @@ private lemma exists_abs_eval_cos_mul_le_middle (m : ℕ) : ∃ K : ℝ, ∀ n :
     linarith
   obtain ⟨hsJ, hkJ⟩ := div_pi_le_sin_half_and_cos_half h0 hθ
   have hmain : Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-      (𝔓 (m + 2) n).eval (Real.cos θ) ^ 2 ≤ max C 0 / n :=
+      (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ max C 0 / n :=
     (hC n hn θ h1 h2).trans (div_le_div_of_nonneg_right (le_max_left _ _) hn'.le)
   rcases le_total θ (Real.pi / 2) with hθ3 | hθ3
   · have hk : (1 : ℝ) / 2 ≤ Real.cos (θ / 2) := by
@@ -493,13 +495,13 @@ private lemma exists_abs_eval_cos_mul_le_middle (m : ℕ) : ∃ K : ℝ, ∀ n :
 /-- Near `π`, where `cos θ ≤ -1/d`: `|P_n(cos θ)| ≤ |P_n(-1)| ≲ n^{d/2-1}`. -/
 private lemma exists_abs_eval_cos_mul_le_of_cos_le (m : ℕ) : ∃ K : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
     0 ≤ θ → θ ≤ Real.pi → Real.cos θ ≤ -1 / (m + 2 : ℕ) →
-    |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
+    |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
       K * (n : ℝ) ^ (((m + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC⟩ := exists_abs_eval_neg_one_half_le (d := m + 2) (by omega)
   refine ⟨5 * |C|, fun n hn θ h0 hθ hcos => ?_⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have h3 : |(𝔓 (m + 2) n).eval (Real.cos θ)| ≤ |C| * (n : ℝ) ^ ((m : ℝ) / 2) := by
+  have h3 : |(𝔓[m + 2, n]).eval (Real.cos θ)| ≤ |C| * (n : ℝ) ^ ((m : ℝ) / 2) := by
     refine (abs_eval_half_le_neg_one (by omega) n (Real.neg_one_le_cos θ)
       hcos).trans ((hC n hn).trans ?_)
     rw [natCast_add_two_div_two_sub_one]
@@ -534,8 +536,8 @@ private lemma natCast_le_of_neg_inv_lt_cos {m n : ℕ} {θ : ℝ} (hn : 1 ≤ n)
 
 /-- The case `d = m + 2` of the bound on `[0, π]`. -/
 private lemma exists_abs_eval_cos_mul_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : ℕ, ∀ θ : ℝ, 0 ≤ θ →
-    θ ≤ Real.pi → |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
-      C * (𝔓 (m + 2) n).eval 1 := by
+    θ ≤ Real.pi → |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
+      C * (𝔓[m + 2, n]).eval 1 := by
   have hd : 1 ≤ m + 2 := by omega
   obtain ⟨c₀, _, hc₀, hC₀⟩ := exists_eval_one_half_bounds (m + 2)
   obtain ⟨K₁, hK₁⟩ := exists_abs_eval_cos_mul_le_middle m
@@ -550,17 +552,17 @@ private lemma exists_abs_eval_cos_mul_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ 
     linarith
   refine ⟨K / c₀ + L, fun n θ h0 hθ => ?_⟩
   have hP := eval_one_half_pos (m + 2) n
-  have hsmall : 1 + n * θ ≤ L → |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
-      (K / c₀ + L) * (𝔓 (m + 2) n).eval 1 :=
+  have hsmall : 1 + n * θ ≤ L → |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
+      (K / c₀ + L) * (𝔓[m + 2, n]).eval 1 :=
     fun h => (abs_eval_cos_mul_le_of_le hd n h0 h).trans
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (div_nonneg hK0 hc₀.le)) hP.le)
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact hsmall (by simpa using hL1)
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hbig : ∀ M : ℝ, M ≤ K → |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
+  have hbig : ∀ M : ℝ, M ≤ K → |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
       M * (n : ℝ) ^ (((m + 2 : ℕ) : ℝ) / 2) →
-      |(𝔓 (m + 2) n).eval (Real.cos θ)| * (1 + n * θ) ≤
-        (K / c₀ + L) * (𝔓 (m + 2) n).eval 1 := by
+      |(𝔓[m + 2, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
+        (K / c₀ + L) * (𝔓[m + 2, n]).eval 1 := by
     intro M hM h
     refine h.trans ((mul_le_mul_of_nonneg_right hM (Real.rpow_nonneg hn'.le _)).trans ?_)
     have h3 := mul_le_mul_of_nonneg_left (hC₀ n hn).1 (div_nonneg hK0 hc₀.le)
@@ -583,8 +585,8 @@ private lemma exists_abs_eval_cos_mul_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ 
 
 /-- **Decay on `[0, π]`** of `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: `|P_n(cos θ)| (1 + n θ) ≤ C P_n(1)`. -/
 theorem exists_abs_eval_cos_jacobi_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, ∀ θ : ℝ, 0 ≤ θ →
-    θ ≤ Real.pi → |(𝔓 d n).eval (Real.cos θ)| * (1 + n * θ) ≤
-      C * (𝔓 d n).eval 1 := by
+    θ ≤ Real.pi → |(𝔓[d, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
+      C * (𝔓[d, n]).eval 1 := by
   obtain rfl | ⟨m, rfl⟩ : d = 1 ∨ ∃ m, d = m + 2 := by
     rcases d with _ | _ | m
     · omega
