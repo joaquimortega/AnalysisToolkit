@@ -179,6 +179,7 @@ private theorem iSup_ofReal_mollifierGap {s : ℕ → ℝ} (hs : ∀ n, 0 < s n)
     exact sub_le_self _ ((isRadialProfile_mollifier (hs n)).radialPotential_nonneg hx)
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [hs0.eventually_lt_const (norm_pos_iff.2 hx)] with n hn
+    -- the second potential is `mollifierPotential`, which vanishes beyond its scale
     rw [mollifierGap, potentialGap_eq_sub,
       show radialPotential (averagingProfile (s n ^ 2 / 4) (s n ^ 2)) (s n ^ 2) x = 0 from
         mollifierPotential_eq_zero (hs n) hn.le, sub_zero]

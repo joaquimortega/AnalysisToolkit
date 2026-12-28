@@ -72,6 +72,7 @@ private theorem norm_moveToZero_of_eq_mul {w m' : PoincareDisc} {t : ℝ}
     simp only [m]
     push_cast
     field_simp
+  -- the value of `moveToZero m'` at `w` is the Möbius transform
   change ‖(unitDiscMoebius (PoincareDisc.toUnitDisc m') (PoincareDisc.toUnitDisc w) : ℂ)‖ = _
   rw [coe_unitDiscMoebius, hm', ← hz, hconj, hsub, norm_div, norm_mul,
     ← _root_.Complex.ofReal_one, ← _root_.Complex.ofReal_sub, _root_.Complex.norm_real,
