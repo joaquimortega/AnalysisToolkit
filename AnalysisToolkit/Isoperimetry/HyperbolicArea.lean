@@ -5,38 +5,36 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Superlevel.Defs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.Distance
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.Isometry
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+public import AnalysisToolkit.Disc.Area
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
-import AnalysisToolkit.Complex.Polar
 
 /-!
-# The area of the hyperbolic plane in the disc
+# The area of the hyperbolic plane in the disc, and the area of a hyperbolic disc
 
-The area of the upper half-plane is `4π` times the hyperbolic measure of the disc, and the
-hyperbolic disc of radius `r` has area `2π (cosh r - 1)`.
+The hyperbolic plane is `UpperHalfPlane` with the Poincaré metric of curvature `-1`. Read in the
+disc by the Cayley transform, its area is `4` times `AnalysisToolkit.hyperbolicArea`, the measure
+`dA(z) / (1 - |z|²)²` of the disc, and the hyperbolic disc of radius `r` has area
+`2π (cosh r - 1)`.
 
-The first is a change of variables with the inverse Cayley transform; the second is an integral in
-polar coordinates for the disc centred at `i`, moved by the isometries.
+## Main results
+
+* `map_riemannianVolume_upperHalfPlane_eq`: the area in the disc.
+* `riemannianVolume_upperHalfPlane_ball`: the area of a disc.
+
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/HyperbolicArea.lean`. Changes: the measure of
+the disc is `hyperbolicArea`, whose area of a hyperbolic disc replaces the integral in polar
+coordinates.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace AnalysisToolkit.Isoperimetry
-
-open RiemannianManifold
-
-/-- The hyperbolic measure `dm = π⁻¹ (1 - |z|²)⁻² dx dy` on the unit disc `𝔻`. It is `0` outside
-the disc. -/
-noncomputable def discMeasure : Measure ℂ :=
-  (volume.restrict (Metric.ball 0 1)).withDensity
-    fun z ↦ ENNReal.ofReal (Real.pi * (1 - ‖z‖ ^ 2) ^ 2)⁻¹
-
 
 /-- The area of a set of the upper half-plane whose image in the disc is `s`. -/
 private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet s) :
@@ -128,68 +126,23 @@ private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet
   congr 1
   field_simp
 
-/-- The hyperbolic measure of the disc is the image of the area of the upper half-plane, divided by
-`4π`, under the Cayley transform. -/
+/-- The area of the upper half-plane, read in the disc by the Cayley transform, is `4` times the
+hyperbolic area `dA(z) / (1 - |z|²)²`. -/
 theorem map_riemannianVolume_upperHalfPlane_eq :
     (riemannianVolume 𝓘(ℝ, ℂ) UpperHalfPlane).map
         (UpperHalfPlane.discCoordinate UpperHalfPlane.I) =
-      ENNReal.ofReal (4 * Real.pi) • discMeasure := by
+      4 • hyperbolicArea := by
   ext s hs
   have hmeas : Measurable (UpperHalfPlane.discCoordinate UpperHalfPlane.I) :=
     (UpperHalfPlane.continuous_discCoordinate _).measurable
   rw [Measure.map_apply hmeas hs, UpperHalfPlane.riemannianVolume_eq_volume,
-    volume_preimage_discCoordinate hs, smul_apply, smul_eq_mul, discMeasure,
-    withDensity_apply _ hs, Measure.restrict_restrict hs, ← lintegral_const_mul _ (by fun_prop)]
+    volume_preimage_discCoordinate hs, smul_apply, hyperbolicArea,
+    withDensity_apply _ hs, Measure.restrict_restrict hs, nsmul_eq_mul, Nat.cast_ofNat,
+    ← lintegral_const_mul _ (by fun_prop)]
   refine setLIntegral_congr_fun (hs.inter measurableSet_ball) fun w _ ↦ ?_
-  rw [← ENNReal.ofReal_mul (by positivity)]
+  rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
-  rw [mul_inv]
-  field_simp
-
-/-- The hyperbolic measure of the Euclidean disc of radius `t < 1`. -/
-private theorem discMeasure_ball {t : ℝ} (ht0 : 0 ≤ t) (ht : t < 1) :
-    discMeasure (Metric.ball 0 t) = ENNReal.ofReal (t ^ 2 / (1 - t ^ 2)) := by
-  have hpos : ∀ x ∈ Icc 0 t, 0 < 1 - x ^ 2 := fun x hx ↦ by nlinarith [hx.1, hx.2]
-  set F : ℝ → ℝ := fun x ↦ (Real.pi * (1 - x ^ 2) ^ 2)⁻¹ with hF
-  have hcont : ContinuousOn (fun x ↦ x * F x) (Icc 0 t) := by
-    refine continuousOn_id.mul (ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ ?_)
-    have := hpos x hx
-    positivity
-  have hint : ∫ x in (0 : ℝ)..t, x * F x = t ^ 2 / (1 - t ^ 2) / (2 * Real.pi) := by
-    have hd : ∀ x ∈ uIcc 0 t,
-        HasDerivAt (fun x ↦ (2 * Real.pi)⁻¹ * (1 - x ^ 2)⁻¹) (x * F x) x := by
-      intro x hx
-      rw [uIcc_of_le ht0] at hx
-      have h1 := (hpos x hx).ne'
-      refine ((((hasDerivAt_pow 2 x).const_sub 1).inv h1).const_mul (2 * Real.pi)⁻¹).congr_deriv ?_
-      simp only [hF]
-      field_simp
-      ring
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-      (ContinuousOn.intervalIntegrable (by rwa [uIcc_of_le ht0]))]
-    have h1 := (hpos t ⟨ht0, le_rfl⟩).ne'
-    field_simp
-    ring
-  have hsub : Metric.ball (0 : ℂ) t ∩ Metric.ball 0 1 = Metric.ball 0 t :=
-    inter_eq_left.2 (Metric.ball_subset_ball ht.le)
-  have hpolar := AnalysisToolkit.setLIntegral_ball_comp_norm_sub 0 t
-    (F := fun x ↦ ENNReal.ofReal (F x)) (by fun_prop)
-  simp only [sub_zero] at hpolar
-  rw [discMeasure, withDensity_apply _ measurableSet_ball,
-    Measure.restrict_restrict measurableSet_ball, hsub, hpolar]
-  have hnn : ∀ x ∈ Ioo 0 t, 0 ≤ x * F x := fun x hx ↦ by
-    have := hx.1
-    have := hpos x ⟨hx.1.le, hx.2.le⟩
-    positivity
-  rw [setLIntegral_congr_fun measurableSet_Ioo (fun x hx ↦
-      (ENNReal.ofReal_mul (q := F x) hx.1.le).symm),
-    ← ofReal_integral_eq_lintegral_ofReal
-      (hcont.integrableOn_Icc.mono_set Ioo_subset_Icc_self)
-      (ae_restrict_of_forall_mem measurableSet_Ioo hnn),
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le ht0, hint,
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  field_simp
+  rw [inv_pow, div_eq_mul_inv]
 
 /-- **The area of a hyperbolic disc** of radius `r` is `2π (cosh r - 1)`. -/
 theorem riemannianVolume_upperHalfPlane_ball (o : UpperHalfPlane) {r : ℝ} (hr : 0 ≤ r) :
@@ -197,38 +150,43 @@ theorem riemannianVolume_upperHalfPlane_ball (o : UpperHalfPlane) {r : ℝ} (hr 
       ENNReal.ofReal (2 * Real.pi * (Real.cosh r - 1)) := by
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (Matrix.SpecialLinearGroup (Fin 2) ℝ)
     UpperHalfPlane.I o
-  set t := Real.tanh (r / 2) with ht
-  have ht0 : 0 ≤ t := by
-    rw [ht, Real.tanh_eq_sinh_div_cosh]
-    exact div_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (Real.cosh_pos _).le
-  have ht1 : t < 1 := Real.tanh_lt_one _
+  -- In the disc, the ball centred at `i` is the disc of radius `r / 2` for `|dz| / (1 - |z|²)`.
+  have hdisc : {w ∈ Metric.ball (0 : ℂ) 1 | TauCeti.hyperbolicDist w 0 < r / 2} =
+      Metric.ball 0 (Real.tanh (r / 2)) := by
+    have key : ∀ w : ℂ, ‖w‖ < 1 → (TauCeti.hyperbolicDist w 0 < r / 2 ↔
+        ‖w‖ < Real.tanh (r / 2)) := fun w hw ↦ by
+      rw [TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh (by simp) hw,
+        TauCeti.pseudoHyperbolicExpr_zero_right]
+    ext w
+    change w ∈ Metric.ball 0 1 ∧ _ ↔ _
+    rw [mem_ball_zero_iff, mem_ball_zero_iff]
+    exact ⟨fun h ↦ (key w h.1).1 h.2,
+      fun h ↦ ⟨h.trans (Real.tanh_lt_one _), (key w (h.trans (Real.tanh_lt_one _))).2 h⟩⟩
   have hball : Metric.ball UpperHalfPlane.I r =
-      UpperHalfPlane.discCoordinate UpperHalfPlane.I ⁻¹' Metric.ball 0 t := by
+      UpperHalfPlane.discCoordinate UpperHalfPlane.I ⁻¹'
+        {w ∈ Metric.ball (0 : ℂ) 1 | TauCeti.hyperbolicDist w 0 < r / 2} := by
+    rw [hdisc]
     ext τ
     rw [mem_preimage, mem_ball_zero_iff]
     exact UpperHalfPlane.mem_ball_iff_norm_discCoordinate_lt
   have hmeas : Measurable (UpperHalfPlane.discCoordinate UpperHalfPlane.I) :=
     (UpperHalfPlane.continuous_discCoordinate _).measurable
+  have hm : MeasurableSet
+      {w ∈ Metric.ball (0 : ℂ) 1 | TauCeti.hyperbolicDist w 0 < r / 2} := by
+    rw [hdisc]
+    exact measurableSet_ball
   rw [← Metric.smul_ball, UpperHalfPlane.riemannianVolume_eq_volume, measure_smul, hball,
     ← UpperHalfPlane.riemannianVolume_eq_volume,
-    ← Measure.map_apply hmeas measurableSet_ball, map_riemannianVolume_upperHalfPlane_eq,
-    smul_apply, smul_eq_mul, discMeasure_ball ht0 ht1,
+    ← Measure.map_apply hmeas hm, map_riemannianVolume_upperHalfPlane_eq,
+    smul_apply, hyperbolicArea_setOf_hyperbolicDist_lt (by simp) (by positivity),
+    nsmul_eq_mul, Nat.cast_ofNat, ← ENNReal.ofReal_ofNat 4,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
-  have hc := (Real.cosh_pos (r / 2)).ne'
-  have h1 : t ^ 2 / (1 - t ^ 2) = Real.sinh (r / 2) ^ 2 := by
-    have h2 := Real.cosh_sq_sub_sinh_sq (r / 2)
-    have h3 : 1 - t ^ 2 = (Real.cosh (r / 2) ^ 2)⁻¹ := by
-      rw [ht, Real.tanh_eq_sinh_div_cosh, div_pow]
-      field_simp
-      linarith
-    rw [h3, ht, Real.tanh_eq_sinh_div_cosh, div_pow]
-    field_simp
   have h4 : Real.cosh r = 1 + 2 * Real.sinh (r / 2) ^ 2 := by
     have h := Real.cosh_two_mul (r / 2)
     rw [mul_div_cancel₀ r two_ne_zero, Real.cosh_sq] at h
     linarith
-  rw [h1, h4]
+  rw [h4]
   ring
 
 end AnalysisToolkit.Isoperimetry
