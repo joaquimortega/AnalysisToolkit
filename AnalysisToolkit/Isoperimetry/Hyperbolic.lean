@@ -6,7 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
-public import AnalysisToolkit.Isoperimetry.Model
+public import AnalysisToolkit.Isoperimetry.OfThickening
+public import AnalysisToolkit.Isoperimetry.Polarization
 public import AnalysisToolkit.Isoperimetry.HyperbolicArea
 import AnalysisToolkit.Isoperimetry.Thickening
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action

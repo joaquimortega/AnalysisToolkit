@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Isoperimetry.Model
+public import AnalysisToolkit.Isoperimetry.OfThickening
 import AnalysisToolkit.Isoperimetry.Euclidean
 import AnalysisToolkit.Isoperimetry.Thickening
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
