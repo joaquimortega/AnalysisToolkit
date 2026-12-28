@@ -14,9 +14,28 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 /-!
 # The coarea formula on a Riemannian manifold
 
-The coarea formula for a real function of class `C¹` without critical points, from the Euclidean one
-in frozen charts: on countably many disjoint pieces the two sides are compared up to powers of the
-Lipschitz constant `r` of the charts, and `r` tends to `1`.
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: for `u` of class `C¹`
+  without critical points on an open set `U` and `f ≥ 0` measurable,
+  `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+* `AnalysisToolkit.RiemannianManifold.aemeasurable_lintegral_level`: the inner integral is an
+  a.e.-measurable function of the level `t`.
+
+The measure `ℋⁿ⁻¹` is `AnalysisToolkit.RiemannianManifold.hypersurfaceMeasure`.
+
+## Relation to Tau Ceti
+
+Tau Ceti has the coarea formula between Euclidean spaces
+(`TauCeti.MeasureTheory.Function.Coarea.Integral`), in any codimension, for maps differentiable with
+surjective derivative on a measurable set. Here it is transferred to a Riemannian manifold, for real
+functions only: it is applied in almost isometric charts
+(`AnalysisToolkit.RiemannianManifold.exists_chart_lipschitzOnWith`), on countably many disjoint
+pieces the two sides are compared up to powers of the Lipschitz constant `r` of the charts, and `r`
+tends to `1`. Critical points of `u` are not allowed here.
+
+**Provenance.** MR4929479, `Monotonicity/Geometry/Coarea.lean`; the Euclidean step in a chart is now
+a lemma of its own.
 -/
 
 @[expose] public section
@@ -132,6 +151,28 @@ private lemma lintegral_chart_estimates {X : Type*} [EMetricSpace X] [Measurable
           mul_le_mul_left (hab y hy).2 _
       _ = r * (f (φ.symm y) * a (φ.symm y)) := by ring
 
+/-- Tau Ceti's Euclidean coarea formula for a real function `v` on a measurable set `S` of `ℝⁿ`
+on which its derivative does not vanish, with the measurability of the integral on the levels. -/
+private lemma euclidean_coarea_real {n : ℕ} {S : Set (EuclideanSpace ℝ (Fin n))}
+    (hS : MeasurableSet S) {v : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hvd : ∀ y ∈ S, DifferentiableAt ℝ v y) (h0 : ∀ y ∈ S, fderiv ℝ v y ≠ 0)
+    {F : EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hF : AEMeasurable F (volume.restrict S)) :
+    AEMeasurable (fun t : ℝ ↦ ∫⁻ y in S ∩ v ⁻¹' {t}, F y ∂μHE[n - 1]) volume ∧
+      ∫⁻ y in S, ‖fderiv ℝ v y‖ₑ * F y =
+        ∫⁻ t : ℝ, ∫⁻ y in S ∩ v ⁻¹' {t}, F y ∂μHE[n - 1] := by
+  have hsurj : ∀ y ∈ S, Function.Surjective (fderiv ℝ v y) := fun y hy ↦
+    LinearMap.surjective (f := (fderiv ℝ v y).toLinearMap) fun h ↦
+      h0 y hy (ContinuousLinearMap.coe_injective h)
+  have hdim : finrank ℝ (EuclideanSpace ℝ (Fin n)) - finrank ℝ ℝ = n - 1 := by
+    rw [finrank_euclideanSpace_fin, finrank_self]
+  have hco := lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber
+    hS.nullMeasurableSet hvd hsurj hF
+  simp only [ContinuousLinearMap.normDet_adjoint_eq_norm, ofReal_norm, hdim] at hco
+  have hm := aemeasurable_setLIntegral_fiber_of_hasFDerivWithinAt volume hS.nullMeasurableSet
+    (fun y hy ↦ (hvd y hy).hasFDerivAt.hasFDerivWithinAt) hF
+  rw [hdim] at hm
+  exact ⟨hm, hco⟩
+
 /-- The estimates on one piece of a frozen chart: the level integrals are compared with an
 a.e.-measurable function `G` given by the Euclidean coarea formula in the chart. -/
 private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
@@ -178,27 +219,17 @@ private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     have h := hgrad (φ.symm y) (φ.map_target (hSt hy))
       ((hu.contMDiffAt (hU.mem_nhds (hSV hy).2)).mdifferentiableAt one_ne_zero)
     rwa [φ.right_inv (hSt hy)] at h
-  have hsurj : ∀ y ∈ S, Function.Surjective (fderiv ℝ v y) := fun y hy ↦ by
-    have h0 : fderiv ℝ v y ≠ 0 := fun h0 ↦ by
-      have h := (hbound y hy).1
-      have h00 : ‖(0 : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] ℝ)‖ₑ = 0 := by
-        rw [← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
-      rw [h0, h00, mul_zero, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero,
-        norm_le_zero_iff] at h
-      exact hcrit _ (hSV hy).2 h
-    exact LinearMap.surjective (f := (fderiv ℝ v y).toLinearMap) fun h ↦
-      h0 (ContinuousLinearMap.coe_injective h)
+  have hv0 : ∀ y ∈ S, fderiv ℝ v y ≠ 0 := fun y hy h0 ↦ by
+    have h := (hbound y hy).1
+    have h00 : ‖(0 : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] ℝ)‖ₑ = 0 := by
+      rw [← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
+    rw [h0, h00, mul_zero, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero,
+      norm_le_zero_iff] at h
+    exact hcrit _ (hSV hy).2 h
   set F := fun y ↦ f (φ.symm y)
   have hF : AEMeasurable F (volume.restrict S) :=
     hf.comp_aemeasurable ((φ.continuousOn_symm.mono hSt).aemeasurable hS)
-  have hdim : finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) - finrank ℝ ℝ =
-      finrank ℝ E - 1 := by rw [finrank_euclideanSpace_fin, finrank_self]
-  have hco := lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber
-    hS.nullMeasurableSet (fun y hy ↦ hvd y (hSV hy)) hsurj hF
-  simp only [ContinuousLinearMap.normDet_adjoint_eq_norm, ofReal_norm, hdim] at hco
-  have hGm := aemeasurable_setLIntegral_fiber_of_hasFDerivWithinAt volume hS.nullMeasurableSet
-    (fun y hy ↦ (hvd y (hSV hy)).hasFDerivAt.hasFDerivWithinAt) hF
-  rw [hdim] at hGm
+  obtain ⟨hGm, hco⟩ := euclidean_coarea_real hS (fun y hy ↦ hvd y (hSV hy)) hv0 hF
   refine ⟨fun t ↦ ∫⁻ y in S ∩ v ⁻¹' {t}, F y ∂μHE[finrank ℝ E - 1], hGm, fun t ↦ ?_,
     fun t ↦ ?_, ?_, ?_⟩
   · refine setLIntegral_le_mul_comp (hl'.mono (inter_subset_left.trans hSt))
