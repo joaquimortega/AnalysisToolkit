@@ -194,7 +194,87 @@ private theorem integrable_mul_mul_field (hGm : Measurable (Function.uncurry G))
       rw [integral_div, integral_add m1.integrable_sq m2.integrable_sq, s1,
         s2, add_self_div_two]
 
+variable {γ₀ : ℝ}
+
+/-- `E ∫ h G dm = γ₀ ∫ h dm` if `E G(z) = γ₀` almost everywhere. -/
+private theorem integral_integral_mul_field (hGm : Measurable (Function.uncurry G))
+    (hmem : ∀ᵐ z, MemLp (fun ω ↦ G ω z) 2 P) (hsq : ∀ᵐ z, ∫ ω, G ω z ^ 2 ∂P = M)
+    (hh : Measurable h) (hhi : Integrable h) (hmean : ∀ᵐ z, ∫ ω, G ω z ∂P = γ₀) :
+    ∫ ω, (∫ z, h z * G ω z) ∂P = γ₀ * ∫ z, h z := by
+  rw [integral_integral_swap (f := fun ω z ↦ h z * G ω z)
+    (integrable_mul_field hGm hmem hsq hh hhi)]
+  simp only [integral_const_mul]
+  rw [integral_congr_ae (g := fun z ↦ h z * γ₀) (hmean.mono fun z hz ↦ by simp only [hz]),
+    integral_mul_const, mul_comm]
+
+omit [MeasurableSpace Ω] in
+/-- The square of `∫ h G dm` is the double integral of `h(z) G(z) h(w) G(w)`. -/
+private theorem sq_integral_mul_field (ω : Ω) :
+    (∫ z, h z * G ω z) ^ 2 =
+      ∫ q : ℂ × ℂ, (h q.1 * G ω q.1) * (h q.2 * G ω q.2) ∂volume.prod volume := by
+  rw [sq]
+  exact (integral_prod_mul (fun z ↦ h z * G ω z) (fun z ↦ h z * G ω z)).symm
+
+/-- `∫ h G dm` is square integrable. -/
+private theorem memLp_integral_mul_field (hGm : Measurable (Function.uncurry G))
+    (hmem : ∀ᵐ z, MemLp (fun ω ↦ G ω z) 2 P) (hsq : ∀ᵐ z, ∫ ω, G ω z ^ 2 ∂P = M)
+    (hh : Measurable h) (hhi : Integrable h) :
+    MemLp (fun ω ↦ ∫ z, h z * G ω z) 2 P := by
+  rw [memLp_two_iff_integrable_sq
+    (integrable_mul_field hGm hmem hsq hh hhi).integral_prod_left.aestronglyMeasurable]
+  simp only [sq_integral_mul_field]
+  exact (integrable_mul_mul_field hGm hmem hsq hh hhi).integral_prod_left
+
+/-- `Var ∫ h G dm = ∬ h(z) h(w) k(z, w)` if `k` is the covariance of the field. -/
+private theorem variance_integral_mul_field (hGm : Measurable (Function.uncurry G))
+    (hmem : ∀ᵐ z, MemLp (fun ω ↦ G ω z) 2 P) (hsq : ∀ᵐ z, ∫ ω, G ω z ^ 2 ∂P = M)
+    (hh : Measurable h) (hhi : Integrable h) (hmean : ∀ᵐ z, ∫ ω, G ω z ∂P = γ₀)
+    {k : ℂ → ℂ → ℝ}
+    (hprod : ∀ᵐ q : ℂ × ℂ ∂volume.prod volume,
+      ∫ ω, G ω q.1 * G ω q.2 ∂P = k q.1 q.2 + γ₀ ^ 2) :
+    variance (fun ω ↦ ∫ z, h z * G ω z) P = ∫ z, ∫ w, h z * h w * k z w := by
+  set H : Ω → ℂ × ℂ → ℝ := fun ω q ↦ (h q.1 * G ω q.1) * (h q.2 * G ω q.2) with hH
+  have h2 : Integrable (Function.uncurry H) (P.prod (volume.prod volume)) :=
+    integrable_mul_mul_field hGm hmem hsq hh hhi
+  have hval : ∀ᵐ q ∂(volume.prod volume : Measure (ℂ × ℂ)), ∫ ω, H ω q ∂P =
+      h q.1 * h q.2 * k q.1 q.2 + γ₀ ^ 2 * (h q.1 * h q.2) := by
+    refine hprod.mono fun q hq ↦ ?_
+    have e (ω : Ω) : H ω q = h q.1 * h q.2 * (G ω q.1 * G ω q.2) := by
+      simp only [hH]
+      ring
+    simp only [e]
+    rw [integral_const_mul, hq]
+    ring
+  have hhh : Integrable (fun q : ℂ × ℂ ↦ γ₀ ^ 2 * (h q.1 * h q.2)) (volume.prod volume) :=
+    (hhi.mul_prod hhi).const_mul _
+  have hD : Integrable (fun q : ℂ × ℂ ↦ h q.1 * h q.2 * k q.1 q.2) (volume.prod volume) := by
+    refine (h2.integral_prod_right.sub hhh).congr (hval.mono fun q hq ↦ ?_)
+    simp only [Pi.sub_apply, Function.uncurry, hq, add_sub_cancel_right]
+  rw [variance_eq_sub (memLp_integral_mul_field hGm hmem hsq hh hhi)]
+  simp only [Pi.pow_apply, sq_integral_mul_field]
+  rw [integral_integral_swap (f := H) h2, integral_congr_ae hval, integral_add hD hhh,
+    integral_const_mul, integral_prod_mul h h,
+    integral_integral_mul_field hGm hmem hsq hh hhi hmean, integral_prod _ hD]
+  ring
+
 end Field
+
+/-- There is a jointly measurable version of `log |f̂|`. -/
+private theorem exists_measurable_log_norm_normGaf {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ} (hu : IsGAFSystem u)
+    (ha : IsStdComplexGaussianSeq a P) :
+    ∃ G : Ω → ℂ → ℝ, Measurable (Function.uncurry G) ∧
+      ∀ᵐ ω ∂P, ∀ z, Real.log ‖normGaf u a ω z‖ = G ω z := by
+  obtain ⟨F, hFm, hF⟩ := exists_measurable_gaf
+    (fun n ↦ (hu.differentiable n).continuous.measurable) fun n ↦ (ha.hasLaw n).aemeasurable
+  refine ⟨fun ω z ↦ Real.log ‖F ω z / (√(covKernel u z z).re : ℂ)‖, ?_, ?_⟩
+  · have hKc : Continuous fun z ↦ covKernel u z z :=
+      hu.continuous_covKernel.comp (continuous_id.prodMk continuous_id)
+    have hs : Measurable fun z : ℂ ↦ ((√(covKernel u z z).re : ℝ) : ℂ) :=
+      (Complex.continuous_ofReal.comp (Complex.continuous_re.comp hKc).sqrt).measurable
+    exact Real.measurable_log.comp (hFm.div (hs.comp measurable_snd)).norm
+  · filter_upwards [hF] with ω hω z
+    simp only [normGaf, hω]
 
 /-- For `h` measurable and integrable, `∫ h log |f̂| dm` is in `L²(P)`, has mean
 `-(γ/2) ∫ h dm` and variance `¼ ∬ h(z) h(w) Li₂(|θ(z, w)|²)`, if `K(z, z) > 0` almost
@@ -209,20 +289,8 @@ private theorem integral_mul_log_normGaf_of_measurable {Ω : Type*} [MeasurableS
       variance (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) P =
         4⁻¹ * ∫ z, ∫ w, h z * h w * dilog (‖corrKernel u z w‖ ^ 2) := by
   have := ha.isProbabilityMeasure
-  -- a jointly measurable version of `log |f̂|`
-  obtain ⟨F, hFm, hF⟩ := exists_measurable_gaf
-    (fun n ↦ (hu.differentiable n).continuous.measurable) fun n ↦ (ha.hasLaw n).aemeasurable
-  set G : Ω → ℂ → ℝ := fun ω z ↦ Real.log ‖F ω z / (√(covKernel u z z).re : ℂ)‖ with hG
+  obtain ⟨G, hGm, hGn⟩ := exists_measurable_log_norm_normGaf hu ha
   set γ₀ : ℝ := -Real.eulerMascheroniConstant / 2
-  have hKc : Continuous fun z ↦ covKernel u z z :=
-    hu.continuous_covKernel.comp (continuous_id.prodMk continuous_id)
-  have hGm : Measurable (Function.uncurry G) := by
-    have hs : Measurable fun z : ℂ ↦ ((√(covKernel u z z).re : ℝ) : ℂ) :=
-      (Complex.continuous_ofReal.comp (Complex.continuous_re.comp hKc).sqrt).measurable
-    exact Real.measurable_log.comp (hFm.div (hs.comp measurable_snd)).norm
-  have hGn : ∀ᵐ ω ∂P, ∀ z, Real.log ‖normGaf u a ω z‖ = G ω z := by
-    filter_upwards [hF] with ω hω z
-    simp only [hG, normGaf, hω]
   have hae (z : ℂ) : (fun ω ↦ Real.log ‖normGaf u a ω z‖) =ᵐ[P] fun ω ↦ G ω z :=
     hGn.mono fun ω hω ↦ hω z
   have hmem : ∀ᵐ z, MemLp (fun ω ↦ G ω z) 2 P := hK.mono fun z hz ↦
@@ -234,64 +302,23 @@ private theorem integral_mul_log_normGaf_of_measurable {Ω : Type*} [MeasurableS
     exact integral_congr_ae ((hae z).mono fun ω hω ↦ by simp only [Function.comp, hω])
   have hmean : ∀ᵐ z, ∫ ω, G ω z ∂P = γ₀ := hK.mono fun z hz ↦ by
     rw [← integral_congr_ae (hae z), integral_log_norm_normGaf ha hz]
-  have hprodmean (z w : ℂ) (hz : 0 < (covKernel u z z).re) (hw : 0 < (covKernel u w w).re) :
-      ∫ ω, G ω z * G ω w ∂P = dilog (‖corrKernel u z w‖ ^ 2) / 4 + γ₀ ^ 2 := by
-    rw [← integral_log_normGaf_mul ha hz hw]
+  have hprod : ∀ᵐ q : ℂ × ℂ ∂volume.prod volume,
+      ∫ ω, G ω q.1 * G ω q.2 ∂P = dilog (‖corrKernel u q.1 q.2‖ ^ 2) / 4 + γ₀ ^ 2 := by
+    filter_upwards [(Measure.quasiMeasurePreserving_fst (μ := (volume : Measure ℂ))
+      (ν := (volume : Measure ℂ))).ae hK, (Measure.quasiMeasurePreserving_snd
+      (μ := (volume : Measure ℂ)) (ν := (volume : Measure ℂ))).ae hK] with q k1 k2
+    rw [← integral_log_normGaf_mul ha k1 k2]
     refine integral_congr_ae (hGn.mono fun ω hω ↦ ?_)
     simp only [hω]
-  have h1 := integrable_mul_field hGm hmem hsq hh hhi
-  set H : Ω → ℂ × ℂ → ℝ := fun ω q ↦ (h q.1 * G ω q.1) * (h q.2 * G ω q.2) with hH
-  have h2 : Integrable (Function.uncurry H) (P.prod (volume.prod volume)) :=
-    integrable_mul_mul_field hGm hmem hsq hh hhi
-  set Y : Ω → ℝ := fun ω ↦ ∫ z, h z * G ω z with hY
-  have hYae : (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) =ᵐ[P] Y := by
-    refine hGn.mono fun ω hω ↦ ?_
-    simp only [hY, hω]
-  have hYm : AEStronglyMeasurable Y P := h1.integral_prod_left.aestronglyMeasurable
-  have hYsq (ω : Ω) : Y ω ^ 2 = ∫ q, H ω q ∂volume.prod volume := by
-    rw [sq]
-    exact (integral_prod_mul (fun z ↦ h z * G ω z) (fun z ↦ h z * G ω z)).symm
-  have hYL : MemLp Y 2 P := by
-    rw [memLp_two_iff_integrable_sq hYm]
-    simp only [hYsq]
-    exact h2.integral_prod_left
-  have hYmean : ∫ ω, Y ω ∂P = γ₀ * ∫ z, h z := by
-    simp only [hY]
-    rw [integral_integral_swap (f := fun ω z ↦ h z * G ω z) h1]
-    simp only [integral_const_mul]
-    rw [integral_congr_ae (g := fun z ↦ h z * γ₀) (hmean.mono fun z hz ↦ by simp only [hz]),
-      integral_mul_const, mul_comm]
-  have k1 := (Measure.quasiMeasurePreserving_fst (μ := (volume : Measure ℂ))
-    (ν := (volume : Measure ℂ))).ae hK
-  have k2 := (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℂ))
-    (ν := (volume : Measure ℂ))).ae hK
-  have hval : ∀ᵐ q ∂(volume.prod volume : Measure (ℂ × ℂ)), ∫ ω, H ω q ∂P =
-      4⁻¹ * (h q.1 * h q.2 * dilog (‖corrKernel u q.1 q.2‖ ^ 2)) + γ₀ ^ 2 * (h q.1 * h q.2) := by
-    filter_upwards [k1, k2] with q k1 k2
-    have e (ω : Ω) : H ω q = h q.1 * h q.2 * (G ω q.1 * G ω q.2) := by
-      simp only [hH]
-      ring
-    simp only [e]
-    rw [integral_const_mul, hprodmean _ _ k1 k2]
-    ring
-  have hhh : Integrable (fun q : ℂ × ℂ ↦ γ₀ ^ 2 * (h q.1 * h q.2)) (volume.prod volume) :=
-    (hhi.mul_prod hhi).const_mul _
-  have hD : Integrable (fun q : ℂ × ℂ ↦
-      4⁻¹ * (h q.1 * h q.2 * dilog (‖corrKernel u q.1 q.2‖ ^ 2))) (volume.prod volume) := by
-    refine (h2.integral_prod_right.sub hhh).congr (hval.mono fun q hq ↦ ?_)
-    simp only [Pi.sub_apply, Function.uncurry, hq, add_sub_cancel_right]
-  refine ⟨hYL.ae_eq hYae.symm, ?_, ?_⟩
-  · rw [integral_congr_ae hYae, hYmean]
-  · rw [variance_congr hYae, variance_eq_sub hYL]
-    simp only [Pi.pow_apply, hYsq]
-    rw [integral_integral_swap (f := H) h2, integral_congr_ae hval]
-    rw [integral_add hD hhh, integral_const_mul, integral_const_mul,
-      integral_prod_mul h h, hYmean]
-    have hD' : Integrable (fun q : ℂ × ℂ ↦ h q.1 * h q.2 * dilog (‖corrKernel u q.1 q.2‖ ^ 2))
-        (volume.prod volume) := by
-      refine (hD.const_mul 4).congr (.of_forall fun q ↦ ?_)
-      simp only [mul_inv_cancel_left₀ (four_ne_zero (α := ℝ))]
-    rw [integral_prod _ hD']
+  have hYae : (fun ω ↦ ∫ z, h z * Real.log ‖normGaf u a ω z‖) =ᵐ[P]
+      fun ω ↦ ∫ z, h z * G ω z := hGn.mono fun ω hω ↦ by simp only [hω]
+  refine ⟨(memLp_integral_mul_field hGm hmem hsq hh hhi).ae_eq hYae.symm, ?_, ?_⟩
+  · rw [integral_congr_ae hYae, integral_integral_mul_field hGm hmem hsq hh hhi hmean]
+  · rw [variance_congr hYae, variance_integral_mul_field hGm hmem hsq hh hhi hmean
+      (k := fun z w ↦ dilog (‖corrKernel u z w‖ ^ 2) / 4) hprod, ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun w ↦ ?_)
     ring
 
 /-- The same for `h` integrable. -/
