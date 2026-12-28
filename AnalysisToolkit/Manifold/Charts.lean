@@ -441,8 +441,9 @@ theorem exists_dist_chart [IsRiemannianManifold I M] (p : M) :
     exact this.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
 
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A bound for the gradient of a `C¹` function is a Lipschitz constant. This is Tau Ceti's
-`lipschitzWith_of_norm_mfderiv_le` for real functions, with the bound on the gradient. -/
+/-- A bound for the gradient of a `C¹` function is a Lipschitz constant. This is
+`TauCeti.IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le` for real functions, with the bound
+on the gradient. -/
 theorem abs_sub_le_of_norm_mgradient_le [IsRiemannianManifold I M] {f : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) 1 f) {B : ℝ}
     (hB : ∀ x, ‖mgradient I f x‖ ≤ B) (x y : M) : |f x - f y| ≤ B * dist x y := by

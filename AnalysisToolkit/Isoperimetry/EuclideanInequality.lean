@@ -29,12 +29,12 @@ inequality), and the inequality follows from the growth of the volume of a ball.
 
 ## Relation with Tau Ceti
 
-Tau Ceti proves stronger statements, independently of this file:
+Tau Ceti has, independently of this file:
 
 * `TauCeti.finrank_pow_mul_volume_ball_mul_volume_pow_le_euclideanHausdorffMeasure_frontier_pow`
   (module `TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier`): in dimension `n ≥ 2`,
   `nⁿ ω |s|ⁿ⁻¹ ≤ μHE[n - 1] (∂s)ⁿ` for every set `s` of finite volume, with no assumption of
-  openness or of regularity of the boundary. It does not cover `n = 1`.
+  openness or of regularity of the boundary. This is stronger; it does not cover `n = 1`.
 * `TauCeti.IsJordanCurve.ofReal_four_pi_mul_volume_filledHull_sdiff_le` (module
   `TauCeti.Analysis.Complex.PlaneSeparation.Isoperimetric`): `4π` times the area inside a Jordan
   curve of the plane is at most the square of its length, with the equality case.

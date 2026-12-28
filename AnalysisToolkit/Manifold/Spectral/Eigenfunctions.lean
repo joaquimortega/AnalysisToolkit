@@ -21,8 +21,8 @@ normalized). The statements use only these definitions and Mathlib. A sum over t
 
 ## Main results
 
-The constants depend on the manifold, and `M` is only assumed to have a metric space structure where
-the Riemannian distance appears.
+The constants depend on the manifold (and on `H` and `N` for the kernels), not on `L` or the points.
+`M` is only assumed to have a metric space structure where the Riemannian distance appears.
 
 * `IsLaplaceEigenbasis.local_weyl_law`: `∑_{lam_i ≤ L²} φ_i(x)² = c_d L^d + o(L^d)`, uniformly in
   `x`, with `c_d = (4π)^{-d/2} / Γ(d/2 + 1)`.

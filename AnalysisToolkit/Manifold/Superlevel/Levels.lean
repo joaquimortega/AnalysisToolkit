@@ -61,7 +61,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T3Space M]
   [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] [MeasurableSpace M]
   [BorelSpace M] in
-/-- A Morse function has countably many critical points in `U`. -/
+/-- If the critical points of `u` in `U` are nondegenerate, they are countably many. -/
 theorem HasNondegenerateCriticalPointsOn.countable_setOf_mfderiv_eq_zero
     (hu : HasNondegenerateCriticalPointsOn I u U) :
     {x ∈ U | mfderiv I 𝓘(ℝ) u x = 0}.Countable := by

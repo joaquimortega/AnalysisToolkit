@@ -55,9 +55,8 @@ structure IsSuperlevelAdmissible [IsManifold I 2 M]
   le_laplacian : ∀ x ∈ U, τ < u x → -c ≤ laplaceBeltrami I u x
 
 /-- Every critical point of `u` in `U` is nondegenerate
-(`TauCeti.Manifold.IsManifoldNondegenerateCriticalPoint`): the second half of Tau Ceti's
-`TauCeti.Manifold.IsMorseOn`. Differentiability of `u` is not part of this predicate; it is used for
-functions of class `C²`. -/
+(`TauCeti.IsManifoldNondegenerateCriticalPoint`): the second half of `TauCeti.IsMorseOn`.
+Differentiability of `u` is not part of this predicate; it is used for functions of class `C²`. -/
 def HasNondegenerateCriticalPointsOn (u : M → ℝ) (U : Set M) : Prop :=
   ∀ x ∈ U, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x
 

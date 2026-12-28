@@ -84,7 +84,7 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Definitions**: `SpectralSystem M μ` (orthonormal continuous functions with frequencies `freq i ≥ 0`, finitely many below each bound; the frequency is the square root of the eigenvalue, hence not `lam`), `bandlimited L`, `reproducingKernel L`,
   `multiplierKernel H L`, `IsComplete`, `HasPropagation c`, `HasSupBound m`, `HasLipschitzBound m`, `HasFourierTail H N`, `IsLocalized m`; for manifolds `IsLaplace I S` and `bandlimited I M L`.
 - **Bridge** (new here, private in MR4224354 and MR4805837): an `IsLaplaceEigenbasis` gives a `SpectralSystem` with `freq = √lam` that is `IsLaplace`; the kernels do not depend on the basis.
-- **Main statements**: decay and Lipschitz bound of the kernels of functions of the Laplacian; finite propagation speed; heat trace on the diagonal, `t^{m/2} ∑ e^{-tλ²} φ²  → (4π)^{-m/2}` uniformly; local Weyl law; volume of small balls and annuli, uniformly in the
+- **Main statements**: decay and Lipschitz bound of the kernels of functions of the Laplacian; finite propagation speed; heat kernel on the diagonal, `t^{m/2} ∑ e^{-tλ²} φ²  → (4π)^{-m/2}` uniformly; local Weyl law; volume of small balls and annuli, uniformly in the
   centre; Karamata's Tauberian theorem uniform in a parameter; the mean value inequality for subsolutions of the heat equation; sup and gradient bounds of band-limited functions; the eigenfunctions are a localized system.
 - **Shared with group 10**: `Manifold/Charts` (Laplacian in a chart, comparison of distance and gradient). It is written first.
 - **Out**: sampling, interpolation, densities, admissible manifolds (`Defs`, `Coordinates`, `Bridge` and the examples of the source).
@@ -113,13 +113,13 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 ## 10. Coarea, isoperimetric inequalities, superlevel sets
 
 - **Source**: MR4929479 (`Monotonicity/`), with `Geometry/Morse` of MR4895872 (nine lemmas public). Folders `Manifold/{Hausdorff,Coarea,Minkowski/,Superlevel/}` and `Isoperimetry/`.
-- **Dropped**: `volumeMeasure`, `riemannianGradient`, `laplacian I` (Tau Ceti's notions), `sphericalMeasure` and `discMeasure` (multiples of `chordalMeasure` and `hyperbolicArea` of the library), the area of the sphere (Tau Ceti).
-- **Definitions**, with Mathlib only, so that a challenge file can copy them: `hypersurfaceMeasure I M`, `HasSmoothBoundary I A`, `IsReflection`, `polarization`, `IsODESolution`; and with **the measure as a parameter**
-  `IsoperimetricInequality I V h` (only `h(|A|) ≤ |∂A|²` for the open, relatively compact, smooth `A`), `IsRegularProfile v h` (`C¹`, positive on `(0, v)`, zero at a finite `v`), `superlevelVolume V u U`. In the source the regularity of `h` is part of
+- **Dropped**: `volumeMeasure`, `riemannianGradient`, `laplacian I` (Tau Ceti's notions), `sphericalMeasure` and `discMeasure` (multiples of `chordalMeasure` and `hyperbolicArea` of the library).
+- **Definitions**, with Mathlib only, so that a challenge file can copy them: `hypersurfaceMeasure I M`, `HasSmoothBoundary I A`, `IsReflection`, `polarization`, `IsProfileSolution`; and with **the measure as a parameter**
+  `IsoperimetricInequality I V h` (only `h(|A|) ≤ |∂A|²` for the open, relatively compact, smooth `A`), `IsRegularProfile v h` (continuous and positive on `(0, v)`, zero at a finite `v`), `superlevelVolume V u U`. In the source the regularity of `h` is part of
   the inequality; here they are two hypotheses. `IsSuperlevelAdmissible` uses `laplaceBeltrami`.
-- **Main statements**: the Riemannian volume is the Hausdorff measure of the distance; coarea for `C¹` functions without critical points; Minkowski content of a smooth boundary (upper bound); balls have the smallest neighbourhoods if any two points are exchanged by a
-  reflection; isoperimetric inequality of the sphere `𝕊²` (`4πA - A²`), the hyperbolic plane (`4πA + A²`) and the plane (`4πA`); the distribution function `μ` of `u` with `Δu ≥ -c`: absolutely continuous for Morse `u`, `μ' ≤ -h(μ)/(cμ)` a.e. for `C²` `u`,
+- **Main statements**: the Riemannian volume is the Hausdorff measure of the distance; coarea for `C¹` functions, over the points of a level with nonzero gradient; Minkowski content of a smooth boundary (upper bound); balls have the smallest neighbourhoods if any two points are exchanged by a
+  reflection; isoperimetric inequality of the sphere `𝕊²` (`4πA - A²`), the hyperbolic plane (`4πA + A²`) and `ℝⁿ`, `n ≥ 1` (`n² ω^(2/n) A^(2-2/n)`, which is `4πA` in the plane); the distribution function `μ` of `u` with `Δu ≥ -c`: absolutely continuous for Morse `u`, `μ' ≤ -h(μ)/(cμ)` a.e. for `C²` `u`,
   comparison with the solution of the differential equation.
 - **New corollary**: the neighbourhood form in `ℝⁿ` from the Brunn–Minkowski inequality of Tau Ceti (it replaces polarization in the plane). The sphere `𝕊^d` for every `d` is group 11, which uses `Isoperimetry/Polarization`: that file and its names are stable.
 - **Comparator**: corollaries for `𝓡 d` with `IsRiemannianVolume d V` and `laplacian d`, as in group 7.
-- **Out**: single crossing, rearrangements, coherent states and the main theorem of the source; coarea with critical points on a manifold; boundary form of the inequalities in higher dimension.
+- **Out**: single crossing, rearrangements, coherent states and the main theorem of the source; that the critical points of almost every level are a null set; boundary form of the inequalities on spheres and hyperbolic spaces of higher dimension.

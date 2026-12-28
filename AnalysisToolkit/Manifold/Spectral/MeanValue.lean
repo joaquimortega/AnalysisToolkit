@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Spectral.HeatTest
+public import AnalysisToolkit.Manifold.Spectral.ApproxHeatKernel
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 
 /-!
@@ -18,8 +18,7 @@ differentiates `t ↦ ∫ w(t) g(y, T - t)` for an approximate heat kernel `g`.
 ## Main results
 
 * `IsApproxHeatKernel.hasDerivAt_integral_mul`, `IsApproxHeatKernel.tendsto_integral_mul`: the
-  function
-  `t ↦ ∫ w(t) g(y, T - t)`; also used for the Weyl law.
+  function `t ↦ ∫ w(t) g(y, T - t)`; also used for the Weyl law.
 * `exists_le_of_heat_subsolution`: the mean value inequality.
 
 **Provenance.** First part of `BeurlingLandau/Manifold/MeanValue.lean` of MR2956935 (same author,

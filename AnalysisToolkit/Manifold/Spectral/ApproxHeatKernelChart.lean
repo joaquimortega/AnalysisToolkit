@@ -14,7 +14,7 @@ public import AnalysisToolkit.Manifold.Spectral.HeatModel
 For a chart `φ` at `p`, a cut-off function `χ` and a point `y` of the chart, the estimates for
 `chartGaussian I p y χ s = χ (φ · - y) Γ_s (φ · - y)`, where `Γ_s` is the Gaussian function with
 the metric frozen at `y`, as an approximate solution of the heat equation on `M`. They are put
-together in `AnalysisToolkit.Manifold.Spectral.HeatTest`.
+together in `AnalysisToolkit.Manifold.Spectral.ApproxHeatKernel`.
 
 ## Main results
 

@@ -22,13 +22,13 @@ cap of angular radius `r` has area `2π (1 - cos r)`.
 
 * `riemannianVolume_sphere_eq_toSphere`: in every dimension.
 * `map_riemannianVolume_sphere_eq`: the area in stereographic coordinates.
-* `riemannianVolume_sphere_univ`: the total area is `4π`.
+* `riemannianVolume_sphere_univ`: the total area is `4π` (`TauCeti.riemannianTotalVolume_sphere` has
+  the total volume in every dimension, as a real number).
 * `riemannianVolume_sphere_cap`: the area of a cap.
 
 **Provenance.** MR4929479, `Monotonicity/Isoperimetric/SphereArea.lean`. Changes: the spherical
 measure is `chordalMeasure`, and the proofs use the stereographic projection and Archimedes' theorem
-of `AnalysisToolkit.Sphere.Stereographic`; the identification with
-`volume.toSphere` is new.
+of `AnalysisToolkit.Sphere.Stereographic`; the identification with `volume.toSphere` is new.
 -/
 
 public section

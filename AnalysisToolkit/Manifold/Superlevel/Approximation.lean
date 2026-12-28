@@ -16,10 +16,9 @@ import AnalysisToolkit.Manifold.Superlevel.Green
 
 ## Main result
 
-* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.
-  exists_hasNondegenerateCriticalPointsOn_near`: near a superlevel set, an admissible function is
-  uniformly approximated by smooth Morse functions which are
-  admissible with almost the same bound of the Laplacian.
+* `IsSuperlevelAdmissible.exists_hasNondegenerateCriticalPointsOn_near`: near a superlevel set, an
+  admissible function is uniformly approximated by smooth Morse functions which are admissible with
+  almost the same bound of the Laplacian.
 
 The approximation is in the weak Whitney `C²` topology, which controls the Laplacian
 (`AnalysisToolkit.RiemannianManifold.eventually_nhds_zero_abs_laplaceBeltrami_lt`); the Morse

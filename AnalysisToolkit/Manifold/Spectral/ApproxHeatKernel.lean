@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Spectral.HeatTestChart
+public import AnalysisToolkit.Manifold.Spectral.ApproxHeatKernelChart
 
 /-!
 # Approximate heat kernels
@@ -17,14 +17,13 @@ on `y`. This replaces the parametrix of the heat kernel.
 ## Main definitions and results
 
 * `IsApproxHeatKernel I C s₀ g g'`: `g` is an approximate heat kernel; see its docstring for the
-  list of
-  properties.
+  list of properties.
 * `exists_isApproxHeatKernel`: approximate heat kernels exist.
 
 ## Implementation notes
 
 The functions are cut-off Gaussian functions `chartGaussian` in a chart chosen among finitely many,
-and `s₀ = 1`. The estimates are in `AnalysisToolkit.Manifold.Spectral.HeatTestChart`.
+and `s₀ = 1`. The estimates are in `AnalysisToolkit.Manifold.Spectral.ApproxHeatKernelChart`.
 
 **Provenance.** `BeurlingLandau/Manifold/HeatTest.lean` of MR2956935 (same author, Apache-2.0);
 divided in two files, long proof divided.

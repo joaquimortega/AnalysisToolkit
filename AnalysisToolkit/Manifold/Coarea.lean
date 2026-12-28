@@ -195,8 +195,8 @@ private lemma euclidean_coarea_real {n : ℕ} {S : Set (EuclideanSpace ℝ (Fin 
   rw [hdim] at hm
   exact ⟨hm, hco⟩
 
-/-- The estimates on one piece of a almost isometric chart: the level integrals are compared with an
-a.e.-measurable function `G` given by the Euclidean coarea formula in the chart. -/
+/-- The estimates on one piece of an almost isometric chart: the level integrals are compared with
+an a.e.-measurable function `G` given by the Euclidean coarea formula in the chart. -/
 private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) {r : NNReal} {B : Set M} (hB : MeasurableSet B) (hBU : B ⊆ U)
@@ -274,9 +274,8 @@ private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     rw [hco] at h
   exacts [h.1, h.2]
 
-/-- The estimates on the whole of `U`: countably many almost isometric charts with constant
-`r` and disjoint
-pieces. -/
+/-- The estimates on the whole of `U`: countably many almost isometric charts with constant `r` and
+disjoint pieces. -/
 private lemma exists_approx {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) {r : NNReal} (hr : 1 < r) :
