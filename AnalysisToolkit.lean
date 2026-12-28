@@ -35,8 +35,10 @@ public import AnalysisToolkit.Determinantal.ProjectionKernel
 public import AnalysisToolkit.Disc.Area
 public import AnalysisToolkit.Disc.Hyperbolic
 public import AnalysisToolkit.Disc.PseudoHyperbolic
+public import AnalysisToolkit.Kernels.Fekete
 public import AnalysisToolkit.Kernels.FiniteDimensional
 public import AnalysisToolkit.Kernels.Frames
+public import AnalysisToolkit.Kernels.Lagrange
 public import AnalysisToolkit.Kernels.OffDiagonal
 public import AnalysisToolkit.Kernels.Projection
 public import AnalysisToolkit.Manifold.Basic
