@@ -12,7 +12,7 @@ import AnalysisToolkit.Measures.DoublingBalls
 import AnalysisToolkit.Sphere.Euclidean.Bernstein
 import AnalysisToolkit.Sphere.Euclidean.Geodesic
 import AnalysisToolkit.Sphere.Euclidean.Polynomials
-import AnalysisToolkit.Sphere.Jacobi.Asymptotic
+import AnalysisToolkit.Sphere.Jacobi.Decay
 import AnalysisToolkit.Sphere.Jacobi.Maximum
 
 /-!
@@ -28,9 +28,10 @@ Bernstein's inequality this gives a weighted sub-mean value property of `|Q|^p` 
 * `exists_zonal_peak`: for every `M` and `L` a polynomial `G` of degree at most `L` with `G 1 = 1`,
   `0 ≤ G ≤ 1` on `[-1, 1]` and `G ⟨u, v⟩ (1 + L ‖u - v‖) ^ M ≤ C`.
 * `exists_peak_mem_spherePolys`: the same as elements of `spherePolys d L`.
-* `exists_peak_mul_le`: the weighted sub-mean value property, for Tau Ceti's `TauCeti.IsDoubling`.
+* `exists_peak_mul_le`, `exists_rpow_enorm_mul_measure_ball_le`: the weighted sub-mean value
+  property, with and without a peak function, for Tau Ceti's `TauCeti.IsDoubling`.
 
-The decay comes from `exists_abs_eval_cos_jacobi_mul_le`.
+The decay comes from `exists_abs_eval_cos_jacobi_half_mul_one_add_le`.
 
 ## Implementation notes
 
@@ -70,7 +71,7 @@ distance. -/
 private lemma exists_abs_eval_inner_div_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (n : ℕ)
     (u v : Sph d), |(𝔓[d, n]).eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) /
       (𝔓[d, n]).eval 1| * (1 + n * geoDist u v) ≤ C := by
-  obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_mul_le hd
+  obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_half_mul_one_add_le hd
   refine ⟨max C 1, le_max_right _ _, fun n u v => ?_⟩
   have hP := eval_one_half_pos d n
   have h := hC n (geoDist u v) (geoDist_nonneg u v) (geoDist_le_pi u v)
@@ -94,12 +95,50 @@ private lemma one_add_mul_dist_le {L n N : ℕ} (hN : 1 ≤ N) (hL : L ≤ n * N
     linarith
   nlinarith
 
+/-- The case `d = 0` of `exists_zonal_peak`: `G = ((1 + X) / 2) ^ L`. -/
+private lemma exists_zonal_peak_sphere_zero (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ L : ℕ, ∃ G : ℝ[X],
+    G.natDegree ≤ L ∧ G.eval 1 = 1 ∧ (∀ x ∈ Icc (-1 : ℝ) 1, 0 ≤ G.eval x ∧ G.eval x ≤ 1) ∧
+      ∀ u v : Sph 0, G.eval (inner ℝ (u : 𝔼 0) (v : 𝔼 0)) * (1 + L * dist u v) ^ M ≤ C := by
+  have hc : ∀ x : Sph 0, (x : 𝔼 0) 0 ^ 2 = 1 := fun x ↦ by
+    have := norm_eq_of_mem_sphere x
+    rw [EuclideanSpace.norm_eq] at this
+    simpa using this
+  refine ⟨1, le_rfl, fun L ↦ ⟨(Polynomial.C (1 / 2) * Polynomial.X + Polynomial.C (1 / 2)) ^ L,
+    ?_, ?_, fun x hx ↦ ?_, fun u v ↦ ?_⟩⟩
+  · refine Polynomial.natDegree_pow_le.trans ?_
+    have : (Polynomial.C (1 / 2 : ℝ) * Polynomial.X + Polynomial.C (1 / 2)).natDegree ≤ 1 := by
+      compute_degree
+    nlinarith
+  · simp only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X]; norm_num
+  · simp only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X]
+    exact ⟨pow_nonneg (by linarith [hx.1]) _, pow_le_one₀ (by linarith [hx.1]) (by linarith [hx.2])⟩
+  · have hi : inner ℝ (u : 𝔼 0) (v : 𝔼 0) = (u : 𝔼 0) 0 * (v : 𝔼 0) 0 := by
+      simp [PiLp.inner_apply, mul_comm]
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 ((hc u).trans (hc v).symm) with h | h
+    · have huv : u = v := by ext i; fin_cases i; exact h
+      subst huv
+      rw [hi, ← sq, hc]
+      simp only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X, dist_self]
+      norm_num
+    · have e : (u : 𝔼 0) 0 * (v : 𝔼 0) 0 = -1 := by rw [h, neg_mul, ← sq, hc]
+      rw [hi, e]
+      simp only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul,
+      Polynomial.eval_C, Polynomial.eval_X]
+      rcases Nat.eq_zero_or_pos L with rfl | hL
+      · simp
+      · rw [show (1 / 2 * (-1) + 1 / 2 : ℝ) = 0 by norm_num, zero_pow hL.ne', zero_mul]
+        exact zero_le_one
 /-- **Zonal peaking polynomials**, powers of the reproducing kernel: for every `L` there is one
 polynomial `G` of degree at most `L` with `G(1) = 1`, `0 ≤ G ≤ 1` on `[-1, 1]` and
 `G(⟨u, v⟩) ≤ C (1 + L ‖u - v‖)^{-M}`, with `C` independent of `L`. -/
-theorem exists_zonal_peak (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ L : ℕ, ∃ G : ℝ[X],
+theorem exists_zonal_peak (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ L : ℕ, ∃ G : ℝ[X],
     G.natDegree ≤ L ∧ G.eval 1 = 1 ∧ (∀ x ∈ Icc (-1 : ℝ) 1, 0 ≤ G.eval x ∧ G.eval x ≤ 1) ∧
       ∀ u v : Sph d, G.eval (inner ℝ (u : 𝔼 d) (v : 𝔼 d)) * (1 + L * dist u v) ^ M ≤ C := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exact exists_zonal_peak_sphere_zero M
   obtain ⟨C₁, hC₁, hdecay⟩ := exists_abs_eval_inner_div_mul_le hd
   set N := 2 * M + 2
   set K : ℝ := 1 + N * Real.pi
@@ -152,10 +191,10 @@ theorem exists_zonal_peak (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ �
 
 /-- **Peaking polynomials**: for every exponent `M` there are `J ∈ spherePolys d L` with
 `J z = 1`, `0 ≤ J ≤ 1` and `J u ≤ C (1 + L dist u z)^{-M}`, with `C` independent of `L` and `z`. -/
-theorem exists_peak_mem_spherePolys (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (L : ℕ) (z : Sph d),
+theorem exists_peak_mem_spherePolys (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (L : ℕ) (z : Sph d),
     ∃ J ∈ spherePolys d L, J z = 1 ∧ ‖J‖ ≤ 1 ∧ (∀ u, 0 ≤ (J u).re ∧ (J u).im = 0) ∧
       ∀ u, ‖J u‖ * (1 + L * dist u z) ^ M ≤ C := by
-  obtain ⟨C, hC, h⟩ := exists_zonal_peak hd M
+  obtain ⟨C, hC, h⟩ := exists_zonal_peak M
   refine ⟨C, hC, fun L z ↦ ?_⟩
   obtain ⟨G, hG, hG1, hG01, hGb⟩ := h L
   obtain ⟨J, hJ, hJu⟩ := exists_zonal_mem_spherePolys z hG
@@ -174,7 +213,7 @@ theorem exists_peak_mem_spherePolys (hd : 1 ≤ d) (M : ℕ) : ∃ C : ℝ, 1 �
   · rw [hnorm]
     exact hGb u z
 
-/-- The pointwise estimate on the ball of radius `1/(72 L)` around a maximum `w` of `|Q J|`, where
+/-- The pointwise estimate on the ball of radius `1/(8 L)` around a maximum `w` of `|Q J|`, where
 `|J|` decays away from `u`: there `|Q J|` is at least half its maximum, by Bernstein's
 inequality. -/
 private theorem rpow_norm_mul_le_of_mem_ball {p : ℝ} (hp : 0 < p) {m m₁ M : ℕ}
@@ -249,14 +288,14 @@ private lemma ofReal_mul_measure_le_lintegral (μ : Measure (Sph d)) {p T C : �
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC]
   exact ENNReal.ofReal_le_ofReal (h v hv)
 
-/-- **Weighted sub-mean value property** on `𝕊^d`, `d ≥ 1`, for a doubling measure `μ` with constant
-`D`: for every `p > 0` and `m` there is `A`, which depends only on `d`, `p`, `D` and `m`, such that
-for every `L ≥ 1` and `u` there is `J` of degree at most `L`, with `J u = 1` and `‖J‖ ≤ 1`, with
-`‖Q J‖ ^ p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every `Q` of degree at
-most `L`. -/
-theorem exists_peak_mul_le (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
-    ∃ A : ℝ≥0, ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ L : ℕ, 1 ≤ L →
-      ∀ u : Sph d, ∃ J ∈ spherePolys d L, J u = 1 ∧ ‖J‖ ≤ 1 ∧ ∀ Q ∈ spherePolys d L,
+/-- **Weighted sub-mean value property with a peak function** on `𝕊^d`: for every `p > 0`,
+`D` and `m` there is `A`, which depends only on `d`, `p`, `D` and `m`, such that for every `L ≥ 1`
+and `u` there is `J` of degree at most `L`, with `J u = 1` and `‖J‖ ≤ 1`, with
+`‖Q J‖ ^ p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every doubling measure
+`μ` with constant `D` and every `Q` of degree at most `L`. -/
+theorem exists_peak_mul_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
+    ∃ A : ℝ≥0, ∀ L : ℕ, 1 ≤ L → ∀ u : Sph d, ∃ J ∈ spherePolys d L, J u = 1 ∧ ‖J‖ ≤ 1 ∧
+      ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ Q ∈ spherePolys d L,
         ‖Q * J‖ₑ ^ p * μ (ball u (1 / L)) ≤
           A * ∫⁻ v, ‖Q v‖ₑ ^ p * ENNReal.ofReal (((1 + L * dist u v) ^ m)⁻¹) ∂μ := by
   obtain ⟨m₁, hm₁⟩ := pow_unbounded_of_one_lt D (one_lt_two (α := ℝ≥0))
@@ -264,11 +303,11 @@ theorem exists_peak_mul_le (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (
   have hMp : ((m + m₁ : ℕ) : ℝ) ≤ M * p := by
     rw [← div_le_iff₀ hp]
     exact Nat.le_ceil _
-  obtain ⟨CJ, hCJ, hpeak⟩ := exists_peak_mem_spherePolys hd M
+  obtain ⟨CJ, hCJ, hpeak⟩ := exists_peak_mem_spherePolys M
   set B : ℝ≥0 := Real.toNNReal ((2 * CJ) ^ p) with hB
-  refine ⟨2 ^ m₁ * D ^ 3 * 2 ^ m₁ * B, fun μ h L hL u ↦ ?_⟩
+  refine ⟨2 ^ m₁ * D ^ 3 * 2 ^ m₁ * B, fun L hL u ↦ ?_⟩
   obtain ⟨J, hJ, hJu, hJ1, -, hJdec⟩ := hpeak L u
-  refine ⟨J, hJ, hJu, hJ1, fun Q hQ ↦ ?_⟩
+  refine ⟨J, hJ, hJu, hJ1, fun μ h Q hQ ↦ ?_⟩
   have hs : (0 : ℝ) < 1 / L := one_div_pos.2 (Nat.cast_pos.2 hL)
   set P := Q * J
   have hPmem : P ∈ spherePolys d (L + L) := mul_mem_spherePolys hQ hJ
@@ -315,5 +354,24 @@ theorem exists_peak_mul_le (hd : 1 ≤ d) {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (
     _ = _ := by
         push_cast
         ring
+
+/-- **Weighted sub-mean value property** on `𝕊^d`: for every `p > 0`, `D` and `m` there is
+`A` such that `|Q u|^p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every doubling
+measure `μ` with constant `D`, every `L`, every `Q` of degree at most `L` and every `u`. -/
+theorem exists_rpow_enorm_mul_measure_ball_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
+    ∃ A : ℝ≥0, ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ (L : ℕ), ∀ Q ∈ spherePolys d L,
+      ∀ u : Sph d, ‖Q u‖ₑ ^ p * μ (ball u (1 / L)) ≤
+          A * ∫⁻ v, ‖Q v‖ₑ ^ p * ENNReal.ofReal (((1 + L * dist u v) ^ m)⁻¹) ∂μ := by
+  obtain ⟨A, hA⟩ := exists_peak_mul_le hp D m
+  refine ⟨A, fun μ hμ L Q hQ u ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · simp
+  obtain ⟨J, -, hJ, -, h⟩ := hA L hL u
+  refine le_trans ?_ (h μ hμ Q hQ)
+  gcongr
+  have := (Q * J).norm_coe_le_norm u
+  rw [mul_apply, hJ, mul_one] at this
+  rw [← ofReal_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal this
 
 end AnalysisToolkit
