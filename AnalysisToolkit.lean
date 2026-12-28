@@ -117,6 +117,11 @@ public import AnalysisToolkit.Sequences.WeakLimits
 public import AnalysisToolkit.Sequences.WeakTranslates
 public import AnalysisToolkit.Special.PoissonTails
 public import AnalysisToolkit.Sphere.Chordal
+public import AnalysisToolkit.Sphere.Complex.AffineChart
+public import AnalysisToolkit.Sphere.Complex.CoordinateLaw
+public import AnalysisToolkit.Sphere.Complex.Measure
+public import AnalysisToolkit.Sphere.Complex.Monomials
+public import AnalysisToolkit.Sphere.Complex.Projective
 public import AnalysisToolkit.Sphere.Euclidean.Annulus
 public import AnalysisToolkit.Sphere.Euclidean.Bernstein
 public import AnalysisToolkit.Sphere.Euclidean.Caps
