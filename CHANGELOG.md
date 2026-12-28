@@ -19,7 +19,11 @@ Only additions in the library; the names of v0.5.0 do not change.
   (one component less); statement files need both `FinitePerimeter.Defs` and `FinitePerimeter.Constants`.
 - **Isoperimetric inequality on the sphere** (`Isoperimetry/`, `FinitePerimeter/Sphere/`): among the subsets of `𝕊^d` with a given measure, balls have the least perimeter, `d ≥ 1`, for De Giorgi's perimeter and without hypotheses on the
   boundary; the perimeter of a ball; `√(a(1-a)) ≤ P(A)` on `𝕊²`, and `2√(a(1-a)) ≤ P(A)` for the circle invariant subsets of the sphere of `ℂ²`, that is, on `ℂℙ¹`. Also Riesz's rearrangement inequality and the theorems of Bourgain,
-  Brezis and Mironescu and of Dávila on `𝕊^d`, polarization in metric spaces with a reflection, and the image of the uniform measure under the Hopf map.
+  Brezis and Mironescu and of Dávila on `𝕊^d`, and the image of the uniform measure under the Hopf map.
+- **The spectrum of the Laplacian of a compact manifold** (`Spectral/`, `Manifold/Spectral/`): Weyl's law, local and global, with the constant; the heat kernel on the diagonal; decay and Lipschitz bounds of the kernels of functions of the
+  Laplacian; finite propagation speed; bounds of the supremum and of the gradient of sums of eigenfunctions; volume of balls and annuli uniformly in the centre. Also an abstract form (`SpectralSystem`) and Karamata's Tauberian theorem (`Special/TauberianKaramata`).
+- **Coarea formula, superlevel sets and isoperimetric inequalities on manifolds** (`Manifold/Coarea`, `Manifold/Minkowski/`, `Manifold/Superlevel/`, `Isoperimetry/`): coarea for `C¹` functions; the volume of the superlevel sets of a function with `Δu ≥ -c`, compared with the
+  solution of a differential equation; polarization in metric spaces with reflections; the inequality for sets with smooth boundary in `ℝⁿ`, on `𝕊²` and in the hyperbolic plane.
 - **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
 - **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
 - **Small additions**: cut-off functions with bounds of the first two derivatives and `‖∇χ‖² ≤ C χ / (R - r)²` (`Analysis/Cutoff`; `smoothCutoff` is now there, and `Weights/AveragingKernel` still gives it), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
