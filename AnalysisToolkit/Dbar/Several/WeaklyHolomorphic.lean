@@ -38,7 +38,7 @@ open scoped ENNReal NNReal ContDiff ComplexConjugate
 
 namespace AnalysisToolkit
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- A `(0,1)`-form `g`, given as a map to the antilinear maps, is smooth and `∂̄`-closed:
 `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`. -/
@@ -81,20 +81,18 @@ theorem isDbarClosed_conjWirtingerDeriv {V F : Type*} [NormedAddCommGroup V] [No
   rw [h]
   exact Φ.contDiff.comp (hu.fderiv_right (by simp))
 
-omit [DecidableEq ι] in
 /-- `∂_v f` has compact support if `f` has. -/
 private theorem hasCompactSupport_wirtingerDeriv_apply {f : EuclideanSpace ℂ ι → ℂ}
-    (hf : HasCompactSupport f)
-    (v : EuclideanSpace ℂ ι) : HasCompactSupport fun z ↦ wirtingerDeriv f z v := by
+    (hf : HasCompactSupport f) (v : EuclideanSpace ℂ ι) :
+    HasCompactSupport fun z ↦ wirtingerDeriv f z v := by
   simp only [wirtingerDeriv_apply]
   exact ((hf.fderiv_apply ℝ v).sub ((hf.fderiv_apply ℝ (I • v)).smul_left
     (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
 
-omit [DecidableEq ι] in
 /-- `∂̄_v f` has compact support if `f` has. -/
 private theorem hasCompactSupport_conjWirtingerDeriv_apply {f : EuclideanSpace ℂ ι → ℂ}
-    (hf : HasCompactSupport f)
-    (v : EuclideanSpace ℂ ι) : HasCompactSupport fun z ↦ conjWirtingerDeriv f z v := by
+    (hf : HasCompactSupport f) (v : EuclideanSpace ℂ ι) :
+    HasCompactSupport fun z ↦ conjWirtingerDeriv f z v := by
   simp only [conjWirtingerDeriv_apply]
   exact ((hf.fderiv_apply ℝ v).add ((hf.fderiv_apply ℝ (I • v)).smul_left
     (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
@@ -136,9 +134,8 @@ theorem integral_mul_conjWirtingerDeriv_eq_neg {V : Type*} [NormedAddCommGroup V
   ring
 
 /-- The Laplacian on `ℂⁿ` as twice the sum of the `∂̄ⱼ` of the derivatives `2 ∂ⱼ`. -/
-private theorem laplacian_eq_sum_conjWirtingerDeriv {f : EuclideanSpace ℂ ι → ℝ}
-    (hf : ContDiff ℝ ∞ f)
-    (z : EuclideanSpace ℂ ι) :
+private theorem laplacian_eq_sum_conjWirtingerDeriv [DecidableEq ι]
+    {f : EuclideanSpace ℂ ι → ℝ} (hf : ContDiff ℝ ∞ f) (z : EuclideanSpace ℂ ι) :
     ((Laplacian.laplacian f z : ℝ) : ℂ) = 2 * ∑ j, conjWirtingerDeriv
       (fun y ↦ (fderiv ℝ f y (EuclideanSpace.single j 1) : ℂ)
         - I * (fderiv ℝ f y (I • EuclideanSpace.single j 1) : ℂ)) z
@@ -165,8 +162,8 @@ private theorem laplacian_eq_sum_conjWirtingerDeriv {f : EuclideanSpace ℂ ι �
   have hb (j : ι) (k : Fin 2) :
       b ⟨j, k⟩ = EuclideanSpace.single j (Complex.orthonormalBasisOneI k) := by
     simp [b, Pi.orthonormalBasis_apply]
-  have hI (j : ι) : (I • EuclideanSpace.single j 1 : EuclideanSpace ℂ ι) = EuclideanSpace.single j I
-    := by
+  have hI (j : ι) :
+      (I • EuclideanSpace.single j 1 : EuclideanSpace ℂ ι) = EuclideanSpace.single j I := by
     ext i; simp
   rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis f b]
   simp only [iteratedFDeriv_two_apply, Fintype.sum_sigma, Fin.sum_univ_two,
@@ -175,7 +172,65 @@ private theorem laplacian_eq_sum_conjWirtingerDeriv {f : EuclideanSpace ℂ ι �
   push_cast
   exact Finset.sum_congr rfl fun j _ ↦ by rw [key]; ring
 
-omit [DecidableEq ι] in
+/-- A function with `∂̄u = 0` in the sense of distributions is weakly harmonic. -/
+private theorem weaklyHarmonicOn_of_integral_mul_conjWirtingerDeriv_eq_zero
+    {u : EuclideanSpace ℂ ι → ℂ} (hu : LocallyIntegrable u)
+    (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ → ∀ v,
+      ∫ z, u z * conjWirtingerDeriv χ z v = 0) :
+    WeaklyHarmonicOn volume (⊤ : TopologicalSpace.Opens (EuclideanSpace ℂ ι)) u := by
+  classical
+  refine weaklyHarmonicOn_iff.2 ⟨hu.locallyIntegrableOn _, fun φ ↦ ?_⟩
+  have hf : ContDiff ℝ ∞ (φ : EuclideanSpace ℂ ι → ℝ) := φ.contDiff
+  have hd : ContDiff ℝ ∞ (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ)) := hf.fderiv_right (by simp)
+  set χ : ι → EuclideanSpace ℂ ι → ℂ := fun j y ↦
+    (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y (EuclideanSpace.single j 1) : ℂ)
+      - I * (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y (I • EuclideanSpace.single j 1) : ℂ)
+    with hχdef
+  have hχ (j : ι) : ContDiff ℝ ∞ (χ j) := by
+    have h (a : EuclideanSpace ℂ ι) :
+        ContDiff ℝ ∞ fun y ↦ (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y a : ℂ) :=
+      ofRealCLM.contDiff.comp (hd.clm_apply contDiff_const)
+    exact (h _).sub (contDiff_const.mul (h _))
+  have hχc (j : ι) : HasCompactSupport (χ j) := by
+    have h (a : EuclideanSpace ℂ ι) :
+        HasCompactSupport fun y ↦ (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y a : ℂ) :=
+      (φ.hasCompactSupport.fderiv_apply ℝ a).comp_left ofReal_zero
+    exact (h _).sub ((h _).mul_left (f := fun _ ↦ I))
+  have hi (j : ι) : Integrable fun z ↦
+      u z * conjWirtingerDeriv (χ j) z (EuclideanSpace.single j 1) :=
+    hu.integrable_smul_right_of_hasCompactSupport
+      ((contDiff_infty.1 (hχ j) 1).continuous_conjWirtingerDeriv_apply _)
+      (hasCompactSupport_conjWirtingerDeriv_apply (hχc j) _)
+  have heq : (fun x ↦ Laplacian.laplacian (φ : EuclideanSpace ℂ ι → ℝ) x • u x) = fun x ↦
+      ∑ j, 2 * (u x * conjWirtingerDeriv (χ j) x (EuclideanSpace.single j 1)) := by
+    funext x
+    rw [real_smul, laplacian_eq_sum_conjWirtingerDeriv hf x, Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp only [hχdef]; ring
+  rw [heq, integral_finsetSum _ fun j _ ↦ (hi j).const_mul 2]
+  exact Finset.sum_eq_zero fun j _ ↦ by
+    rw [integral_const_mul, h (χ j) (hχ j) (hχc j), mul_zero]
+
+/-- A `C¹` function with `∂̄u = 0` in the sense of distributions is holomorphic. -/
+private theorem differentiable_of_integral_mul_conjWirtingerDeriv_eq_zero
+    {u : EuclideanSpace ℂ ι → ℂ} (hu : ContDiff ℝ 1 u)
+    (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ → ∀ v,
+      ∫ z, u z * conjWirtingerDeriv χ z v = 0) :
+    Differentiable ℂ u := by
+  refine fun z ↦ (differentiableAt_iff_conjWirtingerDeriv_eq_zero
+    (hu.differentiable one_ne_zero z)).2 (ContinuousLinearMap.ext fun v ↦ ?_)
+  have hcont := hu.continuous_conjWirtingerDeriv_apply v
+  have hae : ∀ᵐ x : EuclideanSpace ℂ ι, conjWirtingerDeriv u x v = 0 := by
+    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hcont.locallyIntegrable fun g hg hgc ↦ ?_
+    set χ : EuclideanSpace ℂ ι → ℂ := fun x ↦ (g x : ℂ)
+    have hχ : ContDiff ℝ ∞ χ := ofRealCLM.contDiff.comp hg
+    have hχc : HasCompactSupport χ := hgc.comp_left ofReal_zero
+    have h0 := h χ hχ hχc v
+    rw [integral_mul_conjWirtingerDeriv_eq_neg hu (contDiff_infty.1 hχ 1) hχc,
+      neg_eq_zero] at h0
+    rw [← h0]
+    exact integral_congr_ae (.of_forall fun x ↦ by simp [χ, mul_comm])
+  exact congrFun ((hcont.ae_eq_iff_eq volume continuous_const).1 hae) z
+
 /-- Weyl's lemma: a locally integrable function with `∂̄u = 0` in the sense of distributions is
 almost everywhere equal to an entire function. -/
 theorem exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero
@@ -183,58 +238,13 @@ theorem exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero
     (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ → ∀ v,
       ∫ z, u z * conjWirtingerDeriv χ z v = 0) :
     ∃ H : EuclideanSpace ℂ ι → ℂ, Differentiable ℂ H ∧ u =ᵐ[volume] H := by
-  classical
-  have hw : WeaklyHarmonicOn volume (⊤ : TopologicalSpace.Opens (EuclideanSpace ℂ ι)) u := by
-    refine weaklyHarmonicOn_iff.2 ⟨hu.locallyIntegrableOn _, fun φ ↦ ?_⟩
-    have hf : ContDiff ℝ ∞ (φ : EuclideanSpace ℂ ι → ℝ) := φ.contDiff
-    have hd : ContDiff ℝ ∞ (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ)) := hf.fderiv_right (by simp)
-    set χ : ι → EuclideanSpace ℂ ι → ℂ := fun j y ↦
-      (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y (EuclideanSpace.single j 1) : ℂ)
-        - I * (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y (I • EuclideanSpace.single j 1) : ℂ) with
-          hχdef
-    have hχ (j : ι) : ContDiff ℝ ∞ (χ j) := by
-      have h (a : EuclideanSpace ℂ ι) : ContDiff ℝ ∞ fun y ↦ (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ)
-        y a : ℂ) :=
-        ofRealCLM.contDiff.comp (hd.clm_apply contDiff_const)
-      exact (h _).sub (contDiff_const.mul (h _))
-    have hχc (j : ι) : HasCompactSupport (χ j) := by
-      have h (a : EuclideanSpace ℂ ι) : HasCompactSupport fun y ↦
-        (fderiv ℝ (φ : EuclideanSpace ℂ ι → ℝ) y a : ℂ) :=
-        (φ.hasCompactSupport.fderiv_apply ℝ a).comp_left ofReal_zero
-      exact (h _).sub ((h _).mul_left (f := fun _ ↦ I))
-    have hi (j : ι) : Integrable fun z ↦
-        u z * conjWirtingerDeriv (χ j) z (EuclideanSpace.single j 1) := by
-      exact hu.integrable_smul_right_of_hasCompactSupport
-        ((contDiff_infty.1 (hχ j) 1).continuous_conjWirtingerDeriv_apply _)
-        (hasCompactSupport_conjWirtingerDeriv_apply (hχc j) _)
-    have heq : (fun x ↦ Laplacian.laplacian (φ : EuclideanSpace ℂ ι → ℝ) x • u x) = fun x ↦
-        ∑ j, 2 * (u x * conjWirtingerDeriv (χ j) x (EuclideanSpace.single j 1)) := by
-      funext x
-      rw [real_smul, laplacian_eq_sum_conjWirtingerDeriv hf x, Finset.mul_sum, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp only [hχdef]; ring
-    rw [heq, integral_finsetSum _ fun j _ ↦ (hi j).const_mul 2]
-    exact Finset.sum_eq_zero fun j _ ↦ by
-      rw [integral_const_mul, h (χ j) (hχ j) (hχc j), mul_zero]
-  obtain ⟨H, hH, huH⟩ := hw.exists_harmonicOnNhd_ae_eq
+  obtain ⟨H, hH, huH⟩ :=
+    (weaklyHarmonicOn_of_integral_mul_conjWirtingerDeriv_eq_zero hu h).exists_harmonicOnNhd_ae_eq
   replace huH : u =ᵐ[volume] H := by simpa using huH
   have hH2 : ContDiff ℝ 2 H := contDiff_iff_contDiffAt.2 fun x ↦ (hH x (by simp)).1
-  have hH1 : ContDiff ℝ 1 H := hH2.of_le one_le_two
-  refine ⟨H, fun z ↦ ?_, huH⟩
-  refine (differentiableAt_iff_conjWirtingerDeriv_eq_zero
-    (hH1.differentiable one_ne_zero z)).2 (ContinuousLinearMap.ext fun v ↦ ?_)
-  have hcont := hH1.continuous_conjWirtingerDeriv_apply v
-  have hae : ∀ᵐ x : EuclideanSpace ℂ ι, conjWirtingerDeriv H x v = 0 := by
-    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hcont.locallyIntegrable fun g hg hgc ↦ ?_
-    set χ : EuclideanSpace ℂ ι → ℂ := fun x ↦ (g x : ℂ)
-    have hχ : ContDiff ℝ ∞ χ := ofRealCLM.contDiff.comp hg
-    have hχc : HasCompactSupport χ := hgc.comp_left ofReal_zero
-    have h0 : ∫ x, H x * conjWirtingerDeriv χ x v = 0 := by
-      rw [← h χ hχ hχc v]
-      exact integral_congr_ae (huH.mono fun x hx ↦ by simp only [hx])
-    rw [integral_mul_conjWirtingerDeriv_eq_neg hH1 (contDiff_infty.1 hχ 1) hχc,
-      neg_eq_zero] at h0
-    rw [← h0]
-    exact integral_congr_ae (.of_forall fun x ↦ by simp [χ, mul_comm])
-  exact congrFun ((hcont.ae_eq_iff_eq volume continuous_const).1 hae) z
+  refine ⟨H, differentiable_of_integral_mul_conjWirtingerDeriv_eq_zero (hH2.of_le one_le_two)
+    fun χ hχ hχc v ↦ ?_, huH⟩
+  rw [← h χ hχ hχc v]
+  exact integral_congr_ae (huH.mono fun x hx ↦ by simp only [hx])
 
 end AnalysisToolkit

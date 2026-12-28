@@ -45,6 +45,68 @@ private theorem leviForm_eq_ofReal_add (f : V → ℝ) (x v w : V) :
           fderiv ℝ (fderiv ℝ f) x v (I • w)) / 4 : ℝ) : ℂ) * I := by
   rw [← re_leviForm_apply, ← im_leviForm_apply, re_add_im]
 
+/-- The integral of `(f₁ + f₂) / 4 + i (f₃ - f₄) / 4`, for real integrable functions. -/
+private theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f₁ f₂ f₃ f₄ : α → ℝ} (h₁ : Integrable f₁ μ) (h₂ : Integrable f₂ μ) (h₃ : Integrable f₃ μ)
+    (h₄ : Integrable f₄ μ) :
+    ∫ x, ((((f₁ x + f₂ x) / 4 : ℝ) : ℂ) + (((f₃ x - f₄ x) / 4 : ℝ) : ℂ) * I) ∂μ =
+      ((((∫ x, f₁ x ∂μ) + ∫ x, f₂ x ∂μ) / 4 : ℝ) : ℂ) +
+        ((((∫ x, f₃ x ∂μ) - ∫ x, f₄ x ∂μ) / 4 : ℝ) : ℂ) * I := by
+  have h₁₂ : Integrable (fun x ↦ (((f₁ x + f₂ x) / 4 : ℝ) : ℂ)) μ :=
+    ((h₁.add h₂).div_const 4).ofReal
+  have h₃₄ : Integrable (fun x ↦ (((f₃ x - f₄ x) / 4 : ℝ) : ℂ)) μ :=
+    ((h₃.sub h₄).div_const 4).ofReal
+  rw [integral_add h₁₂ (h₃₄.mul_const I), integral_mul_const, integral_complex_ofReal,
+    integral_complex_ofReal, integral_div, integral_div, integral_add h₁ h₂, integral_sub h₃ h₄]
+
+section SecondDerivatives
+
+variable [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure] {U : Set V}
+  {u χ : V → ℝ}
+
+private theorem integrable_mul_fderiv_fderiv (hU : IsOpen U) (hu : ContinuousOn u U)
+    (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ U) (a b : V) :
+    Integrable (fun x ↦ u x * fderiv ℝ (fderiv ℝ χ) x a b) μ := by
+  have hDχ : Continuous fun x ↦ fderiv ℝ (fderiv ℝ χ) x a b :=
+    (((hχ.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero).clm_apply
+      continuous_const).clm_apply continuous_const
+  have hs' : tsupport (fun x ↦ fderiv ℝ (fderiv ℝ χ) x a b) ⊆ tsupport χ :=
+    closure_minimal (fun x hx ↦ by
+      by_contra h
+      have h0 : χ =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
+      exact hx (by simp [h0.fderiv.fderiv_eq])) (isClosed_tsupport χ)
+  refine ((hu.mul hDχ.continuousOn).continuous_of_tsupport_subset hU
+    (tsupport_mul_subset_right.trans (hs'.trans hs))).integrable_of_hasCompactSupport ?_
+  exact (HasCompactSupport.of_support_subset_isCompact hc.isCompact
+    ((subset_tsupport _).trans hs')).mul_left
+
+private theorem integrable_fderiv_fderiv_mul (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U)
+    (hχ : Continuous χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ U) (a b : V) :
+    Integrable (fun x ↦ fderiv ℝ (fderiv ℝ u) x a b * χ x) μ := by
+  have hDu : ContinuousOn (fun x ↦ fderiv ℝ (fderiv ℝ u) x a b) U :=
+    (((hu.fderiv_of_isOpen hU (m := 1) (by norm_num)).continuousOn_fderiv_of_isOpen hU
+      le_rfl).clm_apply continuousOn_const).clm_apply continuousOn_const
+  exact ((hDu.mul hχ.continuousOn).continuous_of_tsupport_subset hU
+    (tsupport_mul_subset_right.trans hs)).integrable_of_hasCompactSupport hc.mul_left
+
+private theorem integral_mul_fderiv_fderiv_eq [FiniteDimensional ℂ V] (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 2 u U)
+    (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ U) (a b : V) :
+    ∫ x, u x * fderiv ℝ (fderiv ℝ χ) x a b ∂μ =
+      ∫ x, fderiv ℝ (fderiv ℝ u) x a b * χ x ∂μ := by
+  have hu₂ : ∀ x ∈ tsupport χ, ContDiffAt ℝ 2 u x := fun x hx ↦
+    hu.contDiffAt (hU.mem_nhds (hs hx))
+  have h := integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply (μ := μ)
+    (ContinuousLinearMap.mul ℝ ℝ) hu₂ hχ hc a b
+  simp only [ContinuousLinearMap.mul_apply'] at h
+  rw [h]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport χ
+  · simp only [((hu₂ x hx).isSymmSndFDerivAt (by simp)).eq b a]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+end SecondDerivatives
+
 /-- **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a
 `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is
 Tau Ceti's `leviForm`. -/
@@ -53,37 +115,10 @@ theorem integral_mul_leviForm_eq_integral_leviForm_mul [FiniteDimensional ℂ V]
     (hU : IsOpen U) {u χ : V → ℝ} (hu : ContDiffOn ℝ 2 u U) (hχ : ContDiff ℝ 2 χ)
     (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ U) (v w : V) :
     ∫ x, (u x : ℂ) * leviForm χ x v w ∂μ = ∫ x, leviForm u x v w * χ x ∂μ := by
-  have hu₂ : ∀ x ∈ tsupport χ, ContDiffAt ℝ 2 u x := fun x hx ↦
-    hu.contDiffAt (hU.mem_nhds (hs hx))
-  have hDu (a b : V) : ContinuousOn (fun x ↦ fderiv ℝ (fderiv ℝ u) x a b) U :=
-    (((hu.fderiv_of_isOpen hU (m := 1) (by norm_num)).continuousOn_fderiv_of_isOpen hU
-      le_rfl).clm_apply continuousOn_const).clm_apply continuousOn_const
-  have hDχ (a b : V) : Continuous fun x ↦ fderiv ℝ (fderiv ℝ χ) x a b :=
-    (((hχ.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero).clm_apply
-      continuous_const).clm_apply continuous_const
-  have hi₁ (a b : V) : Integrable (fun x ↦ u x * fderiv ℝ (fderiv ℝ χ) x a b) μ := by
-    have hs' : tsupport (fun x ↦ fderiv ℝ (fderiv ℝ χ) x a b) ⊆ tsupport χ :=
-      closure_minimal (fun x hx ↦ by
-        by_contra h
-        have h0 : χ =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
-        exact hx (by simp [h0.fderiv.fderiv_eq])) (isClosed_tsupport χ)
-    refine ((hu.continuousOn.mul (hDχ a b).continuousOn).continuous_of_tsupport_subset hU
-      (tsupport_mul_subset_right.trans (hs'.trans hs))).integrable_of_hasCompactSupport ?_
-    exact (HasCompactSupport.of_support_subset_isCompact hc.isCompact
-      ((subset_tsupport _).trans hs')).mul_left
+  have hi₁ (a b : V) : Integrable (fun x ↦ u x * fderiv ℝ (fderiv ℝ χ) x a b) μ :=
+    integrable_mul_fderiv_fderiv hU hu.continuousOn hχ hc hs a b
   have hi₂ (a b : V) : Integrable (fun x ↦ fderiv ℝ (fderiv ℝ u) x a b * χ x) μ :=
-    (((hDu a b).mul hχ.continuous.continuousOn).continuous_of_tsupport_subset hU
-      (tsupport_mul_subset_right.trans hs)).integrable_of_hasCompactSupport hc.mul_left
-  have key (a b : V) : ∫ x, u x * fderiv ℝ (fderiv ℝ χ) x a b ∂μ =
-      ∫ x, fderiv ℝ (fderiv ℝ u) x a b * χ x ∂μ := by
-    have h := integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply (μ := μ)
-      (ContinuousLinearMap.mul ℝ ℝ) hu₂ hχ hc a b
-    simp only [ContinuousLinearMap.mul_apply'] at h
-    rw [h]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ tsupport χ
-    · simp only [((hu₂ x hx).isSymmSndFDerivAt (by simp)).eq b a]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
+    integrable_fderiv_fderiv_mul hU hu hχ.continuous hc hs a b
   have hl (x : V) : (u x : ℂ) * leviForm χ x v w =
       (((u x * fderiv ℝ (fderiv ℝ χ) x v w +
           u x * fderiv ℝ (fderiv ℝ χ) x (I • v) (I • w)) / 4 : ℝ) : ℂ) +
@@ -100,21 +135,10 @@ theorem integral_mul_leviForm_eq_integral_leviForm_mul [FiniteDimensional ℂ V]
     rw [leviForm_eq_ofReal_add]
     push_cast
     ring
-  have split {f₁ f₂ f₃ f₄ : V → ℝ} (h₁ : Integrable f₁ μ) (h₂ : Integrable f₂ μ)
-      (h₃ : Integrable f₃ μ) (h₄ : Integrable f₄ μ) :
-      ∫ x, ((((f₁ x + f₂ x) / 4 : ℝ) : ℂ) + (((f₃ x - f₄ x) / 4 : ℝ) : ℂ) * I) ∂μ =
-        ((((∫ x, f₁ x ∂μ) + ∫ x, f₂ x ∂μ) / 4 : ℝ) : ℂ) +
-          ((((∫ x, f₃ x ∂μ) - ∫ x, f₄ x ∂μ) / 4 : ℝ) : ℂ) * I := by
-    have h₁₂ : Integrable (fun x ↦ (((f₁ x + f₂ x) / 4 : ℝ) : ℂ)) μ :=
-      ((h₁.add h₂).div_const 4).ofReal
-    have h₃₄ : Integrable (fun x ↦ (((f₃ x - f₄ x) / 4 : ℝ) : ℂ)) μ :=
-      ((h₃.sub h₄).div_const 4).ofReal
-    rw [integral_add h₁₂ (h₃₄.mul_const I), integral_mul_const, integral_complex_ofReal,
-      integral_complex_ofReal, integral_div, integral_div, integral_add h₁ h₂, integral_sub h₃ h₄]
   simp only [hl, hr]
-  rw [split (hi₁ _ _) (hi₁ _ _) (hi₁ _ _) (hi₁ _ _),
-    split (hi₂ _ _) (hi₂ _ _) (hi₂ _ _) (hi₂ _ _)]
-  simp only [key]
+  rw [integral_ofReal_add_ofReal_mul_I (hi₁ _ _) (hi₁ _ _) (hi₁ _ _) (hi₁ _ _),
+    integral_ofReal_add_ofReal_mul_I (hi₂ _ _) (hi₂ _ _) (hi₂ _ _) (hi₂ _ _)]
+  simp only [integral_mul_fderiv_fderiv_eq hU hu hχ hc hs]
 
 private theorem fderiv_fderiv_comp_line {u : V → ℝ} {z v : V} {t : ℂ}
     (hu : ContDiffAt ℝ 2 u (z + t • v)) (a b : ℂ) :
@@ -213,6 +237,21 @@ private theorem hasDerivAt_cexp_mul_I (θ : ℝ) :
   have := ((hasDerivAt_id θ).ofReal_comp.mul_const I).cexp
   simpa [mul_comm] using this
 
+/-- The derivative in the angle of the tangential derivative `Dw(r e^{iθ}) (i e^{iθ})`. -/
+private theorem hasDerivAt_fderiv_apply_circle {w : ℂ → ℝ} {r θ : ℝ}
+    (hw : DifferentiableAt ℝ (fderiv ℝ w) (r • cexp (θ * I))) :
+    HasDerivAt (fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)) (I * cexp (θ * I)))
+      (r * fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (I * cexp (θ * I)) (I * cexp (θ * I))
+        - fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) θ := by
+  have hA : HasDerivAt (fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)))
+      (fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (r • (I * cexp (θ * I)))) θ :=
+    hw.hasFDerivAt.comp_hasDerivAt (f := fun θ : ℝ ↦ r • cexp (θ * I)) θ
+      ((hasDerivAt_cexp_mul_I θ).const_smul r)
+  refine (hA.clm_apply ((hasDerivAt_cexp_mul_I θ).const_mul I)).congr_deriv ?_
+  have hII : I * (I * cexp (θ * I)) = -cexp (θ * I) := by
+    rw [← mul_assoc, I_mul_I, neg_one_mul]
+  rw [hII, map_neg, map_smul, smul_apply, smul_eq_mul, sub_eq_add_neg]
+
 /-- The flux identity: `(r m'(r))' = r ∫ Δw ≥ 0` for the circle means `m` of `w`. -/
 private theorem circle_flux_nonneg {w : ℂ → ℝ} {ρ r : ℝ} (hr : r ∈ Ioo (-ρ) ρ) (h0 : 0 ≤ r)
     (hw1 : ContDiffOn ℝ 1 (fderiv ℝ w) (ball 0 ρ))
@@ -236,22 +275,8 @@ private theorem circle_flux_nonneg {w : ℂ → ℝ} {ρ r : ℝ} (hr : r ∈ Io
   have i3 : Continuous fun θ : ℝ ↦
       fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (I * cexp (θ * I)) (I * cexp (θ * I)) :=
     (k2.clm_apply kI).clm_apply kI
-  have hθ : ∀ θ : ℝ, HasDerivAt
-      (fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)) (I * cexp (θ * I)))
-      (r * fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (I * cexp (θ * I)) (I * cexp (θ * I))
-        - fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) θ := by
-    intro θ
-    have hd : HasFDerivAt (fderiv ℝ w) (fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)))
-        (r • cexp (θ * I)) :=
-      ((hw1.contDiffAt (isOpen_ball.mem_nhds (hin θ))).differentiableAt one_ne_zero).hasFDerivAt
-    have hA : HasDerivAt (fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)))
-        (fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (r • (I * cexp (θ * I)))) θ :=
-      hd.comp_hasDerivAt (f := fun θ : ℝ ↦ r • cexp (θ * I)) θ
-        ((hasDerivAt_cexp_mul_I θ).const_smul r)
-    refine (hA.clm_apply ((hasDerivAt_cexp_mul_I θ).const_mul I)).congr_deriv ?_
-    have hII : I * (I * cexp (θ * I)) = -cexp (θ * I) := by
-      rw [← mul_assoc, I_mul_I, neg_one_mul]
-    rw [hII, map_neg, map_smul, smul_apply, smul_eq_mul, sub_eq_add_neg]
+  have hθ (θ : ℝ) := hasDerivAt_fderiv_apply_circle
+    ((hw1.contDiffAt (isOpen_ball.mem_nhds (hin θ))).differentiableAt one_ne_zero)
   have hper : ∫ θ in (0 : ℝ)..2 * Real.pi,
       (r * fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (I * cexp (θ * I)) (I * cexp (θ * I))
         - fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) = 0 := by
@@ -269,6 +294,58 @@ private theorem circle_flux_nonneg {w : ℂ → ℝ} {ρ r : ℝ} (hr : r ∈ Io
   rw [add_comm, clm_rotate]
   exact hlap θ
 
+/-- The derivative in the radius of the circle mean. -/
+private theorem hasDerivAt_circle_mean {w : ℂ → ℝ} {ρ r : ℝ} (hw : ContDiffOn ℝ 1 w (ball 0 ρ))
+    (hr : r ∈ Ioo (-ρ) ρ) :
+    HasDerivAt (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..2 * Real.pi, w (r • cexp (θ * I)))
+      (∫ θ in (0 : ℝ)..2 * Real.pi, fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) r := by
+  have hmaps : MapsTo (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ)
+      (ball 0 ρ) := fun p hp ↦ norm_smul_cexp_lt hp.1
+  have hpc : ContinuousOn (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
+    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)).continuousOn
+  have hec : ContinuousOn (fun p : ℝ × ℝ ↦ cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
+    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ cexp (p.2 * I)).continuousOn
+  refine hasDerivAt_circle_integral (G := fun r θ ↦ w (r • cexp (θ * I)))
+    (G' := fun r θ ↦ fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) hr
+    (hw.continuousOn.comp hpc hmaps)
+    (((hw.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).comp hpc hmaps).clm_apply hec)
+    fun s hs θ ↦ ?_
+  have hd : HasFDerivAt w (fderiv ℝ w (s • cexp (θ * I))) (s • cexp (θ * I)) :=
+    ((hw.contDiffAt (isOpen_ball.mem_nhds (norm_smul_cexp_lt hs))).differentiableAt
+      one_ne_zero).hasFDerivAt
+  exact hd.comp_hasDerivAt (f := fun s : ℝ ↦ s • cexp (θ * I)) s
+    (by simpa using (hasDerivAt_id s).smul_const (cexp (θ * I)))
+
+/-- The second derivative in the radius of the circle mean. -/
+private theorem hasDerivAt_circle_mean_deriv {w : ℂ → ℝ} {ρ r : ℝ}
+    (hw : ContDiffOn ℝ 1 (fderiv ℝ w) (ball 0 ρ)) (hr : r ∈ Ioo (-ρ) ρ) :
+    HasDerivAt
+      (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..2 * Real.pi,
+        fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I)))
+      (∫ θ in (0 : ℝ)..2 * Real.pi,
+        fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (cexp (θ * I)) (cexp (θ * I))) r := by
+  have hmaps : MapsTo (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ)
+      (ball 0 ρ) := fun p hp ↦ norm_smul_cexp_lt hp.1
+  have hpc : ContinuousOn (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
+    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)).continuousOn
+  have hec : ContinuousOn (fun p : ℝ × ℝ ↦ cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
+    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ cexp (p.2 * I)).continuousOn
+  refine hasDerivAt_circle_integral
+    (G := fun r θ ↦ fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I)))
+    (G' := fun r θ ↦ fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (cexp (θ * I)) (cexp (θ * I)))
+    hr ((hw.continuousOn.comp hpc hmaps).clm_apply hec)
+    ((((hw.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).comp hpc hmaps).clm_apply
+      hec).clm_apply hec) fun s hs θ ↦ ?_
+  have hd : HasFDerivAt (fderiv ℝ w) (fderiv ℝ (fderiv ℝ w) (s • cexp (θ * I)))
+      (s • cexp (θ * I)) :=
+    ((hw.contDiffAt (isOpen_ball.mem_nhds (norm_smul_cexp_lt hs))).differentiableAt
+      one_ne_zero).hasFDerivAt
+  have hA : HasDerivAt (fun s : ℝ ↦ fderiv ℝ w (s • cexp (θ * I)))
+      (fderiv ℝ (fderiv ℝ w) (s • cexp (θ * I)) (cexp (θ * I))) s :=
+    hd.comp_hasDerivAt (f := fun s : ℝ ↦ s • cexp (θ * I)) s
+      (by simpa using (hasDerivAt_id s).smul_const (cexp (θ * I)))
+  simpa using hA.clm_apply (hasDerivAt_const s (cexp (θ * I)))
+
 /-- A `C²` function on a neighbourhood of the closed unit disc with nonnegative Laplacian is at
 the centre at most its mean on the unit circle. -/
 private theorem circle_mean_le {w : ℂ → ℝ} {ρ : ℝ} (hρ : 1 < ρ)
@@ -277,59 +354,13 @@ private theorem circle_mean_le {w : ℂ → ℝ} {ρ : ℝ} (hρ : 1 < ρ)
     2 * Real.pi * w 0 ≤ ∫ θ in (0 : ℝ)..2 * Real.pi, w (cexp (θ * I)) := by
   have hw1 : ContDiffOn ℝ 1 (fderiv ℝ w) (ball 0 ρ) :=
     hw.fderiv_of_isOpen isOpen_ball (by norm_num)
-  have hmaps : MapsTo (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ)
-      (ball 0 ρ) := fun p hp ↦ norm_smul_cexp_lt hp.1
-  have hpc : ContinuousOn (fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
-    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ p.1 • cexp (p.2 * I)).continuousOn
-  have hec : ContinuousOn (fun p : ℝ × ℝ ↦ cexp (p.2 * I)) (Ioo (-ρ) ρ ×ˢ univ) :=
-    (by fun_prop : Continuous fun p : ℝ × ℝ ↦ cexp (p.2 * I)).continuousOn
-  have hray : ∀ (θ s : ℝ), HasDerivAt (fun s : ℝ ↦ s • cexp (θ * I)) (cexp (θ * I)) s :=
-    fun θ s ↦ by simpa using (hasDerivAt_id s).smul_const (cexp (θ * I))
-  have hC0 : ContinuousOn (fun p : ℝ × ℝ ↦ w (p.1 • cexp (p.2 * I)))
-      (Ioo (-ρ) ρ ×ˢ univ) := hw.continuousOn.comp hpc hmaps
-  have hC1 : ContinuousOn (fun p : ℝ × ℝ ↦
-      fderiv ℝ w (p.1 • cexp (p.2 * I)) (cexp (p.2 * I))) (Ioo (-ρ) ρ ×ˢ univ) :=
-    (hw1.continuousOn.comp hpc hmaps).clm_apply hec
-  have hC2 : ContinuousOn (fun p : ℝ × ℝ ↦
-      fderiv ℝ (fderiv ℝ w) (p.1 • cexp (p.2 * I)) (cexp (p.2 * I)) (cexp (p.2 * I)))
-      (Ioo (-ρ) ρ ×ˢ univ) :=
-    (((hw1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).comp hpc hmaps).clm_apply
-      hec).clm_apply hec
-  have hm : ∀ r ∈ Ioo (-ρ) ρ, HasDerivAt
-      (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..2 * Real.pi, w (r • cexp (θ * I)))
-      (∫ θ in (0 : ℝ)..2 * Real.pi, fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) r := by
-    intro r hr
-    refine hasDerivAt_circle_integral (G := fun r θ ↦ w (r • cexp (θ * I)))
-      (G' := fun r θ ↦ fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I))) hr hC0 hC1
-      fun s hs θ ↦ ?_
-    have hd : HasFDerivAt w (fderiv ℝ w (s • cexp (θ * I))) (s • cexp (θ * I)) :=
-      ((hw.contDiffAt (isOpen_ball.mem_nhds (norm_smul_cexp_lt hs))).differentiableAt
-        two_ne_zero).hasFDerivAt
-    exact hd.comp_hasDerivAt (f := fun s : ℝ ↦ s • cexp (θ * I)) s (hray θ s)
-  have hm1 : ∀ r ∈ Ioo (-ρ) ρ, HasDerivAt
-      (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..2 * Real.pi,
-        fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I)))
-      (∫ θ in (0 : ℝ)..2 * Real.pi,
-        fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (cexp (θ * I)) (cexp (θ * I))) r := by
-    intro r hr
-    refine hasDerivAt_circle_integral
-      (G := fun r θ ↦ fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I)))
-      (G' := fun r θ ↦
-        fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) (cexp (θ * I)) (cexp (θ * I)))
-      hr hC1 hC2 fun s hs θ ↦ ?_
-    have hd : HasFDerivAt (fderiv ℝ w) (fderiv ℝ (fderiv ℝ w) (s • cexp (θ * I)))
-        (s • cexp (θ * I)) :=
-      ((hw1.contDiffAt (isOpen_ball.mem_nhds (norm_smul_cexp_lt hs))).differentiableAt
-        one_ne_zero).hasFDerivAt
-    have hA : HasDerivAt (fun s : ℝ ↦ fderiv ℝ w (s • cexp (θ * I)))
-        (fderiv ℝ (fderiv ℝ w) (s • cexp (θ * I)) (cexp (θ * I))) s :=
-      hd.comp_hasDerivAt (f := fun s : ℝ ↦ s • cexp (θ * I)) s (hray θ s)
-    simpa using hA.clm_apply (hasDerivAt_const s (cexp (θ * I)))
-  exact le_of_circle_means hρ hm hm1 fun r hr ↦ by
-    have hr' : r ∈ Ioo (-ρ) ρ := ⟨by linarith [hr.1], by linarith [hr.2]⟩
-    refine circle_flux_nonneg hr' hr.1 hw1 fun θ ↦ hlap _ ?_
-    rw [norm_smul, norm_exp_ofReal_mul_I, mul_one, Real.norm_of_nonneg hr.1]
-    exact hr.2
+  refine le_of_circle_means hρ
+    (fun r hr ↦ hasDerivAt_circle_mean (hw.of_le one_le_two) hr)
+    (fun r hr ↦ hasDerivAt_circle_mean_deriv hw1 hr) fun r hr ↦ ?_
+  have hr' : r ∈ Ioo (-ρ) ρ := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  refine circle_flux_nonneg hr' hr.1 hw1 fun θ ↦ hlap _ ?_
+  rw [norm_smul, norm_exp_ofReal_mul_I, mul_one, Real.norm_of_nonneg hr.1]
+  exact hr.2
 
 /-- **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u`
 be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U`
