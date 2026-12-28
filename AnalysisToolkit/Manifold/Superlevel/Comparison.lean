@@ -5,35 +5,43 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Superlevel.ODE
 public import AnalysisToolkit.Manifold.Superlevel.Morse
 public import AnalysisToolkit.Manifold.Superlevel.SmallBalls
-public import AnalysisToolkit.Manifold.LaplacianContinuity
-public import TauCeti.Geometry.Manifold.Morse.Generic.Basic
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
+import AnalysisToolkit.Manifold.Superlevel.Approximation
 
 /-!
-# Theorems 1.1 and 1.2
+# Comparison theorems for the distribution function
 
-Theorem 1.2 and the differential inequality of Theorem 1.1, for functions of class `C²` on an open
-set and above a level (which contains Remark 2.1). The absolute continuity of Theorem 1.1, for
-Morse functions, is in `AnalysisToolkit.Manifold.Superlevel.Morse`.
+Let `u` be admissible above `τ` (`-c ≤ Δu`, compact superlevel sets), let the isoperimetric
+inequality hold with the regular profile `h`, and let `μ(t) = |{u ≥ t}|`.
 
-Theorem 1.2 is first proved in the form `(t - s) / c ≤ ∫_{μ(t)}^{μ(s)} y / H(y) dy`, by
-approximating `u` with smooth Morse functions as in the Appendix of the paper (the Laplacian is
-controlled by `AnalysisToolkit.Manifold.LaplacianContinuity`). The solution of (1.3) is then given by
-`AnalysisToolkit.Manifold.Superlevel.ODE`.
+## Main results
 
-Deviations from the paper. The inequality `μ' ≤ -H(μ) / (c μ)` holds almost everywhere for every
-function of class `C²`, Morse or not: `μ` is monotone, hence differentiable almost everywhere, and
-one differentiates the integral form. On a compact manifold the existence of the solution asks for
-dimension at least `2`.
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.le_integral`:
+  `(t - s) / c ≤ ∫_{μ t}^{μ s} y / h y dy`.
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.exists_isODESolution`: the solution of
+  `g' = -h(g) / (c g)` on `[t₁, t₂]` with `g t₂ = μ t₂` exists and `g ≤ μ`.
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.isODESolution_le`: every solution below
+  `μ` at `t₂` is below `μ` at `t₁`.
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.ae_deriv_le`: `μ' ≤ -h(μ) / (c μ)`
+  almost everywhere, for every `u` of class `C²`.
+
+The integral inequality is first proved for smooth Morse functions, from the differential
+inequality, and passes to `u` by approximation. The differential inequality for `u` then follows
+since `μ` is monotone, hence differentiable almost everywhere; `u` need not be a Morse function
+(absolute continuity of `μ` is proved for Morse functions only, in
+`AnalysisToolkit.Manifold.Superlevel.Levels`). On a compact manifold the existence of the solution
+asks for dimension at least `2`.
+
+**Provenance.** MR4929479, `Monotonicity/Distribution.lean`; the approximation is now in
+`AnalysisToolkit.Manifold.Superlevel.Approximation`, the regularity of `h` is a hypothesis of its
+own, and long proofs are divided.
 -/
 
 @[expose] public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
-open scoped ContDiff ENNReal Topology Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff ENNReal Topology Manifold
 
 namespace AnalysisToolkit.RiemannianManifold
 
@@ -49,12 +57,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [Nontrivial E] {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ} {h : ℝ → ℝ}
 
-/-! ### The interval of the masses and the integral of `y / H(y)` -/
+/-! ### The integral of `y / h(y)` -/
 
 omit [Nontrivial E] in
-/-- On a compact manifold of dimension at least `2`, the integral of `y / H(y)` from a value `a`
+/-- On a compact manifold of dimension at least `2`, the integral of `y / h(y)` from a value `a`
 of `(0, |M|)` takes arbitrarily large values. -/
-private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+private theorem exists_le_integral_div_h [CompactSpace M]
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h)
     (hdim : 2 ≤ finrank ℝ E) (hV : riemannianVolume I M univ ≠ ⊤) {a : ℝ}
     (ha : a ∈ massInterval (riemannianVolume I M univ)) (K : ℝ) :
@@ -67,20 +76,22 @@ private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricI
 
 /-! ### The distribution function -/
 
-omit [Nontrivial E] in
+omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
 /-- The superlevel sets above `τ` have finite volume. -/
 private theorem volume_superlevel_lt_top (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) : riemannianVolume I M {x ∈ U | t ≤ u x} < ⊤ :=
   (hu.isCompact t ht).measure_lt_top
 
-omit [Nontrivial E] in
+omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
 /-- The distribution function does not increase above `τ`. -/
 private theorem superlevelVolume_anti (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ}
-    (hs : τ < s) (hst : s ≤ t) : superlevelVolume (riemannianVolume I M) u U t ≤ superlevelVolume (riemannianVolume I M) u U s :=
+    (hs : τ < s) (hst : s ≤ t) :
+    superlevelVolume (riemannianVolume I M) u U t ≤
+      superlevelVolume (riemannianVolume I M) u U s :=
   ENNReal.toReal_mono (volume_superlevel_lt_top hu hs).ne
     (measure_mono fun _ hx ↦ ⟨hx.1, hst.trans hx.2⟩)
 
-omit [Nontrivial E] in
+omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
 /-- `μ(t) > 0` if `u` takes values larger than `t`. -/
 private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hne : ∃ x ∈ U, t < u x) : 0 < superlevelVolume (riemannianVolume I M) u U t := by
@@ -90,7 +101,7 @@ private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t
   exact (ho.measure_pos _ hne).trans_le
     (measure_mono fun x hx ↦ ⟨hx.1, le_of_lt (show t < u x from hx.2)⟩)
 
-omit [Nontrivial E] in
+omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
 /-- `μ(t)` is in `(0, |M|)` if it is positive and `{u ≥ t}` does not have full volume. -/
 private theorem superlevelVolume_mem_massInterval (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hpos : 0 < superlevelVolume (riemannianVolume I M) u U t)
@@ -98,88 +109,43 @@ private theorem superlevelVolume_mem_massInterval (hu : IsSuperlevelAdmissible I
     superlevelVolume (riemannianVolume I M) u U t ∈ massInterval (riemannianVolume I M univ) :=
   ⟨hpos, by rwa [superlevelVolume, ENNReal.ofReal_toReal (volume_superlevel_lt_top hu ht).ne]⟩
 
-omit [MeasurableSpace M] [BorelSpace M] [Nontrivial E] in
-/-- Approximation of `u` by a smooth Morse function `w`, near a superlevel set. -/
-theorem IsSuperlevelAdmissible.exists_isMorseC2On_near (hu : IsSuperlevelAdmissible I u U τ c)
-    {a : ℝ} (ha : τ < a) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ (w : M → ℝ) (W : Set M), W ⊆ U ∧ {x ∈ U | a ≤ u x} ⊆ W ∧ ContMDiffOn I 𝓘(ℝ) ∞ w W ∧
-      IsMorseC2On I w W ∧ (∀ x ∈ W, |w x - u x| < δ) ∧
-      IsSuperlevelAdmissible I w W ((a + δ : ℝ) : EReal) (c + δ) := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  -- the sets `{a ≤ u} ⊆ interior L ⊆ L ⊆ U`
-  have hK := hu.isCompact a ha
-  obtain ⟨L, hL, hKL, hLU⟩ := exists_compact_between hK hu.isOpen (sep_subset _ _)
-  have hWU : interior L ⊆ U := interior_subset.trans hLU
-  -- a global function of class `C²` which is equal to `u` near `L`
-  obtain ⟨v₀, hv₀, hvu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hL hLU
-  set v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨v₀, hv₀⟩
-  -- the neighbourhood of `v` given by the Laplacian, and a smooth Morse function in it
-  set N : Set C^2⟮I, M; 𝓘(ℝ), ℝ⟯ :=
-    {g | ∀ x ∈ L, |(g - v) x| < δ ∧ |laplaceBeltrami I (g - v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯) x| < δ}
-  have hN : N ∈ 𝓝 v := by
-    have hsub : Tendsto (fun g ↦ g - v) (𝓝 v) (𝓝 0) := by
-      have : IsTopologicalAddGroup C^2⟮I, M; 𝓘(ℝ), ℝ⟯ :=
-        ContMDiffMap.withSeminorms_manifoldWeakWhitney.isTopologicalAddGroup
-      exact tendsto_sub_nhds_zero_iff.2 tendsto_id
-    exact hsub.eventually (eventually_nhds_zero_abs_laplaceBeltrami_lt hL hδ)
-  obtain ⟨w₁, hw₁N, hw₁⟩ := (ContMDiffMap.dense_setOf_contMDiff (I := I) (M := M) (F := ℝ)
-    (N := 2)).inter_open_nonempty (interior N) isOpen_interior ⟨v, mem_interior_iff_mem_nhds.2 hN⟩
-  set f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨w₁, hw₁⟩
-  set ι : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ → C^2⟮I, M; 𝓘(ℝ), ℝ⟯ := fun g ↦ ⟨g, g.contMDiff.of_le h2⟩
-  have hι : Continuous ι := ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney h2
-  have h𝒰 : ι ⁻¹' interior N ∈ 𝓝 f :=
-    hι.continuousAt.preimage_mem_nhds (isOpen_interior.mem_nhds hw₁N)
-  have h0 : IsMorseOn I f ∅ := isMorseOn_iff_criticalPoints.2
-    ⟨f.contMDiff.contMDiffOn, fun _ hx ↦ hx.elim⟩
-  obtain ⟨g, hgN, hg, -⟩ := f.exists_isMorseOn_union_hasCompactSupport_sub hL isOpen_univ
-    (subset_univ _) isCompact_empty h0 h𝒰
-  rw [empty_union] at hg
-  have hgN' : ι g ∈ N := interior_subset (s := N) hgN
-  -- the estimates on `L`
-  have hest : ∀ x ∈ L, |g x - u x| < δ ∧ laplaceBeltrami I u x - δ < laplaceBeltrami I g x := by
+omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
+/-- The distribution function of a `δ`-approximation `w` of `u` lies between `μ(r + δ)` and
+`μ(r - δ)`. -/
+private lemma superlevelVolume_approx_bounds (hu : IsSuperlevelAdmissible I u U τ c) {a δ c' : ℝ}
+    (ha : τ < a) (hδ : 0 < δ) {w : M → ℝ} {W : Set M} (hWU : W ⊆ U)
+    (hKW : {x ∈ U | a ≤ u x} ⊆ W) (hwu : ∀ x ∈ W, |w x - u x| < δ)
+    (hw : IsSuperlevelAdmissible I w W ((a + δ : ℝ) : EReal) c') {r : ℝ} (hr : a + δ < r) :
+    superlevelVolume (riemannianVolume I M) u U (r + δ) ≤
+        superlevelVolume (riemannianVolume I M) w W r ∧
+      superlevelVolume (riemannianVolume I M) w W r ≤
+        superlevelVolume (riemannianVolume I M) u U (r - δ) := by
+  have haτ : τ < ((r - δ : ℝ) : EReal) :=
+    ha.trans (EReal.coe_lt_coe_iff.2 (by linarith))
+  constructor
+  · refine ENNReal.toReal_mono
+      (volume_superlevel_lt_top hw (EReal.coe_lt_coe_iff.2 hr)).ne (measure_mono ?_)
     intro x hx
-    obtain ⟨h1, h3⟩ := hgN' x hx
-    have hvx : v x = u x := (hvu x hx).self_of_nhds
-    refine ⟨by rwa [← hvx], ?_⟩
-    have h4 : laplaceBeltrami I (ι g - v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯) x =
-        laplaceBeltrami I g x - laplaceBeltrami I u x := by
-      rw [← laplaceBeltrami_congr_of_eventuallyEq I (v.contMDiff x) (hvu x hx)]
-      exact laplaceBeltrami_sub (I := I) (g.contMDiff.of_le h2) v.contMDiff x
-    rw [h4] at h3
-    linarith [(abs_lt.1 h3).1]
-  have hmem : ∀ x ∈ L, a + δ < g x → a < u x := fun x hx h ↦ by
-    linarith [(abs_lt.1 (hest x hx).1).2]
-  refine ⟨g, interior L, hWU, hKL, g.contMDiff.contMDiffOn, fun x hx h ↦ ?_,
-    fun x hx ↦ (hest x (interior_subset hx)).1,
-    ⟨isOpen_interior, (g.contMDiff.of_le h2).contMDiffOn, fun t ht ↦ ?_, fun x hx ht ↦ ?_⟩⟩
-  · exact (isMorseOn_iff_criticalPoints.1 hg).2 x (interior_subset hx)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.2 h)
-  · have ht' : a + δ < t := EReal.coe_lt_coe_iff.1 ht
-    have e : {x ∈ interior L | t ≤ g x} = L ∩ {x | t ≤ g x} := by
-      refine Subset.antisymm (fun x hx ↦ ⟨interior_subset hx.1, hx.2⟩) fun x hx ↦ ⟨?_, hx.2⟩
-      have hax := hmem x hx.1 (ht'.trans_le hx.2)
-      exact hKL ⟨hLU hx.1, hax.le⟩
-    rw [e]
-    exact hL.inter_right (isClosed_le continuous_const g.contMDiff.continuous)
-  · have hxL := interior_subset hx
-    have hax := hmem x hxL (EReal.coe_lt_coe_iff.1 ht)
-    have := hu.le_laplacian x (hWU hx)
-      (ha.trans (EReal.coe_lt_coe_iff.2 hax))
-    skip
-    linarith [(hest x hxL).2]
+    have hxW : x ∈ W := hKW ⟨hx.1, by linarith [hx.2]⟩
+    have := abs_lt.1 (hwu x hxW)
+    exact ⟨hxW, by linarith [hx.2]⟩
+  · refine ENNReal.toReal_mono (volume_superlevel_lt_top hu haτ).ne (measure_mono ?_)
+    intro x hx
+    have := abs_lt.1 (hwu x hx.1)
+    exact ⟨hWU hx.1, by linarith [hx.2]⟩
 
 /-- `le_integral` up to an error `δ`, from the approximation of `u` by a smooth Morse function. -/
 private theorem IsSuperlevelAdmissible.sub_div_le_integral
     (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
-    (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c) (hu : IsSuperlevelAdmissible I u U τ c)
-    {a s t δ : ℝ} (ha : τ < a) (has : a < s) (hs : τ < s) (hst : s < t)
+    (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
+    (hu : IsSuperlevelAdmissible I u U τ c) {a s t δ : ℝ} (ha : τ < a) (has : a < s)
+    (hs : τ < s) (hst : s < t)
     (ht : 0 < superlevelVolume (riemannianVolume I M) u U t)
     (hV : superlevelVolume (riemannianVolume I M) u U s ∈ massInterval (riemannianVolume I M univ))
     (hδ : 0 < δ) (h1 : a + δ < s) (h2 : s + δ < t - δ) :
     (t - s - 2 * δ) / (c + δ) ≤
-      ∫ y in (superlevelVolume (riemannianVolume I M) u U t)..(superlevelVolume (riemannianVolume I M) u U s), y / h y := by
+      ∫ y in (superlevelVolume (riemannianVolume I M) u U t)..
+        (superlevelVolume (riemannianVolume I M) u U s), y / h y := by
   set μ := superlevelVolume (riemannianVolume I M) u U
   have hts : μ t ≤ μ s := superlevelVolume_anti hu hs hst.le
   have hμt : μ t ∈ massInterval (riemannianVolume I M univ) :=
@@ -198,21 +164,10 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
   obtain ⟨w, W, hWU, hKW, hws, hwm, hwu, hw⟩ := hu.exists_isMorseC2On_near ha hδ
   set ν := superlevelVolume (riemannianVolume I M) w W with hν
   have haτ : ∀ r, a < r → τ < (r : EReal) := fun r hr ↦ ha.trans (EReal.coe_lt_coe_iff.2 hr)
-  have low : ∀ r, a + δ < r → μ (r + δ) ≤ ν r := by
-    intro r hr
-    refine ENNReal.toReal_mono
-      (volume_superlevel_lt_top hw (EReal.coe_lt_coe_iff.2 hr)).ne (measure_mono ?_)
-    intro x hx
-    have hxW : x ∈ W := hKW ⟨hx.1, by linarith [hx.2]⟩
-    have := abs_lt.1 (hwu x hxW)
-    exact ⟨hxW, by linarith [hx.2]⟩
-  have upp : ∀ r, a + δ < r → ν r ≤ μ (r - δ) := by
-    intro r hr
-    refine ENNReal.toReal_mono
-      (volume_superlevel_lt_top hu (haτ _ (by linarith))).ne (measure_mono ?_)
-    intro x hx
-    have := abs_lt.1 (hwu x hx.1)
-    exact ⟨hWU hx.1, by linarith [hx.2]⟩
+  have low : ∀ r, a + δ < r → μ (r + δ) ≤ ν r := fun r hr ↦
+    (superlevelVolume_approx_bounds hu ha hδ hWU hKW hwu hw hr).1
+  have upp : ∀ r, a + δ < r → ν r ≤ μ (r - δ) := fun r hr ↦
+    (superlevelVolume_approx_bounds hu ha hδ hWU hKW hwu hw hr).2
   have hs' : ((a + δ : ℝ) : EReal) < (s + δ : ℝ) := EReal.coe_lt_coe_iff.2 (by linarith)
   have ht' : ((a + δ : ℝ) : EReal) < (t - δ : ℝ) := EReal.coe_lt_coe_iff.2 (by linarith)
   have hrange : MapsTo ν (uIcc (s + δ) (t - δ)) (Icc (μ t) (μ s)) := by
@@ -265,14 +220,17 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
   simp only [Function.comp_apply] at hint
   linarith
 
-/-- **Theorem 1.2**, in the form of an integral: `∫ y / H(y) dy` between `μ(t)` and `μ(s)` is at
-least `(t - s) / c`. -/
-theorem IsSuperlevelAdmissible.le_integral (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+/-- **The integral form of the comparison**: `∫ y / h(y) dy` between `μ(t)` and `μ(s)` is at least
+`(t - s) / c`. -/
+theorem IsSuperlevelAdmissible.le_integral
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ} (hs : τ < s) (hst : s < t)
     (ht : 0 < superlevelVolume (riemannianVolume I M) u U t)
-    (hV : superlevelVolume (riemannianVolume I M) u U s ∈ massInterval (riemannianVolume I M univ)) :
-    (t - s) / c ≤ ∫ y in (superlevelVolume (riemannianVolume I M) u U t)..(superlevelVolume (riemannianVolume I M) u U s), y / h y := by
+    (hV : superlevelVolume (riemannianVolume I M) u U s ∈
+      massInterval (riemannianVolume I M univ)) :
+    (t - s) / c ≤ ∫ y in (superlevelVolume (riemannianVolume I M) u U t)..
+      (superlevelVolume (riemannianVolume I M) u U s), y / h y := by
   obtain ⟨a, ha, has⟩ := EReal.lt_iff_exists_real_btwn.1 hs
   replace has : a < s := EReal.coe_lt_coe_iff.1 has
   have hlim : Tendsto (fun δ : ℝ ↦ (t - s - 2 * δ) / (c + δ)) (𝓝[>] 0) (𝓝 ((t - s) / c)) := by
@@ -286,94 +244,138 @@ theorem IsSuperlevelAdmissible.le_integral (hiso : IsoperimetricInequality I (ri
   have h2 := hδ.2.trans_le (min_le_right _ _)
   exact hu.sub_div_le_integral hiso hreg hc ha has hs hst ht hV hδ.1 (by linarith) (by linarith)
 
-/-- **Theorem 1.2**, on an open set and above a level: the solution of (1.3) on `[t₁, t₂]` with
-`g(t₂) = μ(t₂)` exists, and `g ≤ μ`. If `M` is compact, its dimension must be at least `2`: on a
-circle the solution can reach the value `|M|` in finite time, and stop. -/
-theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+/-- A solution of the equation on `[t₁, t₂]` with `g t₂ = μ t₂` is below `μ` at the levels where
+`μ < |M|`. -/
+private theorem IsSuperlevelAdmissible.solution_le_superlevelVolume
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+    (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
+    (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
+    (h2pos : 0 < superlevelVolume (riemannianVolume I M) u U t₂) (g : ℝ → ℝ)
+    (hg2 : g t₂ = superlevelVolume (riemannianVolume I M) u U t₂)
+    (hg : IsODESolution h c g (Icc t₁ t₂))
+    (hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval (riemannianVolume I M univ)) (r : ℝ)
+    (hr : r ∈ Icc t₁ t₂)
+    (hμr : superlevelVolume (riemannianVolume I M) u U r ∈
+      massInterval (riemannianVolume I M univ)) :
+    g r ≤ superlevelVolume (riemannianVolume I M) u U r := by
+  have hh := hreg.contDiffOn.continuousOn
+  rcases hr.2.eq_or_lt with rfl | hr2
+  · exact hg2.le
+  have ht2 : t₂ ∈ Icc t₁ t₂ := right_mem_Icc.2 h12.le
+  have h3 := hg.integral_eq hc hh hreg.pos ordConnected_Icc hgV hr ht2
+  have h4 := hu.le_integral hiso hreg hc (h1.trans_le (EReal.coe_le_coe_iff.2 hr.1)) hr2 h2pos hμr
+  rw [← h3, hg2] at h4
+  exact hreg.le_of_integral_div_le (hg2 ▸ hgV t₂ ht2) (hgV r hr) hμr h4
+
+omit [Nontrivial E] in
+/-- `exists_isODESolution` when `{u ≥ t₁}` has full measure; then `M` is compact. -/
+private theorem IsSuperlevelAdmissible.exists_isODESolution_of_full
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h)
     (hc : 0 < c) (hdim : CompactSpace M → 2 ≤ finrank ℝ E)
     (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
-    (h2 : ∃ x ∈ U, t₂ < u x) :
-    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume (riemannianVolume I M) u U t₂ ∧ IsODESolution h c g (Icc t₁ t₂) ∧
+    (h2pos : 0 < superlevelVolume (riemannianVolume I M) u U t₂)
+    (hlt : riemannianVolume I M univ ≤ riemannianVolume I M {x ∈ U | t₁ ≤ u x})
+    (comp : ∀ g : ℝ → ℝ, g t₂ = superlevelVolume (riemannianVolume I M) u U t₂ →
+      IsODESolution h c g (Icc t₁ t₂) →
+      (∀ r ∈ Icc t₁ t₂, g r ∈ massInterval (riemannianVolume I M univ)) →
+      ∀ r ∈ Icc t₁ t₂, superlevelVolume (riemannianVolume I M) u U r ∈
+        massInterval (riemannianVolume I M univ) →
+      g r ≤ superlevelVolume (riemannianVolume I M) u U r) :
+    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume (riemannianVolume I M) u U t₂ ∧
+      IsODESolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume (riemannianVolume I M) u U t := by
   have hh := hreg.contDiffOn.continuousOn
   set V := riemannianVolume I M univ with hVdef
   set μ := superlevelVolume (riemannianVolume I M) u U with hμ
   have hτ : ∀ r, t₁ ≤ r → τ < (r : EReal) := fun r hr ↦
     h1.trans_le (EReal.coe_le_coe_iff.2 hr)
+  have hanti : ∀ r ∈ Icc t₁ t₂, μ t₂ ≤ μ r ∧ μ r ≤ μ t₁ := fun r hr ↦
+    ⟨superlevelVolume_anti hu (hτ _ hr.1) hr.2, superlevelVolume_anti hu h1 hr.1⟩
+  have hK := hu.isCompact t₁ h1
+  have hfin := volume_superlevel_lt_top hu h1
+  have hKV : riemannianVolume I M {x ∈ U | t₁ ≤ u x} = V :=
+    le_antisymm (measure_mono (subset_univ _)) hlt
+  have hVtop : V ≠ ⊤ := (hKV ▸ hfin).ne
+  have hKuniv : {x ∈ U | t₁ ≤ u x} = univ := by
+    have h0 : riemannianVolume I M {x ∈ U | t₁ ≤ u x}ᶜ = 0 := by
+      rw [measure_compl hK.measurableSet hfin.ne, ← hVdef, hKV, tsub_self]
+    exact compl_empty_iff.1 ((hK.isClosed.isOpen_compl.measure_eq_zero_iff _).1 h0)
+  have hcpt : CompactSpace M := ⟨hKuniv ▸ hK⟩
+  have hμ1 : μ t₁ = V.toReal := by rw [hμ, superlevelVolume, hKV]
+  have h2le : μ t₂ ≤ V.toReal := hμ1 ▸ (hanti t₁ (left_mem_Icc.2 h12.le)).1
+  rcases h2le.eq_or_lt with h2eq | h2lt
+  · have h0 : h V.toReal = 0 := hreg.eq_zero hVtop
+    refine ⟨fun _ ↦ V.toReal, h2eq.symm, fun r _ ↦ ?_,
+      fun r hr ↦ ⟨h2eq ▸ h2pos, h2eq ▸ (hanti r hr).1⟩⟩
+    simpa [h0] using hasDerivWithinAt_const r (Icc t₁ t₂) V.toReal
+  have h2mass : μ t₂ ∈ massInterval V :=
+    ⟨h2pos, (ENNReal.ofReal_lt_iff_lt_toReal h2pos.le hVtop).2 h2lt⟩
+  obtain ⟨b, hb, hab, htime⟩ := exists_le_integral_div_h hiso hreg (hdim hcpt) hVtop h2mass
+    ((t₂ - t₁) / c)
+  obtain ⟨g, hg2, hg, hgb⟩ := RiemannianManifold.exists_isODESolution hc hh
+    hreg.pos h2mass
+    hb hab htime
+  have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
+    ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt hb.2⟩
+  refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, ?_⟩⟩
+  have hμle : μ r ≤ V.toReal := hμ1 ▸ (hanti r hr).2
+  rcases hμle.eq_or_lt with heq | hlt'
+  · have := (ENNReal.ofReal_lt_iff_lt_toReal (hgV r hr).1.le hVtop).1 (hgV r hr).2
+    rw [heq]
+    exact this.le
+  · have hpos : 0 < μ r := h2pos.trans_le (hanti r hr).1
+    exact comp g hg2 hg hgV r hr
+      ⟨hpos, (ENNReal.ofReal_lt_iff_lt_toReal hpos.le hVtop).2 hlt'⟩
+
+/-- **The comparison theorem**: the solution of `g' = -h(g) / (c g)` on `[t₁, t₂]` with
+`g(t₂) = μ(t₂)` exists, and `0 < g ≤ μ`. If `M` is compact, its dimension is assumed to be at least
+`2`, so that the solution does not reach the value `|M|`. -/
+theorem IsSuperlevelAdmissible.exists_isODESolution
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+    (hreg : IsRegularProfile (riemannianVolume I M univ) h)
+    (hc : 0 < c) (hdim : CompactSpace M → 2 ≤ finrank ℝ E)
+    (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
+    (h2 : ∃ x ∈ U, t₂ < u x) :
+    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume (riemannianVolume I M) u U t₂ ∧
+      IsODESolution h c g (Icc t₁ t₂) ∧
+      ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume (riemannianVolume I M) u U t := by
+  have hh := hreg.contDiffOn.continuousOn
+  set V := riemannianVolume I M univ
+  set μ := superlevelVolume (riemannianVolume I M) u U
+  have hτ : ∀ r, t₁ ≤ r → τ < (r : EReal) := fun r hr ↦
+    h1.trans_le (EReal.coe_le_coe_iff.2 hr)
   have h2pos : 0 < μ t₂ := superlevelVolume_pos hu (hτ _ h12.le) h2
   have hanti : ∀ r ∈ Icc t₁ t₂, μ t₂ ≤ μ r ∧ μ r ≤ μ t₁ := fun r hr ↦
     ⟨superlevelVolume_anti hu (hτ _ hr.1) hr.2, superlevelVolume_anti hu h1 hr.1⟩
-  -- the comparison with the solution, where the value of `μ` is less than `|M|`
-  have comp : ∀ g : ℝ → ℝ, g t₂ = μ t₂ → IsODESolution h c g (Icc t₁ t₂) →
-      (∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V) → ∀ r ∈ Icc t₁ t₂, μ r ∈ massInterval V →
-        g r ≤ μ r := by
-    intro g hg2 hg hgV r hr hμr
-    rcases hr.2.eq_or_lt with rfl | hr2
-    · exact hg2.le
-    have ht2 : t₂ ∈ Icc t₁ t₂ := right_mem_Icc.2 h12.le
-    have h3 := hg.integral_eq hc hh hreg.pos ordConnected_Icc hgV hr ht2
-    have h4 := hu.le_integral hiso hreg hc (hτ _ hr.1) hr2 h2pos hμr
-    rw [← h3, hg2] at h4
-    exact hreg.le_of_integral_div_le (hg2 ▸ hgV t₂ ht2) (hgV r hr) hμr h4
+  have comp := hu.solution_le_superlevelVolume hiso hreg hc h1 h12 h2pos
   by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < V
   · have h1mass : μ t₁ ∈ massInterval V := superlevelVolume_mem_massInterval hu h1
       (h2pos.trans_le (hanti t₁ (left_mem_Icc.2 h12.le)).1) hlt
     have h12' := (hanti t₁ (left_mem_Icc.2 h12.le)).1
     have h2mass : μ t₂ ∈ massInterval V :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h12').trans_lt h1mass.2⟩
-    obtain ⟨g, hg2, hg, hgb⟩ := _root_.AnalysisToolkit.RiemannianManifold.exists_isODESolution hc hh hreg.pos h2mass
+    obtain ⟨g, hg2, hg, hgb⟩ := RiemannianManifold.exists_isODESolution hc hh
+      hreg.pos h2mass
       h1mass h12' (hu.le_integral hiso hreg hc h1 h12 h2pos h1mass)
     have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
       ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt h1mass.2⟩
     refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, comp g hg2 hg hgV r hr ?_⟩⟩
     exact ⟨h2pos.trans_le (hanti r hr).1,
       (ENNReal.ofReal_le_ofReal (hanti r hr).2).trans_lt h1mass.2⟩
-  · -- `{u ≥ t₁}` has full measure, so it is `M`, which is compact
-    push Not at hlt
-    have hK := hu.isCompact t₁ h1
-    have hfin := volume_superlevel_lt_top hu h1
-    have hKV : riemannianVolume I M {x ∈ U | t₁ ≤ u x} = V :=
-      le_antisymm (measure_mono (subset_univ _)) hlt
-    have hVtop : V ≠ ⊤ := (hKV ▸ hfin).ne
-    have hKuniv : {x ∈ U | t₁ ≤ u x} = univ := by
-      have h0 : riemannianVolume I M {x ∈ U | t₁ ≤ u x}ᶜ = 0 := by
-        rw [measure_compl hK.measurableSet hfin.ne, ← hVdef, hKV, tsub_self]
-      exact compl_empty_iff.1 ((hK.isClosed.isOpen_compl.measure_eq_zero_iff _).1 h0)
-    have hcpt : CompactSpace M := ⟨hKuniv ▸ hK⟩
-    have hμ1 : μ t₁ = V.toReal := by rw [hμ, superlevelVolume, hKV]
-    have h2le : μ t₂ ≤ V.toReal := hμ1 ▸ (hanti t₁ (left_mem_Icc.2 h12.le)).1
-    rcases h2le.eq_or_lt with h2eq | h2lt
-    · have h0 : h V.toReal = 0 := hreg.eq_zero hVtop
-      refine ⟨fun _ ↦ V.toReal, h2eq.symm, fun r _ ↦ ?_,
-        fun r hr ↦ ⟨h2eq ▸ h2pos, h2eq ▸ (hanti r hr).1⟩⟩
-      simpa [h0] using hasDerivWithinAt_const r (Icc t₁ t₂) V.toReal
-    have h2mass : μ t₂ ∈ massInterval V :=
-      ⟨h2pos, (ENNReal.ofReal_lt_iff_lt_toReal h2pos.le hVtop).2 h2lt⟩
-    obtain ⟨b, hb, hab, htime⟩ := exists_le_integral_div_h hiso hreg (hdim hcpt) hVtop h2mass
-      ((t₂ - t₁) / c)
-    obtain ⟨g, hg2, hg, hgb⟩ := _root_.AnalysisToolkit.RiemannianManifold.exists_isODESolution hc hh hreg.pos h2mass
-      hb hab htime
-    have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
-      ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt hb.2⟩
-    refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, ?_⟩⟩
-    have hμle : μ r ≤ V.toReal := hμ1 ▸ (hanti r hr).2
-    rcases hμle.eq_or_lt with heq | hlt'
-    · have := (ENNReal.ofReal_lt_iff_lt_toReal (hgV r hr).1.le hVtop).1 (hgV r hr).2
-      rw [heq]
-      exact this.le
-    · have hpos : 0 < μ r := h2pos.trans_le (hanti r hr).1
-      exact comp g hg2 hg hgV r hr
-        ⟨hpos, (ENNReal.ofReal_lt_iff_lt_toReal hpos.le hVtop).2 hlt'⟩
+  · push Not at hlt
+    exact hu.exists_isODESolution_of_full hiso hreg hc hdim h1 h12 h2pos hlt comp
 
-/-- **Theorem 1.2**, comparison with any solution, in any dimension: if `g` solves (1.3) on
-`[t₁, t₂]` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`. -/
-theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+/-- **Comparison with a given solution**, in any dimension: if `g` solves `g' = -h(g) / (c g)` on
+`[t₁, t₂]` with values in `(0, |M|)` and `g(t₂) ≤ μ(t₂)`, then `g(t₁) ≤ μ(t₁)`. -/
+theorem IsSuperlevelAdmissible.isODESolution_le
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h)
     (hc : 0 < c) (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
     {g : ℝ → ℝ} (hg : IsODESolution h c g (Icc t₁ t₂))
     (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (riemannianVolume I M univ))
-    (h2 : g t₂ ≤ superlevelVolume (riemannianVolume I M) u U t₂) : g t₁ ≤ superlevelVolume (riemannianVolume I M) u U t₁ := by
+    (h2 : g t₂ ≤ superlevelVolume (riemannianVolume I M) u U t₂) :
+    g t₁ ≤ superlevelVolume (riemannianVolume I M) u U t₁ := by
   have ht1 : t₁ ∈ Icc t₁ t₂ := left_mem_Icc.2 h12.le
   have ht2 : t₂ ∈ Icc t₁ t₂ := right_mem_Icc.2 h12.le
   have h2pos : 0 < superlevelVolume (riemannianVolume I M) u U t₂ := (hgV t₂ ht2).1.trans_le h2
@@ -381,7 +383,8 @@ theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality 
   have hfin := volume_superlevel_lt_top hu h1
   by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < riemannianVolume I M univ
   · have h1mass := superlevelVolume_mem_massInterval hu h1 (h2pos.trans_le h21) hlt
-    have h2mass : superlevelVolume (riemannianVolume I M) u U t₂ ∈ massInterval (riemannianVolume I M univ) :=
+    have h2mass : superlevelVolume (riemannianVolume I M) u U t₂ ∈ massInterval
+      (riemannianVolume I M univ) :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h21).trans_lt h1mass.2⟩
     have h3 := hg.integral_eq hc hreg.contDiffOn.continuousOn hreg.pos ordConnected_Icc hgV
       ht1 ht2
@@ -396,14 +399,16 @@ theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality 
     exact ((ENNReal.ofReal_lt_iff_lt_toReal (hgV t₁ ht1).1.le
       (ne_top_of_le_ne_top hfin.ne hlt)).1 (hgV t₁ ht1).2).le.trans this
 
-/-- **Theorem 1.1 and Remark 2.1**: `μ' ≤ -H(μ) / (c μ)` almost everywhere on `(τ, t₀)`, for every
-function of class `C²`, Morse or not. The hypothesis that `u` is a Morse function is needed only for
-the absolute continuity, `IsSuperlevelAdmissible.absolutelyContinuousOnInterval`. -/
-theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
+/-- **The differential inequality**: `μ' ≤ -h(μ) / (c μ)` at almost every level `t > τ` below the
+supremum of `u`, for every admissible function, of class `C²`. -/
+theorem IsSuperlevelAdmissible.ae_deriv_le
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h)
     (hreg : IsRegularProfile (riemannianVolume I M univ) h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U τ c) :
-    ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) → ∃ d, HasDerivAt (superlevelVolume (riemannianVolume I M) u U) d t ∧
-      d ≤ -(h (superlevelVolume (riemannianVolume I M) u U t) / (c * superlevelVolume (riemannianVolume I M) u U t)) := by
+    ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) → 
+      ∃ d, HasDerivAt (superlevelVolume (riemannianVolume I M) u U) d t ∧
+      d ≤ -(h (superlevelVolume (riemannianVolume I M) u U t) /
+        (c * superlevelVolume (riemannianVolume I M) u U t)) := by
   set μ := superlevelVolume (riemannianVolume I M) u U with hμ
   set S : Set ℝ := {t | τ < (t : EReal)}
   have hS : IsOpen S := isOpen_Ioi.preimage continuous_coe_real_ereal
@@ -432,7 +437,8 @@ theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I (ri
   have htmass := superlevelVolume_mem_massInterval hu ht hpos hlt
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
   have hΦd : HasDerivAt (Φ ∘ μ) (μ t / h (μ t) * deriv μ t) t :=
-    (hasDerivAt_integral_id_div hreg.contDiffOn.continuousOn hreg.pos htmass htmass).comp t hd.hasDerivAt
+    (hasDerivAt_integral_id_div hreg.contDiffOn.continuousOn hreg.pos htmass htmass).comp t
+        hd.hasDerivAt
   have hslope : μ t / h (μ t) * deriv μ t ≤ -(1 / c) := by
     refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
     have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) :=
