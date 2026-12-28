@@ -68,7 +68,8 @@ def greatCirclePoint (d : ℕ) (r : ℝ) : Sph d :=
         ⟨EuclideanSpace.single 0 1, by simp⟩ ⟨EuclideanSpace.single 1 1, by simp⟩
         (by simp [EuclideanSpace.inner_single_left, h]) r)⟩
 
-/-- The velocity `γ'(r) = -sin r e₀ + cos r e₁` of the geodesic `γ`. -/
+/-- The vector `-sin r e₀ + cos r e₁`. For `d ≥ 1` it is the velocity `γ'(r)` of the geodesic `γ`.
+For `d = 0` the index `1` is `0`, the curve is constant and this vector is not its velocity. -/
 def greatCircleTangent (d : ℕ) (r : ℝ) : Amb d :=
   -Real.sin r • EuclideanSpace.single 0 1 + Real.cos r • EuclideanSpace.single 1 1
 
@@ -301,8 +302,9 @@ private theorem lintegral_uniformSphereMeasure_orthogonal_inner_rot {p : ℝ}
   refine lintegral_congr fun u ↦ ?_
   simp only [← hgw, inner_rot, Submodule.coe_inner]
 
-/-- Given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent space at `x`.
-So `𝔼 |⟨V(g e₀), g e₁⟩|^p = K_{d,p} ∫ |V|^p dσ` for a tangent field `V`. -/
+/-- For `d ≥ 1`, given `g e₀ = x`, the vector `g e₁` is uniform in the unit sphere of the tangent
+space at `x`. So `𝔼 |⟨V(g e₀), g e₁⟩|^p = K_{d,p} ∫ |V|^p dσ` for a tangent field `V`. For `d = 0` a
+tangent field is zero, and both sides are `0`. -/
 theorem lintegral_haarRot_inner {p : ℝ} (hp : 0 < p) {V : Sph d → Amb d}
     (hV : Measurable V) (ht : ∀ x, ⟪V x, (x : Amb d)⟫_ℝ = 0) :
     ∫⁻ g, ‖⟪V (g • greatCirclePoint d 0), (g : Amb d →L[ℝ] Amb d) (greatCircleTangent d 0)⟫_ℝ‖ₑ ^ p

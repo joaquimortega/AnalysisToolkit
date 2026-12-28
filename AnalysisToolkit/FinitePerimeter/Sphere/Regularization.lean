@@ -239,7 +239,7 @@ private theorem lintegral_eNorm_regGradient_rpow_le {G : Sph d → Amb d}
           lintegral_comp_rot ν⁻¹ fun x ↦ ‖G x‖ₑ ^ p
         simp only [h, lintegral_const, measure_univ, mul_one]
 
-/-- The regularization does not increase the energy. -/
+/-- The regularization does not increase the energy. The energy is `∞` if `f` is not integrable. -/
 theorem lintegral_sphereGrad_sphereRegularize_le (f : Sph d → ℝ) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
     ∫⁻ x, ‖sphereGrad (sphereRegularize f n) x‖ₑ ^ p ∂normSphereMeasure d ≤
       sphereGradEnergy p f := by

@@ -61,8 +61,8 @@ structure IsRegularProfile (v : ℝ≥0∞) (h : ℝ → ℝ) : Prop where
 
 /-- `g` solves on `s` the differential equation `g' = -h(g) / (c g)`: at every `t ∈ s` it has this
 derivative within `s`, so that at the end points of an interval the derivative is one-sided. With
-the convention `x / 0 = 0` the constant `0` is a solution; the results below assume values in
-`massInterval v`. -/
+the convention `x / 0 = 0` the constant `0` is a solution, and for `c = 0` the solutions on an
+interval are the constants; the results below assume values in `massInterval v`. -/
 def IsProfileSolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ t ∈ s, HasDerivWithinAt g (-(h (g t) / (c * g t))) s t
 

@@ -451,7 +451,9 @@ private lemma sphereDiv_hopfLift {φ : EuclideanSpace ℝ (Fin 3) → EuclideanS
 /-! ### The inequality on the projective line -/
 
 /-- The perimeter of the preimage of `B ⊆ 𝕊²` by the Hopf map is at least twice the one of `B`.
-The two are in fact equal for measurable `B`, which is not proved here. -/
+The two are in fact equal for measurable `B`, which is not proved here. If `B` is not measurable,
+the perimeters have no geometric meaning: in their definition an integral that does not exist counts
+as `0`. -/
 theorem two_mul_spherePerimeter_le_preimage_hopfSphere (B : Set (Sph 2)) :
     2 * spherePerimeter B ≤ spherePerimeter (hopfSphere ⁻¹' B) := by
   rw [spherePerimeter, sphereTotalVariation_eq]

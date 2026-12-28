@@ -726,7 +726,8 @@ private theorem unif_laplace_add_const {Y ι : Type*} {a : Y → ι → ℝ} {x 
 
 /-- **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ`
 as `t → 0+` uniformly in `y`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ` uniformly in
-`y`. -/
+`y`. The exponent `γ` is any real number, but for `γ < 0` the hypothesis holds only if all the
+weights are `0`. -/
 theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
     (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ}
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
@@ -784,7 +785,8 @@ theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : �
 
 /-- **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at real points `x i`, finitely many
 of them below each bound. If `t^γ ∑ a_i e^{-t x_i} → κ` as `t → 0+`, then
-`X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)` as `X → ∞`. -/
+`X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)` as `X → ∞`. For `γ < 0` the hypothesis holds only if all the
+weights are `0`. -/
 theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
     (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ}
     (hsum : ∀ t : ℝ, 0 < t → Summable fun i ↦ a i * Real.exp (-t * x i))

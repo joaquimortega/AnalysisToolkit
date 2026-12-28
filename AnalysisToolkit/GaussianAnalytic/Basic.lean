@@ -109,7 +109,7 @@ theorem exists_isStdComplexGaussianSeq : ∃ (Ω : Type) (_ : MeasurableSpace Ω
 
 variable {u : ℕ → ℂ → ℂ}
 
-/-- For a system of this kind `∑ |uₙ(z)|²` converges at every point. -/
+/-- For a system `u` as in `IsGAFSystem` the series `∑ |uₙ(z)|²` converges at every point. -/
 theorem IsGAFSystem.summable (hu : IsGAFSystem u) (z : ℂ) : Summable fun n ↦ ‖u n z‖ ^ 2 := by
   obtain ⟨M, hM⟩ := hu.exists_bound ‖z‖
   exact summable_of_sum_le (fun _ ↦ by positivity) (hM z (by simp))
@@ -364,7 +364,7 @@ theorem corrKernel_self {z : X} (hz : 0 < (covKernel u z z).re) : corrKernel u z
 theorem conj_corrKernel (u : ℕ → X → ℂ) (z w : X) : conj (corrKernel u z w) = corrKernel u w z := by
   rw [corrKernel, corrKernel, map_div₀, conj_covKernel, Complex.conj_ofReal, mul_comm]
 
-/-- `‖θ(z, w)‖ ≤ 1`. -/
+/-- `‖θ(z, w)‖ ≤ 1`. Where `∑ ‖uₙ‖²` diverges at `z` or at `w`, `θ(z, w) = 0` in Lean. -/
 theorem norm_corrKernel_le_one (u : ℕ → X → ℂ) (z w : X) : ‖corrKernel u z w‖ ≤ 1 := by
   by_cases h : (Summable fun n ↦ ‖u n z‖ ^ 2) ∧ Summable fun n ↦ ‖u n w‖ ^ 2
   swap

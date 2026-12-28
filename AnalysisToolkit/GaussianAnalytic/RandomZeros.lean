@@ -14,9 +14,9 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 /-!
 # The zeros of a Gaussian analytic function as a random measure
 
-For a system of this kind `ω ↦ zeroMeasure (gaf u a ω)` is a random measure, and a point process in
-the sense of Tau Ceti.  The smooth linear statistics of the zeros are expressed in terms of the
-normalized function.
+For a system `u` as in `IsGAFSystem`, `ω ↦ zeroMeasure (gaf u a ω)` is a random measure, and a point
+process in the sense of Tau Ceti. The smooth linear statistics of the zeros are expressed in terms
+of the normalized function.
 
 ## Main results
 
@@ -298,7 +298,9 @@ theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussian
       (isBounded_ball.subset inter_subset_right)
   exact (ae_differentiable_gaf hu ha).mono fun ω hω k ↦ zeroMeasure_lt_top hω isBounded_ball
 
-/-- The linear statistics `∫ ψ dn` of the zeros are random variables, for every measurable `ψ`. -/
+/-- The linear statistics `∫ ψ dn` of the zeros are random variables, for every measurable `ψ`.
+Where `ψ` is not integrable for the counting measure `n` the value is `0` in Lean; for numbers of
+zeros that may be infinite use `aemeasurable_zeroMeasure`. -/
 theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
     {ψ : ℂ → ℝ} (hψ : Measurable ψ) :
     AEMeasurable (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) P := by

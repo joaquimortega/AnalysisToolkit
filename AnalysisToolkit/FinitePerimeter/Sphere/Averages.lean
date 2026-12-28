@@ -265,7 +265,7 @@ theorem lineReflection_add {x y : Amb d} (hxy : ‖x‖ = ‖y‖) : lineReflect
   change (2 * (‖x + y‖ ^ 2)⁻¹) • (⟪x + y, y⟫_ℝ • (x + y)) - y = x
   rw [smul_smul, h3, one_smul, add_sub_cancel_right]
 
-/-- The reflection depends smoothly on the line. -/
+/-- The reflection in the line of `p(z)` is of class `Cⁿ` in `z` where `p` is and `p(z) ≠ 0`. -/
 theorem contDiffAt_lineReflection {n : ℕ∞ω} {p : Amb d → Amb d} {z : Amb d}
     (hp : ContDiffAt ℝ n p z) (h : p z ≠ 0) : ContDiffAt ℝ n (fun z ↦ lineReflection (p z)) z := by
   have h1 : ContDiffAt ℝ n (fun z ↦ 2 * (‖p z‖ ^ 2)⁻¹) z :=

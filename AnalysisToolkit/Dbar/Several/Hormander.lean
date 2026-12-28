@@ -31,7 +31,7 @@ import all AnalysisToolkit.Dbar.Several.BasicEstimate
 
 Not covered: domains other than the whole of `ℂⁿ`, weights whose Levi form has no positive constant
 lower bound (in particular weights that are only plurisubharmonic), and data that are not smooth;
-for data in `L²(e^{-φ})` there is a weak solution with the same bound,
+for weakly closed data in `L²(e^{-φ})` there is a weak solution with the same bound,
 `AnalysisToolkit.exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`.
 
 The proof is split as follows: `Dbar.Several.BasicEstimate` (the basic estimate for test forms),

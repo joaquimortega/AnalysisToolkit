@@ -291,7 +291,8 @@ private theorem two_point (v : Sph d) (f g : Sph d → ℝ) {ψ : ℝ → ℝ} (
     linarith
 
 /-- A measure preserving map does not change the integral of an almost everywhere strongly
-measurable function; the map need not be an embedding, as in `MeasurePreserving.integral_comp`. -/
+measurable function. Unlike in `MeasurePreserving.integral_comp`, the map need not be a measurable
+embedding. -/
 theorem integral_comp_self {α : Type*} [MeasurableSpace α] {ν : Measure α} {T : α → α}
     (hT : MeasurePreserving T ν ν) {F : α → ℝ} (hF : AEStronglyMeasurable F ν) :
     ∫ z, F (T z) ∂ν = ∫ z, F z ∂ν := by
