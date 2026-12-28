@@ -315,7 +315,7 @@ theorem abs_eval_jacobi_le_eval_one_of_le_mul {α β : ℝ} (hβ : -1 < β) (hα
   exact h.trans_eq (abs_of_pos (eval_one_jacobi_pos (by linarith) _ _))
 
 /-- `cos (π - t) ≤ -1/d` for `0 ≤ t ≤ π/3` and `d ≥ 2`. -/
-theorem cos_pi_sub_le_neg_one_div_natCast {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht0 : 0 ≤ t)
+private theorem cos_pi_sub_le_neg_one_div_natCast {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht0 : 0 ≤ t)
     (ht : t ≤ Real.pi / 3) :
     Real.cos (Real.pi - t) ≤ -1 / d := by
   have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd

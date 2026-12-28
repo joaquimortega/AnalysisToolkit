@@ -28,7 +28,7 @@ Bernstein's inequality this gives a weighted sub-mean value property of `|Q|^p` 
 * `exists_zonal_peak`: for every `M` and `L` a polynomial `G` of degree at most `L` with `G 1 = 1`,
   `0 ≤ G ≤ 1` on `[-1, 1]` and `G ⟨u, v⟩ (1 + L ‖u - v‖) ^ M ≤ C`.
 * `exists_peak_mem_spherePolys`: the same as elements of `spherePolys d L`.
-* `exists_peak_mul_le`, `exists_rpow_enorm_mul_measure_ball_le`: the weighted sub-mean value
+* `exists_peak_mul_le`, `exists_rpow_eNorm_mul_measure_ball_le`: the weighted sub-mean value
   property, with and without a peak function, for Tau Ceti's `TauCeti.IsDoubling`.
 
 The decay comes from `exists_abs_eval_cos_jacobi_half_mul_one_add_le`.
@@ -373,7 +373,7 @@ theorem exists_peak_mul_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
 /-- **Weighted sub-mean value property** on `𝕊^d`: for every `p > 0`, `D` and `m` there is
 `A` such that `|Q u|^p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every doubling
 measure `μ` with constant `D`, every `L`, every `Q` of degree at most `L` and every `u`. -/
-theorem exists_rpow_enorm_mul_measure_ball_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
+theorem exists_rpow_eNorm_mul_measure_ball_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
     ∃ A : ℝ≥0, ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ (L : ℕ), ∀ Q ∈ spherePolys d L,
       ∀ u : Sph d, ‖Q u‖ₑ ^ p * μ (ball u (1 / L)) ≤
           A * ∫⁻ v, ‖Q v‖ₑ ^ p * ENNReal.ofReal (((1 + L * dist u v) ^ m)⁻¹) ∂μ := by

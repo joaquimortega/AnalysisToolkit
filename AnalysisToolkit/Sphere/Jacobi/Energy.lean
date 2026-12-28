@@ -9,6 +9,7 @@ public import Mathlib
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import AnalysisToolkit.Sphere.Jacobi.Maximum
+import all AnalysisToolkit.Sphere.Jacobi.Maximum
 
 /-!
 # The energy method for `P_n^{(d/2, d/2-1)}(cos θ)`
@@ -23,7 +24,9 @@ of his estimate of the Jacobi polynomials (*Orthogonal polynomials*, Theorem 7.3
 
 * `two_mul_add_one_mul_sin_half_mul_eval_cos_jacobi`: `P_n^{(1/2,-1/2)}(cos θ)` is a multiple of
   the Dirichlet kernel, and `abs_eval_jacobi_cos_mul_sin_half_le`.
-* `sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max`: the two-end bound for `d ≥ 2`.
+
+The two-end bound for `d ≥ 2` is private: `Sphere/Jacobi/Decay.lean` reads it with `import all`,
+as well as a private inequality of `Sphere/Jacobi/Maximum.lean`, read here in the same way.
 
 ## Implementation notes
 
@@ -466,7 +469,7 @@ private lemma abs_eval_and_deriv_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : �
 and `c/n ≤ θ ≤ π - c/n`, the weighted square
 `sin (θ/2) ^ (d+1) cos (θ/2) ^ (d-1) P_n(cos θ)²` is at most `11` times the larger of its values at
 `c/n` and `π - c/n`, with `P_n(1)²` and `P_n(-1)²` in place of the value of `P_n²`. -/
-theorem sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max {m n : ℕ} {θ : ℝ}
+private theorem sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max {m n : ℕ} {θ : ℝ}
     (hn : 3 * (m + 3) ≤ n) (h1 : Real.pi * (m + 3) / n ≤ θ)
     (h2 : θ ≤ Real.pi - Real.pi * (m + 3) / n) :
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *

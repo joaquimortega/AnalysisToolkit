@@ -9,6 +9,8 @@ public import Mathlib
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import AnalysisToolkit.Sphere.Jacobi.Maximum
 import AnalysisToolkit.Sphere.Jacobi.Energy
+import all AnalysisToolkit.Sphere.Jacobi.Maximum
+import all AnalysisToolkit.Sphere.Jacobi.Energy
 
 /-!
 # Decay of the Jacobi polynomials `P_n^{(d/2, d/2-1)}`
@@ -30,6 +32,9 @@ For `d ≥ 1` (`d` a natural number):
 The first follows from the energy method (`AnalysisToolkit.Sphere.Jacobi.Energy`) away from the
 ends and from the maximum theorems (`AnalysisToolkit.Sphere.Jacobi.Maximum`) near them; the second
 from the first and the maximum theorems.
+
+The two-end bound of `Sphere/Jacobi/Energy.lean` and an inequality of
+`Sphere/Jacobi/Maximum.lean` are private there and read with `import all`.
 
 **Provenance.** `HarmonicEnsemble/Sphere/Jacobi.lean` of MR3550366 (same author, Apache-2.0).
 -/
