@@ -57,7 +57,8 @@ variable {M}
 
 /-- The set `A` (usually open) has smooth boundary: every point `p` of its frontier has an open
 neighbourhood `W` and a function `ρ`, smooth on `W`, with `ρ p = 0`, `dρ p ≠ 0` and
-`A ∩ W = {x ∈ W | ρ x < 0}`. -/
+`A ∩ W = {x ∈ W | ρ x < 0}`. So `A` lies on one side of its boundary (slits and punctures are
+excluded); a set with empty frontier satisfies the condition. -/
 def HasSmoothBoundary (A : Set M) : Prop :=
   ∀ p ∈ frontier A, ∃ W : Set M, IsOpen W ∧ p ∈ W ∧ ∃ ρ : M → ℝ, ContMDiffOn I 𝓘(ℝ) ∞ ρ W ∧
     ρ p = 0 ∧ mfderiv I 𝓘(ℝ) ρ p ≠ 0 ∧ A ∩ W = {x ∈ W | ρ x < 0}
@@ -65,7 +66,10 @@ def HasSmoothBoundary (A : Set M) : Prop :=
 /-- **The isoperimetric inequality** `h (V A) ≤ |∂A|²`: it holds for every open set `A` with compact
 closure and smooth boundary such that `0 < V A < V univ`. The measure `V` is meant to be the
 Riemannian volume, and the boundary is measured by `hypersurfaceMeasure`. For instance
-`h x = 4 π x` in the Euclidean plane. Nothing is asked of `h`; see `IsRegularProfile`. -/
+`h x = 4 π x` in the Euclidean plane. Nothing is asked of `h`; see `IsRegularProfile`.
+
+A union of components has empty frontier. So if `M` has a compact component that is not all of `M`,
+the inequality forces `h ≤ 0` at its volume and cannot hold with a positive profile. -/
 def IsoperimetricInequality [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
