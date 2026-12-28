@@ -6,26 +6,30 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
+public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import AnalysisToolkit.Sphere.Jacobi.Maximum
-import AnalysisToolkit.Sphere.Jacobi.Sonin
+import AnalysisToolkit.Sphere.Jacobi.Energy
 
 /-!
 # Decay of the Jacobi polynomials `P_n^{(d/2, d/2-1)}`
 
-`P_n^{(d/2, d/2-1)}(⟨u, v⟩)` is, up to a constant, the reproducing kernel of the polynomials of
-degree at most `n` on the sphere `𝕊^d`.
+Up to a factor that depends on `n` and `d`, `P_n^{(d/2, d/2-1)}(⟨u, v⟩)` is the reproducing kernel
+of the polynomials of degree at most `n` on the sphere `𝕊^d`
+(`isReproducingKernel_spherePolys`, in `AnalysisToolkit.Sphere.Euclidean.ReproducingKernel`).
 
 ## Main results
 
 For `d ≥ 1` (`d` a natural number):
 
-* `exists_abs_eval_cos_jacobi_le`: Szegő's estimate
-  `|P_n(cos θ)| ≤ C n^{-1/2} sin (θ/2) ^ (-(d+1)/2) cos (θ/2) ^ (-(d-1)/2)` on `[c/n, π - c/n]`.
-* `exists_abs_eval_cos_jacobi_mul_le`: `|P_n(cos θ)| (1 + n θ) ≤ C P_n(1)` on `[0, π]`.
+* `exists_abs_eval_cos_jacobi_half_mul_le`: Szegő's estimate
+  `|P_n(cos θ)| sin (θ/2) ^ ((d+1)/2) cos (θ/2) ^ ((d-1)/2) ≤ C n^{-1/2}` on `[0, π]`, and
+  `exists_abs_eval_cos_jacobi_half_le`, the same with negative powers on `(0, π)`.
+* `exists_abs_eval_cos_jacobi_half_mul_one_add_le`: `|P_n(cos θ)| (1 + n θ) ≤ C P_n(1)` on
+  `[0, π]`.
 
-The first follows from Sonin's method (`AnalysisToolkit.Sphere.Jacobi.Sonin`) with `c = π (d + 1)`;
-the second from the first and the maximum theorems (`AnalysisToolkit.Sphere.Jacobi.Maximum`).
+The first follows from the energy method (`AnalysisToolkit.Sphere.Jacobi.Energy`) away from the
+ends and from the maximum theorems (`AnalysisToolkit.Sphere.Jacobi.Maximum`) near them; the second
+from the first and the maximum theorems.
 
 **Provenance.** `HarmonicEnsemble/Sphere/Jacobi.lean` of MR3550366 (same author, Apache-2.0).
 -/
@@ -45,6 +49,9 @@ local notation "𝔓[" d ", " n "]" =>
   Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
 
 /-! ### The general facts for `(α, β) = (d/2, d/2 - 1)` -/
+
+private lemma jacobi_one_half (n : ℕ) :
+    𝔓[1, n] = Polynomial.jacobi (1 / 2 : ℝ) (-(1 / 2)) n := by norm_num
 
 private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓[d, n]).eval 1 :=
   eval_one_jacobi_pos (by linarith [d.cast_nonneg (α := ℝ)]) _ n
@@ -66,58 +73,46 @@ private lemma abs_eval_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ}
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   exact abs_eval_jacobi_le_eval_one (by linarith) (by linarith) (by linarith) n hx
 
-/-- For `x ≤ -1/d` the condition of the maximum at `-1` holds. -/
-private lemma half_cond {d : ℕ} (hd : 1 ≤ d) {x : ℝ} (hx : x ≤ -1 / d) :
-    ((d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1) * x ≤ (d : ℝ) / 2 - 1 - (d : ℝ) / 2 ∧ x ≤ 1 := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  rw [le_div_iff₀ hd'] at hx
-  exact ⟨by linarith, by nlinarith⟩
-
 private lemma abs_eval_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : -1 ≤ x)
     (hx' : x ≤ -1 / d) : |(𝔓[d, n]).eval x| ≤ |(𝔓[d, n]).eval (-1)| := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  exact abs_eval_jacobi_le_abs_eval_neg_one (by linarith) (by linarith) n
-    ⟨hx, (half_cond hd hx').2⟩ (half_cond hd hx').1
+  have h := (le_div_iff₀ (by linarith : (0 : ℝ) < d)).1 hx'
+  exact abs_eval_jacobi_le_abs_eval_neg_one_of_mul_le (by linarith) (by linarith) n
+    ⟨hx, by nlinarith⟩ (by linarith)
 
-private lemma deriv_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
-    (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval 1 ^ 2 := by
-  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have h := sonin_jacobi_le_eval_one (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
-    (by linarith) (by linarith) (by linarith) n hx
-  rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
-  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
-  linarith
-
-private lemma deriv_half_le_neg_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : -1 ≤ x)
-    (hx' : x ≤ -1 / d) :
-    (1 - x ^ 2) * (𝔓[d, n]).derivative.eval x ^ 2 ≤ n * (n + d) * (𝔓[d, n]).eval (-1) ^ 2 := by
-  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have h := sonin_jacobi_le_eval_neg_one (α := (d : ℝ) / 2) (β := (d : ℝ) / 2 - 1)
-    (by linarith) n ⟨hx, (half_cond hd hx').2⟩ (half_cond hd hx').1
-  rw [show (n : ℝ) + (d : ℝ) / 2 + ((d : ℝ) / 2 - 1) + 1 = n + d by ring] at h
-  have h0 : 0 ≤ (n : ℝ) * (n + d) * (𝔓[d, n]).eval x ^ 2 := by positivity
-  linarith
+/-- Jordan's inequality on `[0, π]`: `θ / π ≤ sin (θ/2)` and `(π - θ) / π ≤ cos (θ/2)`. -/
+private lemma div_pi_le_sin_half_and_cos_half {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi) :
+    θ / Real.pi ≤ Real.sin (θ / 2) ∧ (Real.pi - θ) / Real.pi ≤ Real.cos (θ / 2) := by
+  constructor
+  · have h := Real.mul_le_sin (x := θ / 2) (by linarith) (by linarith)
+    exact le_of_eq_of_le (by ring) h
+  · have h := Real.mul_le_sin (x := (Real.pi - θ) / 2) (by linarith) (by linarith)
+    rw [sub_div Real.pi θ 2, Real.sin_pi_div_two_sub] at h
+    exact le_of_eq_of_le (by ring) h
 
 /-! ### The region away from the ends -/
 
-/-- For `d = 1`, `|P_n(cos θ)| sin (θ/2) ≤ C n^{-1/2}` on the whole of `(0, π)`. -/
+/-- For `d = 1`, `|P_n(cos θ)| sin (θ/2) ≤ C n^{-1/2}` on the whole of `[0, π]`. -/
 private theorem exists_abs_eval_cos_jacobi_one_mul_sin_le : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
-    ∀ θ ∈ Ioo 0 Real.pi, |(𝔓[1, n]).eval (Real.cos θ)| * Real.sin (θ / 2) ≤
+    ∀ θ ∈ Icc 0 Real.pi, |(𝔓[1, n]).eval (Real.cos θ)| * Real.sin (θ / 2) ≤
       C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
   obtain ⟨_, C, _, hC⟩ := exists_eval_one_half_bounds 1
   refine ⟨C / 2, fun n hn θ hθ => ?_⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hs : 0 ≤ Real.sin (θ / 2) :=
     Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.1]) (by linarith [hθ.2, Real.pi_pos])
-  have h := abs_eval_jacobi_cos_mul_sin_half_le hn θ
-  rw [abs_of_nonneg hs] at h
+  have h := abs_eval_jacobi_cos_mul_sin_half_le n θ
+  rw [abs_of_nonneg hs, ← jacobi_one_half n] at h
   refine h.trans ?_
   have h2 := (hC n hn).2
-  rw [Nat.cast_one] at h2
+  have h0 := (eval_one_half_pos 1 n).le.trans h2
+  rw [Nat.cast_one] at h2 h0
   have h3 : (n : ℝ) ^ ((1 : ℝ) / 2) = n ^ (-(1 / 2) : ℝ) * n := by
     rw [← Real.rpow_add_one hn'.ne']
     norm_num
-  rw [h3] at h2
+  rw [h3] at h2 h0
+  rw [← mul_assoc] at h0
+  have h4 := nonneg_of_mul_nonneg_left h0 hn'
   rw [div_le_iff₀ (by positivity)]
   linarith
 
@@ -143,49 +138,48 @@ private lemma natCast_add_two_div_two_sub_one (m : ℕ) :
   push_cast
   ring
 
-/-- The weighted square at the left end `θ = c/n`, from the size of `P_n(1)`. -/
-private lemma weighted_sq_le_left_end {m n : ℕ} {c C P : ℝ} (hn : (0 : ℝ) < n) (h0 : 0 ≤ c / n)
-    (hπ : c / n ≤ Real.pi) (hP : P ^ 2 ≤ C ^ 2 * n ^ (m + 2)) :
-    Real.sin (c / n / 2) ^ (m + 3) * Real.cos (c / n / 2) ^ (m + 1) * P ^ 2 ≤
+/-- The weighted square near the left end, `θ ≤ c/n`, from the size of `P_n(1)`. -/
+private lemma weighted_sq_le_left_end {m n : ℕ} {c C P θ : ℝ} (hn : (0 : ℝ) < n) (h0 : 0 ≤ θ)
+    (hθ : θ ≤ c / n) (hπ : c / n ≤ Real.pi) (hP : P ^ 2 ≤ C ^ 2 * n ^ (m + 2)) :
+    Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) * P ^ 2 ≤
       c ^ (m + 3) * C ^ 2 / n := by
-  have hs : Real.sin (c / n / 2) ≤ c / n := (Real.sin_le (by linarith)).trans (by linarith)
-  have hs0 : 0 ≤ Real.sin (c / n / 2) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-  have hk : 0 ≤ Real.cos (c / n / 2) :=
+  have hs : Real.sin (θ / 2) ≤ c / n := (Real.sin_le (by linarith)).trans (by linarith)
+  have hs0 : 0 ≤ Real.sin (θ / 2) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [Real.pi_pos])
+  have hk : 0 ≤ Real.cos (θ / 2) :=
     Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith⟩
-  have hG : Real.sin (c / n / 2) ^ (m + 3) * Real.cos (c / n / 2) ^ (m + 1) ≤
-      (c / n) ^ (m + 3) :=
+  have hG : Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) ≤ (c / n) ^ (m + 3) :=
     (mul_le_of_le_one_right (pow_nonneg hs0 _)
       (pow_le_one₀ hk (Real.cos_le_one _))).trans (pow_le_pow_left₀ hs0 hs _)
-  refine (mul_le_mul hG hP (sq_nonneg _) (pow_nonneg h0 _)).trans_eq ?_
+  refine (mul_le_mul hG hP (sq_nonneg _) (pow_nonneg (h0.trans hθ) _)).trans_eq ?_
   rw [div_pow, pow_succ (n : ℝ) (m + 2)]
   field_simp
 
-/-- The weighted square at the right end `θ = π - c/n`, from the size of `P_n(-1)`. -/
-private lemma weighted_sq_le_right_end {m n : ℕ} {c C P : ℝ} (hn : (0 : ℝ) < n) (h0 : 0 ≤ c / n)
-    (hπ : c / n ≤ Real.pi) (hP : P ^ 2 ≤ C ^ 2 * n ^ m) :
-    Real.sin ((Real.pi - c / n) / 2) ^ (m + 3) * Real.cos ((Real.pi - c / n) / 2) ^ (m + 1) *
-      P ^ 2 ≤ c ^ (m + 1) * C ^ 2 / n := by
-  have hk : Real.cos ((Real.pi - c / n) / 2) ≤ c / n := by
-    rw [sub_div, Real.cos_pi_div_two_sub]
+/-- The weighted square near the right end, `θ ≥ π - c/n`, from the size of `P_n(-1)`. -/
+private lemma weighted_sq_le_right_end {m n : ℕ} {c C P θ : ℝ} (hn : (0 : ℝ) < n)
+    (hθ0 : Real.pi - c / n ≤ θ) (hθ : θ ≤ Real.pi) (hπ : c / n ≤ Real.pi)
+    (hP : P ^ 2 ≤ C ^ 2 * n ^ m) :
+    Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) * P ^ 2 ≤
+      c ^ (m + 1) * C ^ 2 / n := by
+  have hk : Real.cos (θ / 2) ≤ c / n := by
+    rw [show θ / 2 = Real.pi / 2 - (Real.pi - θ) / 2 by ring, Real.cos_pi_div_two_sub]
     exact (Real.sin_le (by linarith)).trans (by linarith)
-  have hk0 : 0 ≤ Real.cos ((Real.pi - c / n) / 2) :=
+  have hk0 : 0 ≤ Real.cos (θ / 2) :=
     Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith⟩
-  have hs : 0 ≤ Real.sin ((Real.pi - c / n) / 2) :=
+  have hs : 0 ≤ Real.sin (θ / 2) :=
     Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [Real.pi_pos])
-  have hG : Real.sin ((Real.pi - c / n) / 2) ^ (m + 3) *
-      Real.cos ((Real.pi - c / n) / 2) ^ (m + 1) ≤ (c / n) ^ (m + 1) :=
+  have hG : Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) ≤ (c / n) ^ (m + 1) :=
     (mul_le_of_le_one_left (pow_nonneg hk0 _)
       (pow_le_one₀ hs (Real.sin_le_one _))).trans (pow_le_pow_left₀ hk0 hk _)
-  refine (mul_le_mul hG hP (sq_nonneg _) (pow_nonneg h0 _)).trans_eq ?_
+  refine (mul_le_mul hG hP (sq_nonneg _)
+    (pow_nonneg (by linarith : (0 : ℝ) ≤ c / n) _)).trans_eq ?_
   rw [div_pow, pow_succ (n : ℝ) m]
   field_simp
 
-/-- Sonin's method for `d = m + 2` and `n ≥ 3 (m + 3)`: the weighted square is bounded by its
-values at `θ = c/n` and `θ = π - c/n`, `c = π (m + 3)`. -/
-private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (hn : 1 ≤ n)
-    (hlarge : 3 * (m + 3) ≤ n) (h1 : Real.pi * (m + 3) / n ≤ θ)
-    (h2 : θ ≤ Real.pi - Real.pi * (m + 3) / n)
+/-- For `d = m + 2` and `n ≥ 3 (m + 3)` the weighted square is `O(1/n)` on `[0, π]`: near the ends
+by the maximum theorems, and in between by Sonin's method, with `c = π (m + 3)`. -/
+private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (hlarge : 3 * (m + 3) ≤ n)
+    (h0 : 0 ≤ θ) (hθ : θ ≤ Real.pi)
     (hP₁ : (𝔓[m + 2, n]).eval 1 ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2))
     (hP₂ : (𝔓[m + 2, n]).eval (-1) ^ 2 ≤ C₂ ^ 2 * n ^ m) :
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
@@ -194,47 +188,48 @@ private lemma weighted_sq_le_of_three_mul_le {m n : ℕ} {C₁ C₂ θ : ℝ} (h
         (Real.pi * (m + 3)) ^ (m + 1) * C₂ ^ 2) / n := by
   set c : ℝ := Real.pi * (m + 3) with hc
   have hpi := Real.pi_pos
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hn' : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hcn : 0 < c / n := div_pos (by positivity) hn'
   have hcn3 : c / n ≤ Real.pi / 3 := by
     have h3 : (3 : ℝ) * (m + 3) ≤ n := by exact_mod_cast hlarge
     rw [div_le_iff₀ hn', hc]
     have := mul_le_mul_of_nonneg_left h3 hpi.le
     linarith
-  have hx₂ := cos_pi_sub_le (d := m + 2) (by omega) hcn.le hcn3
-  have hend₁ : Real.cos (c / n) ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩
-  have h3 : ((m : ℝ) + 3) / n = c / n / Real.pi := by
-    rw [hc]
-    field_simp
-  have hsn : ((m : ℝ) + 3) / n ≤ Real.sin (c / n / 2) := by
-    rw [h3]
-    exact (div_pi_le_sin_half_and_cos_half hcn.le (by linarith)).1
-  have hkn : ((m : ℝ) + 3) / n ≤ Real.cos ((Real.pi - c / n) / 2) := by
-    rw [h3]
-    have h := (div_pi_le_sin_half_and_cos_half (θ := Real.pi - c / n) (by linarith)
-      (by linarith)).2
-    rwa [sub_sub_cancel] at h
-  have hmain := sq_eval_jacobi_cos_le_max_endpoints m n (θ := θ) (θ₁ := c / n)
-    (θ₂ := Real.pi - c / n)
-    (M₁ := (𝔓[m + 2, n]).eval 1) (M₂ := (𝔓[m + 2, n]).eval (-1))
-    ⟨h1, h2⟩ hcn (by linarith) hsn hkn hn
-    (deriv_half_le_one (by omega) n hend₁)
-    ((abs_eval_half_le_one (by omega) n hend₁).trans (le_abs_self _))
-    (deriv_half_le_neg_one (by omega) n (Real.neg_one_le_cos _) hx₂)
-    (abs_eval_half_le_neg_one (by omega) n (Real.neg_one_le_cos _) hx₂)
-  have hL := weighted_sq_le_left_end hn' hcn.le (by linarith) hP₁
-  have hR := weighted_sq_le_right_end hn' hcn.le (by linarith) hP₂
   have hA : 0 ≤ c ^ (m + 3) * C₁ ^ 2 / n := by positivity
   have hB : 0 ≤ c ^ (m + 1) * C₂ ^ 2 / n := by positivity
+  have hfin : c ^ (m + 3) * C₁ ^ 2 / n + c ^ (m + 1) * C₂ ^ 2 / n ≤
+      11 * (c ^ (m + 3) * C₁ ^ 2 + c ^ (m + 1) * C₂ ^ 2) / n := by
+    rw [mul_div_assoc (11 : ℝ), add_div (c ^ (m + 3) * C₁ ^ 2)]
+    linarith
+  have hx : Real.cos θ ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
+  rcases le_total θ (c / n) with h1 | h1
+  · have hv : (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ C₁ ^ 2 * n ^ (m + 2) :=
+      (sq_le_sq.2 ((abs_eval_half_le_one (by omega) n hx).trans (le_abs_self _))).trans hP₁
+    exact (weighted_sq_le_left_end hn' h0 h1 (by linarith) hv).trans
+      ((le_add_of_nonneg_right hB).trans hfin)
+  rcases le_total (Real.pi - c / n) θ with h2 | h2
+  · have hcos : Real.cos θ ≤ -1 / (m + 2 : ℕ) := by
+      have h := cos_pi_sub_le (d := m + 2) (by omega) (t := Real.pi - θ) (by linarith)
+        (by linarith)
+      rwa [sub_sub_cancel] at h
+    have hv : (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ C₂ ^ 2 * n ^ m :=
+      (sq_le_sq.2 (abs_eval_half_le_neg_one (by omega) n hx.1 hcos)).trans hP₂
+    exact (weighted_sq_le_right_end hn' h2 hθ (by linarith) hv).trans
+      ((le_add_of_nonneg_left hA).trans hfin)
+  have hmain := sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max hlarge h1 h2
+  rw [← hc] at hmain
+  have hL := weighted_sq_le_left_end hn' hcn.le le_rfl (by linarith : c / n ≤ Real.pi) hP₁
+  have hR := weighted_sq_le_right_end hn' (le_refl (Real.pi - c / n)) (by linarith)
+    (by linarith) hP₂
   refine hmain.trans ?_
   rw [mul_div_assoc (11 : ℝ), add_div (c ^ (m + 3) * C₁ ^ 2)]
   exact mul_le_mul_of_nonneg_left
     (max_le (hL.trans (le_add_of_nonneg_right hB)) (hR.trans (le_add_of_nonneg_left hA)))
     (by norm_num : (0 : ℝ) ≤ 11)
 
-/-- Sonin's bound for `d ≥ 2`, with `c = π (d + 1)`. -/
+/-- The weighted square is `O(1/n)` on `[0, π]`, for `d = m + 2`. -/
 private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
-    Real.pi * (m + 3) / n ≤ θ → θ ≤ Real.pi - Real.pi * (m + 3) / n →
+    0 ≤ θ → θ ≤ Real.pi →
     Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
       (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ C / n := by
   obtain ⟨_, C₁, _, hC₁⟩ := exists_eval_one_half_bounds (m + 2)
@@ -255,8 +250,7 @@ private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : �
       rw [natCast_add_two_div_two_sub_one, sq_rpow_natCast_div_two hn'.le]
     rwa [sq_abs, mul_pow, e] at h
   rcases lt_or_ge n (3 * (m + 3)) with hsmall | hlarge
-  · have hcn : 0 < Real.pi * (m + 3) / n := div_pos (by positivity) hn'
-    have hs0 : 0 ≤ Real.sin (θ / 2) :=
+  · have hs0 : 0 ≤ Real.sin (θ / 2) :=
       Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
     have hk0 : 0 ≤ Real.cos (θ / 2) := Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩
     have hx : Real.cos θ ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
@@ -272,12 +266,12 @@ private lemma exists_weighted_sq_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ n : �
     calc C₁ ^ 2 * (n : ℝ) ^ (m + 2) * n = C₁ ^ 2 * n ^ (m + 3) := by ring
       _ ≤ K₂ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hn'.le h4 _) (sq_nonneg _)
       _ ≤ K₁ + K₂ := le_add_of_nonneg_left hK₁0
-  · exact (weighted_sq_le_of_three_mul_le hn hlarge h1 h2 hP1 hM).trans
+  · exact (weighted_sq_le_of_three_mul_le hlarge h1 h2 hP1 hM).trans
       (div_le_div_of_nonneg_right (le_add_of_nonneg_right hK₂0) hn'.le)
 
-/-- Sonin's bound in the form used for Szegő's estimate, for all `d ≥ 1`. -/
+/-- The weighted square is `O(1/n)` on `[0, π]`, for all `d ≥ 1`. -/
 private lemma exists_weighted_sq_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ∀ θ : ℝ,
-    Real.pi * (d + 1) / n ≤ θ → θ ≤ Real.pi - Real.pi * (d + 1) / n →
+    0 ≤ θ → θ ≤ Real.pi →
     Real.sin (θ / 2) ^ (d + 1) * Real.cos (θ / 2) ^ (d - 1) *
       (𝔓[d, n]).eval (Real.cos θ) ^ 2 ≤ C / n := by
   obtain rfl | ⟨m, rfl⟩ : d = 1 ∨ ∃ m, d = m + 2 := by
@@ -288,12 +282,9 @@ private lemma exists_weighted_sq_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1
   · obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_one_mul_sin_le
     refine ⟨C ^ 2, fun n hn θ h1 h2 => ?_⟩
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    have hc : 0 < Real.pi * ((1 : ℕ) + 1) / n := by
-      positivity
-    have hθ : θ ∈ Ioo 0 Real.pi := ⟨hc.trans_le h1, by linarith⟩
     have hs : 0 ≤ Real.sin (θ / 2) :=
-      Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.1]) (by linarith [hθ.2, Real.pi_pos])
-    have h := pow_le_pow_left₀ (mul_nonneg (abs_nonneg _) hs) (hC n hn θ hθ) 2
+      Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [Real.pi_pos])
+    have h := pow_le_pow_left₀ (mul_nonneg (abs_nonneg _) hs) (hC n hn θ ⟨h1, h2⟩) 2
     have e : ((n : ℝ) ^ (-(1 / 2) : ℝ)) ^ 2 = (n : ℝ)⁻¹ := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul hn'.le, ← Real.rpow_neg_one]
       norm_num
@@ -301,45 +292,53 @@ private lemma exists_weighted_sq_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1
     refine le_of_eq_of_le ?_ h
     simp only [Nat.reduceAdd, Nat.sub_self, pow_zero, mul_one]
     ring
-  · obtain ⟨C, hC⟩ := exists_weighted_sq_le_of_two_le m
-    refine ⟨C, fun n hn θ h1 h2 => ?_⟩
-    have e : Real.pi * (((m + 2 : ℕ) : ℝ) + 1) = Real.pi * (m + 3) := by
-      push_cast
-      ring
-    rw [e] at h1 h2
-    exact hC n hn θ h1 h2
+  · exact exists_weighted_sq_le_of_two_le m
 
 /-! ### Szegő's estimate and the bound on `[0, π]` -/
 
-/-- **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: for `c/n ≤ θ ≤ π - c/n`,
-`|P_n(cos θ)| ≤ C n^{-1/2} sin (θ/2) ^ (-(d+1)/2) cos (θ/2) ^ (-(d-1)/2)`. -/
-theorem exists_abs_eval_cos_jacobi_le (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
-    ∀ θ : ℝ, c / n ≤ θ → θ ≤ Real.pi - c / n → |(𝔓[d, n]).eval (Real.cos θ)| ≤
-      C * (n : ℝ) ^ (-(1 / 2) : ℝ) * Real.sin (θ / 2) ^ (-(((d : ℝ) + 1) / 2)) *
-        Real.cos (θ / 2) ^ (-(((d : ℝ) - 1) / 2)) := by
+/-- **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`, on `[0, π]`:
+`|P_n(cos θ)| sin (θ/2) ^ ((d+1)/2) cos (θ/2) ^ ((d-1)/2) ≤ C n^{-1/2}`. -/
+theorem exists_abs_eval_cos_jacobi_half_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
+    ∀ θ ∈ Icc 0 Real.pi, |(𝔓[d, n]).eval (Real.cos θ)| *
+      Real.sin (θ / 2) ^ (((d : ℝ) + 1) / 2) * Real.cos (θ / 2) ^ (((d : ℝ) - 1) / 2) ≤
+        C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
   obtain ⟨C, hC⟩ := exists_weighted_sq_le hd
-  refine ⟨Real.pi * (d + 1), √C, by positivity, fun n hn θ h1 h2 => ?_⟩
+  refine ⟨√C, fun n hn θ hθ => ?_⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hc : 0 < Real.pi * (d + 1) / n := by positivity
-  have hs : 0 < Real.sin (θ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-  have hk : 0 < Real.cos (θ / 2) := Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hs : 0 ≤ Real.sin (θ / 2) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.1]) (by linarith [hθ.2, Real.pi_pos])
+  have hk : 0 ≤ Real.cos (θ / 2) :=
+    Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, Real.pi_pos], by linarith [hθ.2]⟩
   have h := Real.abs_le_sqrt (show (Real.sin (θ / 2) ^ (((d : ℝ) + 1) / 2) *
       Real.cos (θ / 2) ^ (((d : ℝ) - 1) / 2) * (𝔓[d, n]).eval (Real.cos θ)) ^ 2 ≤
       C / n by
     have e1 : ((d : ℝ) + 1) / 2 = ((d + 1 : ℕ) : ℝ) / 2 := by push_cast; ring
     have e2 : ((d : ℝ) - 1) / 2 = ((d - 1 : ℕ) : ℝ) / 2 := by rw [Nat.cast_sub hd, Nat.cast_one]
-    rw [mul_pow, mul_pow, e1, e2, sq_rpow_natCast_div_two hs.le,
-      sq_rpow_natCast_div_two hk.le]
-    exact hC n hn θ h1 h2)
+    rw [mul_pow, mul_pow, e1, e2, sq_rpow_natCast_div_two hs,
+      sq_rpow_natCast_div_two hk]
+    exact hC n hn θ hθ.1 hθ.2)
   have hrhs : √(C / n) = √C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
     rw [Real.sqrt_div' _ hn'.le, Real.rpow_neg hn'.le, ← Real.sqrt_eq_rpow, div_eq_mul_inv]
-  have hs' := Real.rpow_pos_of_pos hs (((d : ℝ) + 1) / 2)
-  have hk' := Real.rpow_pos_of_pos hk (((d : ℝ) - 1) / 2)
-  rw [hrhs, abs_mul, abs_of_pos (mul_pos hs' hk'), mul_comm] at h
-  rw [Real.rpow_neg hs.le, Real.rpow_neg hk.le, ← div_eq_mul_inv, ← div_eq_mul_inv, div_div,
-    le_div_iff₀ (mul_pos hs' hk')]
-  exact h
+  rw [hrhs, abs_mul, abs_of_nonneg (mul_nonneg (Real.rpow_nonneg hs _) (Real.rpow_nonneg hk _)),
+    mul_comm] at h
+  rwa [mul_assoc]
+
+/-- **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: for `0 < θ < π`,
+`|P_n(cos θ)| ≤ C n^{-1/2} sin (θ/2) ^ (-(d+1)/2) cos (θ/2) ^ (-(d-1)/2)`. -/
+theorem exists_abs_eval_cos_jacobi_half_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
+    ∀ θ ∈ Ioo 0 Real.pi, |(𝔓[d, n]).eval (Real.cos θ)| ≤
+      C * (n : ℝ) ^ (-(1 / 2) : ℝ) * Real.sin (θ / 2) ^ (-(((d : ℝ) + 1) / 2)) *
+        Real.cos (θ / 2) ^ (-(((d : ℝ) - 1) / 2)) := by
+  obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_half_mul_le hd
+  refine ⟨C, fun n hn θ hθ => ?_⟩
+  have hs : 0 < Real.sin (θ / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [hθ.1]) (by linarith [hθ.2, Real.pi_pos])
+  have hk : 0 < Real.cos (θ / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], by linarith [hθ.2]⟩
+  rw [Real.rpow_neg hs.le, Real.rpow_neg hk.le, ← div_eq_mul_inv, ← div_eq_mul_inv,
+    le_div_iff₀ (Real.rpow_pos_of_pos hk _), le_div_iff₀ (Real.rpow_pos_of_pos hs _)]
+  have h := hC n hn θ (Ioo_subset_Icc_self hθ)
+  linarith
 
 /-- The middle region, left half: `θ ≤ π / 2`. -/
 private lemma sq_mul_le_of_le_pi_div_two {m n : ℕ} {θ C v : ℝ} (hn : 1 ≤ n) (ht : 1 ≤ n * θ)
@@ -419,19 +418,20 @@ private lemma abs_eval_cos_jacobi_one_mul_le (n : ℕ) {θ : ℝ} (h0 : 0 ≤ θ
       (1 + Real.pi / 2) * (𝔓[1, n]).eval 1 := by
   have hpi := Real.pi_pos
   have hP := eval_one_half_pos 1 n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · refine (abs_eval_cos_mul_le_of_le (M := 1) le_rfl 0 h0 (by simp)).trans ?_
-    exact mul_le_mul_of_nonneg_right (by linarith) hP.le
   have hs : θ / Real.pi ≤ |Real.sin (θ / 2)| :=
     (div_pi_le_sin_half_and_cos_half h0 hθ).1.trans (le_abs_self _)
-  have h3 := (mul_le_mul_of_nonneg_left hs (abs_nonneg _)).trans
-    (abs_eval_jacobi_cos_mul_sin_half_le hn θ)
+  have h := abs_eval_jacobi_cos_mul_sin_half_le n θ
+  rw [← jacobi_one_half n] at h
+  have h3 := (mul_le_mul_of_nonneg_left hs (abs_nonneg _)).trans h
   have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ Real.pi * n)
   have e1 : Real.pi * n * (|(𝔓[1, n]).eval (Real.cos θ)| * (θ / Real.pi)) =
       |(𝔓[1, n]).eval (Real.cos θ)| * (n * θ) := by field_simp
-  have e2 : Real.pi * n * ((𝔓[1, n]).eval 1 / (2 * n)) =
-      Real.pi / 2 * (𝔓[1, n]).eval 1 := by field_simp
-  rw [e1, e2] at h4
+  have e2 : Real.pi * n * ((𝔓[1, n]).eval 1 / (2 * n + 1)) ≤
+      Real.pi / 2 * (𝔓[1, n]).eval 1 := by
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    have := mul_nonneg hpi.le hP.le
+    linarith
+  rw [e1] at h4
   have h5 := abs_eval_half_le_one le_rfl n
     (x := Real.cos θ) ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
   linarith
@@ -469,7 +469,7 @@ private lemma exists_abs_eval_cos_mul_le_middle (m : ℕ) : ∃ K : ℝ, ∀ n :
   obtain ⟨hsJ, hkJ⟩ := div_pi_le_sin_half_and_cos_half h0 hθ
   have hmain : Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
       (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ max C 0 / n :=
-    (hC n hn θ h1 h2).trans (div_le_div_of_nonneg_right (le_max_left _ _) hn'.le)
+    (hC n hn θ h0 hθ).trans (div_le_div_of_nonneg_right (le_max_left _ _) hn'.le)
   rcases le_total θ (Real.pi / 2) with hθ3 | hθ3
   · have hk : (1 : ℝ) / 2 ≤ Real.cos (θ / 2) := by
       refine le_trans ?_ hkJ
@@ -584,9 +584,9 @@ private lemma exists_abs_eval_cos_mul_le_of_two_le (m : ℕ) : ∃ C : ℝ, ∀ 
   linarith
 
 /-- **Decay on `[0, π]`** of `P_n^{(d/2, d/2-1)}`, `d ≥ 1`: `|P_n(cos θ)| (1 + n θ) ≤ C P_n(1)`. -/
-theorem exists_abs_eval_cos_jacobi_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, ∀ θ : ℝ, 0 ≤ θ →
-    θ ≤ Real.pi → |(𝔓[d, n]).eval (Real.cos θ)| * (1 + n * θ) ≤
-      C * (𝔓[d, n]).eval 1 := by
+theorem exists_abs_eval_cos_jacobi_half_mul_one_add_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ,
+    ∀ θ : ℝ, 0 ≤ θ → θ ≤ Real.pi →
+      |(𝔓[d, n]).eval (Real.cos θ)| * (1 + n * θ) ≤ C * (𝔓[d, n]).eval 1 := by
   obtain rfl | ⟨m, rfl⟩ : d = 1 ∨ ∃ m, d = m + 2 := by
     rcases d with _ | _ | m
     · omega
