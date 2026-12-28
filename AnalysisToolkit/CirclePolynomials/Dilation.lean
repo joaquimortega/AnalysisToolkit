@@ -243,7 +243,6 @@ private theorem setIntegral_annulus_norm_eval_rpow (hp : 0 ≤ p) (q : ℂ[X]) {
     (periodic_circleMap 0 r).comp g
   have h := hP.intervalIntegral_add_eq (-π) 0
   rw [zero_add, show -π + 2 * π = π by ring] at h
-  change r • _ = r * _
   rw [h, smul_eq_mul]
   simp only [hg, circlePow, circleMap_zero_eq_mul_circleExp]
 
