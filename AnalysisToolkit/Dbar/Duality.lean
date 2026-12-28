@@ -145,11 +145,13 @@ private theorem exists_solution_of_norm_le (ha : ContinuousOn a Ω) (hb : Contin
   congr 1 with z
   ring
 
+/-- The squared norm of `x / √v`. -/
 private theorem enorm_inv_sqrt_mul_sq {v : ℝ} (hv : 0 < v) (x : ℂ) :
     ‖(((√v)⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
     mul_pow, sq_abs, inv_pow, Real.sq_sqrt hv.le, div_eq_inv_mul]
 
+/-- A measurable function with finite integral of its squared norm is in `L²`. -/
 private theorem memLp_two_of_lintegral_enorm_sq_lt_top {f : ℂ → ℂ} {ν : Measure ℂ}
     (hf : AEStronglyMeasurable f ν) (h : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂ν < ∞) : MemLp f 2 ν := by
   rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two]

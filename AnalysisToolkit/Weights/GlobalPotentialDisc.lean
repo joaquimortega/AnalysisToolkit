@@ -224,6 +224,7 @@ theorem abs_discPotentialKernel_le {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
     _ ≤ π⁻¹ * 4 := h5
     _ = 4 / π := by ring
 
+/-- `log ρ(ζ, ·) Δχ` is integrable for a test function `χ` supported in the disc. -/
 private theorem integrable_log_pseudoHyperbolicExpr_mul_laplacian (hχ : ContDiff ℝ 2 χ)
     (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ ball 0 1) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
     Integrable fun z ↦ Real.log (pseudoHyperbolicExpr ζ z) * Δ χ z := by

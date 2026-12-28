@@ -56,11 +56,13 @@ variable {p q : ℝ → ℝ} {b c : ℝ}
 private noncomputable def potentialGap (p : ℝ → ℝ) (b : ℝ) (q : ℝ → ℝ) (c : ℝ) (x : ℂ) : ℝ :=
   -(4 * π)⁻¹ * (regularizedNegLog p b (‖x‖ ^ 2) - regularizedNegLog q c (‖x‖ ^ 2))
 
+/-- The gap is smooth: the logarithmic singularities cancel. -/
 private theorem contDiff_potentialGap (hp : IsRadialProfile p b) (hq : IsRadialProfile q c) :
     ContDiff ℝ (⊤ : ℕ∞) (potentialGap p b q c) :=
   contDiff_const.mul ((hp.contDiff_regularizedNegLog.comp (contDiff_norm_sq ℝ)).sub
     (hq.contDiff_regularizedNegLog.comp (contDiff_norm_sq ℝ)))
 
+/-- The gap vanishes outside the larger support. -/
 private theorem potentialGap_eq_zero (hp : IsRadialProfile p b) (hq : IsRadialProfile q c)
     (hcb : c ≤ b) {x : ℂ} (hx : √b < ‖x‖) : potentialGap p b q c x = 0 := by
   have h : b ≤ ‖x‖ ^ 2 := (Real.sqrt_le_left (norm_nonneg x)).1 hx.le
@@ -73,6 +75,7 @@ private theorem potentialGap_eq_sub (x : ℂ) :
   rw [potentialGap, radialPotential, radialPotential]
   ring
 
+/-- The Laplacian of the gap is the difference of the kernels. -/
 private theorem laplacian_potentialGap (hp : IsRadialProfile p b) (hq : IsRadialProfile q c)
     (x : ℂ) : Δ (potentialGap p b q c) x = radialKernel p x - radialKernel q x := by
   have h2 : ∀ {r : ℝ → ℝ} {d : ℝ}, IsRadialProfile r d →
@@ -130,6 +133,7 @@ private theorem exists_scale_profileMean_le (hp : IsRadialProfile p b) :
       _ ≤ _ := antitone_profileMean (antitone_averagingProfile (by positivity) (by linarith))
         hm.continuous ht.le
 
+/-- The gap is nonnegative if the mollifier has the larger means. -/
 private theorem mollifierGap_nonneg (hp : IsRadialProfile p b) {s : ℝ} (hs : 0 < s)
     (hmean : ∀ t, profileMean p t ≤ profileMean (averagingProfile (s ^ 2 / 4) (s ^ 2)) t)
     (x : ℂ) : 0 ≤ mollifierGap p b s x := by
@@ -137,6 +141,7 @@ private theorem mollifierGap_nonneg (hp : IsRadialProfile p b) {s : ℝ} (hs : 0
   exact (isRadialProfile_mollifier hs).regularizedNegLog_le_of_profileMean_le hp
     fun τ _ ↦ hmean τ
 
+/-- Halving the scale increases the gap. -/
 private theorem mollifierGap_le_half {s : ℝ} (hs : 0 < s) (x : ℂ) :
     mollifierGap p b s x ≤ mollifierGap p b (s / 2) x := by
   refine mul_le_mul_of_nonpos_left (sub_le_sub_left ?_ _) (neg_nonpos.2 (by positivity))
@@ -242,6 +247,7 @@ private theorem lintegral_iSup_ofReal {μ : Measure ℂ} {f : ℕ → ℂ → �
   refine tendsto_nhds_unique h ((ENNReal.tendsto_ofReal hlim).congr fun n ↦ ?_)
   exact ofReal_integral_eq_lintegral_ofReal (hint n) (.of_forall (h0 n))
 
+/-- The translated potential of a radial kernel is measurable. -/
 private theorem measurable_radialPotential_sub (hp : IsRadialProfile p b) (z : ℂ) :
     Measurable fun ζ ↦ radialPotential p b (ζ - z) := by
   have h : Measurable fun x : ℂ ↦ radialPotential p b x :=

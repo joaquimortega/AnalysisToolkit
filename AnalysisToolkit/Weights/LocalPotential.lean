@@ -468,7 +468,7 @@ theorem integrable_mollifierPotential (h : IsLocalPotentialData Ω σ s) {z : �
 /-- The local potential is its truncation at the height `T` plus a tail which is small if the
 logarithmic integrals of `σ` near the point are small. -/
 private theorem localPotential_eq_trunc_add_tail (h : IsLocalPotentialData Ω σ s)
-    {C₀ S ρ Λ T η r₀ : ℝ} {z₀ z : ℂ} [SigmaFinite σ]
+    {C₀ S ρ Λ T η r₀ : ℝ} {z₀ z : ℂ}
     (hC : ∀ s : ℝ, 0 < s → ∀ x : ℂ, x ≠ 0 → ‖x‖ < s →
       mollifierPotential s x ≤ (4 * π)⁻¹ * (Real.log (s ^ 2 / ‖x‖ ^ 2) + C₀))
     (hC₀ : 0 ≤ C₀) (hS : ∀ z, s z ≤ S) (hr₀Ω : closedBall z₀ r₀ ⊆ Ω) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)

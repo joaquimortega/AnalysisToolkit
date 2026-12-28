@@ -418,7 +418,7 @@ theorem exists_massRadius_div_dist_le [BorelSpace X] (C : ℝ≥0) :
   exact div_le_mul_rpow_of_mul_rpow_le hρx hρy hd hxd hc hU hδ hs hchain
 
 /-- A finite multiple of a doubling measure is locally finite and doubling. -/
-private theorem isLocallyFiniteMeasure_and_doubling_smul [BorelSpace X] {μ : Measure X}
+private theorem isLocallyFiniteMeasure_and_doubling_smul {μ : Measure X}
     [IsLocallyFiniteMeasure μ] [IsUnifLocDoublingMeasure μ] {D : ℝ≥0} {S : ℝ} (hS : 0 < S)
     (hD : ∀ x : X, ∀ r ≤ S, μ (ball x (2 * r)) ≤ D * μ (ball x r)) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     IsLocallyFiniteMeasure (c • μ) ∧ IsUnifLocDoublingMeasure (c • μ) := by

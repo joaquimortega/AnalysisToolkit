@@ -176,6 +176,7 @@ private theorem lintegral_eq_lintegral_sphPt {F : EuclideanSpace ℝ (Fin 3) →
   simp only [hpt]
   rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
 
+/-- The radial integral `∫₀¹ R² dR` is positive and finite. -/
 private theorem lintegral_Ioo_sq_ne_zero_and_ne_top :
     ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2) ≠ 0 ∧
       ∫⁻ R in Ioo (0 : ℝ) 1, ENNReal.ofReal (R ^ 2) ≠ ∞ := by

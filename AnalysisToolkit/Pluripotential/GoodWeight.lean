@@ -260,6 +260,7 @@ private lemma measureReal_ball_Cn {r : ℝ} (hr : 0 < r) :
   rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos volume 0 hr,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _), finrank_real_Cn, pow_mul]
 
+/-- The unit ball of `ℂⁿ` has positive volume. -/
 private lemma measureReal_ball_one_pos : 0 < volume.real (ball (0 : Cn n) 1) := by
   rw [measureReal_def]
   exact ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
