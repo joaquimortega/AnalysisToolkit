@@ -10,11 +10,12 @@ public import AnalysisToolkit.Kernels.Lagrange
 /-!
 # Fekete points of a finite dimensional space of functions
 
-Let `V` be a finite dimensional space of functions on a set `X` with values in `ℝ` or `ℂ`. A family
-of points `x : ι → X` is a family of Fekete points of `V` if it maximizes the modulus of the
+Let `V` be a finite dimensional space of functions on a set `X` with values in a normed field. A
+family of points `x : ι → X` is a family of Fekete points of `V` if it maximizes the modulus of the
 determinant `det (b i (y k))` among all families `y`, where `b` is a basis of `V` indexed by `ι`.
 This does not depend on the basis. A weight needs no separate definition: take the space of the
-functions multiplied by the weight.
+functions multiplied by the weight (if the weight has zeros, this space may have smaller
+dimension).
 
 ## Main definitions
 
@@ -22,10 +23,11 @@ functions multiplied by the weight.
 
 ## Main results
 
-* `AnalysisToolkit.exists_isFekete`: Fekete points exist if `X` is compact and the products
-  `s * conj t` of elements of `V` are continuous. This includes spaces of continuous functions
-  (`exists_isFekete_of_continuous`) and sections of line bundles written in unit frames, which may
-  be not measurable.
+* `AnalysisToolkit.exists_isFekete_of_continuous`: Fekete points exist for spaces of continuous
+  functions on a compact space, over any normed field.
+* `AnalysisToolkit.exists_isFekete`: over `ℝ` or `ℂ` it is enough that the products `s * conj t` of
+  elements of `V` are continuous. This includes sections of line bundles written in unit frames,
+  which need not be measurable.
 * `AnalysisToolkit.IsFekete.det_ne_zero`, `AnalysisToolkit.IsFekete.injective`: the determinant does
   not vanish at Fekete points, so they are distinct.
 * `AnalysisToolkit.IsFekete.exists_lagrange`: the Lagrange functions belong to `V`, are dual to the
@@ -36,8 +38,8 @@ functions multiplied by the weight.
 
 **Provenance.** `FeketeManifolds/Abstract/Fekete.lean` of MR3459956, `BeurlingLandau/Fekete.lean` of
 MR2956935 and `FeketeSphere/Fekete.lean` of MR2726443 (same author, Apache-2.0); stated here over
-`RCLike` for tuples of points; compactness is used for existence only, `X` may be empty, and the
-separation theorem needs a pseudometric only.
+a normed field for tuples of points; compactness is used for existence only, `X` may be empty, and
+the separation theorem needs a pseudometric only.
 -/
 
 @[expose] public noncomputable section
@@ -47,12 +49,13 @@ open scoped ComplexConjugate Matrix
 
 namespace AnalysisToolkit
 
-variable {𝕜 X ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {V : Submodule 𝕜 (X → 𝕜)}
+variable {𝕜 X ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι] {V : Submodule 𝕜 (X → 𝕜)}
   {x : ι → X}
 
 /-- `x` is a family of Fekete points of the space of functions `V`: for some basis `b` of `V`, the
 points `x` maximize `‖det (b i (y k))‖` among all families of points `y`. The property does not
-depend on the basis (`isFekete_iff`). -/
+depend on the basis (`isFekete_iff`). In particular `ι` has `dim V` elements
+(`IsFekete.card_eq`). -/
 def IsFekete (V : Submodule 𝕜 (X → 𝕜)) (x : ι → X) : Prop :=
   ∃ b : Basis ι 𝕜 V, ∀ y : ι → X, ‖(Matrix.of fun i k ↦ (b i : X → 𝕜) (y k)).det‖ ≤
     ‖(Matrix.of fun i k ↦ (b i : X → 𝕜) (x k)).det‖
@@ -70,6 +73,22 @@ theorem isFekete_iff (b : Basis ι 𝕜 V) :
 theorem IsFekete.card_eq (h : IsFekete V x) : Fintype.card ι = finrank 𝕜 V := by
   obtain ⟨b, -⟩ := h
   exact (finrank_eq_card_basis b).symm
+
+/-- Fekete points may be reindexed. With `exists_isFekete`, whose points are indexed by
+`Fin (finrank 𝕜 V)`, this gives Fekete points with any index type of this size. -/
+theorem IsFekete.comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (h : IsFekete V x)
+    (e : κ ≃ ι) : IsFekete V (x ∘ e) := by
+  obtain ⟨b, hb⟩ := h
+  refine ⟨b.reindex e.symm, fun y ↦ ?_⟩
+  have key (z : ι → X) : (Matrix.of fun i k ↦ ((b.reindex e.symm) i : X → 𝕜) ((z ∘ e) k)).det =
+      (Matrix.of fun i k ↦ (b i : X → 𝕜) (z k)).det := by
+    rw [← Matrix.det_submatrix_equiv_self e]
+    congr 1
+    ext i k
+    simp
+  have := hb (y ∘ e.symm)
+  rw [key x, ← show (y ∘ e.symm) ∘ e = y by ext; simp, key]
+  exact this
 
 /-- The determinant of any basis does not vanish at Fekete points. -/
 theorem IsFekete.det_ne_zero (h : IsFekete V x) (b : Basis ι 𝕜 V) :
@@ -146,20 +165,38 @@ section Existence
 
 variable [TopologicalSpace X] [CompactSpace X]
 
+omit [Fintype ι] [DecidableEq ι] [TopologicalSpace X] [CompactSpace X] in
+/-- Tuples of `dim V` points exist, also if `X` is empty. -/
+private lemma nonempty_fin_finrank_fun (V : Submodule 𝕜 (X → 𝕜)) :
+    Nonempty (Fin (finrank 𝕜 V) → X) := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · have : finrank 𝕜 V = 0 := finrank_zero_of_subsingleton
+    rw [this]
+    exact ⟨Fin.elim0⟩
+  · infer_instance
+
+/-- Fekete points exist for a finite dimensional space of continuous functions on a compact
+space. -/
+theorem exists_isFekete_of_continuous (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
+    (hV : ∀ s ∈ V, Continuous s) : ∃ x : Fin (finrank 𝕜 V) → X, IsFekete V x := by
+  set b := finBasis 𝕜 V
+  have hne := nonempty_fin_finrank_fun (X := X) V
+  have hcont : Continuous fun y : Fin (finrank 𝕜 V) → X ↦
+      ‖(Matrix.of fun i k ↦ (b i : X → 𝕜) (y k)).det‖ :=
+    (Continuous.matrix_det (continuous_matrix fun i j ↦
+      (hV _ (b i).property).comp (continuous_apply j))).norm
+  obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hcont.continuousOn
+  exact ⟨x, b, fun y ↦ hx (mem_univ y)⟩
+
 /-- **Existence of Fekete points** on a compact space, when the products `s * conj t` of elements of
 `V` are continuous. The functions of `V` themselves need not be continuous. -/
-theorem exists_isFekete (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
+theorem exists_isFekete {𝕜 : Type*} [RCLike 𝕜] (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
     (hV : ∀ s ∈ V, ∀ t ∈ V, Continuous fun y ↦ s y * conj (t y)) :
     ∃ x : Fin (finrank 𝕜 V) → X, IsFekete V x := by
   set b := finBasis 𝕜 V
   set M : (Fin (finrank 𝕜 V) → X) → Matrix (Fin (finrank 𝕜 V)) (Fin (finrank 𝕜 V)) 𝕜 :=
     fun y ↦ Matrix.of fun i k ↦ (b i : X → 𝕜) (y k)
-  have hne : Nonempty (Fin (finrank 𝕜 V) → X) := by
-    rcases isEmpty_or_nonempty X with hX | hX
-    · have : finrank 𝕜 V = 0 := finrank_zero_of_subsingleton
-      rw [this]
-      exact ⟨Fin.elim0⟩
-    · infer_instance
+  have hne := nonempty_fin_finrank_fun (X := X) V
   have hcont : Continuous fun y ↦ ‖(M y).det‖ := by
     have h : (fun y ↦ ‖(M y).det‖) = fun y ↦ √‖(M y * (M y)ᴴ).det‖ := by
       funext y
@@ -173,12 +210,6 @@ theorem exists_isFekete (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional �
       (hV _ (b i).property _ (b j).property).comp (continuous_apply k)
   obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hcont.continuousOn
   exact ⟨x, b, fun y ↦ hx (mem_univ y)⟩
-
-/-- Fekete points exist for a finite dimensional space of continuous functions on a compact
-space. -/
-theorem exists_isFekete_of_continuous (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
-    (hV : ∀ s ∈ V, Continuous s) : ∃ x : Fin (finrank 𝕜 V) → X, IsFekete V x :=
-  exists_isFekete V fun s hs t ht ↦ (hV s hs).mul (RCLike.continuous_conj.comp (hV t ht))
 
 end Existence
 

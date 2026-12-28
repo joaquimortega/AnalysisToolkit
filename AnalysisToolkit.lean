@@ -1,5 +1,6 @@
 module
 
+public import AnalysisToolkit.Analysis.Cutoff
 public import AnalysisToolkit.CirclePolynomials.Arcs
 public import AnalysisToolkit.CirclePolynomials.Basic
 public import AnalysisToolkit.CirclePolynomials.Bernstein
@@ -13,6 +14,7 @@ public import AnalysisToolkit.CirclePolynomials.RieszProjections
 public import AnalysisToolkit.CirclePolynomials.RieszRealPart
 public import AnalysisToolkit.CirclePolynomials.Trigonometric
 public import AnalysisToolkit.Complex.CauchyTransform
+public import AnalysisToolkit.Complex.HarmonicComp
 public import AnalysisToolkit.Complex.JensenZeros
 public import AnalysisToolkit.Complex.LocalEstimates
 public import AnalysisToolkit.Complex.LogModulus
@@ -28,6 +30,13 @@ public import AnalysisToolkit.Complex.Wirtinger.Laplacian
 public import AnalysisToolkit.Dbar.Approximation
 public import AnalysisToolkit.Dbar.Duality
 public import AnalysisToolkit.Dbar.Hormander
+public import AnalysisToolkit.Dbar.Several.BasicEstimate
+public import AnalysisToolkit.Dbar.Several.Duality
+public import AnalysisToolkit.Dbar.Several.Estimate
+public import AnalysisToolkit.Dbar.Several.Hormander
+public import AnalysisToolkit.Dbar.Several.Levi
+public import AnalysisToolkit.Dbar.Several.Mollify
+public import AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
 public import AnalysisToolkit.Determinantal.Concentration
 public import AnalysisToolkit.Determinantal.LinearStatistic
 public import AnalysisToolkit.Determinantal.Process
@@ -49,6 +58,9 @@ public import AnalysisToolkit.GaussianAnalytic.LogMoments
 public import AnalysisToolkit.GaussianAnalytic.MeanVariance
 public import AnalysisToolkit.GaussianAnalytic.SimpleZeros
 public import AnalysisToolkit.GaussianAnalytic.Zeros
+public import AnalysisToolkit.HalfPlane.Jones.Estimates
+public import AnalysisToolkit.HalfPlane.Jones.Kernel
+public import AnalysisToolkit.HalfPlane.Jones.Solution
 public import AnalysisToolkit.Kernels.Fekete
 public import AnalysisToolkit.Kernels.FiniteDimensional
 public import AnalysisToolkit.Kernels.Frames
@@ -108,6 +120,11 @@ public import AnalysisToolkit.Sequences.WeakLimits
 public import AnalysisToolkit.Sequences.WeakTranslates
 public import AnalysisToolkit.Special.PoissonTails
 public import AnalysisToolkit.Sphere.Chordal
+public import AnalysisToolkit.Sphere.Complex.AffineChart
+public import AnalysisToolkit.Sphere.Complex.CoordinateLaw
+public import AnalysisToolkit.Sphere.Complex.Measure
+public import AnalysisToolkit.Sphere.Complex.Monomials
+public import AnalysisToolkit.Sphere.Complex.Projective
 public import AnalysisToolkit.Sphere.Euclidean.Annulus
 public import AnalysisToolkit.Sphere.Euclidean.Bernstein
 public import AnalysisToolkit.Sphere.Euclidean.Caps
@@ -118,6 +135,7 @@ public import AnalysisToolkit.Sphere.Euclidean.Geodesic
 public import AnalysisToolkit.Sphere.Euclidean.Harmonics
 public import AnalysisToolkit.Sphere.Euclidean.Plane
 public import AnalysisToolkit.Sphere.Euclidean.PlaneRotations
+public import AnalysisToolkit.Sphere.Euclidean.Polar
 public import AnalysisToolkit.Sphere.Euclidean.Polynomials
 public import AnalysisToolkit.Sphere.Euclidean.Surface
 public import AnalysisToolkit.Sphere.Euclidean.Zonal

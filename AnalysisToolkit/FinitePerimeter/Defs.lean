@@ -19,7 +19,7 @@ derivative is `TauCeti.HasWeakFDerivOn`. All the energies take values in `[0, �
 ## Main definitions
 
 * `gradEnergy p f`: `∫ ‖∇f‖^p`, with the weak derivative.
-* `interaction p K f`: `∫∫ |f x - f y|^p / |x - y|^p K x y`.
+* `interaction p K f`: `∫∫ ‖f x - f y‖^p / |x - y|^p K x y`, for `f` with values in a normed group.
 * `IsRadialMollifier`, `IsWeakRadialMollifier`, `IsAsympRadialMollifier`: three kinds of families
   of kernels that concentrate on the diagonal.
 
@@ -54,13 +54,14 @@ theorem _root_.TauCeti.HasWeakFDerivOn.gradEnergy_eq
     simp] at hae
   exact lintegral_congr_ae (hae.fun_comp fun L : E →L[ℝ] ℝ ↦ ‖L‖ₑ ^ p)
 
-/-- The double integral `∫∫ |f x - f y|^p / |x - y|^p K x y dy dx` of the increments of `f` against
-the kernel `K`. -/
-def interaction (p : ℝ) (K : E → E → ℝ≥0∞) (f : E → ℝ) : ℝ≥0∞ :=
+/-- The double integral `∫∫ ‖f x - f y‖^p / |x - y|^p K x y dy dx` of the increments of `f` against
+the kernel `K`. For `p > 0` the diagonal contributes nothing, since `0 / 0 = 0`. -/
+def interaction {F : Type*} [NormedAddCommGroup F] (p : ℝ) (K : E → E → ℝ≥0∞) (f : E → F) : ℝ≥0∞ :=
   ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p / edist x y ^ p * K x y
 
 /-- The double integral only depends on the almost everywhere class of the function. -/
-theorem interaction_congr_ae (p : ℝ) (K : E → E → ℝ≥0∞) {f g : E → ℝ} (h : f =ᵐ[volume] g) :
+theorem interaction_congr_ae {F : Type*} [NormedAddCommGroup F] (p : ℝ) (K : E → E → ℝ≥0∞)
+    {f g : E → F} (h : f =ᵐ[volume] g) :
     interaction p K f = interaction p K g := by
   refine lintegral_congr_ae (h.mono fun x hx ↦ lintegral_congr_ae (h.mono fun y hy ↦ ?_))
   simp only [hx, hy]
