@@ -101,3 +101,27 @@ name = "WithoutPlainChallenge"
 
 [[lean_lib]]
 name = "WithoutPlainSolution"
+
+[[lean_lib]]
+name = "HidingLinesChallenge"
+
+[[lean_lib]]
+name = "HidingLinesSolution"
+
+[[lean_lib]]
+name = "HidingNothingChallenge"
+
+[[lean_lib]]
+name = "HidingNothingSolution"
+
+[[lean_lib]]
+name = "HidingSameChallenge"
+
+[[lean_lib]]
+name = "HidingSameSolution"
+
+[[lean_lib]]
+name = "HidingInChallenge"
+
+[[lean_lib]]
+name = "HidingInSolution"

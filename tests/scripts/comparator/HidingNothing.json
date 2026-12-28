@@ -1,0 +1,12 @@
+{
+ "root": "Cases.HidingNothing",
+ "challenge": "HidingNothingChallenge",
+ "solution": "HidingNothingSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/HidingNothing.config.json",
+ "theorems": [
+  "Cases.hidingNothing_main"
+ ]
+}

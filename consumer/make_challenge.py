@@ -167,15 +167,25 @@ def only_copied(part, copied, lib):
     """In `open N (a b)`, `open N hiding a` and `attribute [local instance] a`, drop the names of the project or
     of its libraries that are not copied (the sources use them in proofs); drop the command if none is left."""
     def lost(name, space=""):
-        full = {f"{space}.{name}".lstrip("."), name}
-        found = {x for x in lib for y in full if x == y or x.endswith("." + y)}
-        return bool(found) and not found & copied
+        # `N.a` decides, if it exists: another namespace can have a copied declaration `M.a`.
+        for full in ([f"{space}.{name}"] if space else []) + [name]:
+            found = {x for x in lib if x == full or x.endswith("." + full)}
+            if found:
+                return not found & copied
+        return False
 
     def names(m):
-        space = m["space"] or ""
-        left = [n for n in m["names"].split() if not lost(n, space)]
-        return "" if not left else m["before"] + " ".join(left) + m["after"]
-    part = re.sub(r"^(?P<before>open (?P<space>[\w.]+) (?:\(|hiding ))(?P<names>[^)\n]*)(?P<after>\)?(?: in)?\n)", names, part, flags=re.M)
+        space, before = m["space"] or "", m["before"]
+        old = m["names"].split()
+        left = [n for n in old if not lost(n, space)]
+        if left == old:
+            return m[0]
+        if left:
+            return before + " ".join(left) + m["after"]
+        # Nothing to hide: the namespace is still opened.
+        return before.removesuffix(" hiding ") + m["after"] if before.endswith(" hiding ") else ""
+    part = re.sub(r"^(?P<before>open (?P<space>[\w.]+) (?:\(|hiding ))(?P<names>[^)\n]*?(?:\n  [^)\n]*?)*?)"
+                  r"(?P<after>\)(?: in)?\n| in\n|\n(?!  ))", names, part, flags=re.M)
     # A local notation for something that is not copied: nothing uses it.
     part = re.sub(rf"^(?:/--(?:(?!-/)[\s\S])*-/\n)?{LOCAL}[^\n]*=>(?P<rhs>[^\n]*(?:\n  [^\n]*)*)\n",
                   lambda m: "" if any(lost(n) for n in re.findall(r"[^\W\d][\w.']*", m["rhs"])) else m[0], part, flags=re.M)

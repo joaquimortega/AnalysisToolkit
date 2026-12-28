@@ -1,0 +1,12 @@
+{
+ "root": "Cases.HidingIn",
+ "challenge": "HidingInChallenge",
+ "solution": "HidingInSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/HidingIn.config.json",
+ "theorems": [
+  "Cases.hidingIn_main"
+ ]
+}

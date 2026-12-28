@@ -1,0 +1,12 @@
+{
+ "root": "Cases.HidingSame",
+ "challenge": "HidingSameChallenge",
+ "solution": "HidingSameSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/HidingSame.config.json",
+ "theorems": [
+  "Cases.hidingSame_main"
+ ]
+}

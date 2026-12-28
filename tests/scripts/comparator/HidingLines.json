@@ -1,0 +1,12 @@
+{
+ "root": "Cases.HidingLines",
+ "challenge": "HidingLinesChallenge",
+ "solution": "HidingLinesSolution",
+ "prefixes": [
+  "Cases"
+ ],
+ "config": "comparator/HidingLines.config.json",
+ "theorems": [
+  "Cases.hidingLines_main"
+ ]
+}
