@@ -35,6 +35,13 @@ public import AnalysisToolkit.Determinantal.ProjectionKernel
 public import AnalysisToolkit.Disc.Area
 public import AnalysisToolkit.Disc.Hyperbolic
 public import AnalysisToolkit.Disc.PseudoHyperbolic
+public import AnalysisToolkit.FinitePerimeter.AsymptoticallyRadial
+public import AnalysisToolkit.FinitePerimeter.Constants
+public import AnalysisToolkit.FinitePerimeter.Defs
+public import AnalysisToolkit.FinitePerimeter.EssentialBoundary
+public import AnalysisToolkit.FinitePerimeter.Regularization
+public import AnalysisToolkit.FinitePerimeter.Representation
+public import AnalysisToolkit.FinitePerimeter.Weak
 public import AnalysisToolkit.Kernels.Fekete
 public import AnalysisToolkit.Kernels.FiniteDimensional
 public import AnalysisToolkit.Kernels.Frames
