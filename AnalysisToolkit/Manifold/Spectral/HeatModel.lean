@@ -13,11 +13,26 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 # Model computations for the approximate heat kernels
 
 Gaussian integrals in the model space, the extension by zero of a function read in a chart, and the
-metric, the volume density and cut-off functions in a chart.
+metric, the volume density and cut-off functions in a chart. Integrals in the model space are for
+the Haar measure `(finBasis ℝ E).addHaar`.
+
+## Main definitions
+
+* `gaussianMass E c`: the integral of `exp (-c ‖v‖²)`.
+* `chartLift I p y h`: the function `z ↦ h (φ_p z - y)` on the domain of the chart `φ_p` at `p`, and
+  `0` elsewhere.
+* `chartGram I p`, `chartDensity I p`: the Gram matrix of the metric and the density of the
+  Riemannian volume, as functions on the model space.
+* `IsChartCutoff r χ`: `χ` is a smooth function with values in `[0, 1]`, equal to `1` on the ball of
+  radius `r` and to `0` outside the ball of radius `2 r`.
 
 ## Implementation notes
 
 The measurable structure of the model space is the Borel one, installed locally.
+
+**Provenance.** `BeurlingLandau/Manifold/HeatModel.lean` of MR2956935 (same author, Apache-2.0);
+namespace changed, `gaussMass`, `chartG` and `chartRho` renamed to `gaussianMass`, `chartGram` and
+`chartDensity`, two auxiliary lemmas made private.
 -/
 
 @[expose] public section
@@ -45,15 +60,15 @@ section Model
 
 omit [TopologicalSpace H] in
 /-- A Gaussian function of the norm is integrable. -/
-lemma integrable_exp_neg_mul_norm_sq {c : ℝ} (hc : 0 < c) :
+private lemma integrable_exp_neg_mul_norm_sq {c : ℝ} (hc : 0 < c) :
     Integrable (fun v : E ↦ Real.exp (-c * ‖v‖ ^ 2)) (finBasis ℝ E).addHaar := by
   set e := finBasis ℝ E
   set B : ℝ := 1 + ∑ i, ‖LinearMap.toContinuousLinearMap (e.coord i)‖ ^ 2 with hB
   have hB0 : 0 < B := by positivity
-  have hQ : ∀ v, quadForm e 1 v ≤ B * ‖v‖ ^ 2 := by
+  have hQ : ∀ v, Matrix.toBilin e 1 v v ≤ B * ‖v‖ ^ 2 := by
     intro v
-    have h1 : quadForm e 1 v = ∑ i, e.repr v i ^ 2 := by
-      simp [quadForm, Matrix.one_apply, ite_mul, sq]
+    have h1 : Matrix.toBilin e 1 v v = ∑ i, e.repr v i ^ 2 := by
+      simp [Matrix.toBilin_apply, Matrix.one_apply, sq]
     have h2 : ∀ i, e.repr v i ^ 2 ≤ ‖LinearMap.toContinuousLinearMap (e.coord i)‖ ^ 2 * ‖v‖ ^ 2 :=
       fun i ↦ by
         rw [← mul_pow, ← sq_abs]
@@ -77,21 +92,22 @@ lemma integrable_exp_neg_mul_norm_sq {c : ℝ} (hc : 0 < c) :
   exact hQ v
 
 /-- `∫ exp (-c |v|²) dv`. -/
-noncomputable def gaussMass (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+noncomputable def gaussianMass (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] (c : ℝ) : ℝ :=
   ∫ v : E, Real.exp (-c * ‖v‖ ^ 2) ∂(finBasis ℝ E).addHaar
 
-/-- The integral `gaussMass` is nonnegative. -/
-lemma gaussMass_nonneg (c : ℝ) : 0 ≤ gaussMass E c :=
+/-- The integral `gaussianMass` is nonnegative. -/
+lemma gaussianMass_nonneg (c : ℝ) : 0 ≤ gaussianMass E c :=
   integral_nonneg fun _ ↦ Real.exp_nonneg _
 
 omit [TopologicalSpace H] in
-/-- The integral of `s^{-n/2} exp (-c |v|² / s)` does not depend on `s`. -/
+/-- The integral of `s^{-n/2} exp (-c |v|² / s)` does not depend on `s`: it is
+`gaussianMass E c`. -/
 lemma integral_scaled_exp {c s : ℝ} (hc : 0 < c) (hs : 0 < s) :
     Integrable (fun v : E ↦ s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-c * ‖v‖ ^ 2 / s))
       (finBasis ℝ E).addHaar ∧
     ∫ v : E, s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-c * ‖v‖ ^ 2 / s)
-      ∂(finBasis ℝ E).addHaar = gaussMass E c := by
+      ∂(finBasis ℝ E).addHaar = gaussianMass E c := by
   have hsq : 0 < √s := Real.sqrt_pos.2 hs
   have h : (fun v : E ↦ Real.exp (-c * ‖v‖ ^ 2 / s)) =
       fun v : E ↦ Real.exp (-c * ‖(√s)⁻¹ • v‖ ^ 2) := by
@@ -107,18 +123,18 @@ lemma integral_scaled_exp {c s : ℝ} (hc : 0 < c) (hs : 0 < s) :
       (fun v : E ↦ Real.exp (-c * ‖v‖ ^ 2)) hsq.le, smul_eq_mul, ← mul_assoc,
       Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hs.le, ← Real.rpow_add hs]
     have h0 : -(finrank ℝ E : ℝ) / 2 + 1 / 2 * (finrank ℝ E : ℝ) = 0 := by ring
-    rw [h0, Real.rpow_zero, one_mul, gaussMass]
+    rw [h0, Real.rpow_zero, one_mul, gaussianMass]
 
 /-- The first moment of a function with a Gaussian bound is `O(√s)`. -/
-lemma integral_norm_mul_le {c C : ℝ} (hc : 0 < c) (hC : 0 < C) :
+lemma exists_integral_norm_mul_le {c C : ℝ} (hc : 0 < c) (hC : 0 < C) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ s : ℝ, 0 < s → ∀ Γ : E → ℝ, Continuous Γ → (∀ v, 0 ≤ Γ v) →
       (∀ v, Γ v ≤ C * s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-c * ‖v‖ ^ 2 / s)) →
       Integrable (fun v ↦ ‖v‖ * Γ v) (finBasis ℝ E).addHaar ∧
       ∫ v, ‖v‖ * Γ v ∂(finBasis ℝ E).addHaar ≤ A * √s := by
   set m : ℝ := min 1 (c / 2)
   have hm0 : 0 < m := lt_min one_pos (by positivity)
-  have hJ := gaussMass_nonneg (E := E) (c / 2)
-  refine ⟨C * m⁻¹ * gaussMass E (c / 2), by positivity, fun s hs Γ hΓc hΓ0 hΓ ↦ ?_⟩
+  have hJ := gaussianMass_nonneg (E := E) (c / 2)
+  refine ⟨C * m⁻¹ * gaussianMass E (c / 2), by positivity, fun s hs Γ hΓc hΓ0 hΓ ↦ ?_⟩
   have hsq : 0 < √s := Real.sqrt_pos.2 hs
   obtain ⟨hint, hval⟩ := integral_scaled_exp (E := E) (half_pos hc) hs
   have hpt : ∀ v : E, ‖v‖ * Γ v ≤ C * m⁻¹ * √s *
@@ -340,13 +356,13 @@ lemma integral_eq_setIntegral_chart {U : Set E} (hUt : U ⊆ (extChartAt I p).ta
 end Lift
 
 /-- The Gram matrix of the metric in the chart at `p`. -/
-noncomputable def chartG (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
+noncomputable def chartGram (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
     [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     (p : M) (x : E) : Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ :=
   Riemannian.Tensor.chartGramMatrix (I := I) p ((extChartAt I p).symm x)
 
 /-- The density of the Riemannian volume in the chart at `p`. -/
-noncomputable def chartRho (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
+noncomputable def chartDensity (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
     [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     (p : M) (x : E) : ℝ :=
   chartVolumeDensity (I := I) p ((extChartAt I p).symm x)
@@ -376,15 +392,15 @@ variable {p : M}
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The Gram matrix of the metric is positive definite in the chart. -/
-lemma posDef_chartG {x : E} (hx : x ∈ (extChartAt I p).target) :
-    (chartG I p x).PosDef :=
+lemma posDef_chartGram {x : E} (hx : x ∈ (extChartAt I p).target) :
+    (chartGram I p x).PosDef :=
   Riemannian.Tensor.posDef_chartGramMatrix (I := I) p (extChartAt_symm_mem_baseSet p hx)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
   [MeasurableSpace M] [BorelSpace M] in
 /-- A function that is `C¹` near a point of `M` is `C¹` when read in the chart. -/
-lemma contDiffOn_chart {F : M → ℝ}
+private lemma contDiffOn_comp_chart {F : M → ℝ}
     (hF : ContMDiffOn I 𝓘(ℝ) 1 F (trivializationAt E (TangentSpace I) p).baseSet) :
     ContDiffOn ℝ 1 (fun x ↦ F ((extChartAt I p).symm x)) (extChartAt I p).target :=
   (hF.comp (contMDiffOn_extChartAt_symm p) fun _ hx ↦ extChartAt_symm_mem_baseSet p hx).contDiffOn
@@ -392,44 +408,45 @@ lemma contDiffOn_chart {F : M → ℝ}
 omit [I.Boundaryless]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The Gram matrix of the metric is `C¹` in the chart. -/
-lemma contDiffOn_chartG (i j : Fin (finrank ℝ E)) :
-    ContDiffOn ℝ 1 (fun x ↦ chartG I p x i j) (extChartAt I p).target := by
+lemma contDiffOn_chartGram (i j : Fin (finrank ℝ E)) :
+    ContDiffOn ℝ 1 (fun x ↦ chartGram I p x i j) (extChartAt I p).target := by
   have : IsManifold I (1 + 1) M := by
     rw [one_add_one_eq_two]
     infer_instance
-  exact contDiffOn_chart
+  exact contDiffOn_comp_chart
     (Riemannian.Tensor.contMDiffOn_chartGramMatrix_entry (I := I) (n := 1) p i j)
 
 omit [I.Boundaryless]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The volume density is `C¹` in the chart. -/
-lemma contDiffOn_chartRho : ContDiffOn ℝ 1 (chartRho I p) (extChartAt I p).target := by
+lemma contDiffOn_chartDensity : ContDiffOn ℝ 1 (chartDensity I p) (extChartAt I p).target := by
   have : IsManifold I (1 + 1) M := by
     rw [one_add_one_eq_two]
     infer_instance
-  exact contDiffOn_chart (contMDiffOn_chartVolumeDensity (I := I) (n := 1) p)
+  exact contDiffOn_comp_chart (contMDiffOn_chartVolumeDensity (I := I) (n := 1) p)
 
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The volume density is nonnegative. -/
-lemma chartRho_nonneg (x : E) : 0 ≤ chartRho I p x := chartVolumeDensity_nonneg p _
+lemma chartDensity_nonneg (x : E) : 0 ≤ chartDensity I p x := chartVolumeDensity_nonneg p _
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- Bounds for the volume density near the centre of the chart. -/
-lemma exists_chartRho_bounds {r : ℝ} (hr : 0 < r)
+lemma exists_chartDensity_bounds {r : ℝ} (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target) :
     ∃ R m L : ℝ, 0 ≤ R ∧ 0 < m ∧ 0 ≤ L ∧
-      (∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r), chartRho I p x ≤ R) ∧
-      (∀ x ∈ Metric.closedBall (extChartAt I p p) r, m ≤ chartRho I p x) ∧
+      (∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r), chartDensity I p x ≤ R) ∧
+      (∀ x ∈ Metric.closedBall (extChartAt I p p) r, m ≤ chartDensity I p x) ∧
       ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
         ∀ y ∈ Metric.closedBall (extChartAt I p p) (4 * r),
-          |chartRho I p x - chartRho I p y| ≤ L * ‖x - y‖ := by
+          |chartDensity I p x - chartDensity I p y| ≤ L * ‖x - y‖ := by
   set c := extChartAt I p p
   have hKU : Metric.closedBall c r ⊆ Metric.closedBall c (4 * r) :=
     Metric.closedBall_subset_closedBall (by linarith)
   have hUc : IsCompact (Metric.closedBall c (4 * r)) := isCompact_closedBall _ _
-  have hρs := contDiffOn_chartRho (I := I) (p := p)
-  have hρc : ContinuousOn (chartRho I p) (Metric.closedBall c (4 * r)) := hρs.continuousOn.mono hUt
+  have hρs := contDiffOn_chartDensity (I := I) (p := p)
+  have hρc : ContinuousOn (chartDensity I p) (Metric.closedBall c (4 * r)) :=
+    hρs.continuousOn.mono hUt
   obtain ⟨R, hR⟩ := hUc.exists_bound_of_continuousOn hρc
   have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR c (Metric.mem_closedBall_self (by positivity)))
   obtain ⟨m, hm0, hm⟩ := (isCompact_closedBall c r).exists_forall_le' (a := (0 : ℝ))
@@ -440,7 +457,7 @@ lemma exists_chartRho_bounds {r : ℝ} (hr : 0 < r)
   refine ⟨R, m, max L 0, hR0, hm0, le_max_right _ _,
     fun x hx ↦ (le_abs_self _).trans (hR x hx), hm, fun x hx y hy ↦ ?_⟩
   exact (convex_closedBall c (4 * r)).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-    (f := chartRho I p)
+    (f := chartDensity I p)
     (fun z hz ↦ (hρs.contDiffAt ((isOpen_extChartAt_target p).mem_nhds (hUt hz))).differentiableAt
       one_ne_zero) (fun z hz ↦ (hL z hz).trans (le_max_left _ _)) hy hx
 
@@ -450,11 +467,11 @@ lemma integral_mul_chartLift {U : Set E} (hUm : MeasurableSet U)
     (hUt : U ⊆ (extChartAt I p).target) {y : E} {a : ℝ} (hball : Metric.closedBall y a ⊆ U)
     {h : E → ℝ} (hh : ∀ v, a < ‖v‖ → h v = 0) {F : ℝ → ℝ} (hF0 : F 0 = 0) (f : M → ℝ) :
     ∫ z, f z * F (chartLift I p y h z) ∂riemannianVolume I M =
-      ∫ x in U, chartRho I p x * (f ((extChartAt I p).symm x) * F (h (x - y)))
+      ∫ x in U, chartDensity I p x * (f ((extChartAt I p).symm x) * F (h (x - y)))
         ∂(finBasis ℝ E).addHaar := by
   rw [integral_eq_setIntegral_chart (I := I) (p := p) hUt]
   · refine setIntegral_congr_fun hUm fun x hx ↦ ?_
-    rw [chartLift_symm (hUt hx), chartRho]
+    rw [chartLift_symm (hUt hx), chartDensity]
   · intro z hz
     have h0 : chartLift I p y h z ≠ 0 := fun h0 ↦ hz (by rw [h0, hF0, mul_zero])
     obtain ⟨h1, h2⟩ := mem_of_chartLift_ne_zero hh h0
