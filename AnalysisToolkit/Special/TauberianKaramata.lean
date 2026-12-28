@@ -27,8 +27,6 @@ hence for polynomials, continuous functions, and `q(u) = u⁻¹ 1_{u ≥ 1/e}`, 
 function. The two continuous approximations of the last one are `(max u e⁻²)⁻¹` times a piecewise
 linear function of `u`.
 
-`Spectral.karamata_uniform` is another name of `karamata_tauberian_uniform`.
-
 **Provenance.** MR2956935, `BeurlingLandau/Karamata.lean` (same author, Apache-2.0). Changes: names
 of the library, long proofs divided, the statement for one family of weights is new.
 -/
@@ -163,8 +161,7 @@ private theorem unifLim_monomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι �
 
 /-- `UnifLim` is stable under sums of continuous functions. -/
 private theorem unifLim_add {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
-    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
-    (hγ : 0 < γ)
+    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i) (hγ : 0 < γ)
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
     {p q : ℝ → ℝ} (hp : Continuous p) (hq : Continuous q) (gp : UnifLim a x κ γ p)
     (gq : UnifLim a x κ γ q) : UnifLim a x κ γ (fun u ↦ p u + q u) := by
@@ -189,8 +186,7 @@ private theorem unifLim_add {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → �
 
 /-- `UnifLim` holds for polynomials. -/
 private theorem unifLim_polynomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
-    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
-    (hγ : 0 < γ)
+    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i) (hγ : 0 < γ)
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
     (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
       |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η)
@@ -553,7 +549,6 @@ theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : �
       mul_nonneg (Real.rpow_nonneg (by linarith) _)
         (tsum_nonneg fun i ↦ mul_nonneg (ha _ _) (Real.exp_pos _).le)
     linarith [H'.2]
-  -- conclusion
   obtain ⟨t₀, ht₀, H⟩ := unifLim_step ha hx hγ hκ hsum h η hη
   refine ⟨2 / t₀, div_pos two_pos ht₀, fun X hX y ↦ ?_⟩
   have hX0 : 0 < X := (div_pos two_pos ht₀).trans_le hX
@@ -597,6 +592,7 @@ theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a 
   rw [Real.dist_eq, e, abs_div, abs_of_pos hXγ, div_lt_iff₀ hXγ]
   exact (H X hX ()).trans_lt (mul_lt_mul_of_pos_right (half_lt_self hε) hXγ)
 
+/-- Another name of `karamata_tauberian_uniform`. -/
 alias Spectral.karamata_uniform := karamata_tauberian_uniform
 
 end AnalysisToolkit
