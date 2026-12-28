@@ -11,10 +11,19 @@ public import AnalysisToolkit.Manifold.Hausdorff
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
-# The function `H` near the total volume of a compact manifold
+# The isoperimetric profile near the total volume of a compact manifold
 
-On a compact manifold of dimension at least `2`, the complements of small balls show that
-`H(x) ≤ C (|M| - x)` near `|M|`. So the solutions of (1.3) do not reach the value `|M|`.
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.exists_le_mul_sub`: on a compact
+  Riemannian manifold of dimension at least `2`, a function `h` for which the isoperimetric
+  inequality holds satisfies `h x ≤ C (V - x)` for `x` near the total volume `V`.
+
+The sets tested are the complements of small coordinate balls. With
+`AnalysisToolkit.RiemannianManifold.IsRegularProfile.exists_le_integral_div` this shows that a
+solution of `g' = -h(g) / (c g)` does not reach the value `V` in finite time.
+
+**Provenance.** MR4929479, `Monotonicity/Profile.lean`; long proof divided.
 -/
 
 @[expose] public section
@@ -215,8 +224,27 @@ private lemma hasSmoothBoundary_compl_ball [T2Space M] {F : Type*} [NormedAddCom
       have := mem_closedBall_iff_norm.1 hw
       nlinarith [norm_nonneg (w - y₀)]
 
-/-- A family of small closed sets around a point: the volumes of the complements take all values
-near `|M|`, and the boundaries have small area. -/
+/-- A continuous function `f ≥ 0` on `[0, R)` with `f a ≤ C aⁿ`, `n ≠ 0`, takes every value
+`t ∈ (0, f ρ₁)`, `ρ₁ < R`, at a point of `(0, ρ₁]`. -/
+private lemma exists_pos_radius {f : ℝ → ℝ} {C R ρ₁ t : ℝ} {n : ℕ} (hn : n ≠ 0) (hρ₁ : 0 < ρ₁)
+    (hρ₁R : ρ₁ < R) (hcont : ∀ ρ < R, ContinuousAt f ρ) (hf : ∀ a, 0 ≤ a → a ≤ R → f a ≤ C * a ^ n)
+    (ht : t ∈ Ioo 0 (f ρ₁)) : ∃ ρ, 0 < ρ ∧ ρ ≤ ρ₁ ∧ f ρ = t := by
+  obtain ⟨a, ⟨haρ, haf⟩, ha0⟩ : ∃ a, (a < ρ₁ ∧ C * a ^ n < t) ∧ 0 < a := by
+    have h1 : Tendsto (fun a : ℝ ↦ C * a ^ n) (𝓝 0) (𝓝 0) := by
+      have : Continuous fun a : ℝ ↦ C * a ^ n := by fun_prop
+      simpa [zero_pow hn] using this.tendsto 0
+    have h0 : ∀ᶠ a in 𝓝 (0 : ℝ), a < ρ₁ := Iio_mem_nhds hρ₁
+    have h2 := h0.and (h1.eventually_lt_const ht.1)
+    exact ((h2.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin :
+      ∀ᶠ a in 𝓝[>] (0 : ℝ), _).exists
+  obtain ⟨ρ, hρ, hfρ⟩ : t ∈ f '' Icc a ρ₁ := by
+    refine intermediate_value_Icc haρ.le (fun ρ hρ ↦ (hcont ρ
+      (hρ.2.trans_lt hρ₁R)).continuousWithinAt) ⟨?_, ht.2.le⟩
+    exact (hf a ha0.le (haρ.le.trans hρ₁R.le)).trans haf.le
+  exact ⟨ρ, ha0.trans_le hρ.1, hρ.2, hfρ⟩
+
+/-- On a compact manifold of dimension at least `2` there are open sets with smooth boundary whose
+volume is `|M| - t`, for all small `t > 0`, and whose boundary has area at most `√(K t)`. -/
 private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ finrank ℝ E) :
     ∃ K > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ t ∈ Ioo 0 δ, ∃ A : Set M, IsOpen A ∧ HasSmoothBoundary I A ∧
       riemannianVolume I M A = riemannianVolume I M univ - ENNReal.ofReal t ∧
@@ -264,21 +292,11 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
     have : 0 < w.toReal * ρ₁ ^ n := by positivity
     exact pos_of_mul_pos_right (this.trans_le h) (by positivity)
   refine ⟨C₁ ^ 2 * 2 ^ n / w.toReal, by positivity, f ρ₁, hfρ₁, fun t ht ↦ ?_⟩
-  obtain ⟨a, ⟨haρ, haf⟩, ha0⟩ : ∃ a, (a < ρ₁ ∧ 2 ^ n * w.toReal * a ^ n < t) ∧ 0 < a := by
-    have h1 : Tendsto (fun a : ℝ ↦ 2 ^ n * w.toReal * a ^ n) (𝓝 0) (𝓝 0) := by
-      have : Continuous fun a : ℝ ↦ 2 ^ n * w.toReal * a ^ n := by fun_prop
-      simpa [zero_pow (by omega : n ≠ 0)] using this.tendsto 0
-    have h0 : ∀ᶠ a in 𝓝 (0 : ℝ), a < ρ₁ := Iio_mem_nhds (by positivity)
-    have h2 := h0.and (h1.eventually_lt_const ht.1)
-    exact ((h2.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin :
-      ∀ᶠ a in 𝓝[>] (0 : ℝ), _).exists
   have hρ₁R : ρ₁ < R := by linarith
-  obtain ⟨ρ, hρ, hfρ⟩ : t ∈ f '' Icc a ρ₁ := by
-    refine intermediate_value_Icc haρ.le (fun ρ hρ ↦ (hcont ρ
-      (hρ.2.trans_lt hρ₁R)).continuousWithinAt) ⟨?_, ht.2.le⟩
-    exact (hbounds a ha0.le (haρ.le.trans hρ₁R.le)).1.trans haf.le
-  have hρ0 : 0 < ρ := ha0.trans_le hρ.1
-  have hρR : ρ ≤ R := hρ.2.trans hρ₁R.le
+  obtain ⟨ρ, hρ0, hρρ₁, hfρ⟩ := exists_pos_radius (f := f) (C := 2 ^ n * w.toReal)
+    (by omega : n ≠ 0) (by positivity : 0 < ρ₁) hρ₁R hcont
+    (fun a ha haR ↦ (hbounds a ha haR).1) ht
+  have hρR : ρ ≤ R := hρρ₁.trans hρ₁R.le
   obtain ⟨hsm, hfr⟩ := hasSmoothBoundary_compl_ball φ hφ hφs hρ0 (hsub ρ hρR)
   refine ⟨(B ρ)ᶜ, (hBc ρ hρR).isOpen_compl, hsm, ?_, ?_⟩
   · rw [measure_compl (hBc ρ hρR).measurableSet (measure_ne_top _ _), ← hfρ,
@@ -302,9 +320,11 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
     _ ≤ C₁ ^ 2 * (2 ^ n * t) := by gcongr
     _ = _ := by ring
 
-/-- On a compact manifold of dimension at least `2`, `H(x) ≤ C (|M| - x)` for `x` near `|M|`. -/
+/-- **The profile near the total volume.** On a compact manifold of dimension at least `2`, if the
+isoperimetric inequality holds with `h`, then `h x ≤ C (|M| - x)` for `x ∈ (0, |M|)` near `|M|`. -/
 theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
-    (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ} (hiso : IsoperimetricInequality I (riemannianVolume I M) h) :
+    (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ}
+    (hiso : IsoperimetricInequality I (riemannianVolume I M) h) :
     ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ massInterval (riemannianVolume I M univ),
       (riemannianVolume I M univ).toReal - δ < x →
       h x ≤ C * ((riemannianVolume I M univ).toReal - x) := by
