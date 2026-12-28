@@ -177,6 +177,15 @@ private theorem tsum_kernel {H : ℝ → ℝ} (hH : ∀ x, 1 ≤ |x| → H x = 0
 
 variable [OpensMeasurableSpace M]
 
+/-- The separation of the supports of the two smoothed functions, for radii `r ≤ c / (4 L)`. -/
+private theorem threshold_le_dist_sub {c L d r : ℝ} (hc : 0 < c) (hL : 0 < L) (hr : 4 * r ≤ c / L) :
+    c * (L * d / c - 5 - 2 / c) / L ≤ d - (2 * c / L + 2 * r + 2 / L) - (2 * c / L + 2 * r) := by
+  have e : c * (L * d / c - 5 - 2 / c) / L = d - 5 * (c / L) - 2 / L := by
+    field_simp
+  have : 0 ≤ c / L := div_nonneg hc.le hL.le
+  rw [e, mul_div_assoc]
+  linarith
+
 /-- **Decay of the kernels of multipliers** from finite propagation speed: for a complete system
 with speed `c` and the sup bound in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier
 tails of order `N`, then
@@ -213,15 +222,9 @@ theorem kernel_decay_of_hasFourierTail [μ.IsOpenPosMeasure] {c : ℝ} (hcomp : 
   obtain ⟨X, hX, hXc, hXs, hXn⟩ := hsm z
   obtain ⟨Y, hY, hYc, hYs, hYn⟩ := hsm w
   have hT : c * (L * dist z w / c - 5 - 2 / c) / L
-      ≤ dist z w - (2 * c / L + 2 * (1 / n)) - (2 * c / L + 2 * (1 / n)) := by
-    have h1 := four_div_le hc hL0 hn0 hnL
-    have e : c * (L * dist z w / c - 5 - 2 / c) / L
-        = dist z w - 5 * (c / L) - 2 / L := by
-      field_simp
-    have h2 : 0 ≤ 2 / L := div_nonneg zero_le_two hL0.le
-    have : 0 ≤ c / L := div_nonneg hc.le hL0.le
-    rw [e, mul_div_assoc]
-    linarith
+      ≤ dist z w - (2 * c / L + 2 * (1 / n)) - (2 * c / L + 2 * (1 / n)) :=
+    (threshold_le_dist_sub hc hL0 (four_div_le hc hL0 hn0 hnL)).trans
+      (by linarith [div_nonneg zero_le_two hL0.le])
   have key := hcomp.abs_tsum_le_of_hasPropagation (G := G) hc hprop hgi (fun x ↦ rfl) hL0
     hX hY hXs hYs
     (P := P) (α := 1) zero_le_one (by rwa [one_pow, mul_one]) hYn hT
@@ -284,14 +287,7 @@ private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
   have hDs : ∀ x, (X - X') x ≠ 0 → dist z x < 2 * c / L + 2 * r + 2 / L :=
     dist_lt_of_sub_ne_zero hXs hXs' (div_pos two_pos hL0).le
       (hzz.trans (div_le_div_of_nonneg_right one_le_two hL0.le))
-  have hT : c * (L * dist z w / c - 5 - 2 / c) / L
-      ≤ dist z w - (2 * c / L + 2 * r + 2 / L) - (2 * c / L + 2 * r) := by
-    have e : c * (L * dist z w / c - 5 - 2 / c) / L
-        = dist z w - 5 * (c / L) - 2 / L := by
-      field_simp
-    have : 0 ≤ c / L := div_nonneg hc.le hL0.le
-    rw [e, mul_div_assoc]
-    linarith
+  have hT := threshold_le_dist_sub (d := dist z w) hc hL0 hrL
   have key := hcomp.abs_tsum_le_of_hasPropagation (G := G) hc hprop hgi (fun x ↦ rfl) hL0
     (hX.sub hX') hY hDs hYs (P := P) (α := L * δ) (mul_pos hL0 hδ0).le (hnorm' _ (hX.sub hX') hDc)
     (hnorm Y hY hYc) hT
@@ -316,6 +312,43 @@ private theorem abs_sum_coef_sub_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
   exact key.trans (mul_le_mul_of_nonneg_left ((htail _).trans
     (one_div_threshold_le hc hL0.le dist_nonneg N hJ.le)) (mul_nonneg hP0 (mul_pos hL0 hδ0).le))
 
+/-- The `L²` norms of the smoothed normalised indicators of a ball and of the difference of two
+balls, from the sup and Lipschitz bounds. -/
+private theorem exists_integral_sq_indicator_le [μ.IsOpenPosMeasure] (hcomp : S.IsComplete) {m : ℕ}
+    (hsup : S.HasSupBound m) (hlip : S.HasLipschitzBound m) {η Φ : ℝ → ℝ}
+    (hΦ : IsLocalizer η Φ) :
+    ∃ Q : ℝ, 0 < Q ∧ ∀ L : ℝ, 1 ≤ L → ∀ (z z' w : M) (r : ℝ),
+      (∀ X : M → ℝ, MemLp X 2 μ →
+        (∀ i, S.coef X i = Φ (S.freq i / L) * S.coef (normalizedIndicator μ w r) i) →
+          ∫ x, X x ^ 2 ∂μ ≤ Q * L ^ m) ∧
+      ∀ X : M → ℝ, MemLp X 2 μ →
+        (∀ i, S.coef X i = Φ (S.freq i / L) *
+          S.coef (normalizedIndicator μ z r - normalizedIndicator μ z' r) i) →
+          ∫ x, X x ^ 2 ∂μ ≤ Q * L ^ m * (L * (dist z z' + 2 * r)) ^ 2 := by
+  obtain ⟨Cs, hCs, hs⟩ := hsup
+  obtain ⟨Cl, hCl, hl⟩ := hlip
+  obtain ⟨Cn, hCn, hn⟩ := hcomp.exists_integral_sq_le hΦ m
+  obtain ⟨Cn', -, hn'⟩ := hcomp.exists_integral_sq_le hΦ (m + 2)
+  set Q : ℝ := max (Cn * Cs) (Cn' * Cl)
+  have hQ0 : 0 < Q := lt_max_of_lt_left (mul_pos hCn hCs)
+  refine ⟨Q, hQ0, fun L hL z z' w r ↦ ?_⟩
+  have hL0 : 0 < L := by linarith
+  refine ⟨fun Y hY hYc ↦ ?_, fun X hX hXc ↦ ?_⟩
+  · refine (hn L Cs hL _ Y hY hYc fun Λ hΛ F hF ↦
+      sum_coef_normalizedIndicator_le hCs.le hs w _ hΛ hF).trans ?_
+    exact mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hL0.le _)
+  · set δ : ℝ := dist z z' + 2 * r with hδ
+    have h1 := hn' L (Cl * δ ^ 2) hL _ X hX hXc
+      fun Λ hΛ F hF ↦ by
+        refine (sum_coef_normalizedIndicator_sub_le hCl.le hl z z' _ hΛ hF).trans_eq ?_
+        rw [hδ]
+        ring
+    refine h1.trans ?_
+    have e1 : Cn' * (Cl * δ ^ 2) * L ^ (m + 2) = (Cn' * Cl) * (L ^ m * (L * δ) ^ 2) := by ring
+    rw [e1, mul_assoc Q]
+    exact mul_le_mul_of_nonneg_right (le_max_right _ _)
+      (mul_nonneg (pow_nonneg hL0.le _) (sq_nonneg _))
+
 /-- **Lipschitz bound of the kernels of multipliers**: for a complete system with speed `c` and the
 sup and Lipschitz bounds in dimension `m`, if `H` vanishes for `1 ≤ |x|` and has Fourier tails of
 order `N`, then for `1 ≤ L` and `d(z, z') ≤ 1 / L` the difference of the kernels at `(z, w)` and
@@ -329,12 +362,7 @@ theorem kernel_lipschitz_of_hasFourierTail [μ.IsOpenPosMeasure] {c : ℝ} (hcom
   wlog hc : 0 < c generalizing c
   · exact this (hprop.mono (le_max_left c 1)) (lt_max_of_lt_right one_pos)
   obtain ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩ := hHN
-  obtain ⟨Cs, hCs, hs⟩ := hsup
-  obtain ⟨Cl, hCl, hl⟩ := hlip
-  obtain ⟨Cn, hCn, hn⟩ := hcomp.exists_integral_sq_le hΦ m
-  obtain ⟨Cn', -, hn'⟩ := hcomp.exists_integral_sq_le hΦ (m + 2)
-  set Q : ℝ := max (Cn * Cs) (Cn' * Cl)
-  have hQ0 : 0 < Q := lt_max_of_lt_left (mul_pos hCn hCs)
+  obtain ⟨Q, hQ0, hQ⟩ := exists_integral_sq_indicator_le hcomp hsup hlip hΦ
   refine ⟨Q * (J * (6 * c + 3) ^ N), by positivity, fun L hL z z' w hzz ↦ ?_⟩
   have hL0 : 0 < L := by linarith
   set P : ℝ := Q * L ^ m with hP
@@ -361,22 +389,8 @@ theorem kernel_lipschitz_of_hasFourierTail [μ.IsOpenPosMeasure] {c : ℝ} (hcom
     have hnL : 4 * L / c ≤ n := hn₀.trans (Nat.cast_le.2 hnn)
     have hn0 : (0 : ℝ) < n := lt_of_lt_of_le (div_pos (by linarith) hc) hnL
     have hr : (0 : ℝ) < 1 / n := one_div_pos.2 hn0
-    refine abs_sum_coef_sub_le hc hcomp hprop hH hΦ hgi hHg hJ htail hL hP0 hzz hr
-      (four_div_le hc hL0 hn0 hnL) (fun Y hY hYc ↦ ?_) (fun X hX hXc ↦ ?_)
-    · refine (hn L Cs hL _ Y hY hYc fun Λ hΛ F hF ↦
-        sum_coef_normalizedIndicator_le hCs.le hs w _ hΛ hF).trans ?_
-      exact mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hL0.le _)
-    · set δ : ℝ := dist z z' + 2 * (1 / n) with hδ
-      have h1 := hn' L (Cl * δ ^ 2) hL _ X hX hXc
-        fun Λ hΛ F hF ↦ by
-          refine (sum_coef_normalizedIndicator_sub_le hCl.le hl z z' _ hΛ hF).trans_eq ?_
-          rw [hδ]
-          ring
-      refine h1.trans ?_
-      have e1 : Cn' * (Cl * δ ^ 2) * L ^ (m + 2) = (Cn' * Cl) * (L ^ m * (L * δ) ^ 2) := by ring
-      rw [e1, hP, mul_assoc Q]
-      exact mul_le_mul_of_nonneg_right (le_max_right _ _)
-        (mul_nonneg (pow_nonneg hL0.le _) (sq_nonneg _))
+    exact abs_sum_coef_sub_le hc hcomp hprop hH hΦ hgi hHg hJ htail hL hP0 hzz hr
+      (four_div_le hc hL0 hn0 hnL) (hQ L hL z z' w _).1 (hQ L hL z z' w _).2
   refine hfin.trans_eq ?_
   rw [hP]
   ring
