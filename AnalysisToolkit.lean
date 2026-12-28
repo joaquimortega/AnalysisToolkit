@@ -42,6 +42,13 @@ public import AnalysisToolkit.FinitePerimeter.EssentialBoundary
 public import AnalysisToolkit.FinitePerimeter.Regularization
 public import AnalysisToolkit.FinitePerimeter.Representation
 public import AnalysisToolkit.FinitePerimeter.Weak
+public import AnalysisToolkit.GaussianAnalytic.Basic
+public import AnalysisToolkit.GaussianAnalytic.Law
+public import AnalysisToolkit.GaussianAnalytic.LogCovariance
+public import AnalysisToolkit.GaussianAnalytic.LogMoments
+public import AnalysisToolkit.GaussianAnalytic.MeanVariance
+public import AnalysisToolkit.GaussianAnalytic.SimpleZeros
+public import AnalysisToolkit.GaussianAnalytic.Zeros
 public import AnalysisToolkit.Kernels.Fekete
 public import AnalysisToolkit.Kernels.FiniteDimensional
 public import AnalysisToolkit.Kernels.Frames
