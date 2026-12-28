@@ -204,7 +204,7 @@ theorem IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le (h : IsLaplaceEigenba
         C * L ^ (d + 2) * ∑ i ∈ F, a i ^ 2 := by
   have := metrizableSpace_of_compact d M
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
-  obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).exists_gradient_le
+  obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).exists_norm_mgradient_sq_le
   refine ⟨C, hC, fun L hL F hF a x ↦ ?_⟩
   have := hb L hL _ (SpectralSystem.sum_mem_bandlimited _ a) x
   rw [(h.spectralSystem hV).integral_sq_sum L a, idx_spectralSystem h hV (by linarith) hF,

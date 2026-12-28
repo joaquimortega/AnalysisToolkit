@@ -24,7 +24,7 @@ Local facts on a Riemannian manifold without boundary, with Tau Ceti's `mgradien
 ## Main results
 
 * `sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`: the divergence form
-  
+
   `∑ ∂_k (√|g| g^{kj} ∂_j (f ∘ φ⁻¹)) = √|g| Δ f`.
 * `exists_laplaceBeltrami_chart`: `Δ f = ∑ g^{ij} ∂_i ∂_j F + ∑ b_j ∂_j F` with `F = f ∘ φ⁻¹` and
   `b` continuous.
