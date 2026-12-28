@@ -12,35 +12,109 @@ definitions (a hint for the unfolding, which is not part of their meaning), and 
 -/
 
 namespace AddCircle end AddCircle
+namespace AnalysisToolkit.RiemannianManifold end AnalysisToolkit.RiemannianManifold
+namespace BoundedContinuousFunction end BoundedContinuousFunction
 namespace Bundle end Bundle
 namespace Complex end Complex
 namespace ComplexOrder end ComplexOrder
 namespace ContDiff end ContDiff
+namespace ContinuousLinearMap end ContinuousLinearMap
 namespace Distribution end Distribution
 namespace ENNReal end ENNReal
+namespace EuclideanSpace end EuclideanSpace
 namespace Filter end Filter
 namespace Finset end Finset
 namespace FourierTransform end FourierTransform
 namespace Function end Function
+namespace InnerProductGeometry end InnerProductGeometry
 namespace InnerProductSpace end InnerProductSpace
 namespace Interval end Interval
+namespace LineDeriv end LineDeriv
 namespace Manifold end Manifold
 namespace Matrix end Matrix
 namespace MatrixOrder end MatrixOrder
 namespace MeasureTheory end MeasureTheory
 namespace Metric end Metric
 namespace Module end Module
+namespace MulOpposite end MulOpposite
 namespace NNReal end NNReal
 namespace Nat end Nat
 namespace Pointwise end Pointwise
 namespace Polynomial end Polynomial
 namespace ProbabilityTheory end ProbabilityTheory
 namespace Real end Real
+namespace RiemannianManifold end RiemannianManifold
 namespace SchwartzMap end SchwartzMap
 namespace Set end Set
+namespace Spectral end Spectral
+namespace SphereRiesz end SphereRiesz
+namespace SphereRotation end SphereRotation
 namespace TauCeti end TauCeti
+namespace TauCeti.Manifold end TauCeti.Manifold
+namespace TauCeti.OrthogonalPolynomials end TauCeti.OrthogonalPolynomials
+namespace TauCeti.Probability end TauCeti.Probability
+namespace TestFunction end TestFunction
 namespace TopologicalSpace end TopologicalSpace
 namespace Topology end Topology
+namespace UpperHalfPlane end UpperHalfPlane
+
+run_cmd do
+  let source := `AnalysisToolkit.Analysis.Cutoff
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Filter Metric Set
+
+open scoped Topology ContDiff
+
+namespace AnalysisToolkit
+
+@[expose] public section Definitions
+
+/-- The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`,
+nonincreasing (for `a < b`). It is a function on `ℝ`, to be composed with `|z|²`. -/
+noncomputable def smoothCutoff (a b t : ℝ) : ℝ := 1 - Real.smoothTransition ((t - a) / (b - a))
+
+end Definitions
+
+variable {a b : ℝ}
+
+/-- **Cut-off between two concentric balls.** There is a constant `C`, which does not depend on the
+space (in a given universe), the centre `c` or the radii, such that for `r < R` some smooth function
+`χ` with values in `[0, 1]` is `1` on `closedBall c r`, is supported in `closedBall c R`, and
+satisfies `‖∇χ‖ ≤ C / (R - r)`, `‖∇²χ‖ ≤ C / (R - r)²` and `‖∇χ‖² ≤ C χ / (R - r)²`. -/
+theorem exists_contDiff_cutoff_closedBall : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (c : E) {r R : ℝ},
+      r < R → ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
+        EqOn χ 1 (closedBall c r) ∧ tsupport χ ⊆ closedBall c R ∧
+        ∀ x, ‖fderiv ℝ χ x‖ ≤ C / (R - r) ∧ ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ C / (R - r) ^ 2 ∧
+          ‖fderiv ℝ χ x‖ ^ 2 ≤ C * χ x / (R - r) ^ 2 := by
+  sorry
+
+/-- **Exhausting sequence of cut-offs.** There is a constant `C`, which does not depend on the
+space (in a given universe), such that on every real inner product space there are smooth functions
+`χ k` with values in `[0, 1]`, equal to `1` on the closed ball of radius `k + 1` and supported in
+that of radius `2 (k + 1)`, with `‖∇χₖ‖ ≤ C / (k + 1)`, `‖∇²χₖ‖ ≤ C / (k + 1)²` and
+`‖∇χₖ‖² ≤ C χₖ / (k + 1)²`. In finite dimension the `χ k` therefore have compact support. -/
+theorem exists_contDiff_cutoff_seq : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E],
+      ∃ χ : ℕ → E → ℝ, (∀ k, ContDiff ℝ ∞ (χ k)) ∧
+        (∀ k : ℕ, tsupport (χ k) ⊆ closedBall 0 (2 * (k + 1))) ∧
+        (∀ k x, χ k x ∈ Icc (0 : ℝ) 1) ∧ (∀ k : ℕ, EqOn (χ k) 1 (closedBall 0 (k + 1))) ∧
+        ∀ (k : ℕ) x, ‖fderiv ℝ (χ k) x‖ ≤ C / (k + 1) ∧
+          ‖fderiv ℝ (fderiv ℝ (χ k)) x‖ ≤ C / (k + 1) ^ 2 ∧
+          ‖fderiv ℝ (χ k) x‖ ^ 2 ≤ C * χ k x / (k + 1) ^ 2 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
 
 run_cmd do
   let source := `AnalysisToolkit.CirclePolynomials.Bernstein
@@ -202,6 +276,417 @@ end
 end
 
 run_cmd do
+  let source := `TauCeti.LinearAlgebra.Complex.Module
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace LinearMap
+
+/-- A real-linear map out of the complex plane is evaluated in the real basis `(1,I)`. -/
+theorem apply_eq_re_smul_one_add_im_smul_I {F : Type*} [AddCommMonoid F] [Module ℝ F]
+    (L : ℂ →ₗ[ℝ] F) (z : ℂ) : L z = z.re • L 1 + z.im • L Complex.I := by
+  -- Fold the right side into `L` of the real-basis expansion `z.re • 1 + z.im • I = z`.
+  rw [← map_smul, ← map_smul, ← map_add]
+  simp
+
+end LinearMap
+
+namespace Complex
+
+/-- Decompose a complex scalar action into its real and imaginary parts. -/
+@[simp]
+lemma re_smul_add_im_smul {V : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V]
+    [IsScalarTower ℝ ℂ V] (z : ℂ) (v : V) :
+    z.re • v + z.im • (I • v) = z • v := by
+  simpa only [LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, one_smul]
+    using (LinearMap.apply_eq_re_smul_one_add_im_smul_I
+      ((LinearMap.toSpanSingleton ℂ V v).restrictScalars ℝ) z).symm
+
+end Complex
+
+section ComplexOfMapISmul
+
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V]
+  [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
+
+namespace LinearMap
+
+/-- A real-linear map between complex modules that commutes with multiplication by `I` is
+complex linear: `u (z • v) = z • u v`. -/
+theorem map_smul_of_map_I_smul (u : V →ₗ[ℝ] W) (h : ∀ v, u (Complex.I • v) = Complex.I • u v)
+    (z : ℂ) (v : V) : u (z • v) = z • u v := by
+  -- Split `z • v` into real multiples of `v` and `I • v`.
+  rw [← Complex.re_smul_add_im_smul z v, map_add, map_smul, map_smul, h,
+    Complex.re_smul_add_im_smul]
+
+/-- A real-linear map between complex modules that commutes with multiplication by `I`, as a
+complex-linear map. -/
+def complexOfMapISmul (u : V →ₗ[ℝ] W) (h : ∀ v, u (Complex.I • v) = Complex.I • u v) :
+    V →ₗ[ℂ] W where
+  toFun := u
+  map_add' := u.map_add
+  map_smul' := u.map_smul_of_map_I_smul h
+
+@[simp]
+theorem coe_complexOfMapISmul (u : V →ₗ[ℝ] W) (h : ∀ v, u (Complex.I • v) = Complex.I • u v) :
+    ⇑(u.complexOfMapISmul h) = u :=
+  funext fun _ ↦ rfl
+
+end LinearMap
+
+end ComplexOfMapISmul
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Normed.Module.Ball.Action
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace TauCeti
+
+open Metric MulOpposite
+
+open scoped RightActions
+
+namespace Sphere
+
+/-- The coercion of Mathlib's action of the unit sphere of a normed field `𝕜` on a sphere of a
+normed `𝕜`-space is scalar multiplication in the ambient space. -/
+@[simp]
+theorem coe_sphere_smul {𝕜 F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {r : ℝ} (c : sphere (0 : 𝕜) 1) (x : sphere (0 : F) r) :
+    ((c • x : sphere (0 : F) r) : F) = (c : 𝕜) • (x : F) :=
+  (rfl)
+
+end Sphere
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Geometry.Sphere.LinearIsometry
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Metric Module
+
+namespace LinearIsometryEquiv
+
+section Seminormed
+
+variable {R E F G : Type*} [Semiring R]
+
+variable [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [SeminormedAddCommGroup G]
+
+variable [Module R E] [Module R F] [Module R G]
+
+/-- A linear isometry equivalence preserves the unit sphere: it maps unit vectors to unit vectors,
+and nothing else to unit vectors. -/
+theorem map_mem_unitSphere_iff (e : E ≃ₗᵢ[R] F) (x : E) :
+    e x ∈ sphere (0 : F) 1 ↔ x ∈ sphere (0 : E) 1 := by
+  simp
+
+/-- A linear isometry equivalence restricts to an equivalence of the corresponding unit spheres. -/
+def unitSphereEquiv (e : E ≃ₗᵢ[R] F) : sphere (0 : E) 1 ≃ sphere (0 : F) 1 :=
+  e.toEquiv.subtypeEquiv fun x => (map_mem_unitSphere_iff e x).symm
+
+@[simp]
+theorem coe_unitSphereEquiv_apply (e : E ≃ₗᵢ[R] F) (x : sphere (0 : E) 1) :
+    (unitSphereEquiv e x : F) = e x :=
+  (rfl)
+
+/-- A linear isometry equivalence of `E` acts on the unit sphere of `E` by restriction. -/
+instance instSMulUnitSphere : SMul (E ≃ₗᵢ[R] E) (sphere (0 : E) 1) :=
+  ⟨fun e => unitSphereEquiv e⟩
+
+@[simp]
+theorem coe_smul_unitSphere (e : E ≃ₗᵢ[R] E) (x : sphere (0 : E) 1) :
+    ((e • x : sphere (0 : E) 1) : E) = e x :=
+  coe_unitSphereEquiv_apply e x
+
+end Seminormed
+
+section NormedField
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- A `𝕜`-linear isometry equivalence of `E` commutes with the action of the unit scalars of `𝕜`
+on the unit sphere of `E`. -/
+instance instSMulCommClassUnitSphere :
+    SMulCommClass (E ≃ₗᵢ[𝕜] E) (sphere (0 : 𝕜) 1) (sphere (0 : E) 1) where
+  smul_comm e c x := Subtype.ext <| by
+    simp only [coe_smul_unitSphere, TauCeti.Sphere.coe_sphere_smul, map_smul]
+
+end NormedField
+
+end LinearIsometryEquiv
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Matrix.EuclideanLin
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open scoped InnerProductSpace
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+variable (𝕜) in
+/-- The `(i, j)` entry `(T e_j)_i` of an operator `T` on `EuclideanSpace 𝕜 ι`, as a continuous
+linear functional of `T`. -/
+noncomputable def euclideanEntryCLM (i j : ι) :
+    (EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) →L[𝕜] 𝕜 :=
+  (EuclideanSpace.proj i).comp
+    (ContinuousLinearMap.apply 𝕜 (EuclideanSpace 𝕜 ι) (EuclideanSpace.single j 1))
+
+end TauCeti
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+  [DecidableEq κ]
+
+/-- A unitary matrix acts on `EuclideanSpace 𝕜 ι` as a linear isometry equivalence, and this is a
+group isomorphism from the unitary group to the linear isometry group: the continuous linear map
+of a unitary matrix is a unitary operator, and every unitary operator arises this way. -/
+noncomputable def UnitaryGroup.toLinearIsometryEquiv :
+    unitaryGroup ι 𝕜 ≃* (EuclideanSpace 𝕜 ι ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 ι) :=
+  (Unitary.mapEquiv (.ofClass (toEuclideanCLM (n := ι) (𝕜 := 𝕜)))).toMulEquiv.trans
+    Unitary.linearIsometryEquiv
+
+end Matrix
+
+namespace TauCeti
+
+noncomputable section
+
+end
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace TauCeti
+
+open _root_.MeasureTheory TopologicalSpace
+
+open scoped ContDiff Distributions
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {v : E}
+
+section Defs
+
+variable [MeasurableSpace E] {μ : Measure E} {u u' : E → F}
+
+/-- `HasWeakLineDerivOn μ Ω u u' v` says that `u'` is a **weak derivative** of `u` in the
+direction `v` on the open set `Ω`, relative to the measure `μ`: the codomain `F` is complete, both
+functions are locally integrable on `Ω`, and the integration-by-parts identity
+
+`∫ (∂_v φ) • u ∂μ = - ∫ φ • u' ∂μ`
+
+holds for every test function `φ : 𝓓(Ω, ℝ)`, that is, for every smooth `φ : E → ℝ` whose support
+is compact and contained in `Ω`.
+
+Local integrability and completeness of `F` are part of the definition because without them the
+identity is a statement about junk-valued integrals — `MeasureTheory.integral` is `0` on a
+non-integrable function, and `0` outright on an incomplete codomain — and would be satisfied by
+pairs that are not weakly differentiable at all; see the module docstring. They are recovered by
+`TauCeti.HasWeakLineDerivOn.locallyIntegrableOn`, `.locallyIntegrableOn_deriv` and
+`.completeSpace`, the last of which is how a proof gets the `CompleteSpace F` instance.
+
+For the intended `μ`, an additive Haar measure on a finite-dimensional `E` with its Borel
+σ-algebra, this says exactly that `u'` represents the distributional derivative `∂_v u` on `Ω`,
+and `[μ.IsAddHaarMeasure]` on such an `E` is the hypothesis of every result identifying the two
+(`TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt` and `TauCeti.hasWeakLineDerivOn_const` among
+them). For a `μ` that is not translation invariant the
+identity is instead the adjoint of `∂_v` relative to `μ` — with a weight `w` it describes
+`∂_v (w • u)`, so a constant need not have weak derivative `0`; see the module docstring. -/
+def HasWeakLineDerivOn (μ : Measure E) (Ω : Opens E) (u u' : E → F) (v : E) : Prop :=
+  CompleteSpace F ∧ LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn u' Ω μ ∧
+    ∀ φ : 𝓓(Ω, ℝ), ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ = -∫ x, (φ : E → ℝ) x • u' x ∂μ
+
+/-- `HasWeakFDerivOn μ Ω u U` says that `U : E → E →L[ℝ] F` is a **weak (Fréchet) derivative** of
+`u` on the open set `Ω`: for every direction `v`, the function `x ↦ U x v` is a weak derivative of
+`u` in the direction `v`. In particular `F` is complete and `u` and each `x ↦ U x v` are locally
+integrable on `Ω`.
+
+Requiring `u` and `U` to be `Lᵖ` on `Ω` is what cuts out the first-order Sobolev space
+`W^{1,p}(Ω)`. -/
+def HasWeakFDerivOn (μ : Measure E) (Ω : Opens E) (u : E → F) (U : E → E →L[ℝ] F) : Prop :=
+  ∀ v : E, HasWeakLineDerivOn μ Ω u (fun x => U x v) v
+
+end Defs
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Topology.Algebra.Module.Trace
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace TauCeti
+
+variable (𝕜 V : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousSMul 𝕜 V] [T2Space V] [FiniteDimensional 𝕜 V]
+
+/-- The trace of a continuous endomorphism of a finite-dimensional Hausdorff topological vector
+space, as a continuous linear functional. Continuity is automatic: `V →L[𝕜] V` is a
+finite-dimensional Hausdorff topological vector space over the complete field `𝕜`, and every
+linear map out of such a space is continuous. -/
+noncomputable def traceCLM : (V →L[𝕜] V) →L[𝕜] 𝕜 :=
+  LinearMap.toContinuousLinearMap ((LinearMap.trace 𝕜 V).comp (ContinuousLinearMap.coeLM 𝕜))
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Complex.Euclidean.Space
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace TauCeti
+
+variable (ι : Type*) [Fintype ι]
+
+/-- Split a complex vector into its real and imaginary coordinate blocks, as a real
+continuous linear equivalence. -/
+noncomputable def complexToRealEuclidean : (ι → ℂ) ≃L[ℝ] EuclideanSpace ℝ (ι ⊕ ι) :=
+  LinearEquiv.toContinuousLinearEquiv
+    { toFun := fun z ↦ WithLp.toLp 2 (Sum.elim (fun i ↦ (z i).re) (fun i ↦ (z i).im))
+      invFun := fun x i ↦ (x (Sum.inl i) : ℂ) + (x (Sum.inr i) : ℂ) * Complex.I
+      left_inv := by intro z; ext i; simp
+      right_inv := by intro x; ext j; cases j <;> simp
+      map_add' := by intro z w; ext j; cases j <;> simp
+      map_smul' := by intro r z; ext j; cases j <;> simp }
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.LinearAlgebra.Matrix.Realify
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open scoped Matrix
+
+variable {l m n ι : Type*}
+
+namespace Matrix
+
+open TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The realification of a matrix over an `RCLike` field, obtained by splitting its entries into
+real and imaginary parts. -/
+def realify (A : Matrix m n 𝕜) : Matrix (m ⊕ m) (n ⊕ n) ℝ :=
+  fromBlocks (A.map RCLike.re) (-(A.map RCLike.im)) (A.map RCLike.im) (A.map RCLike.re)
+
+end Matrix
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Normed.Group.BallSphere
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Metric Set Topology
+
+namespace TauCeti
+
+section IsometricSMul
+
+variable {M E : Type*} [SeminormedAddGroup E] {r : ℝ}
+
+namespace Sphere
+
+/-- An isometric action fixing zero preserves every sphere centred at zero. -/
+instance instSMulOfIsIsometricSMul [SMulZeroClass M E] [IsIsometricSMul M E] :
+    SMul M (sphere (0 : E) r) where
+  smul c x := ⟨c • (x : E), by
+    rw [mem_sphere_zero_iff_norm, (isometry_smul E c).norm_map_of_map_zero (smul_zero c),
+      norm_eq_of_mem_sphere]⟩
+
+end Sphere
+
+end IsometricSMul
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
   let source := `AnalysisToolkit.CirclePolynomials.RieszProjections
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -339,6 +824,164 @@ end
 end
 
 run_cmd do
+  let source := `TauCeti.Topology.Algebra.Module.ComplexSmulI
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace Complex
+
+variable (X : Type*) [AddCommGroup X] [TopologicalSpace X] [Module ℝ X] [Module ℂ X]
+  [IsScalarTower ℝ ℂ X] [ContinuousConstSMul ℂ X]
+
+/-- Multiplication by `i` as a real continuous linear equivalence of a complex module with a
+compatible real scalar action and continuous multiplication by constant scalars. -/
+noncomputable def smulIEquiv : X ≃L[ℝ] X :=
+  ContinuousLinearEquiv.smulLeft (Units.mk0 I I_ne_zero)
+
+variable {X}
+
+@[simp]
+theorem smulIEquiv_apply (x : X) : smulIEquiv X x = I • x := by
+  simp [smulIEquiv, Units.smul_def]
+
+end Complex
+
+section ComplexOfMapISmul
+
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V]
+  [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
+
+namespace ContinuousLinearMap
+
+variable [TopologicalSpace V] [TopologicalSpace W]
+
+/-- A continuous real-linear map between complex modules that commutes with multiplication by
+`I`, as a continuous complex-linear map. -/
+def complexOfMapISmul (u : V →L[ℝ] W) (h : ∀ v, u (Complex.I • v) = Complex.I • u v) :
+    V →L[ℂ] W :=
+  ⟨u.toLinearMap.complexOfMapISmul h, by
+    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_complexOfMapISmul]
+      using u.cont⟩
+
+end ContinuousLinearMap
+
+end ComplexOfMapISmul
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open scoped InnerProductSpace
+
+namespace ContinuousLinearMap
+
+section Module
+
+variable {E F G : Type*} [AddCommGroup E] [TopologicalSpace E] [Module ℝ E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E] [ContinuousConstSMul ℂ E]
+  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module ℝ F] [Module ℂ F]
+  [IsScalarTower ℝ ℂ F] [ContinuousConstSMul ℝ F] [ContinuousConstSMul ℂ F]
+  [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [Module ℝ G] [Module ℂ G]
+  [IsScalarTower ℝ ℂ G] [ContinuousConstSMul ℝ G] [ContinuousConstSMul ℂ G]
+
+/-- The **complex-linear part** `z ↦ ½ (Ψ z - i Ψ (i z))` of a continuous real-linear operator
+between complex modules, as a continuous complex-linear operator. -/
+def complexLinearPart (Ψ : E →L[ℝ] F) : E →L[ℂ] F :=
+  complexOfMapISmul
+    ((2⁻¹ : ℝ) • (Ψ - (Complex.smulIEquiv F : F →L[ℝ] F).comp
+      (Ψ.comp (Complex.smulIEquiv E : E →L[ℝ] E))))
+    fun v => by
+      have hI : Complex.I • Complex.I • Ψ (Complex.I • v) = -Ψ (Complex.I • v) := by
+        rw [smul_smul, Complex.I_mul_I, neg_one_smul]
+      simp only [smul_apply, sub_apply, comp_apply, ContinuousLinearEquiv.coe_coe,
+        Complex.smulIEquiv_apply, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
+      linear_combination (norm := module) (2⁻¹ : ℝ) • hI
+
+/-- The **complex-antilinear part** `z ↦ ½ (Ψ z + i Ψ (i z))` of a continuous real-linear
+operator between complex modules, as a continuous complex-antilinear operator. -/
+def complexAntilinearPart (Ψ : E →L[ℝ] F) : E →L⋆[ℂ] F where
+  toFun v := (2⁻¹ : ℝ) • (Ψ v + Complex.I • Ψ (Complex.I • v))
+  map_add' v w := by simp only [map_add, smul_add]; module
+  map_smul' c v := by
+    -- Split `c • v` into real multiples of `v` and `I • v`.
+    rw [← Complex.re_smul_add_im_smul c v, ← Complex.re_smul_add_im_smul (starRingEnd ℂ c)]
+    simp only [smul_add, smul_comm Complex.I, smul_smul, Complex.I_mul_I, neg_smul, one_smul,
+      map_add, map_smul, map_neg, Complex.conj_re, Complex.conj_im]
+    module
+  cont := by fun_prop
+
+end Module
+
+end ContinuousLinearMap
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Complex.Wirtinger.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex ComplexConjugate Topology
+
+namespace TauCeti
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W]
+
+section Wirtinger
+
+variable (g : V → W) (x : V)
+
+/-- The **Wirtinger derivative** `∂g(x)` of a function into a complex normed space: the
+complex-linear part `v ↦ (Dg(x) v - I • Dg(x)(I • v)) / 2` of its real derivative
+(`ContinuousLinearMap.complexLinearPart`). On a coordinate vector `e_j` it is `∂g / ∂z_j`. Like
+`fderiv ℝ g x`, from which it is built, it is the junk value `0` at points where `g` is not
+real-differentiable, so results that need a genuine derivative assume differentiability of `g`
+at `x`. -/
+noncomputable def wirtingerDeriv : V →L[ℂ] W :=
+  (fderiv ℝ g x).complexLinearPart
+
+/-- The **conjugate Wirtinger derivative** `\bar∂g(x)` of a function into a complex normed space:
+the complex-antilinear part `v ↦ (Dg(x) v + I • Dg(x)(I • v)) / 2` of its real derivative
+(`ContinuousLinearMap.complexAntilinearPart`). On a coordinate vector `e_j` it is
+`∂g / ∂(conj z_j)`. Like `fderiv ℝ g x`, from which it is built, it is the junk value `0` at
+points where `g` is not real-differentiable, so results that need a genuine derivative assume
+differentiability of `g` at `x`. -/
+noncomputable def conjWirtingerDeriv : V →L⋆[ℂ] W :=
+  (fderiv ℝ g x).complexAntilinearPart
+
+end Wirtinger
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
   let source := `AnalysisToolkit.Complex.Wirtinger.Basic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -457,6 +1100,34 @@ theorem isWeakDbarSol_cauchyTransform (hf : Integrable f) (Ω : Set ℂ) :
   sorry
 
 end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Complex.HarmonicComp
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Filter Set
+
+open scoped Topology
+
+namespace InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {g : ℂ → ℂ}
+
+/-- If `u` is harmonic at `g z` and `g` is holomorphic at `z`, then `u ∘ g` is harmonic at `z`. -/
+theorem HarmonicAt.comp_analyticAt {z : ℂ} (hu : HarmonicAt u (g z)) (hg : AnalyticAt ℂ g z) :
+    HarmonicAt (u ∘ g) z := by
+  sorry
+
+end InnerProductSpace
 
 end
 
@@ -792,6 +1463,369 @@ theorem exists_differentiableOn_setLIntegral_sub_le {Ω : Set ℂ} (hΩ : IsOpen
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧
       ∫⁻ z in Ω, ENNReal.ofReal (‖G z - H z‖ ^ 2 * Real.exp (-ψ z)) ≤
         ∫⁻ z in Ω, ENNReal.ofReal (‖dbar G z‖ ^ 2 * Real.exp (-ψ z) / Λ z) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.LinearAlgebra.Complex.LeviForm
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex ComplexConjugate
+
+namespace LinearMap.BilinForm
+
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V]
+  [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
+
+/-- The **Levi form** of a real bilinear form `B` on a complex vector space: the sesquilinear form
+`(B v w + B (I • v) (I • w) + I * (B (I • v) w - B v (I • w))) / 4`, conjugate-linear in `v` and
+complex-linear in `w`. It is the `(1,1)`-part of `B`; for symmetric `B` its diagonal is one
+quarter of `B v v + B (I • v) (I • v)`. -/
+noncomputable def leviForm (B : LinearMap.BilinForm ℝ V) : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
+  LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
+    (fun v w ↦ (4 : ℂ)⁻¹ *
+      ((B v w + B (I • v) (I • w) : ℝ) + I * (B (I • v) w - B v (I • w) : ℝ)))
+    (fun v₁ v₂ w ↦ by simp only [smul_add, map_add, LinearMap.add_apply]; push_cast; ring)
+    (fun c v w ↦ by
+      -- Split `c • v` into real multiples of `v` and `I • v`; `re_smul_add_im_smul` is a `simp`
+      -- lemma folding this back, so only the linearity lemmas are used before `Complex.ext`.
+      rw [← re_smul_add_im_smul c v]
+      simp only [smul_add, smul_comm I, smul_smul, I_mul_I, neg_smul, one_smul, map_add,
+        map_smul, map_neg, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.neg_apply,
+        smul_eq_mul, starRingEnd_apply]
+      apply Complex.ext <;> simp <;> ring)
+    (fun v w₁ w₂ ↦ by simp only [smul_add, map_add]; push_cast; ring)
+    (fun c v w ↦ by
+      rw [← re_smul_add_im_smul c w]
+      simp only [smul_add, smul_comm I, smul_smul, I_mul_I, neg_smul, one_smul, map_add,
+        map_smul, map_neg, smul_eq_mul, RingHom.id_apply]
+      apply Complex.ext <;> simp <;> ring)
+
+end LinearMap.BilinForm
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Complex.LeviForm.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex ComplexConjugate Filter Metric Set Topology
+
+namespace TauCeti
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] {f g : V → ℝ} {x : V}
+
+/-- The **Levi form** of a real function `f` at `x`: the sesquilinear form
+`(D²f(x)(v, w) + D²f(x)(I • v, I • w) + I * (D²f(x)(I • v, w) - D²f(x)(v, I • w))) / 4`,
+conjugate-linear in `v` and complex-linear in `w`. Its matrix entries in holomorphic coordinates
+are the Wirtinger derivatives, with the arguments reversed: for `C²` `f` and coordinate vectors
+`e_j`, `leviForm f x (e_k) (e_j) = ∂²f / ∂z_j ∂(conj z_k)`. -/
+noncomputable def leviForm (f : V → ℝ) (x : V) : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
+  (fderiv ℝ (fderiv ℝ f) x).toBilinForm.leviForm
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex TauCeti
+
+open scoped ContDiff ComplexConjugate
+
+namespace AnalysisToolkit
+
+section General
+
+variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The `(0,1)`-form `g`, given as a map to the antilinear maps, is `∂̄`-closed:
+`∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`. It is meant for differentiable
+`g`: in Lean the derivatives of a function that is not differentiable are `0`. -/
+def IsDbarClosed (g : V → (V →L⋆[ℂ] F)) : Prop :=
+  ∀ z v w, conjWirtingerDeriv (fun y ↦ g y w) z v = conjWirtingerDeriv (fun y ↦ g y v) z w
+
+end General
+
+section Coordinates
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : Type*} [NormedAddCommGroup F]
+  [NormedSpace ℂ F]
+
+/-- The **formal adjoint** of `∂̄` on `(0,1)`-forms `α = ∑ αⱼ dz̄ⱼ` in `L²(e^{-φ})`:
+`dbarAdj φ α = -∑ⱼ (∂ⱼαⱼ - (∂ⱼφ) αⱼ)`, where `∂ⱼ` is `TauCeti.wirtingerDeriv` in the `j`-th
+coordinate direction. See `AnalysisToolkit.integral_mul_conj_dbarAdj`. -/
+def dbarAdj (φ : EuclideanSpace ℂ ι → ℝ) (α : ι → EuclideanSpace ℂ ι → ℂ)
+    (z : EuclideanSpace ℂ ι) : ℂ :=
+  -∑ j, (wirtingerDeriv (α j) z (EuclideanSpace.single j 1) -
+    wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * α j z)
+
+end Coordinates
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex Filter Topology TauCeti
+
+open scoped ENNReal NNReal ContDiff ComplexConjugate
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Weyl's lemma** for `∂̄` on `ℂⁿ`: a locally integrable function with `∂̄u = 0` in the sense
+of distributions is almost everywhere equal to an entire function. -/
+theorem exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero
+    {u : EuclideanSpace ℂ ι → ℂ} (hu : LocallyIntegrable u)
+    (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ → ∀ v,
+      ∫ z, u z * conjWirtingerDeriv χ z v = 0) :
+    ∃ H : EuclideanSpace ℂ ι → ℂ, Differentiable ℂ H ∧ u =ᵐ[volume] H := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.BasicEstimate
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Complex Filter Topology TauCeti
+
+open scoped ENNReal NNReal ContDiff ComplexConjugate
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} [Fintype ι]
+
+section
+
+variable [DecidableEq ι]
+
+/-- **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C¹`, then for a
+`(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`,
+`∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`. -/
+theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 1 φ)
+    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 1 (α j))
+    (hαc : ∀ j, HasCompactSupport (α j)) {u : EuclideanSpace ℂ ι → ℂ} (hu : ContDiff ℝ 1 u) :
+    ∫ z, u z * conj (dbarAdj φ α z) * Real.exp (-φ z) =
+      ∫ z, (∑ j, conjWirtingerDeriv u z (EuclideanSpace.single j 1) * conj (α j z)) *
+        Real.exp (-φ z) := by
+  sorry
+
+/-- **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if `φ` is `C²` and its
+Levi form is at least `c ‖v‖²` (`c` may be any real number), then for every `(0,1)`-form `α` with
+compactly supported `C²` coefficients,
+`c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`. -/
+theorem mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add {φ : EuclideanSpace ℂ ι → ℝ}
+    (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 2 (α j))
+    (hαc : ∀ j, HasCompactSupport (α j)) :
+    c * ∫ z, (∑ j, ‖α j z‖ ^ 2) * Real.exp (-φ z) ≤
+      (∫ z, ‖dbarAdj φ α z‖ ^ 2 * Real.exp (-φ z)) +
+        (∫ z, (∑ i, ∑ j, ‖conjWirtingerDeriv (α j) z (EuclideanSpace.single i 1) -
+          conjWirtingerDeriv (α i) z (EuclideanSpace.single j 1)‖ ^ 2) * Real.exp (-φ z)) / 2 := by
+  sorry
+
+end
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.Estimate
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex Filter Topology TauCeti
+
+open scoped ENNReal NNReal ContDiff ComplexConjugate Convolution
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} [Fintype ι]
+
+variable [DecidableEq ι]
+
+/-- **The basic estimate for weakly closed forms.** Let `φ` be `C²` with Levi form at least
+`c ‖v‖²`, where `c` is any real number. Let `β` be a `(0,1)`-form with coefficients in
+`L²(e^{-φ})` which is `∂̄`-closed in the sense of distributions, and let `b ∈ L²(e^{-φ})` be its
+weak adjoint, `∫ ⟨∂̄w, β⟩ e^{-φ} = ∫ w b̄ e^{-φ}`. Both equations are asked only for smooth
+compactly supported test functions (they then hold for `C¹` ones). Then
+`c ∫ |β|² e^{-φ} ≤ ∫ |b|² e^{-φ}`.
+
+The integrability of `|β|² e^{-φ}` is not a hypothesis, but without it the left side is `0` in
+Lean and the theorem says nothing. -/
+theorem mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ}
+    (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {β : ι → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
+    (hβm : ∀ j, AEStronglyMeasurable (β j) volume)
+    (hbm : AEStronglyMeasurable b volume) (hb : Integrable fun z ↦ ‖b z‖ ^ 2 * Real.exp (-φ z))
+    (hcl : ∀ i j, ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      ∫ z, (β j z * conjWirtingerDeriv χ z (EuclideanSpace.single i 1) -
+        β i z * conjWirtingerDeriv χ z (EuclideanSpace.single j 1)) = 0)
+    (hδ : ∀ w : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ w → HasCompactSupport w →
+      ∫ z, (∑ j, conjWirtingerDeriv w z (EuclideanSpace.single j 1) * conj (β j z)) *
+          Real.exp (-φ z) =
+        ∫ z, w z * conj (b z) * Real.exp (-φ z)) :
+    c * ∫ z, (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) ≤ ∫ z, ‖b z‖ ^ 2 * Real.exp (-φ z) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.Hormander
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex Filter Topology TauCeti
+
+open scoped ENNReal NNReal ContDiff ComplexConjugate Convolution
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} [Fintype ι]
+
+section
+
+variable [DecidableEq ι]
+
+end
+
+/-- **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a `C²` real function on `ℂⁿ` whose
+Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with
+`∫ ‖g‖² e^{-φ} < ∞`. Then there is a smooth `u` with `∂̄u = g` and
+`∫ |u|² e^{-φ} ≤ c⁻¹ ∫ ‖g‖² e^{-φ}`.
+
+Only the whole of `ℂⁿ`, weights with a positive constant lower bound of the Levi form (not weights
+that are only plurisubharmonic) and smooth data are covered. In one variable
+`AnalysisToolkit.exists_isWeakDbarSol_setLIntegral_le` has any open set, a variable lower bound
+and measurable data. -/
+theorem exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm {φ : EuclideanSpace ℂ ι → ℝ}
+    (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : 0 < c)
+    (hφc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {g : EuclideanSpace ℂ ι → (EuclideanSpace ℂ ι →L⋆[ℂ] ℂ)} (hgs : ContDiff ℝ ∞ g)
+    (hg : IsDbarClosed g)
+    (hint : Integrable fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) :
+    ∃ u : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ u ∧ (∀ z, conjWirtingerDeriv u z = g z) ∧
+      Integrable (fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z)) ∧
+      ∫ z, ‖u z‖ ^ 2 * Real.exp (-φ z) ≤ c⁻¹ * ∫ z, ‖g z‖ ^ 2 * Real.exp (-φ z) := by
+  sorry
+
+/-- **Hörmander's `L²` theorem in coordinates.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi
+form is at least `c ‖v‖²` with `0 < c`, and `fⱼ` smooth functions with `∂fⱼ/∂z̄ᵢ = ∂fᵢ/∂z̄ⱼ` and
+`∫ (∑ |fⱼ|²) e^{-φ} < ∞`. Then there is a smooth `u` with `∂u/∂z̄ⱼ = fⱼ` for all `j` and
+`∫ |u|² e^{-φ} ≤ c⁻¹ ∫ (∑ |fⱼ|²) e^{-φ}`. -/
+theorem exists_contDiff_conjWirtingerDeriv_single_eq_of_const_le_leviForm [DecidableEq ι]
+    {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : 0 < c)
+    (hφc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {f : ι → EuclideanSpace ℂ ι → ℂ} (hf : ∀ j, ContDiff ℝ ∞ (f j))
+    (h : ∀ z i j, conjWirtingerDeriv (f j) z (EuclideanSpace.single i 1) =
+      conjWirtingerDeriv (f i) z (EuclideanSpace.single j 1))
+    (hint : Integrable fun z ↦ (∑ j, ‖f j z‖ ^ 2) * Real.exp (-φ z)) :
+    ∃ u : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ u ∧
+      (∀ z j, conjWirtingerDeriv u z (EuclideanSpace.single j 1) = f j z) ∧
+      Integrable (fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z)) ∧
+      ∫ z, ‖u z‖ ^ 2 * Real.exp (-φ z) ≤
+        c⁻¹ * ∫ z, (∑ j, ‖f j z‖ ^ 2) * Real.exp (-φ z) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Dbar.Several.Levi
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex Filter Topology TauCeti InnerProductSpace
+
+open scoped ENNReal NNReal ContDiff ComplexConjugate Laplacian
+
+namespace AnalysisToolkit
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u`
+be `C²` on the open set `U`, let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and let
+`L_u(v, v) ≥ 0` at its points with `‖t‖ < 1`. Then `u z` is at most the average of `u` on the
+circle `‖t‖ = 1`. The converse, for smooth functions on `ℂⁿ`, is
+`AnalysisToolkit.Pluripotential.IsSubmean.isSmoothPsh`. Tau Ceti's
+`TauCeti.le_average_toSphere_of_laplacian_nonneg` is the sub-mean value inequality for averages
+over spheres in any dimension, for functions with nonnegative Laplacian. -/
+theorem le_circleAverage_of_re_leviForm_nonneg {U : Set V} (hU : IsOpen U) {u : V → ℝ}
+    (hu : ContDiffOn ℝ 2 u U) {z v : V} (hz : ∀ t : ℂ, ‖t‖ ≤ 1 → z + t • v ∈ U)
+    (h : ∀ t : ℂ, ‖t‖ < 1 → 0 ≤ (leviForm u (z + t • v) v v).re) :
+    u z ≤ Real.circleAverage (fun t : ℂ ↦ u (z + t • v)) 0 1 := by
   sorry
 
 end AnalysisToolkit
@@ -1170,6 +2204,3108 @@ end
 end
 
 run_cmd do
+  let source := `TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Metric Set
+
+open scoped ENNReal InnerProductSpace
+
+namespace TauCeti.Probability
+
+section UniformSphere
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+variable (E) in
+/-- The uniform law on the unit sphere of a finite-dimensional real inner product space: the
+surface measure `volume.toSphere` divided by its total mass. It is a probability measure in every
+positive dimension; in dimension zero the sphere is empty. -/
+def uniformSphereMeasure : Measure (sphere (0 : E) 1) :=
+  ((volume : Measure E).toSphere univ)⁻¹ • (volume : Measure E).toSphere
+
+end UniformSphere
+
+end TauCeti.Probability
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set
+
+namespace AnalysisToolkit
+
+/-- The unit sphere `𝕊^d` of `ℝ^{d+1}`. -/
+abbrev Sph (d : ℕ) : Type := sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The geodesic distance `arccos ⟨u, v⟩` of two points of the unit sphere: the angle between the
+two vectors. -/
+def geoDist (u v : sphere (0 : E) 1) : ℝ :=
+  Real.arccos (inner ℝ (u : E) (v : E))
+
+/-- The spherical cap of centre `u` and radius `r`: the points at geodesic distance `< r`. -/
+def sphericalCap (u : sphere (0 : E) 1) (r : ℝ) : Set (sphere (0 : E) 1) := {v | geoDist u v < r}
+
+end InnerProductSpace
+
+/-- The surface measure of `𝕊^d`, of total mass the area of the sphere. -/
+abbrev sphereMeasure (d : ℕ) : Measure (Sph d) :=
+  (volume : Measure (EuclideanSpace ℝ (Fin (d + 1)))).toSphere
+
+/-- The surface measure of `𝕊^d` divided by the area of the sphere. -/
+def normSphereMeasure (d : ℕ) : Measure (Sph d) := (sphereMeasure d univ)⁻¹ • sphereMeasure d
+
+/-- The coordinate `u ↦ u_i` as a continuous complex function on the sphere. -/
+def complexSphereCoord (d : ℕ) (i : Fin (d + 1)) : C(Sph d, ℂ) :=
+  ⟨fun u ↦ (((u : EuclideanSpace ℝ (Fin (d + 1))) i : ℝ) : ℂ), by fun_prop⟩
+
+/-- Restriction to the sphere of polynomials in `d + 1` variables with complex coefficients. -/
+def restrictSphere (d : ℕ) : MvPolynomial (Fin (d + 1)) ℂ →ₐ[ℂ] C(Sph d, ℂ) :=
+  MvPolynomial.aeval (complexSphereCoord d)
+
+/-- The restrictions to `𝕊^d` of the polynomials of degree at most `L`. -/
+def spherePolys (d L : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
+  (MvPolynomial.restrictTotalDegree (Fin (d + 1)) ℂ L).map (restrictSphere d).toLinearMap
+
+/-- The spherical harmonics of degree `l`: restrictions to the sphere of the homogeneous
+polynomials `p` of degree `l` that are harmonic, `∑ᵢ ∂²p/∂Xᵢ² = 0`. -/
+def sphericalHarmonics (d l : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
+  (MvPolynomial.homogeneousSubmodule (Fin (d + 1)) ℂ l ⊓
+    LinearMap.ker (∑ i, (MvPolynomial.pderiv i).toLinearMap ∘ₗ
+      (MvPolynomial.pderiv i).toLinearMap)).map (restrictSphere d).toLinearMap
+
+/-- The dimension of the space of the polynomials of degree at most `L` on `𝕊^d`. -/
+def spherePolysDim (d L : ℕ) : ℕ := Module.finrank ℂ (spherePolys d L)
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory ProbabilityTheory Real Set
+
+namespace Polynomial
+
+/-- The **Jacobi measure** with parameters `α` and `β`: Lebesgue measure on `(-1, 1)` weighted by
+`(1 - x) ^ α * (1 + x) ^ β`, the orthogonality measure of the Jacobi polynomials. It is finite
+exactly when `-1 < α` and `-1 < β` (`Polynomial.isFiniteMeasure_jacobiMeasure_iff`). -/
+noncomputable def jacobiMeasure (α β : ℝ) : Measure ℝ :=
+  (volume.restrict (Ioo (-1) 1)).withDensity fun x => ENNReal.ofReal ((1 - x) ^ α * (1 + x) ^ β)
+
+end Polynomial
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.Surface
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set
+
+open scoped ENNReal NNReal Pointwise
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- **Size of the balls**: `σ(B(u, δ))` is comparable to `δ^d`. -/
+theorem exists_sphereMeasure_ball_bounds (hd : 1 ≤ d) : ∃ c C : ℝ≥0, 0 < c ∧ ∀ (u : Sph d) (δ : ℝ),
+    0 < δ → δ ≤ 2 → c * ENNReal.ofReal (δ ^ d) ≤ sphereMeasure d (ball u δ) ∧
+      sphereMeasure d (ball u δ) ≤ C * ENNReal.ofReal (δ ^ d) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.Caps
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set
+
+open scoped ENNReal NNReal
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- **Size of the caps**: the normalized surface measure of a cap of radius `r ≤ 4` of `𝕊^d`,
+`d ≥ 1`, is comparable to `r ^ d`, with constants that depend only on `d`. -/
+theorem exists_normSphereMeasure_cap_bounds (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+    ∀ (u : Sph d) (r : ℝ), 0 < r → r ≤ 4 →
+      c * r ^ d ≤ (normSphereMeasure d).real (sphericalCap u r) ∧
+        (normSphereMeasure d).real (sphericalCap u r) ≤ C * r ^ d := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.Zonal
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Filter
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- The area `ω_d = 2 π^{(d+1)/2} / Γ((d+1)/2)` of the unit sphere `𝕊^d` of `ℝ^{d+1}`; it is the
+total mass of `sphereMeasure d`. In particular `ω_0 = 2`, `ω_1 = 2π` and `ω_2 = 4π`. It is Tau
+Ceti's `TauCeti.roundSphereVolume d` (`sphereArea_eq_roundSphereVolume`), which is defined there as
+a Hausdorff measure. -/
+def sphereArea (d : ℕ) : ℝ :=
+  2 * Real.pi ^ (((d : ℝ) + 1) / 2) / Real.Gamma (((d : ℝ) + 1) / 2)
+
+/-- **The law of `⟨u, v⟩`**: for `d ≥ 1` and `v ∈ 𝕊^d`, the image of the normalized surface measure
+under `u ↦ ⟨u, v⟩` is `ω_{d-1} / ω_d` times the Jacobi measure with parameters
+`(d/2 - 1, d/2 - 1)`, of density `(1 - t²)^{d/2-1}` on `(-1, 1)`. -/
+theorem map_inner_normSphereMeasure (hd : 1 ≤ d) (v : Sph d) :
+    (normSphereMeasure d).map
+        (fun u : Sph d ↦ inner ℝ (u : EuclideanSpace ℝ (Fin (d + 1))) v) =
+      ENNReal.ofReal (sphereArea (d - 1) / sphereArea d) •
+        Polynomial.jacobiMeasure ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) := by
+  sorry
+
+/-- The integral of a function of the geodesic distance to `z`:
+`∫ f(d(z, x)) = (ω_{d-1} / ω_d) ∫_0^π sin^{d-1} θ f(θ) dθ`. -/
+theorem integral_geoDist {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hd : 1 ≤ d)
+    (z : Sph d) {f : ℝ → F} (hf : AEStronglyMeasurable f (volume.restrict (Ioo 0 Real.pi))) :
+    ∫ x, f (geoDist z x) ∂normSphereMeasure d = (sphereArea (d - 1) / sphereArea d) •
+      ∫ θ in Ioo 0 Real.pi, Real.sin θ ^ (d - 1) • f θ := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Constants
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal InnerProductSpace
+
+namespace AnalysisToolkit
+
+/-- The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations. For
+`p > -1` it is the mean of `|⟨e, ξ⟩|^p` over the unit sphere of `ℝ^d`
+(`lintegral_eNorm_inner_rpow`); the name stands for Bourgain–Brezis–Mironescu. It is
+`0` for `d = 0`, where the sphere is empty. -/
+@[expose] def bbmConst (d : ℕ) (p : ℝ) : ℝ :=
+  Real.Gamma ((d : ℝ) / 2) * Real.Gamma ((p + 1) / 2) /
+    (Real.Gamma (((d : ℝ) + p) / 2) * √Real.pi)
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the
+normalized surface measure, for `p > -1`. In dimension `0` the sphere is empty and both sides are
+`0`; in the other dimensions both sides are `∞` for `p < 0` and `v = 0`. -/
+theorem lintegral_eNorm_inner_rpow {p : ℝ} (hp : -1 < p) (v : E) :
+    ∫⁻ ξ : Metric.sphere (0 : E) 1, ‖⟪v, (ξ : E)⟫_ℝ‖ₑ ^ p ∂uniformSphereMeasure E =
+      ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set Filter Topology TauCeti
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The Sobolev energy `∫ ‖Df‖^p` of `f`, where `Df` is the weak derivative of `f` on the whole
+space with respect to `volume`; it is `∞` if `f` has no weak derivative. -/
+def gradEnergy (p : ℝ) (f : E → ℝ) : ℝ≥0∞ :=
+  ⨅ (U : E → E →L[ℝ] ℝ) (_ : HasWeakFDerivOn volume ⊤ f U), ∫⁻ x, ‖U x‖ₑ ^ p
+
+/-- The double integral `∫∫ ‖f x - f y‖^p / |x - y|^p K x y dy dx` of the increments of `f` against
+the kernel `K`. For `p > 0` the diagonal contributes nothing, since `0 / 0 = 0`. The function has
+values in any normed group, so in the energy of a set the codomain has to be written:
+`interaction p K (A.indicator (1 : E → ℝ))`. -/
+def interaction {F : Type*} [NormedAddCommGroup F] (p : ℝ) (K : E → E → ℝ≥0∞) (f : E → F) : ℝ≥0∞ :=
+  ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p / edist x y ^ p * K x y
+
+/-- A family of **radial mollifiers** on `E`: measurable functions `ϱ i` of the radius with
+`∫ ϱ i ‖x‖ dx → 1` and `∫_{‖x‖ ≥ δ} ϱ i ‖x‖ dx → 0` for every `δ > 0`. -/
+structure IsRadialMollifier (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] {ι : Type*} (l : Filter ι)
+    (ϱ : ι → ℝ → ℝ≥0∞) : Prop where
+  /-- The functions are measurable. -/
+  measurable (i : ι) : Measurable (ϱ i)
+  /-- The mass tends to one. -/
+  tendsto_lintegral : Tendsto (fun i ↦ ∫⁻ x : E, ϱ i ‖x‖) l (𝓝 1)
+  /-- The mass away from the origin tends to zero. -/
+  tendsto_compl_ball (δ : ℝ) (hδ : 0 < δ) :
+    Tendsto (fun i ↦ ∫⁻ x in (Metric.ball (0 : E) δ)ᶜ, ϱ i ‖x‖) l (𝓝 0)
+
+/-- **Weak radial `p`-mollifiers**: radial functions that need not be integrable at infinity.
+`∫_{‖x‖ ≥ δ} ϱ i ‖x‖ / ‖x‖^p dx → 0` for every `δ > 0`, and `∫_{‖x‖ < 1} ϱ i ‖x‖ dx → 1`. -/
+structure IsWeakRadialMollifier (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] {ι : Type*} (l : Filter ι) (p : ℝ)
+    (ϱ : ι → ℝ → ℝ≥0∞) : Prop where
+  /-- The functions are measurable. -/
+  measurable (i : ι) : Measurable (ϱ i)
+  /-- The weighted mass away from the origin tends to zero. -/
+  tendsto_compl_ball (δ : ℝ) (hδ : 0 < δ) :
+    Tendsto (fun i ↦ ∫⁻ x in (Metric.ball (0 : E) δ)ᶜ, ϱ i ‖x‖ / ‖x‖ₑ ^ p) l (𝓝 0)
+  /-- The mass in the unit ball tends to one. -/
+  tendsto_ball : Tendsto (fun i ↦ ∫⁻ x in Metric.ball (0 : E) 1, ϱ i ‖x‖) l (𝓝 1)
+
+/-- **Asymptotically radial `p`-mollifiers** in the set `Ω`: symmetric finite kernels `ϱ i x y`
+that concentrate on the diagonal, with mass tending to one, and that are close near the diagonal to
+radial functions `h i (dist x y)`, the same for all the points. The closeness is uniform on the
+compact subsets of `Ω`. -/
+structure IsAsympRadialMollifier {ι : Type*} (l : Filter ι) (p : ℝ) (Ω : Set E)
+    (ϱ : ι → E → E → ℝ≥0∞) : Prop where
+  /-- The functions are measurable. -/
+  measurable (i : ι) : Measurable (Function.uncurry (ϱ i))
+  /-- The weighted mass away from the diagonal tends to zero. -/
+  tendsto_compl_ball (δ : ℝ) (hδ : 0 < δ) (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    Tendsto (fun i ↦ ⨆ x ∈ K, ∫⁻ y in (Metric.ball x δ)ᶜ, ϱ i x y / edist x y ^ p) l (𝓝 0)
+  /-- The mass near the diagonal tends to one. -/
+  tendsto_ball (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    TendstoUniformlyOn (fun i x ↦ (∫⁻ y in Metric.ball x 1, ϱ i x y).toReal) (fun _ ↦ 1) l K
+  /-- Near the diagonal the functions are almost radial. -/
+  exists_radial : ∃ h : ι → ℝ → ℝ, (∀ i, Measurable (h i)) ∧
+    ∀ K : Set E, IsCompact K → K ⊆ Ω → Tendsto (fun i ↦ ⨆ x ∈ K, ∫⁻ y in Metric.ball x 1,
+      ‖(ϱ i x y).toReal - h i (dist x y)‖ₑ / edist x y ^ p) l (𝓝 0)
+  /-- The functions are finite. -/
+  ne_top (i : ι) (x y : E) : ϱ i x y ≠ ⊤
+  /-- Symmetry. -/
+  symm (i : ι) (x y : E) : ϱ i x y = ϱ i y x
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Distribution.TestFunction.Divergence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace TestFunction
+
+open LineDeriv TopologicalSpace
+
+open scoped ContDiff Distributions
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {Ω Ω' : Opens E}
+
+/-- The **divergence** `div φ = tr (Dφ)` of a test vector field `φ ∈ 𝓓(Ω, E)`, as a continuous
+linear map into the scalar test functions `𝓓(Ω, ℝ)`. It is the composite of the Fréchet
+derivative `TestFunction.fderivCLM` with the trace `TauCeti.traceCLM`. -/
+noncomputable def divergenceCLM : 𝓓(Ω, E) →L[ℝ] 𝓓(Ω, ℝ) :=
+  postcompCLM (TauCeti.traceCLM ℝ E) ∘L fderivCLM ℝ ⊤ ⊤
+
+end TestFunction
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.BoundedVariation.TotalVariation
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open MeasureTheory TopologicalSpace Filter TestFunction
+
+open scoped ENNReal NNReal Distributions Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] {μ : Measure E} {Ω Ω' : Opens E} {u v : E → ℝ}
+
+/-- The **total variation** of `u : E → ℝ` on the open set `Ω`, relative to the measure `μ`:
+the extended supremum of `∫ div φ * u ∂μ` over test vector fields `φ ∈ 𝓓(Ω, E)` with
+`‖φ x‖ ≤ 1` everywhere. For `μ` an additive Haar measure this is the variation `|Du|(Ω)` of the
+distributional derivative of `u` on `Ω`, defined by duality, provided `u` is locally integrable on
+`Ω` (otherwise the integrals may be junk values). -/
+def totalVariationOn (μ : Measure E) (Ω : Opens E) (u : E → ℝ) : ℝ≥0∞ :=
+  ⨆ (φ : 𝓓(Ω, E)) (_ : ∀ x, ‖φ x‖ ≤ 1), ENNReal.ofReal (∫ x, divergenceCLM φ x * u x ∂μ)
+
+end TauCeti
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.BoundedVariation.Perimeter
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open MeasureTheory TopologicalSpace Filter TestFunction Set
+
+open scoped ENNReal Distributions Topology symmDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] {μ : Measure E} {Ω Ω' : Opens E} {s t : Set E}
+
+/-- The **perimeter** of a set `s` in the open set `Ω`, relative to the measure `μ`: the total
+variation of the indicator of `s` on `Ω`. For a null-measurable `s` it is the extended supremum
+of `∫_s div φ ∂μ` over test vector fields `φ ∈ 𝓓(Ω, E)` with `‖φ x‖ ≤ 1` everywhere
+(`TauCeti.perimeter_eq_iSup`). -/
+def perimeter (μ : Measure E) (Ω : Opens E) (s : Set E) : ℝ≥0∞ :=
+  totalVariationOn μ Ω (s.indicator 1)
+
+end TauCeti
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Representation
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter Topology TauCeti TauCeti.Probability
+
+open scoped ENNReal NNReal ContDiff InnerProductSpace Convolution
+
+open ContinuousLinearMap (lsmul)
+
+namespace AnalysisToolkit
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+variable {ι : Type*} {l : Filter ι}
+
+/-- **Theorem of Bourgain, Brezis and Mironescu** on a Euclidean space, `1 < p < ∞`: for radial
+mollifiers the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`. The limit is `∞` if `f` has no weak
+derivative in `L^p`. -/
+theorem tendsto_interaction_of_isRadialMollifier {f : E → ℝ}
+    (hf : LocallyIntegrable f) {p : ℝ} (hp : 1 < p) {ϱ : ι → ℝ → ℝ≥0∞}
+    (hϱ : IsRadialMollifier E l ϱ) :
+    Tendsto (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * gradEnergy p f)) := by
+  sorry
+
+/-- **Theorem of Dávila** on a Euclidean space: for radial mollifiers and `p = 1` the double
+integrals of a locally integrable `f` tend to `K_{d,1}` times the total variation of `f`, which may
+be `∞`. -/
+theorem tendsto_interaction_one_of_isRadialMollifier {f : E → ℝ}
+    (hf : LocallyIntegrable f) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsRadialMollifier E l ϱ) :
+    Tendsto (fun i ↦ interaction 1 (fun x y ↦ ϱ i (dist x y)) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Weak
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter Topology TauCeti
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {l : Filter ι}
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The theorem of Bourgain, Brezis and Mironescu for `f ∈ L^p`, `1 < p < ∞`, and weak radial
+mollifiers, which need not be integrable at infinity. -/
+theorem tendsto_interaction_of_isWeakRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ) :
+    Tendsto (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * gradEnergy p f)) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.AsymptoticallyRadial
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter Topology TauCeti
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {ι : Type*} {l : Filter ι}
+
+/-- **Asymptotically radial mollifiers**, `1 < p < ∞`: if `f ∈ L^p` has compact support contained
+in `Ω` and `ϱ i` are asymptotically radial `p`-mollifiers in `Ω`, the double integrals tend to
+`K_{d,p} ∫ ‖Df‖^p`. -/
+theorem tendsto_interaction_of_isAsympRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
+    {Ω : Set E} (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞}
+    (hϱ : IsAsympRadialMollifier l p Ω ϱ) :
+    Tendsto (fun i ↦ interaction p (ϱ i) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * gradEnergy p f)) := by
+  sorry
+
+/-- **Asymptotically radial mollifiers**, `p = 1`: if `f` is integrable with compact support
+contained in `Ω` and `ϱ i` are asymptotically radial `1`-mollifiers in `Ω`, the double integrals
+tend to `K_{d,1}` times the total variation of `f`. -/
+theorem tendsto_interaction_one_of_isAsympRadialMollifier {f : E → ℝ} (hf : Integrable f)
+    (hc : HasCompactSupport f) {Ω : Set E}
+    (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l 1 Ω ϱ) :
+    Tendsto (fun i ↦ interaction 1 (ϱ i) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Filter Metric MeasureTheory Set Topology
+
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+section PseudoMetricSpace
+
+variable {α : Type*} [PseudoMetricSpace α] [MeasurableSpace α] {μ : Measure α} {s t : Set α}
+  {x : α} {d d' : ℝ≥0∞}
+
+/-- The set `s` has **density** `d` at `x` with respect to `μ`: the proportion
+`μ (s ∩ closedBall x r) / μ (closedBall x r)` of `s` in the closed ball of radius `r` around `x`
+tends to `d` as `r → 0⁺`. The quotient is taken in `ℝ≥0∞`, so where the small closed balls around
+`x` are null or of infinite measure (for instance at every point outside the support of `μ`) it is
+the junk value `0`, and every set, `univ` included, has density `0` at `x`. -/
+def HasDensityAt (μ : Measure α) (s : Set α) (x : α) (d : ℝ≥0∞) : Prop :=
+  Tendsto (fun r => μ (s ∩ closedBall x r) / μ (closedBall x r)) (𝓝[>] 0) (𝓝 d)
+
+/-- The **essential interior** of `s` with respect to `μ`: the points at which `s` has density
+one. For Lebesgue measure this is the set `E⁽¹⁾` of points of density one of `E`. -/
+def essentialInterior (μ : Measure α) (s : Set α) : Set α :=
+  {x | HasDensityAt μ s x 1}
+
+/-- The **essential exterior** of `s` with respect to `μ`: the points at which `s` has density
+zero. For Lebesgue measure this is the set `E⁽⁰⁾` of points of density zero of `E`. Where small
+closed balls are null or of infinite measure every set has density zero (see `HasDensityAt`), so
+`essentialExterior μ s` contains the complement of the support of `μ`. -/
+def essentialExterior (μ : Measure α) (s : Set α) : Set α :=
+  {x | HasDensityAt μ s x 0}
+
+/-- The **essential boundary** of `s` with respect to `μ`: the points at which `s` has neither
+density one nor density zero. This is the measure-theoretic boundary `∂ᵉE`, which ignores
+modifications of `E` by null sets. Since the complement of the support of `μ` lies in
+`essentialExterior μ s` (see `HasDensityAt`), the essential boundary lies inside the support. -/
+def essentialBoundary (μ : Measure α) (s : Set α) : Set α :=
+  (essentialInterior μ s ∪ essentialExterior μ s)ᶜ
+
+end PseudoMetricSpace
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.EssentialBoundary
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Filter Topology TauCeti
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+section Measurability
+
+variable {α : Type*} [PseudoMetricSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
+  {μ : Measure α}
+
+/-- The essential boundary of any set is measurable, for any measure. -/
+theorem measurableSet_essentialBoundary (s : Set α) :
+    MeasurableSet (essentialBoundary μ s) := by
+  sorry
+
+end Measurability
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **De Giorgi and Federer**: the perimeter of a set in an open set `Ω` is the measure `H^{d-1}`
+of the part of its essential boundary in `Ω`, also when one of them is infinite. Here `H^{d-1}` is
+`μHE[d - 1]`, the Hausdorff measure with the Euclidean normalization, a constant multiple of
+Mathlib's `μH[d - 1]`; the constant is `1` for `d ≤ 2`. In dimension `0` both sides are `0`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter_of_nullMeasurableSet
+    {s : Set E} (hs : NullMeasurableSet s volume) (Ω : TopologicalSpace.Opens E) :
+    TauCeti.perimeter volume Ω s =
+      μHE[Module.finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) := by
+  sorry
+
+/-- **De Giorgi and Federer** on the whole space: the perimeter of a null measurable set is the
+measure `H^{d-1}` (`μHE[d - 1]`, with the Euclidean normalization) of its essential boundary, also
+when one of them is infinite. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary {s : Set E}
+    (hs : NullMeasurableSet s volume) :
+    TauCeti.perimeter volume ⊤ s =
+      μHE[Module.finrank ℝ E - 1] (essentialBoundary volume s) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Complex.Measure
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Metric Set TauCeti.Probability
+
+namespace AnalysisToolkit
+
+section Uniqueness
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Uniqueness of the invariant measure.** An s-finite measure on the unit sphere of a complex
+space that is invariant under all unitary maps is its total mass times the uniform measure.
+
+The invariance is asked in the form `ν.map (A • ·) = ν`. From an instance
+`SMulInvariantMeasure (E ≃ₗᵢ[ℂ] E) (sphere (0 : E) 1) ν` it is obtained as
+`fun A ↦ Measure.ext fun s hs ↦ by rw [Measure.map_apply (measurable_const_smul A) hs,
+SMulInvariantMeasure.measure_preimage_smul A hs]`. -/
+theorem eq_measure_univ_smul_uniformSphereMeasure_of_map_linearIsometryEquiv
+    (ν : Measure (sphere (0 : E) 1)) [SFinite ν]
+    (hν : ∀ A : E ≃ₗᵢ[ℂ] E, ν.map (fun ζ ↦ A • ζ) = ν) :
+    ν = ν univ • uniformSphereMeasure E := by
+  sorry
+
+end Uniqueness
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Sphere.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal ContDiff InnerProductSpace
+
+namespace AnalysisToolkit
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The vector field `φ` of `E` is tangent to the unit sphere at the points of the sphere. -/
+def IsSphereTangent (φ : E → E) : Prop :=
+  ∀ x : sphere (0 : E) 1, ⟪φ x, (x : E)⟫_ℝ = 0
+
+/-- The divergence on the unit sphere of a tangent vector field: the trace of the derivative on the
+tangent space, `tr Dφ(x) - ⟨Dφ(x) x, x⟩`. -/
+def sphereDiv (φ : E → E) (x : sphere (0 : E) 1) : ℝ :=
+  LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) - ⟪fderiv ℝ φ x x, (x : E)⟫_ℝ
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- The **total variation** of a function on the unit sphere, with respect to the normalized
+surface measure: the supremum of `∫ f div φ` over the smooth tangent fields with `|φ| ≤ 1`. It is
+meaningful for integrable `f`. -/
+def sphereTotalVariation (f : sphere (0 : E) 1 → ℝ) : ℝ≥0∞ :=
+  ⨆ (φ : E → E) (_ : ContDiff ℝ ∞ φ) (_ : IsSphereTangent φ)
+    (_ : ∀ x : sphere (0 : E) 1, ‖φ x‖ ≤ 1),
+    ENNReal.ofReal (∫ x, f x * sphereDiv φ x ∂uniformSphereMeasure E)
+
+/-- **De Giorgi's perimeter** of a subset of the unit sphere, with respect to the normalized surface
+measure. It is meaningful for measurable `A`. -/
+def spherePerimeter (A : Set (sphere (0 : E) 1)) : ℝ≥0∞ :=
+  sphereTotalVariation (A.indicator 1)
+
+end InnerProductSpace
+
+section Sph
+
+variable {d : ℕ}
+
+/-- The double integral `∬ |f x - f y|^p / θ(x, y)^p ϱ (θ(x, y))`, where `θ` is the geodesic
+distance. -/
+def sphereInteraction (p : ℝ) (ϱ : ℝ → ℝ≥0∞) (f : Sph d → ℝ) : ℝ≥0∞ :=
+  ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p / ENNReal.ofReal (geoDist x y) ^ p * ϱ (geoDist x y)
+    ∂normSphereMeasure d ∂normSphereMeasure d
+
+/-- A family of **radial mollifiers** on `𝕊^d`: measurable functions `ϱ i` of the geodesic distance
+`θ` with `∫ ϱ i (θ(x, y)) dσ(x) → 1` and `∫_{θ(x, y) ≥ δ} ϱ i (θ(x, y)) dσ(x) → 0` for every
+`δ > 0`. -/
+structure IsSphereMollifier (d : ℕ) {ι : Type*} (l : Filter ι) (ϱ : ι → ℝ → ℝ≥0∞) : Prop where
+  /-- The functions are measurable. -/
+  measurable (i : ι) : Measurable (ϱ i)
+  /-- The total mass tends to one. -/
+  tendsto_lintegral (y : Sph d) :
+    Tendsto (fun i ↦ ∫⁻ x, ϱ i (geoDist x y) ∂normSphereMeasure d) l (𝓝 1)
+  /-- The mass far from the centre tends to zero. -/
+  tendsto_compl_cap (y : Sph d) (δ : ℝ) (hδ : 0 < δ) :
+    Tendsto (fun i ↦ ∫⁻ x in {x | δ ≤ geoDist x y}, ϱ i (geoDist x y) ∂normSphereMeasure d) l
+      (𝓝 0)
+
+end Sph
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.FinitePerimeter.Sphere.Representation
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ContDiff InnerProductSpace
+
+namespace AnalysisToolkit
+
+open SphereRotation
+
+/-- The ambient space `ℝ^{d+1}` of `𝕊^d`. -/
+local notation "Amb" d:max => EuclideanSpace ℝ (Fin (d + 1))
+
+/-- The orthogonal group `O(d+1)`. -/
+local notation "Rot" d:max => unitary (Amb d →L[ℝ] Amb d)
+
+variable {d : ℕ}
+
+variable {ι : Type*} {l : Filter ι} {ϱ : ι → ℝ → ℝ≥0∞}
+
+/-- **Dávila** on the sphere: for `p = 1` the interaction tends to `K_{d,1}` times the total
+variation of `f`. -/
+theorem tendsto_sphereInteraction_one {f : Sph d → ℝ}
+    (hf : Integrable f (normSphereMeasure d)) (hϱ : IsSphereMollifier d l ϱ) :
+    Tendsto (fun i ↦ sphereInteraction 1 (ϱ i) f) l
+      (𝓝 (ENNReal.ofReal (bbmConst d 1) * sphereTotalVariation f)) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory
+
+open scoped ComplexOrder
+
+namespace TauCeti.Probability
+
+variable {ι : Type*}
+
+/-- The real covariance of a proper complex Gaussian with complex covariance `C`, in
+real-then-imaginary coordinate order. -/
+def complexGaussianRealCovariance (C : Matrix ι ι ℂ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
+  (2⁻¹ : ℝ) • C.realify
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- The proper complex Gaussian law with mean `m` and covariance `C`. For a covariance
+that is not Hermitian positive semidefinite, it is the Dirac law at `m`. -/
+def properComplexGaussianMeasure (m : ι → ℂ) (C : Matrix ι ι ℂ) : Measure (ι → ℂ) :=
+  (multivariateGaussian (complexToRealEuclidean ι m) (complexGaussianRealCovariance C)).map
+    (complexToRealEuclidean ι).symm
+
+/-- The standard scalar proper complex Gaussian law, obtained as a coordinate of the proper
+complex Gaussian with unit covariance. -/
+def properComplexGaussianScalar : Measure ℂ :=
+  (properComplexGaussianMeasure (fun _ : Unit ↦ (0 : ℂ)) 1).map fun z ↦ z ()
+
+end TauCeti.Probability
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ComplexConjugate ComplexOrder
+
+@[expose] public noncomputable section
+
+namespace AnalysisToolkit
+
+/-- The covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))` of the random function `∑ₙ aₙ uₙ`.
+It is `0` where the series does not converge absolutely. -/
+def covKernel {X : Type*} (u : ℕ → X → ℂ) (z w : X) : ℂ :=
+  ∑' n, u n z * conj (u n w)
+
+/-- The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the
+normalized function.  It is `0` if `K` vanishes at `(z, z)` or at `(w, w)`. -/
+def corrKernel {X : Type*} (u : ℕ → X → ℂ) (z w : X) : ℂ :=
+  covKernel u z w / (√((covKernel u z z).re * (covKernel u w w).re) : ℂ)
+
+/-- The hypotheses under which `∑ aₙ uₙ` is a Gaussian analytic function: the `uₙ` are entire and
+`∑ ‖uₙ‖²` is bounded on compact sets.  For finitely many functions take `uₙ = 0` for the other
+`n`. -/
+structure IsGAFSystem (u : ℕ → ℂ → ℂ) : Prop where
+  /-- Every `uₙ` is entire. -/
+  differentiable : ∀ n, Differentiable ℂ (u n)
+  /-- The partial sums of `∑ ‖uₙ‖²` are uniformly bounded on every closed disc about `0`. -/
+  exists_bound : ∀ R : ℝ, ∃ M : ℝ, ∀ z ∈ closedBall (0 : ℂ) R, ∀ s : Finset ℕ,
+    ∑ n ∈ s, ‖u n z‖ ^ 2 ≤ M
+
+/-- `(aₙ)` is a sequence of independent random variables, each with the standard proper complex
+Gaussian law (density `π⁻¹ e^{-‖z‖²}`). -/
+structure IsStdComplexGaussianSeq {Ω : Type*} [MeasurableSpace Ω] (a : ℕ → Ω → ℂ) (P : Measure Ω) :
+    Prop where
+  /-- Every `aₙ` is a standard complex Gaussian. -/
+  hasLaw : ∀ n, HasLaw (a n) properComplexGaussianScalar P
+  /-- The `aₙ` are independent. -/
+  iIndepFun : iIndepFun a P
+
+/-- The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the
+series need not converge absolutely).  Where there is no limit the value is a junk value. -/
+def gaf {X Ω : Type*} (u : ℕ → X → ℂ) (a : ℕ → Ω → ℂ) (ω : Ω) (z : X) : ℂ :=
+  limUnder atTop fun N : ℕ ↦ ∑ n ∈ Finset.range N, a n ω * u n z
+
+end AnalysisToolkit
+
+end
+
+public section
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.Law
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate ComplexOrder Matrix
+
+public section
+
+namespace AnalysisToolkit
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
+
+/-- Almost surely the series `∑ aₙ uₙ` converges locally uniformly. -/
+theorem ae_tendstoLocallyUniformly_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
+    ∀ᵐ ω ∂P, TendstoLocallyUniformly (fun (N : ℕ) z ↦ ∑ n ∈ Finset.range N, a n ω * u n z)
+      (gaf u a ω) atTop := by
+  sorry
+
+section AnyType
+
+variable {X : Type*} {u : ℕ → X → ℂ}
+
+/-- **The finite-dimensional distributions** of `f = ∑ aₙ uₙ`: `(f(zᵢ))ᵢ` is a proper complex
+Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`. The `uₙ` are functions on any type, and
+`∑ ‖uₙ‖²` converges at the points `zᵢ`; for a Gaussian analytic function this is
+`IsGAFSystem.summable`. -/
+theorem hasLaw_gaf (ha : IsStdComplexGaussianSeq a P) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (z : ι → X) (hu : ∀ i, Summable fun n ↦ ‖u n (z i)‖ ^ 2) :
+    HasLaw (fun ω i ↦ gaf u a ω (z i))
+      (properComplexGaussianMeasure 0 (Matrix.of fun i j ↦ covKernel u (z i) (z j))) P := by
+  sorry
+
+end AnyType
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Special.Dilog
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+namespace AnalysisToolkit
+
+/-- The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges). -/
+@[expose] noncomputable def dilog (t : ℝ) : ℝ :=
+  ∑' n : ℕ, t ^ (n + 1) / ((n : ℝ) + 1) ^ 2
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.LogMoments
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit
+
+/-- `E log ‖z‖ = -γ / 2` for a standard complex Gaussian `z`. -/
+theorem integral_log_norm_properComplexGaussianScalar :
+    ∫ z, Real.log ‖z‖ ∂properComplexGaussianScalar = -Real.eulerMascheroniConstant / 2 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.LogCovariance
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate ComplexOrder
+
+public section
+
+namespace AnalysisToolkit
+
+/-- **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper
+complex Gaussian with unit variances and `E ξ η̄ = θ`, then
+`Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.  This is a statement on `‖θ‖ ≤ 1`: otherwise the matrix is
+not a covariance, Tau Ceti's measure is a Dirac mass, and both sides are `0` in Lean. -/
+theorem covariance_log_norm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Fin 2 → ℂ}
+    {θ : ℂ} (hX : HasLaw X (properComplexGaussianMeasure 0 !![1, θ; conj θ, 1]) P) :
+    covariance (fun ω ↦ Real.log ‖X ω 0‖) (fun ω ↦ Real.log ‖X ω 1‖) P =
+      dilog (‖θ‖ ^ 2) / 4 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.Zeros
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology InnerProductSpace
+
+open scoped ENNReal Laplacian
+
+@[expose] public noncomputable section
+
+namespace AnalysisToolkit
+
+/-- The counting measure of the zeros of `f`, with multiplicity: the mass of a point is the order of
+`f` there, `analyticOrderNatAt f z`.  This is `0` at a point where `f` is not analytic or vanishes
+identically nearby, so `zeroMeasure 0 = 0`. -/
+def zeroMeasure (f : ℂ → ℂ) : Measure ℂ :=
+  Measure.sum fun z : ℂ ↦ (analyticOrderNatAt f z : ℝ≥0∞) • Measure.dirac z
+
+end AnalysisToolkit
+
+end
+
+public section
+
+namespace AnalysisToolkit
+
+variable {f : ℂ → ℂ}
+
+/-- **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions,
+tested against `C²` functions with compact support, where `n` is the counting measure of the zeros
+of the entire function `f`.  For `f = 0` both sides are `0` in Lean. -/
+theorem integral_zeroMeasure (hf : Differentiable ℂ f) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hψc : HasCompactSupport ψ) :
+    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.RandomZeros
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate Laplacian
+
+public section
+
+namespace AnalysisToolkit
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
+
+/-- **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.  In
+particular the number of zeros in any measurable set is a random variable. -/
+theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
+    AEMeasurable (fun ω ↦ zeroMeasure (gaf u a ω)) P := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.MeanVariance
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate Laplacian
+
+public section
+
+namespace AnalysisToolkit
+
+section Statements
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
+
+/-- **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the
+counting measure of the zeros and `ψ` is of class `C²` with compact support.  The common zeros of
+the `uₙ` are allowed. -/
+theorem integral_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
+    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) :
+    ∫ ω, (∫ z, ψ z ∂zeroMeasure (gaf u a ω)) ∂P =
+      (4 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log (covKernel u z z).re := by
+  sorry
+
+/-- **The variance of a smooth linear statistic** of the zeros:
+`Var ∫ ψ dn = (16π²)⁻¹ ∬ Δψ(z) Δψ(w) Li₂(‖θ(z, w)‖²)`, for `ψ` of class `C²` with compact
+support.  The common zeros of the `uₙ` are allowed. -/
+theorem variance_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
+    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) :
+    variance (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) P =
+      (16 * Real.pi ^ 2)⁻¹ * ∫ z, ∫ w, Δ ψ z * Δ ψ w * dilog (‖corrKernel u z w‖ ^ 2) := by
+  sorry
+
+end Statements
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.GaussianAnalytic.SimpleZeros
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory ProbabilityTheory Metric Set Complex Filter Topology TauCeti.Probability
+
+open scoped ENNReal NNReal ComplexConjugate
+
+public section
+
+namespace AnalysisToolkit
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
+
+/-- **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does
+not vanish at any zero `z` with `K(z, z) > 0`. -/
+theorem ae_deriv_gaf_ne_zero (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
+    ∀ᵐ ω ∂P, ∀ z, 0 < (covKernel u z z).re → gaf u a ω z = 0 → deriv (gaf u a ω) z ≠ 0 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.PseudoHyperbolic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Set UpperHalfPlane
+
+open scoped ComplexConjugate
+
+namespace AnalysisToolkit
+
+open TauCeti (pseudoHyperbolicExpr)
+
+variable {a z w v : ℂ}
+
+/-- The pseudohyperbolic distance `|(z - w) / (z - w̄)|` of the upper half-plane, for complex
+numbers. For two points in opposite half-planes it is at least `1`, or `0` if `w = z̄`. -/
+def pseudoHyperbolicHalfPlane (z w : ℂ) : ℝ := ‖(z - w) / (z - conj w)‖
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Blaschke
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter Set
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ComplexConjugate Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ} {w z : ℂ}
+
+/-- The Blaschke factor `b_w(z) = c (z - w) / (z - w̄)` of the upper half-plane. The unimodular
+constant `c`, which is `|w² + 1| / (w² + 1)`, and `1` for `w = i`, is the one with `b_w(i) ≥ 0`.
+It serves also for the lower half-plane. -/
+def halfPlaneBlaschkeFactor (w z : ℂ) : ℂ :=
+  cexp (-(arg (w ^ 2 + 1) * I)) * ((z - w) / (z - conj w))
+
+/-- The Blaschke product `B(z) = ∏_j b_{z_j}(z)` of a family `Z` of points of the upper half-plane,
+finite or infinite, with multiplicities. -/
+def halfPlaneBlaschkeProd (Z : ι → ℂ) (z : ℂ) : ℂ := ∏' j, halfPlaneBlaschkeFactor (Z j) z
+
+/-- The modulus of the Blaschke product is the product of the pseudohyperbolic distances:
+`|B(z)| = ∏_j |(z - z_j) / (z - z̄_j)|` in the upper half-plane. -/
+theorem norm_halfPlaneBlaschkeProd (hZ : ∀ j, 0 < (Z j).im) (hz : 0 < z.im) :
+    ‖halfPlaneBlaschkeProd Z z‖ = ∏' j, pseudoHyperbolicHalfPlane z (Z j) := by
+  sorry
+
+/-- Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the zeros of the Blaschke product in
+the upper half-plane are the points `z_j`. -/
+theorem halfPlaneBlaschkeProd_eq_zero_iff (hZ : ∀ j, 0 < (Z j).im)
+    (hs : Summable fun j ↦ (Z j).im / (1 + ‖Z j‖ ^ 2)) (hz : 0 < z.im) :
+    halfPlaneBlaschkeProd Z z = 0 ↔ z ∈ range Z := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.CarlesonDelta
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter Set
+
+open scoped ComplexConjugate ENNReal Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ}
+
+/-- Carleson's characteristic `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` of a family of
+points of the upper half-plane. It is `∞` for the empty family and at most `1` for the others. -/
+def carlesonDelta (Z : ι → ℂ) : ℝ≥0∞ :=
+  ⨅ j, ENNReal.ofReal (∏' k : {k // k ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z k))
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sequences.Carleson
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Module
+
+open scoped ENNReal NNReal
+
+namespace AnalysisToolkit
+
+variable {X : Type*}
+
+section Carleson
+
+variable [PseudoMetricSpace X] [MeasurableSpace X] {S S' : Set X} {r₀ r₁ : ℝ} {ν ν' : Measure X}
+  {K K' : ℝ≥0}
+
+/-- `ν (ball x r) ≤ K r` for all centres `x ∈ S` and all radii `r > 0` with `r₀ ≤ r`. For `r₀ = 0`
+this is all radii; for `r₀ > 0` it is the Carleson condition at large scales.
+
+This is one-dimensional growth, the classical condition for Hardy spaces. It is not the embedding
+`∫ |f|^p dμ ≤ K ‖f‖^p` that MR1676043 calls Carleson measure, nor the condition for Fock spaces
+(`exists_measure_ball_le_of_radius`). -/
+def IsCarlesonWith (S : Set X) (r₀ : ℝ) (ν : Measure X) (K : ℝ≥0) : Prop :=
+  ∀ x ∈ S, ∀ r : ℝ, 0 < r → r₀ ≤ r → ν (ball x r) ≤ K * ENNReal.ofReal r
+
+/-- `ν` is a *Carleson measure* for the centres `S`: `ν (ball x r) ≤ K r` for all `x ∈ S`, `r > 0`,
+with some constant `K`.
+
+This is one-dimensional growth, the classical condition for Hardy spaces. It is not the embedding
+`∫ |f|^p dμ ≤ K ‖f‖^p` that MR1676043 calls Carleson measure, nor the condition for Fock spaces
+(`exists_measure_ball_le_of_radius`). -/
+def IsCarleson (S : Set X) (ν : Measure X) : Prop :=
+  ∃ K : ℝ≥0, IsCarlesonWith S 0 ν K
+
+end Carleson
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sequences.CarlesonLine
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Complex
+
+open scoped ENNReal NNReal Real
+
+namespace AnalysisToolkit
+
+/-- `∫ dx / ((x - a)² + y²) = π / |y|`; for `y = 0` both sides are `0`, by convention. -/
+theorem integral_univ_inv_sub_sq_add_sq (a y : ℝ) :
+    ∫ x : ℝ, ((x - a) ^ 2 + y ^ 2)⁻¹ = π / |y| := by
+  sorry
+
+/-- **Poisson bound.**  `∫ t/(|w - s|² + t²) dν(w) ≤ 3K` for `s ∈ ℝ` and `t ≥ 1`. -/
+theorem IsCarlesonWith.lintegral_poisson_le_three_mul {ν : Measure ℂ} {K : ℝ≥0}
+    (h : IsCarlesonWith (range ofReal) 1 ν K) (s : ℝ) {t : ℝ} (ht : 1 ≤ t) :
+    ∫⁻ w, ENNReal.ofReal (t / (‖w - s‖ ^ 2 + t ^ 2)) ∂ν ≤ 3 * K := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.BlaschkeCarleson
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex Filter MeasureTheory Metric Set
+
+open scoped ComplexConjugate ENNReal NNReal Real Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ} {z : ℂ} {K : ℝ≥0} {δ : ℝ}
+
+/-- A Carleson sequence that is separated for the pseudohyperbolic distance is uniformly separated:
+if `|(z_j - z_k) / (z_j - z̄_k)| ≥ δ` for `j ≠ k`, then `δ(Z) ≥ exp(-4K(1 + 2 log⁺(1/δ)))`. -/
+theorem IsCarlesonWith.ofReal_exp_neg_le_carlesonDelta
+    (h : IsCarlesonWith (range ofReal) 0
+      (Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)) K)
+    (hZ : ∀ j, 0 < (Z j).im) (hδ : 0 < δ)
+    (hsep : ∀ j k, j ≠ k → δ ≤ pseudoHyperbolicHalfPlane (Z j) (Z k)) :
+    ENNReal.ofReal (Real.exp (-(4 * K * (1 + 2 * log⁺ δ⁻¹)))) ≤ carlesonDelta Z := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Division
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex Filter Set
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ComplexConjugate Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ} {f : ℂ → ℂ} {C : ℝ} {z : ℂ}
+
+/-- Division by a Blaschke product: a holomorphic function with `|f| ≤ C` in the upper half-plane
+that vanishes at the distinct points `z_j` is `f = B h`, where `B` is the Blaschke product of the
+points and `h` is holomorphic with `|h| ≤ C`. -/
+theorem exists_eq_halfPlaneBlaschkeProd_mul (hf : DifferentiableOn ℂ f upperHalfPlaneSet)
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ C) (hZ : ∀ j, 0 < (Z j).im)
+    (hinj : Function.Injective Z) (h0 : ∀ j, f (Z j) = 0) :
+    ∃ h : ℂ → ℂ, DifferentiableOn ℂ h upperHalfPlaneSet ∧
+      (∀ z ∈ upperHalfPlaneSet, ‖h z‖ ≤ C) ∧
+      ∀ z ∈ upperHalfPlaneSet, f z = halfPlaneBlaschkeProd Z z * h z := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Interpolation
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter Set
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped BoundedContinuousFunction ENNReal Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ}
+
+/-- `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane:
+for each bounded family `w` of complex numbers the problem `f(z_j) = w_j` has a bounded holomorphic
+solution `f`. It means something only for points of the upper half-plane: at other points the value
+of `f` is arbitrary. -/
+def IsHInftyInterpolating (Z : ι → ℂ) : Prop :=
+  ∀ w : ι → ℂ, (∃ K : ℝ, ∀ j, ‖w j‖ ≤ K) →
+    ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
+      (∃ C : ℝ, ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ C) ∧ ∀ j, f (Z j) = w j
+
+/-- The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j`
+with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is
+no such `C`. It means something only for points of the upper half-plane: at other points the value
+of `f` is arbitrary. For points of the half-plane it is `0` for the empty family and at least `1`
+for the others. -/
+def hInftyInterpConst (Z : ι → ℂ) : ℝ≥0∞ :=
+  sInf {C | ∀ w : ι → ℂ, (∀ j, ‖w j‖ ≤ 1) →
+    ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
+      (∀ z ∈ upperHalfPlaneSet, ‖f z‖ₑ ≤ C) ∧ ∀ j, f (Z j) = w j}
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Measures.LayerCakeExp
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Filter
+
+open scoped ENNReal
+
+namespace AnalysisToolkit
+
+/-- **Bound for the integral of `e^{-F}`**, `F` a distribution function:
+`∫ exp(-m{h ≤ h a}) dm(a) ≤ 1` for a finite measure `m` and a measurable function `h`. -/
+theorem lintegral_exp_neg_measure_sublevel_le_one {α : Type*} [MeasurableSpace α] (m : Measure α)
+    [IsFiniteMeasure m] {h : α → ℝ} (hh : Measurable h) :
+    ∫⁻ a, ENNReal.ofReal (Real.exp (-(m {b | h b ≤ h a}).toReal)) ∂m ≤ 1 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Jones.Interpolation
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter InnerProductSpace MeasureTheory Set
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ComplexConjugate ENNReal Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ} {a z : ℂ} {g : ℂ → ℂ} {u : ℂ → ℝ}
+
+/-- The affine map `z ↦ (z - Re a) / Im a`. If `Im a > 0` it maps the upper half-plane onto itself
+and sends `a` to `i`. -/
+def halfPlaneToI (a z : ℂ) : ℂ := (z - (a.re : ℂ)) / (a.im : ℂ)
+
+/-- The constant `sup_n ∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` of Jones's formula, where
+`z_j = x_j + i y_j` and `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`. Here `u` is a
+harmonic majorant of the modulus of a holomorphic function `g` with `g(i) = 1`. This is the constant
+for the majorant `u`, not its infimum over `g` and `u`. It is `0` for the empty family. -/
+def jonesConst (Z : ι → ℂ) (u : ℂ → ℝ) : ℝ≥0∞ :=
+  ⨆ n, ∑' j : {j // (Z j).im ≤ (Z n).im}, ENNReal.ofReal (u (halfPlaneToI (Z j) (Z n))) /
+    ENNReal.ofReal (∏' k : {k // k ≠ (j : ι)}, pseudoHyperbolicHalfPlane (Z j) (Z k))
+
+/-- **Jones's interpolation formula.** Let `g` be holomorphic in the upper half-plane with
+`g(i) = 1`, and let `u` be a harmonic majorant of `|g|` with `jonesConst Z u < ∞`. Then there are
+holomorphic functions `G_n` with `Re G_n(z) = ∑_{y_j ≤ y_n} u((z - x_j) / y_j) / |B_j(z_j)|`, where
+`z_j = x_j + i y_j` and `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`, such that for
+all `a > 0` and all bounded families `w` the series
+`f(z) = ∑_j w_j B_j(z) / B_j(z_j) g((z - x_j) / y_j) exp (-a (G_j(z) - G_j(z_j)))`
+converges to a holomorphic function with `f(z_j) = w_j` and
+`|f| ≤ sup |w_j| exp (a jonesConst Z u) / a`. -/
+theorem jones_interpolation_formula (hZ : ∀ j, 0 < (Z j).im)
+    (hg : DifferentiableOn ℂ g upperHalfPlaneSet) (hgI : g I = 1)
+    (hu : HarmonicOnNhd u upperHalfPlaneSet) (hgu : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ u z)
+    (hc : jonesConst Z u ≠ ∞) :
+    ∃ G : ι → ℂ → ℂ,
+      (∀ n, DifferentiableOn ℂ (G n) upperHalfPlaneSet ∧ ∀ z ∈ upperHalfPlaneSet,
+        HasSum (fun j : {j // (Z j).im ≤ (Z n).im} ↦ u (halfPlaneToI (Z j) z) /
+          ∏' k : {k // k ≠ (j : ι)}, pseudoHyperbolicHalfPlane (Z j) (Z k)) (G n z).re) ∧
+      ∀ (a : ℝ) (w : ι → ℂ) (K : ℝ), 0 < a → 0 ≤ K → (∀ j, ‖w j‖ ≤ K) →
+        ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
+          (∀ z ∈ upperHalfPlaneSet, HasSum (fun j ↦
+            w j * (halfPlaneBlaschkeProd (fun k : {k // k ≠ j} ↦ Z k) z /
+              halfPlaneBlaschkeProd (fun k : {k // k ≠ j} ↦ Z k) (Z j)) *
+            g (halfPlaneToI (Z j) z) * cexp (-a * (G j z - G j (Z j)))) (f z)) ∧
+          (∀ j, f (Z j) = w j) ∧
+          ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ K * (Real.exp (a * (jonesConst Z u).toReal) / a) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.InterpolationTheorem
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter InnerProductSpace MeasureTheory Set
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ComplexConjugate ENNReal Topology
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ}
+
+/-- Havin's characteristic `c_H(Z) = sup_k ∑_j 4 y_k y_j / |z_k - z̄_j|² / |B_j(z_j)|` of a family
+of points `z_j = x_j + i y_j` of the upper half-plane, where
+`|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`. It is `0` for the empty family. -/
+def havinConst (Z : ι → ℂ) : ℝ≥0∞ :=
+  ⨆ k, ∑' j, ENNReal.ofReal (4 * (Z k).im * (Z j).im / ‖Z k - conj (Z j)‖ ^ 2) /
+    ENNReal.ofReal (∏' l : {l // l ≠ j}, pseudoHyperbolicHalfPlane (Z j) (Z l))
+
+/-- The lower bound of the constant of interpolation: `c_H(Z) ≤ M(Z)`. -/
+theorem havinConst_le_hInftyInterpConst (hZ : ∀ j, 0 < (Z j).im) :
+    havinConst Z ≤ hInftyInterpConst Z := by
+  sorry
+
+/-- The explicit bound of the constant of interpolation by Carleson's characteristic:
+`M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`. -/
+theorem hInftyInterpConst_le_log (hZ : ∀ j, 0 < (Z j).im) (hδ : 0 < carlesonDelta Z) :
+    hInftyInterpConst Z ≤ ENNReal.ofReal
+      ((2 * Real.exp 1 + 4 * Real.exp 1 * Real.log (1 / (carlesonDelta Z).toReal)) /
+        (carlesonDelta Z).toReal) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.CarlesonCharacterization
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Complex MeasureTheory Metric Set
+
+open scoped ComplexConjugate ENNReal NNReal
+
+namespace AnalysisToolkit
+
+variable {ι : Type*} {Z : ι → ℂ} {M : ℝ}
+
+/-- A uniformly separated family of points `z_j` of the upper half-plane gives a Carleson measure
+`∑_j Im z_j δ_{z_j}` on the real line, with constant `5 (1 + 2 log (1 / δ(Z)))`. -/
+theorem isCarlesonWith_of_carlesonDelta_pos (hZ : ∀ j, 0 < (Z j).im) (hδ : 0 < carlesonDelta Z) :
+    IsCarlesonWith (range ofReal) 0
+      (Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j))
+      (5 * (1 + 2 * Real.log (1 / (carlesonDelta Z).toReal))).toNNReal := by
+  sorry
+
+/-- **Carleson's interpolation theorem.** For a family of points `z_j` of the upper half-plane the
+following are equivalent: it is interpolating for the bounded holomorphic functions; it is uniformly
+separated, `inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`; it is separated for the
+pseudohyperbolic distance `|(z - w) / (z - w̄)|` and `∑_j Im z_j δ_{z_j}` is a Carleson measure on
+the real line. -/
+theorem isHInftyInterpolating_tfae (hZ : ∀ j, 0 < (Z j).im) :
+    List.TFAE [IsHInftyInterpolating Z,
+      0 < carlesonDelta Z,
+      (∃ δ : ℝ, 0 < δ ∧ ∀ j k, j ≠ k → δ ≤ pseudoHyperbolicHalfPlane (Z j) (Z k)) ∧
+        IsCarleson (range ofReal)
+          (Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j))] := by
+  sorry
+
+/-- Carleson's interpolation theorem for a set `Λ` of points of the upper half-plane: `Λ` is
+interpolating for the bounded holomorphic functions if and only if it is separated for the
+pseudohyperbolic distance and `∑_{w ∈ Λ} Im w δ_w` is a Carleson measure on the real line. -/
+theorem isHInftyInterpolating_coe_iff {Λ : Set ℂ} (hΛ : ∀ w ∈ Λ, 0 < w.im) :
+    IsHInftyInterpolating ((↑) : Λ → ℂ) ↔
+      IsSeparatedFor pseudoHyperbolicHalfPlane Λ ∧ IsCarleson (range ofReal)
+        ((Measure.count.restrict Λ).withDensity fun w ↦ ENNReal.ofReal |w.im|) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Jones.Kernel
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Complex
+
+open UpperHalfPlane (upperHalfPlaneSet)
+
+open scoped ComplexConjugate
+
+namespace AnalysisToolkit
+
+/-- The exponent of Jones's kernel:
+`∫_{Im w ≤ Im ζ} (i/(ζ - w̄) - i/(z - w̄)) dρ w`. -/
+def jonesDbarExponent (ρ : Measure ℂ) (z ζ : ℂ) : ℂ :=
+  ∫ w in {w : ℂ | w.im ≤ ζ.im}, (I / (ζ - conj w) - I / (z - conj w)) ∂ρ
+
+/-- Jones's kernel for `∂̄` in the upper half-plane:
+`(2i/π) · Im ζ / ((z - ζ)(z - ζ̄)) · exp (jonesDbarExponent ρ z ζ)`. -/
+def jonesDbarKernel (ρ : Measure ℂ) (z ζ : ℂ) : ℂ :=
+  2 * I / (Real.pi : ℂ) * ((ζ.im : ℂ) / ((z - ζ) * (z - conj ζ))) *
+    Complex.exp (jonesDbarExponent ρ z ζ)
+
+/-- Jones's solution of `∂̄u = θρ` in the upper half-plane:
+`u z = ∫ jonesDbarKernel ρ z ζ * θ ζ dρ ζ`. The integrals here and in the exponent are Bochner
+integrals, so they are `0` when they do not converge. It is not homogeneous in `ρ`: for a linear
+bound apply it to a multiple `c • ρ` with Carleson constant `1/4`, and divide by `c`. -/
+def jonesDbarSol (ρ : Measure ℂ) (θ : ℂ → ℂ) (z : ℂ) : ℂ :=
+  ∫ ζ, jonesDbarKernel ρ z ζ * θ ζ ∂ρ
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Jones.Estimates
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Complex
+
+open scoped ENNReal NNReal ComplexConjugate
+
+namespace AnalysisToolkit
+
+section Measure
+
+variable {ρ : Measure ℂ} {h : ℝ}
+
+/-- **Jones's estimate on the strip**: `‖jonesDbarSol ρ θ z‖ ≤ (2/π) (1 + s)/(1 - s) e^{4K}` for
+`0 ≤ Im z ≤ s h`, `s < 1`, if `ρ` is a finite measure carried by `{h ≤ Im w}`, `h > 0`, with
+`ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, and `‖θ‖ ≤ 1`. -/
+theorem norm_jonesDbarSol_le_of_isCarlesonWith [IsFiniteMeasure ρ] (hh : 0 < h)
+    (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K : ℝ≥0} (hC : IsCarlesonWith (range ofReal) h ρ K)
+    {θ : ℂ → ℂ} (hθ : ∀ᵐ w ∂ρ, ‖θ w‖ ≤ 1) {s : ℝ} (hs : s < 1) {z : ℂ} (hz0 : 0 ≤ z.im)
+    (hz : z.im ≤ s * h) :
+    ‖jonesDbarSol ρ θ z‖ ≤ 2 / Real.pi * ((1 + s) / (1 - s)) * Real.exp (4 * K) := by
+  sorry
+
+end Measure
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Jones.Solution
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Complex TauCeti
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ENNReal NNReal ComplexConjugate Topology
+
+namespace AnalysisToolkit
+
+variable {ρ : Measure ℂ} [IsFiniteMeasure ρ] {h : ℝ} {θ : ℂ → ℂ}
+
+/-- **Bounded solutions for a Carleson measure as datum**: there is `u`, locally integrable in the
+upper half-plane, with `∫ u ∂̄α = -∫ α θ dρ` for every smooth `α` with compact support in it and
+`‖u z‖ ≤ (8e/π) (1 + s)/(1 - s) K` for `0 ≤ Im z ≤ s h` and every `s < 1`, if `ρ` is a finite
+measure carried by `{h ≤ Im w}`, `h > 0`, with `ρ (D(x, r)) ≤ K r` for `x ∈ ℝ` and `r ≥ h`, and `θ`
+is measurable with `‖θ‖ ≤ 1`. -/
+theorem exists_integral_mul_dbar_norm_le_of_isCarlesonWith (hh : 0 < h)
+    (hρ : ∀ᵐ w ∂ρ, h ≤ w.im) {K : ℝ≥0}
+    (hC : IsCarlesonWith (range ofReal) h ρ K) {θ : ℂ → ℂ} (hθm : Measurable θ)
+    (hθ : ∀ᵐ w ∂ρ, ‖θ w‖ ≤ 1) :
+    ∃ u : ℂ → ℂ, (LocallyIntegrableOn u upperHalfPlaneSet ∧
+      ∀ α : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) α → HasCompactSupport α → tsupport α ⊆ upperHalfPlaneSet →
+        ∫ z, u z * dbar α z = -∫ z, α z * θ z ∂ρ) ∧
+      ∀ s < 1, ∀ z : ℂ, 0 ≤ z.im → z.im ≤ s * h →
+        ‖u z‖ ≤ 8 * Real.exp 1 / Real.pi * ((1 + s) / (1 - s)) * K := by
+  sorry
+
+/-- **Bounded solutions of `∂̄u = ν` for a Carleson datum.** If `ν` is integrable, vanishes a.e. on
+`{Im w < h}`, `h > 0`, and `|ν| dm` has mass at most `K r` in `D(x, r)` for `x ∈ ℝ`, `r ≥ h`, then
+`∂̄u = ν` has a weak solution in the upper half-plane with `‖u z‖ ≤ (8e/π) (1 + s)/(1 - s) K` for
+`0 ≤ Im z ≤ s h` and every `s < 1`. -/
+theorem exists_isWeakDbarSol_norm_le_of_isCarlesonWith {ν : ℂ → ℂ} (hh : 0 < h)
+    (hν : Integrable ν) (hsupp : ∀ᵐ w : ℂ, w.im < h → ν w = 0) {K : ℝ≥0}
+    (hC : IsCarlesonWith (range ofReal) h (volume.withDensity fun w ↦ ‖ν w‖ₑ) K) :
+    ∃ u : ℂ → ℂ, IsWeakDbarSol upperHalfPlaneSet u ν ∧
+      ∀ s < 1, ∀ z : ℂ, 0 ≤ z.im → z.im ≤ s * h →
+        ‖u z‖ ≤ 8 * Real.exp 1 / Real.pi * ((1 + s) / (1 - s)) * K := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open InnerProductSpace MeasureTheory Metric
+
+variable {n : ℕ}
+
+local notation "E" => EuclideanSpace ℝ (Fin n)
+
+/-- The Poisson kernel for the half-space with unit inward normal `v`. Its boundary
+normalization is `2 ⟪v,x⟫ / (n ωₙ ‖y-x‖ⁿ)`, where `ωₙ` is the volume of the unit ball. -/
+def halfSpacePoissonKernel (n : ℕ)
+    (v : {w : EuclideanSpace ℝ (Fin n) // ‖w‖ = 1})
+    (x y : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  2 * ⟪(v : EuclideanSpace ℝ (Fin n)), x⟫_ℝ *
+    (((n : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
+      ‖y - x‖ ^ (-(n : ℝ)))
+
+end TauCeti
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open Complex InnerProductSpace MeasureTheory Metric Set Filter
+
+open scoped Real Topology ENNReal ComplexConjugate
+
+namespace TauCeti
+
+/-- The inward unit normal `i` of the upper half-plane, in the coordinates
+`Complex.orthonormalBasisOneI`. -/
+def upperHalfPlaneNormal : {w : EuclideanSpace ℝ (Fin 2) // ‖w‖ = 1} :=
+  ⟨Complex.orthonormalBasisOneI.repr I, by simp⟩
+
+/-- The **Poisson kernel of the upper half-plane**, `P(z, x) = Im z / (π |x - z| ^ 2)` for a pole
+`z ∈ ℂ₊` and a boundary point `x ∈ ℝ`. It is the half-space Poisson kernel
+`TauCeti.halfSpacePoissonKernel 2` with unit inward normal `i` (`TauCeti.upperHalfPlaneNormal`),
+pole `z` and boundary point `x`, read through `Complex.orthonormalBasisOneI`;
+`TauCeti.upperHalfPlanePoissonKernel_eq` gives the explicit formula. -/
+def upperHalfPlanePoissonKernel (z : ℂ) (x : ℝ) : ℝ :=
+  halfSpacePoissonKernel 2 upperHalfPlaneNormal
+    (Complex.orthonormalBasisOneI.repr z) (Complex.orthonormalBasisOneI.repr x)
+
+end TauCeti
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.HalfPlane.Majorant
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Complex Filter InnerProductSpace MeasureTheory Set TauCeti
+
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+open scoped ENNReal Topology
+
+namespace AnalysisToolkit
+
+/-- `u` is the least harmonic majorant of `φ` in the set `Ω`: it is harmonic in a neighbourhood of
+each point of `Ω`, `φ ≤ u` in `Ω`, and `u ≤ v` in `Ω` for every other harmonic majorant `v`. -/
+structure IsLeastHarmonicMajorantOn (φ u : ℂ → ℝ) (Ω : Set ℂ) : Prop where
+  /-- `u` is harmonic. -/
+  harmonicOnNhd : HarmonicOnNhd u Ω
+  /-- `u` majorizes `φ`. -/
+  le : ∀ z ∈ Ω, φ z ≤ u z
+  /-- `u` is below every harmonic majorant of `φ`. -/
+  le_of_harmonicOnNhd : ∀ v : ℂ → ℝ, HarmonicOnNhd v Ω → (∀ z ∈ Ω, φ z ≤ v z) →
+    ∀ z ∈ Ω, u z ≤ v z
+
+variable {z : ℂ} {δ : ℝ}
+
+variable {g : ℂ → ℂ} {C : ℝ} {p : ℝ → ℝ}
+
+/-- For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of
+`|g|` is the Poisson integral of the vertical boundary values `p` of `|g|`. -/
+theorem isLeastHarmonicMajorantOn_norm_of_bounded (hg : DifferentiableOn ℂ g upperHalfPlaneSet)
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ C)
+    (hp : ∀ᵐ t : ℝ, Tendsto (fun y : ℝ ↦ ‖g (t + y * I)‖) (𝓝[>] 0) (𝓝 (p t))) :
+    IsLeastHarmonicMajorantOn (fun z ↦ ‖g z‖)
+      (fun z ↦ ∫ t : ℝ, upperHalfPlanePoissonKernel z t * p t) upperHalfPlaneSet := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.Euclidean
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Module Metric
+
+open scoped ENNReal Pointwise
+
+namespace AnalysisToolkit.Isoperimetry
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- **Balls have the smallest neighbourhoods**: if the set `A` has at least the volume of a ball of
+radius `r`, its open `ε`-neighbourhood has at least the volume of a ball of radius `r + ε`. The set
+need not be measurable. -/
+theorem volume_ball_add_le_volume_thickening {A : Set F} {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε)
+    (o : F) (hA : volume (ball o r) ≤ volume A) :
+    volume (ball o (r + ε)) ≤ volume (thickening ε A) := by
+  sorry
+
+end AnalysisToolkit.Isoperimetry
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Superlevel.ODE
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Module Set Filter Bundle
+
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.RiemannianManifold
+
+/-- The real numbers `x` with `0 < x < V`, for `V ∈ [0, ∞]` (in the applications the total volume).
+-/
+def massInterval (V : ℝ≥0∞) : Set ℝ := {x | 0 < x ∧ ENNReal.ofReal x < V}
+
+/-- `h` is a regular profile on `(0, v)`, `v ∈ [0, ∞]`: it is continuous and positive there, and
+`h v.toReal = 0` if `v` is finite. These are the hypotheses on an isoperimetric profile, `v` being
+the total volume. -/
+structure IsRegularProfile (v : ℝ≥0∞) (h : ℝ → ℝ) : Prop where
+  continuousOn : ContinuousOn h (massInterval v)
+  pos : ∀ x ∈ massInterval v, 0 < h x
+  eq_zero : v ≠ ⊤ → h v.toReal = 0
+
+/-- `g` solves on `s` the differential equation `g' = -h(g) / (c g)`: at every `t ∈ s` it has this
+derivative within `s`, so that at the end points of an interval the derivative is one-sided. With
+the convention `x / 0 = 0` the constant `0` is a solution, and for `c = 0` the solutions on an
+interval are the constants; the results below assume values in `massInterval v`. -/
+def IsProfileSolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : Prop :=
+  ∀ t ∈ s, HasDerivWithinAt g (-(h (g t) / (c * g t))) s t
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Boundary
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Module Set Bundle
+
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.RiemannianManifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+
+/-- The `(n - 1)`-dimensional Hausdorff measure of the Riemannian distance on a manifold modelled on
+a space of dimension `n`, normalized as in Euclidean space (so that on a smooth hypersurface it is
+the Riemannian area; this identity is not proved here). For `n = 1` it is the counting measure. For
+`n = 0` the truncated subtraction gives the counting measure too. -/
+noncomputable def hypersurfaceMeasure [IsManifold I 1 M] [T3Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [MeasurableSpace M] [BorelSpace M] : Measure M :=
+  letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  μHE[finrank ℝ E - 1]
+
+variable {M}
+
+/-- The set `A` (usually open) has smooth boundary: every point `p` of its frontier has an open
+neighbourhood `W` and a function `ρ`, smooth on `W`, with `ρ p = 0`, `dρ p ≠ 0` and
+`A ∩ W = {x ∈ W | ρ x < 0}`. So `A` lies on one side of its boundary (slits and punctures are
+excluded); a set with empty frontier satisfies the condition. -/
+def HasSmoothBoundary (A : Set M) : Prop :=
+  ∀ p ∈ frontier A, ∃ W : Set M, IsOpen W ∧ p ∈ W ∧ ∃ ρ : M → ℝ, ContMDiffOn I 𝓘(ℝ) ∞ ρ W ∧
+    ρ p = 0 ∧ mfderiv I 𝓘(ℝ) ρ p ≠ 0 ∧ A ∩ W = {x ∈ W | ρ x < 0}
+
+/-- **The isoperimetric inequality** `h (V A) ≤ |∂A|²`: it holds for every open set `A` with compact
+closure and smooth boundary such that `0 < V A < V univ`. The measure `V` is meant to be the
+Riemannian volume, and the boundary is measured by `hypersurfaceMeasure`. For instance
+`h x = 4 π x` in the Euclidean plane. Nothing is asked of `h`; see `IsRegularProfile`.
+
+A union of components has empty frontier. So if `M` has a compact component that is not all of `M`,
+the inequality forces `h ≤ 0` at its volume and cannot hold with a positive profile. -/
+def IsoperimetricInequality [IsManifold I 1 M] [T3Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [MeasurableSpace M] [BorelSpace M] (V : Measure M) (h : ℝ → ℝ) : Prop :=
+  ∀ A : Set M, IsOpen A → IsCompact (closure A) → HasSmoothBoundary I A → 0 < V A → V A < V univ →
+    ENNReal.ofReal (h (V A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Geometry.Manifold.Riemannian.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Bundle Manifold
+
+open scoped Bundle ContDiff Manifold
+
+noncomputable section
+
+namespace IsContMDiffRiemannianBundle
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+/-- A `C^n` Riemannian bundle is a continuous Riemannian bundle. Like
+`Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero`, this is a theorem rather than an instance:
+the model `IB` and the smoothness `n` do not appear in its conclusion. -/
+theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
+    IsContinuousRiemannianBundle F V := by
+  obtain ⟨g, hg, hinner⟩ :=
+    IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
+  exact ⟨⟨g, hg.continuous, hinner⟩⟩
+
+section Tangent
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
+
+/-- Local instance passing from a smooth tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfInfty
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+end Tangent
+
+/-- The standard Riemannian metric of a real inner product space, given by its inner product on
+every tangent space (`riemannianMetricVectorSpace`), is analytic, in particular smooth. -/
+instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    IsContMDiffRiemannianBundle 𝓘(ℝ, E) ω E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+  Bundle.instIsContMDiffRiemannianBundle (riemannianMetricVectorSpace E)
+
+end IsContMDiffRiemannianBundle
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.EuclideanInequality
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.Isoperimetry
+
+open RiemannianManifold
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+section
+
+variable (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- **The isoperimetric inequality of the Euclidean space** of dimension `n`:
+`|∂A|² ≥ n² ω^(2/n) |A|^(2 - 2/n)`, where `ω` is the volume of the unit ball. -/
+theorem isoperimetricInequality_euclidean :
+    IsoperimetricInequality 𝓘(ℝ, F) (volume : Measure F) fun x ↦ (finrank ℝ F : ℝ) ^ 2 *
+      (volume (Metric.ball (0 : F) 1)).toReal ^ (2 / (finrank ℝ F : ℝ)) *
+        x ^ (2 - 2 / (finrank ℝ F : ℝ)) := by
+  sorry
+
+end
+
+end AnalysisToolkit.Isoperimetry
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.SphereCap
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal ContDiff InnerProductSpace
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- **The perimeter of a ball** of radius `r ∈ (0, π)` in `𝕊^d`, `d ≥ 1`: the area of the sphere
+`𝕊^{d-1}` of radius `sin r`, divided by the area of `𝕊^d`. -/
+theorem spherePerimeter_sphericalCap (hd : 1 ≤ d) (e : Sph d) {r : ℝ} (hr : r ∈ Ioo 0 Real.pi) :
+    spherePerimeter (sphericalCap e r) =
+      ENNReal.ofReal (sphereArea (d - 1) / sphereArea d * Real.sin r ^ (d - 1)) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.SphereRiesz.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Set Filter
+
+open scoped ENNReal NNReal Topology BoundedContinuousFunction
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- `g` is a symmetric decreasing rearrangement of `f` on the sphere `𝕊^d`, with pole `e`: it
+is measurable, it does not increase with the (chordal) distance to `e`, and its superlevel sets
+`{g > t}` have the same `normSphereMeasure` as those of `f`. -/
+structure IsSymmRearrangement (e : Sph d) (f g : Sph d → ℝ≥0∞) : Prop where
+  /-- The rearrangement is measurable. -/
+  measurable : Measurable g
+  /-- The rearrangement does not increase with the distance to the pole. -/
+  anti : ∀ x y, dist x e ≤ dist y e → g y ≤ g x
+  /-- The superlevel sets have the same measure as those of the function. -/
+  measure_eq : ∀ t, normSphereMeasure d {x | t < g x} = normSphereMeasure d {x | t < f x}
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.Polarization
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Set Filter
+
+open scoped ENNReal Topology
+
+namespace AnalysisToolkit.Isoperimetry
+
+variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] {m : Measure X}
+
+/-- `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is
+positive on one side of its mirror and negative on the other. Two points on the same side are nearer
+to each other than to their mirror images. -/
+structure IsReflection (m : Measure X) (σ : X → X) (s : X → ℝ) : Prop where
+  /-- `σ` preserves distances. -/
+  isometry : Isometry σ
+  /-- `σ` is its own inverse. -/
+  involutive : Function.Involutive σ
+  /-- `σ` preserves the measure. -/
+  measurePreserving : MeasurePreserving σ m m
+  /-- The side function is continuous. -/
+  continuous : Continuous s
+  /-- `σ` exchanges the two sides of the mirror. -/
+  apply_reflection : ∀ x, s (σ x) = -s x
+  /-- Two points on the same side are nearer to each other than to their mirror images. -/
+  dist_le : ∀ x y, 0 ≤ s x → 0 ≤ s y → dist x y ≤ dist x (σ y)
+
+/-- **The isoperimetric inequality for neighbourhoods.** In a proper space where any two points are
+exchanged by a reflection, the `ε`-neighbourhood of a set `A` has at least the measure of the
+`ε`-neighbourhood of a ball of measure at most `m A`. The set need not be measurable. -/
+theorem measure_thickening_ball_le [ProperSpace X]
+    (hrefl : ∀ x y : X, x ≠ y → ∃ σ s, IsReflection m σ s ∧ σ x = y) (A : Set X) (o : X) {r : ℝ}
+    (hr : m (Metric.ball o r) ≤ m A) (ε : ℝ) :
+    m (Metric.thickening ε (Metric.ball o r)) ≤ m (Metric.thickening ε A) := by
+  sorry
+
+end AnalysisToolkit.Isoperimetry
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Measures.Porous
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter
+
+open scoped ENNReal NNReal Topology
+
+namespace AnalysisToolkit
+
+variable {X : Type*} [PseudoMetricSpace X]
+
+/-- `E` is *porous* (uniformly, at small scales): there are `κ, s₀ > 0` such that for every
+`y ∈ E` and `0 < s ≤ s₀` some `y'` with `dist y y' ≤ s` is at distance at least `κ s` from `E`. -/
+def IsPorous (E : Set X) : Prop :=
+  ∃ κ s₀ : ℝ, 0 < κ ∧ 0 < s₀ ∧ ∀ y ∈ E, ∀ s : ℝ, 0 < s → s ≤ s₀ →
+    ∃ y', dist y y' ≤ s ∧ ∀ e ∈ E, κ * s ≤ dist y' e
+
+/-- **Porous sets are null** for a locally finite, uniformly locally doubling measure. -/
+theorem IsPorous.measure_eq_zero [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
+    {μ : Measure X} [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ] {E : Set X}
+    (hE : IsPorous E) : μ E = 0 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Measures.BallGeometry
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Metric Set
+
+namespace AnalysisToolkit
+
+/-- A metric space with a uniform ball geometry: intermediate points exist, the space is unbounded,
+and balls of radius `R` are covered by a number of `ε`-balls that depends only on `R` and `ε`. -/
+class BallGeometry (X : Type*) [MetricSpace X] : Prop where
+  /-- For `0 ≤ s ≤ dist x y` there is a point at distance `≤ s` from `x` and `≤ dist x y - s`
+  from `y`. -/
+  exists_between : ∀ (x y : X) (s : ℝ), 0 ≤ s → s ≤ dist x y →
+    ∃ m, dist x m ≤ s ∧ dist m y ≤ dist x y - s
+  /-- There are points arbitrarily far from any point. -/
+  exists_far : ∀ (x : X) (r : ℝ), ∃ y, r ≤ dist x y
+  /-- Uniform total boundedness of balls. -/
+  covering : ∀ R ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ x : X, ∃ s : Finset X, s.card ≤ K ∧
+    ball x R ⊆ ⋃ y ∈ s, ball y ε
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.SphereRiesz
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Filter
+
+open scoped ENNReal NNReal Topology BoundedContinuousFunction
+
+namespace AnalysisToolkit
+
+open SphereRiesz
+
+variable {d : ℕ}
+
+/-- **Riesz's rearrangement inequality** on the sphere `𝕊^d`: the functional
+`∫∫ f(x) g(y) φ(|x - y|)`, with `φ` not increasing, does not decrease if `f` and `g` are replaced
+by their symmetric decreasing rearrangements with the same pole. -/
+theorem lintegral_mul_mul_le_of_isSymmRearrangement {e : Sph d}
+    {f g f' g' : Sph d → ℝ≥0∞} (hf : Measurable f)
+    (hg : Measurable g) (hf' : IsSymmRearrangement e f f') (hg' : IsSymmRearrangement e g g')
+    {φ : ℝ → ℝ≥0∞} (hφ : AntitoneOn φ (Ici 0)) :
+    ∫⁻ x, ∫⁻ y, f x * g y * φ (dist x y) ∂normSphereMeasure d ∂normSphereMeasure d ≤
+      ∫⁻ x, ∫⁻ y, f' x * g' y * φ (dist x y) ∂normSphereMeasure d ∂normSphereMeasure d := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.SpherePerimeter
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal ContDiff InnerProductSpace
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- **The isoperimetric inequality on the sphere** `𝕊^d`: among the measurable sets of given measure
+the geodesic balls have the smallest perimeter. For `d = 0` all the perimeters are zero. -/
+theorem spherePerimeter_sphericalCap_le {A : Set (Sph d)}
+    (hA : NullMeasurableSet A (normSphereMeasure d)) (e : Sph d) {r : ℝ}
+    (h : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) :
+    spherePerimeter (sphericalCap e r) ≤ spherePerimeter A := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.SphereTwo
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal ContDiff InnerProductSpace
+
+namespace AnalysisToolkit
+
+/-- **The isoperimetric inequality of `𝕊²`**: the perimeter of a measurable set of normalized
+measure `a` is at least `√(a (1 - a))`. For the areas `|A| = 4πa` and `|∂A| = 4π P(A)` this is
+`|∂A|² ≥ 4π|A| - |A|²`. -/
+theorem sqrt_le_spherePerimeter_two {A : Set (Sph 2)}
+    (hA : NullMeasurableSet A (normSphereMeasure 2)) :
+    ENNReal.ofReal √((normSphereMeasure 2).real A * (1 - (normSphereMeasure 2).real A)) ≤
+      spherePerimeter A := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.Hopf
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set Filter Topology TauCeti.Probability
+
+open scoped ENNReal ContDiff InnerProductSpace ComplexConjugate
+
+namespace AnalysisToolkit
+
+/-- The quadratic map `ℂ² → ℝ³`, `(z, w) ↦ (2 Re(z̄ w), 2 Im(z̄ w), |z|² - |w|²)`, whose restriction
+to the unit sphere is the Hopf map `hopfSphere`. -/
+def hopfQuadMap (ζ : EuclideanSpace ℂ (Fin 2)) : EuclideanSpace ℝ (Fin 3) :=
+  !₂[2 * (conj (ζ 0) * ζ 1).re, 2 * (conj (ζ 0) * ζ 1).im, ‖ζ 0‖ ^ 2 - ‖ζ 1‖ ^ 2]
+
+private lemma inner_C2 (x y : EuclideanSpace ℂ (Fin 2)) :
+    ⟪x, y⟫_ℝ = (x 0).re * (y 0).re + (x 0).im * (y 0).im +
+      ((x 1).re * (y 1).re + (x 1).im * (y 1).im) := by
+  change (inner ℂ x y).re = _ -- the real inner product of `ℂ²` is the real part of the complex one
+  simp [PiLp.inner_apply, Fin.sum_univ_two]
+  ring
+
+private lemma norm_sq_C2 (x : EuclideanSpace ℂ (Fin 2)) :
+    ‖x‖ ^ 2 = (x 0).re ^ 2 + (x 0).im ^ 2 + ((x 1).re ^ 2 + (x 1).im ^ 2) := by
+  rw [← real_inner_self_eq_norm_sq, inner_C2]
+  ring
+
+private lemma inner_R3 (x y : EuclideanSpace ℝ (Fin 3)) :
+    ⟪x, y⟫_ℝ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by
+  simp [PiLp.inner_apply, Fin.sum_univ_three]
+  ring
+
+private lemma norm_sq_R3 (x : EuclideanSpace ℝ (Fin 3)) :
+    ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, inner_R3]
+  ring
+
+/-- The symmetric bilinear map with `hopfLin ζ ζ = hopfQuadMap ζ`. -/
+private def hopfLin : EuclideanSpace ℂ (Fin 2) →ₗ[ℝ] EuclideanSpace ℂ (Fin 2) →ₗ[ℝ]
+    EuclideanSpace ℝ (Fin 3) :=
+  LinearMap.mk₂ ℝ (fun ζ η ↦ !₂[(conj (ζ 0) * η 1 + conj (η 0) * ζ 1).re,
+      (conj (ζ 0) * η 1 + conj (η 0) * ζ 1).im, (conj (ζ 0) * η 0 - conj (ζ 1) * η 1).re])
+    (fun ζ ζ' η ↦ by ext j; fin_cases j <;> simp <;> ring)
+    (fun c ζ η ↦ by ext j; fin_cases j <;> simp <;> ring)
+    (fun ζ η η' ↦ by ext j; fin_cases j <;> simp <;> ring)
+    (fun c ζ η ↦ by ext j; fin_cases j <;> simp <;> ring)
+
+private lemma hopfLin_zero (ζ η : EuclideanSpace ℂ (Fin 2)) :
+    hopfLin ζ η 0 = (conj (ζ 0) * η 1 + conj (η 0) * ζ 1).re := rfl
+
+private lemma hopfLin_one (ζ η : EuclideanSpace ℂ (Fin 2)) :
+    hopfLin ζ η 1 = (conj (ζ 0) * η 1 + conj (η 0) * ζ 1).im := rfl
+
+private lemma hopfLin_two (ζ η : EuclideanSpace ℂ (Fin 2)) :
+    hopfLin ζ η 2 = (conj (ζ 0) * η 0 - conj (ζ 1) * η 1).re := rfl
+
+private lemma hopfLin_self (ζ : EuclideanSpace ℂ (Fin 2)) : hopfLin ζ ζ = hopfQuadMap ζ := by
+  ext j
+  fin_cases j <;>
+    simp [hopfLin_zero, hopfLin_one, hopfLin_two, hopfQuadMap, ← Complex.normSq_eq_norm_sq,
+      Complex.normSq_apply] <;> ring
+
+/-- `|π(ζ)| = |ζ|²`, for `π = hopfQuadMap`. -/
+theorem norm_hopfQuadMap (ζ : EuclideanSpace ℂ (Fin 2)) : ‖hopfQuadMap ζ‖ = ‖ζ‖ ^ 2 := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← hopfLin_self, norm_sq_R3, norm_sq_C2,
+    hopfLin_zero, hopfLin_one, hopfLin_two]
+  simp
+  ring
+
+/-- **The Hopf map** `(z, w) ↦ (2 Re(z̄ w), 2 Im(z̄ w), |z|² - |w|²)` from the unit sphere of `ℂ²`
+to `𝕊²`. Tau Ceti has the same map with the name `TauCeti.hopfMap`. -/
+def hopfSphere (ζ : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) : Sph 2 :=
+  ⟨hopfQuadMap ζ, by
+    rw [mem_sphere_zero_iff_norm, norm_hopfQuadMap, norm_eq_of_mem_sphere, one_pow]⟩
+
+/-- **The fibres of the Hopf map** are the circles `{c ζ : |c| = 1}`. Tau Ceti has
+`TauCeti.hopfMap_eq_hopfMap_iff`. -/
+theorem hopfSphere_eq_hopfSphere_iff {ζ η : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1} :
+    hopfSphere ζ = hopfSphere η ↔ ∃ c : ℂ, ‖c‖ = 1 ∧
+      (η : EuclideanSpace ℂ (Fin 2)) = c • (ζ : EuclideanSpace ℂ (Fin 2)) := by
+  sorry
+
+/-- The Hopf map sends the uniform measure of `𝕊³` to the one of `𝕊²`. -/
+theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere =
+    normSphereMeasure 2 := by
+  sorry
+
+/-- **The isoperimetric inequality of the complex projective line**: if `A ⊆ 𝕊³ ⊆ ℂ²` is measurable
+and invariant under the multiplication by complex numbers of modulus one, and `a` is its normalized
+measure, then its perimeter is at least `2 √(a (1 - a))`. -/
+theorem two_mul_sqrt_le_spherePerimeter_of_circle
+    {A : Set (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)}
+    (hA : NullMeasurableSet A (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))))
+    (hinv : ∀ (c : ℂ) (x y : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1), ‖c‖ = 1 →
+      (y : EuclideanSpace ℂ (Fin 2)) = c • (x : EuclideanSpace ℂ (Fin 2)) → x ∈ A → y ∈ A) :
+    ENNReal.ofReal (2 * √((uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).real A *
+      (1 - (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).real A))) ≤ spherePerimeter A := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.Hyperbolic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.Isoperimetry
+
+open RiemannianManifold
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. The
+Riemannian structure `g` is that of the upper half-plane, `⟪v, w⟫ = ⟪dι(v), dι(w)⟫ / (Im z)²` for
+the inclusion `ι` in `ℂ`.
+
+The assumption that the upper half-plane is a real `C¹` manifold always holds: it follows from the
+instance `TauCeti.UpperHalfPlane.instIsManifoldReal`. It is there so that the statement can be read
+with Mathlib alone, which only has the complex structure. -/
+theorem isoperimetricInequality_upperHalfPlane (_ : IsManifold 𝓘(ℝ, ℂ) 1 UpperHalfPlane)
+    (g : RiemannianBundle fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (_ : IsContinuousRiemannianBundle ℂ fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (hg : ∀ (z : UpperHalfPlane) (v w : TangentSpace 𝓘(ℝ, ℂ) z),
+      inner ℝ v w = inner ℝ (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v)
+        (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z w) / z.im ^ 2) :
+    IsoperimetricInequality 𝓘(ℝ, ℂ) (volume : Measure UpperHalfPlane)
+      fun x ↦ 4 * Real.pi * x + x ^ 2 := by
+  sorry
+
+end AnalysisToolkit.Isoperimetry
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Bundle
+
+open scoped ENNReal Manifold ContDiff
+
+namespace AnalysisToolkit.RiemannianManifold
+
+section Volume
+
+variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+
+/-- The matrix `g_ij = ⟪∂_i, ∂_j⟫` of the metric in the coordinates of the preferred chart at `α`,
+at the point of coordinates `y`: the Gram matrix of the images of the standard basis vectors under
+the derivative of the inverse chart at `y`. It is meaningful for `y` in the target of the chart. -/
+def metricMatrix (α : M) (y : EuclideanSpace ℝ (Fin d)) : Matrix (Fin d) (Fin d) ℝ :=
+  Matrix.gram ℝ fun i ↦ mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) (𝓡 d) (extChartAt (𝓡 d) α).symm y
+    (EuclideanSpace.single i (1 : ℝ))
+
+/-- `V` is the volume of the metric, as a measure (not normalized): every measurable set `s` inside
+the domain of the preferred chart at `α` has measure `∫ √det(g_ij) dy` over its image in the
+coordinates, where `dy` is the Lebesgue measure of `EuclideanSpace ℝ (Fin d)`. If `M` is Lindelöf
+(for instance second countable) and has its Borel σ-algebra, this determines `V`, see
+`IsRiemannianVolume.eq_riemannianVolume`; without these assumptions it may not. -/
+def IsRiemannianVolume [MeasurableSpace M] (V : Measure M) : Prop :=
+  ∀ (α : M) (s : Set M), MeasurableSet s → s ⊆ (chartAt (EuclideanSpace ℝ (Fin d)) α).source →
+    V s = ∫⁻ y in extChartAt (𝓡 d) α '' s, ENNReal.ofReal √(metricMatrix d α y).det
+
+end Volume
+
+section Laplace
+
+variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+
+/-- A smooth Riemannian metric is of class `C¹`. The instance is scoped: it is active inside the
+namespace `AnalysisToolkit.RiemannianManifold`, or after
+`open scoped AnalysisToolkit.RiemannianManifold`. -/
+scoped instance isContMDiffRiemannianBundle_one :
+    IsContMDiffRiemannianBundle (𝓡 d) 1 (EuclideanSpace ℝ (Fin d))
+      (fun x : M ↦ TangentSpace (𝓡 d) x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+
+/-- The gradient of the real function `φ` at `x`: the tangent vector whose scalar product with each
+tangent vector `v` is the derivative of `φ` at `x` in the direction `v`. It is `0` if `φ` is not
+differentiable at `x`. -/
+def gradient (φ : M → ℝ) (x : M) : TangentSpace (𝓡 d) x :=
+  let _ : FiniteDimensional ℝ (TangentSpace (𝓡 d) x) :=
+    VectorBundle.finiteDimensional ℝ (EuclideanSpace ℝ (Fin d)) (TangentSpace (𝓡 d)) x
+  let _ := FiniteDimensional.completeSpace ℝ (TangentSpace (𝓡 d) x)
+  (InnerProductSpace.toDual ℝ (TangentSpace (𝓡 d) x)).symm (mvfderiv (𝓡 d) φ x)
+
+/-- The Laplace–Beltrami operator `Δ φ = div (grad φ)` of a real function `φ`, where the divergence
+of a vector field is the trace of its Levi-Civita covariant derivative. With this sign, `Δ` is the
+sum of the second derivatives on `ℝ^d`, and the eigenvalues of `-Δ` on a compact manifold are
+nonnegative (`IsLaplaceEigenfunction.nonneg`). It is meaningful where the vector field `grad φ` is
+differentiable, for instance if `φ` is `C²` near `x`; it is `0` where that field is not
+differentiable. -/
+def laplacian (φ : M → ℝ) (x : M) : ℝ :=
+  LinearMap.trace ℝ (TangentSpace (𝓡 d) x)
+    (CovariantDerivative.leviCivitaConnection (𝓡 d) M (gradient d φ) x).toLinearMap
+
+/-- `φ` is a smooth real function on `M` with `-Δ φ = lam φ` at every point. The zero function is
+not excluded. -/
+structure IsLaplaceEigenfunction (φ : M → ℝ) (lam : ℝ) : Prop where
+  /-- `φ` is smooth. -/
+  contMDiff : ContMDiff (𝓡 d) 𝓘(ℝ) ∞ φ
+  /-- The equation `-Δφ = lam φ`. -/
+  neg_laplacian : ∀ x, -laplacian d φ x = lam * φ x
+
+/-- The real functions `φ₀, φ₁, …` are an orthonormal basis of `L²(V)` consisting of eigenfunctions,
+`-Δφ_i = lam_i φ_i`, with `0 = lam₀ < lam₁ ≤ lam₂ ≤ ⋯`. It is meant for a compact connected manifold
+of dimension `d ≥ 1` with its volume `V`, where it exists (`exists_isLaplaceEigenbasis`), or with a
+multiple of `V`, as the normalized volume. It cannot hold if `d = 0` or `M` is empty, and on a
+compact Hausdorff manifold with its volume the inequality `0 < lam₁` forces `M` to be connected
+(`IsLaplaceEigenbasis.preconnectedSpace`). On a manifold that is not compact, `lam` may depend on
+the basis (boundary conditions). -/
+structure IsLaplaceEigenbasis [MeasurableSpace M] (V : Measure M) (φ : ℕ → M → ℝ) (lam : ℕ → ℝ) :
+    Prop where
+  /-- Every `φ_i` is an eigenfunction. -/
+  eigenfunction : ∀ i, IsLaplaceEigenfunction d (φ i) (lam i)
+  /-- The functions are orthonormal. -/
+  orthonormal : ∀ i j, ∫ x, φ i x * φ j x ∂V = if i = j then 1 else 0
+  /-- The system is complete in `L²(V)`. -/
+  complete : ∀ g : M → ℝ, MemLp g 2 V → (∀ i, ∫ x, g x * φ i x ∂V = 0) → g =ᵐ[V] 0
+  /-- `lam₀ = 0`. -/
+  lam_zero : lam 0 = 0
+  /-- `lam₁ > 0`. -/
+  lam_one_pos : 0 < lam 1
+  /-- The eigenvalues are in increasing order. -/
+  monotone : Monotone lam
+
+end Laplace
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Bundle Filter
+
+open scoped ENNReal Manifold ContDiff Topology
+
+namespace AnalysisToolkit.RiemannianManifold
+
+section Laplace
+
+variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+
+/-- A smooth Riemannian metric is continuous. The instance is scoped, as
+`isContMDiffRiemannianBundle_one`; the Riemannian volume of Tau Ceti needs it. -/
+scoped instance isContinuousRiemannianBundle_of_smooth
+    [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+      (fun x : M ↦ TangentSpace (𝓡 d) x)] :
+    IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin d))
+      (fun x : M ↦ TangentSpace (𝓡 d) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓡 d) (n := ∞)
+
+end Laplace
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Chordal
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set
+
+open scoped ENNReal ComplexConjugate
+
+namespace AnalysisToolkit
+
+/-- The chordal distance `|z - w| / (√(1 + |z|²) √(1 + |w|²))` on the plane: half of the euclidean
+distance of the corresponding points of the unit sphere of `ℝ³`. -/
+def chordalDist (z w : ℂ) : ℝ := ‖z - w‖ / (√(1 + ‖z‖ ^ 2) * √(1 + ‖w‖ ^ 2))
+
+/-- The open disc of center `z` and radius `ρ` for the chordal distance. -/
+def chordalBall (z : ℂ) (ρ : ℝ) : Set ℂ := {w | chordalDist w z < ρ}
+
+/-- The rotation invariant probability measure `dm(z) / (π (1 + |z|²)²)` on the plane. -/
+def chordalMeasure : Measure ℂ :=
+  volume.withDensity fun z ↦ ENNReal.ofReal (1 / (Real.pi * (1 + ‖z‖ ^ 2) ^ 2))
+
+/-- The triangle inequality for the chordal distance. -/
+theorem chordalDist_triangle (z u w : ℂ) : chordalDist z w ≤ chordalDist z u + chordalDist u w := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Rotations
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set
+
+open scoped ENNReal NNReal ComplexConjugate
+
+namespace AnalysisToolkit
+
+/-- The transformation `T(z) = (a z + b) / (-b̄ z + ā)`. -/
+@[expose] noncomputable def chordalRotation (a b z : ℂ) : ℂ := (a * z + b) / (-conj b * z + conj a)
+
+/-- `chordalRotation a b`, `|a|² + |b|² = 1`, preserves `chordalMeasure`. -/
+theorem measurePreserving_chordalRotation {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
+    MeasurePreserving (chordalRotation a b) chordalMeasure chordalMeasure := by
+  sorry
+
+/-- `chordalDist z w ²` is uniformly distributed on `[0, 1]` when `z` has the law
+`chordalMeasure`. -/
+theorem lintegral_comp_chordalDist_sq {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) (w : ℂ) :
+    ∫⁻ z, φ (chordalDist z w ^ 2) ∂chordalMeasure = ∫⁻ t in Ioo (0 : ℝ) 1, φ t := by
+  sorry
+
+/-- `chordalMeasure (chordalBall z ρ) = ρ²` for `ρ ∈ [0, 1]`. -/
+theorem chordalMeasure_chordalBall (z : ℂ) {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
+    chordalMeasure (chordalBall z ρ) = ENNReal.ofReal (ρ ^ 2) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Stereographic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set
+
+open scoped ComplexConjugate ENNReal
+
+namespace AnalysisToolkit
+
+/-- The unit sphere of `ℝ³` (local notation). -/
+local notation "Sphere2" => Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
+
+/-- The inverse of the stereographic projection from the north pole, as a map of the plane into the
+unit sphere of `ℝ³`: `z ↦ (2 Re z, 2 Im z, |z|² - 1) / (1 + |z|²)`. -/
+def sphereOfComplex (z : ℂ) : Sphere2 :=
+  ⟨!₂[2 * z.re / (1 + ‖z‖ ^ 2), 2 * z.im / (1 + ‖z‖ ^ 2), (‖z‖ ^ 2 - 1) / (1 + ‖z‖ ^ 2)], by
+    have h2 : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+      rw [Complex.sq_norm, Complex.normSq_apply]; ring
+    rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq, Real.sqrt_eq_one]
+    simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs, Matrix.cons_val]
+    field_simp
+    rw [h2]
+    ring⟩
+
+/-- The euclidean distance of two images is twice the chordal distance of the points. -/
+theorem dist_sphereOfComplex (z w : ℂ) :
+    dist (sphereOfComplex z) (sphereOfComplex w) = 2 * chordalDist z w := by
+  sorry
+
+/-- The image of `chordalMeasure` by the inverse of the stereographic projection is the normalized
+area of the sphere. -/
+theorem map_sphereOfComplex_chordalMeasure :
+    chordalMeasure.map sphereOfComplex =
+      (ENNReal.ofReal (4 * Real.pi))⁻¹ •
+        (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Isoperimetry.Sphere
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold InnerProductGeometry
+
+open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace EuclideanSpace
+
+namespace AnalysisToolkit.Isoperimetry
+
+open RiemannianManifold
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. The
+Riemannian structure `g` is the one induced by the inclusion `ι` of the sphere in the space:
+`⟪v, w⟫ = ⟪dι(v), dι(w)⟫`, and `V` is its volume. -/
+theorem isoperimetricInequality_sphere
+    (g : RiemannianBundle fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
+      TangentSpace (𝓡 2) x)
+    (_ : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 2))
+      fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ TangentSpace (𝓡 2) x)
+    (hg : ∀ (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v w : TangentSpace (𝓡 2) x),
+      inner ℝ v w = inner ℝ
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x v)
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x w))
+    {V : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)} (hV : IsRiemannianVolume 2 V) :
+    IsoperimetricInequality (𝓡 2) V fun x ↦ 4 * Real.pi * x - x ^ 2 := by
+  sorry
+
+end AnalysisToolkit.Isoperimetry
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Kernels.Lagrange
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Module Set
+
+open scoped Matrix
+
+namespace AnalysisToolkit
+
+variable {K X ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
+
+/-- The Lagrange function `ℓⱼ` of the family `f` at the points `x`: the determinant of
+`(f i (x k))` with `y` in the place of `x j`, divided by the determinant of `(f i (x k))`. It is
+identically zero if the latter vanishes. -/
+def lagrangeFunction (f : ι → X → K) (x : ι → X) (j : ι) (y : X) : K :=
+  (Matrix.of fun i k ↦ f i (Function.update x j y k)).det / (Matrix.of fun i k ↦ f i (x k)).det
+
+/-- A finite family of functions with values in an integral domain is linearly independent if and
+only if the determinant `det (f i (x k))` is not zero for some points `x`.
+
+For square matrices with columns in a set of vectors, compare with
+`Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` of Tau Ceti;
+`Matrix.exists_det_ne_zero_iff`, in the same module, is an equivalence, for the rows. -/
+theorem linearIndependent_iff_exists_det_ne_zero {R : Type*} [CommRing R] [IsDomain R]
+    {f : ι → X → R} :
+    LinearIndependent R f ↔ ∃ x : ι → X, (Matrix.of fun i k ↦ f i (x k)).det ≠ 0 := by
+  sorry
+
+/-- The Lagrange interpolation formula: if the determinant at `x` is not zero, then
+`∑ j, s (x j) * ℓⱼ y = s y` for every `s` in the linear span of the family. -/
+theorem sum_mul_lagrangeFunction {f : ι → X → K} {x : ι → X}
+    (hx : (Matrix.of fun i k ↦ f i (x k)).det ≠ 0) {s : X → K}
+    (hs : s ∈ Submodule.span K (range f)) (y : X) :
+    ∑ j, s (x j) * lagrangeFunction f x j y = s y := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Kernels.Fekete
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Module Set
+
+open scoped ComplexConjugate Matrix
+
+namespace AnalysisToolkit
+
+variable {𝕜 X ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι] {V : Submodule 𝕜 (X → 𝕜)}
+  {x : ι → X}
+
+/-- `x` is a family of Fekete points of the space of functions `V`: for some basis `b` of `V`, the
+points `x` maximize `‖det (b i (y k))‖` among all families of points `y`. The property does not
+depend on the basis (`isFekete_iff`). In particular `ι` has `dim V` elements
+(`IsFekete.card_eq`). -/
+def IsFekete (V : Submodule 𝕜 (X → 𝕜)) (x : ι → X) : Prop :=
+  ∃ b : Basis ι 𝕜 V, ∀ y : ι → X, ‖(Matrix.of fun i k ↦ (b i : X → 𝕜) (y k)).det‖ ≤
+    ‖(Matrix.of fun i k ↦ (b i : X → 𝕜) (x k)).det‖
+
+/-- The Lagrange functions of Fekete points: there are `l j ∈ V` with `l j (x k) = δⱼₖ` and
+`‖l j y‖ ≤ 1`, and every `f ∈ V` is `∑ j, f (x j) * l j`. -/
+theorem IsFekete.exists_lagrange (h : IsFekete V x) :
+    ∃ l : ι → X → 𝕜, (∀ j, l j ∈ V) ∧ (∀ j k, l j (x k) = if j = k then 1 else 0) ∧
+      (∀ j y, ‖l j y‖ ≤ 1) ∧ ∀ f ∈ V, ∀ y, f y = ∑ j, f (x j) * l j y := by
+  sorry
+
+/-- An element of `V` bounded by `C` at Fekete points is bounded by `card ι * C` everywhere: the
+interpolation operator at Fekete points has norm at most `dim V`. -/
+theorem IsFekete.norm_apply_le (h : IsFekete V x) {f : X → 𝕜} (hf : f ∈ V) {C : ℝ}
+    (hC : ∀ j, ‖f (x j)‖ ≤ C) (y : X) : ‖f y‖ ≤ Fintype.card ι * C := by
+  sorry
+
+section Separation
+
+variable [PseudoMetricSpace X]
+
+/-- **Separation of Fekete points.** Suppose that the elements of `V` bounded by `1` are
+`K`-Lipschitz. Then `1 ≤ K * dist (x j) (x k)` for two different Fekete points. In particular no two
+different indices exist if `K ≤ 0`. -/
+theorem IsFekete.one_le_mul_dist (h : IsFekete V x) {K : ℝ}
+    (hV : ∀ f ∈ V, (∀ y, ‖f y‖ ≤ 1) → ∀ y z, ‖f y - f z‖ ≤ K * dist y z) {j k : ι}
+    (hjk : j ≠ k) : 1 ≤ K * dist (x j) (x k) := by
+  sorry
+
+end Separation
+
+section Existence
+
+variable [TopologicalSpace X] [CompactSpace X]
+
+/-- Fekete points exist for a finite dimensional space of continuous functions on a compact
+space. -/
+theorem exists_isFekete_of_continuous (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
+    (hV : ∀ s ∈ V, Continuous s) : ∃ x : Fin (finrank 𝕜 V) → X, IsFekete V x := by
+  sorry
+
+/-- **Existence of Fekete points** on a compact space, when the products `s * conj t` of elements of
+`V` are continuous. The functions of `V` themselves need not be continuous. -/
+theorem exists_isFekete {𝕜 : Type*} [RCLike 𝕜] (V : Submodule 𝕜 (X → 𝕜)) [FiniteDimensional 𝕜 V]
+    (hV : ∀ s ∈ V, ∀ t ∈ V, Continuous fun y ↦ s y * conj (t y)) :
+    ∃ x : Fin (finrank 𝕜 V) → X, IsFekete V x := by
+  sorry
+
+end Existence
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
   let source := `AnalysisToolkit.Kernels.Frames
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1369,117 +5505,6 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Manifold.Defs
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-@[expose] public noncomputable section
-
-open MeasureTheory Bundle
-
-open scoped ENNReal Manifold ContDiff
-
-namespace AnalysisToolkit.RiemannianManifold
-
-section Volume
-
-variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
-
-/-- The matrix `g_ij = ⟪∂_i, ∂_j⟫` of the metric in the coordinates of the preferred chart at `α`,
-at the point of coordinates `y`: the Gram matrix of the images of the standard basis vectors under
-the derivative of the inverse chart at `y`. It is meaningful for `y` in the target of the chart. -/
-def metricMatrix (α : M) (y : EuclideanSpace ℝ (Fin d)) : Matrix (Fin d) (Fin d) ℝ :=
-  Matrix.gram ℝ fun i ↦ mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) (𝓡 d) (extChartAt (𝓡 d) α).symm y
-    (EuclideanSpace.single i (1 : ℝ))
-
-/-- `V` is the volume of the metric, as a measure (not normalized): every measurable set `s` inside
-the domain of the preferred chart at `α` has measure `∫ √det(g_ij) dy` over its image in the
-coordinates, where `dy` is the Lebesgue measure of `EuclideanSpace ℝ (Fin d)`. If `M` is Lindelöf
-(for instance second countable) and has its Borel σ-algebra, this determines `V`, see
-`IsRiemannianVolume.eq_riemannianVolume`; without these assumptions it may not. -/
-def IsRiemannianVolume [MeasurableSpace M] (V : Measure M) : Prop :=
-  ∀ (α : M) (s : Set M), MeasurableSet s → s ⊆ (chartAt (EuclideanSpace ℝ (Fin d)) α).source →
-    V s = ∫⁻ y in extChartAt (𝓡 d) α '' s, ENNReal.ofReal √(metricMatrix d α y).det
-
-end Volume
-
-section Laplace
-
-variable (d : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [IsManifold (𝓡 d) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
-  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
-    (fun x : M ↦ TangentSpace (𝓡 d) x)]
-
-/-- A smooth Riemannian metric is of class `C¹`. The instance is scoped: it is active inside the
-namespace `AnalysisToolkit.RiemannianManifold`, or after
-`open scoped AnalysisToolkit.RiemannianManifold`. -/
-scoped instance isContMDiffRiemannianBundle_one :
-    IsContMDiffRiemannianBundle (𝓡 d) 1 (EuclideanSpace ℝ (Fin d))
-      (fun x : M ↦ TangentSpace (𝓡 d) x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-
-/-- The gradient of the real function `φ` at `x`: the tangent vector whose scalar product with each
-tangent vector `v` is the derivative of `φ` at `x` in the direction `v`. It is `0` if `φ` is not
-differentiable at `x`. -/
-def gradient (φ : M → ℝ) (x : M) : TangentSpace (𝓡 d) x :=
-  let _ : FiniteDimensional ℝ (TangentSpace (𝓡 d) x) :=
-    VectorBundle.finiteDimensional ℝ (EuclideanSpace ℝ (Fin d)) (TangentSpace (𝓡 d)) x
-  let _ := FiniteDimensional.completeSpace ℝ (TangentSpace (𝓡 d) x)
-  (InnerProductSpace.toDual ℝ (TangentSpace (𝓡 d) x)).symm (mvfderiv (𝓡 d) φ x)
-
-/-- The Laplace–Beltrami operator `Δ φ = div (grad φ)` of a real function `φ`, where the divergence
-of a vector field is the trace of its Levi-Civita covariant derivative. With this sign, `Δ` is the
-sum of the second derivatives on `ℝ^d`, and the eigenvalues of `-Δ` on a compact manifold are
-nonnegative (`IsLaplaceEigenfunction.nonneg`). It is meaningful where the vector field `grad φ` is
-differentiable, for instance if `φ` is `C²` near `x`; it is `0` where that field is not
-differentiable. -/
-def laplacian (φ : M → ℝ) (x : M) : ℝ :=
-  LinearMap.trace ℝ (TangentSpace (𝓡 d) x)
-    (CovariantDerivative.leviCivitaConnection (𝓡 d) M (gradient d φ) x).toLinearMap
-
-/-- `φ` is a smooth real function on `M` with `-Δ φ = lam φ` at every point. The zero function is
-not excluded. -/
-structure IsLaplaceEigenfunction (φ : M → ℝ) (lam : ℝ) : Prop where
-  /-- `φ` is smooth. -/
-  contMDiff : ContMDiff (𝓡 d) 𝓘(ℝ) ∞ φ
-  /-- The equation `-Δφ = lam φ`. -/
-  neg_laplacian : ∀ x, -laplacian d φ x = lam * φ x
-
-/-- The real functions `φ₀, φ₁, …` are an orthonormal basis of `L²(V)` consisting of eigenfunctions,
-`-Δφ_i = lam_i φ_i`, with `0 = lam₀ < lam₁ ≤ lam₂ ≤ ⋯`. It is meant for a compact connected manifold
-of dimension `d ≥ 1` with its volume `V`, where it exists (`exists_isLaplaceEigenbasis`), or with a
-multiple of `V`, as the normalized volume. It cannot hold if `d = 0` or `M` is empty, and on a
-compact Hausdorff manifold with its volume the inequality `0 < lam₁` forces `M` to be connected
-(`IsLaplaceEigenbasis.preconnectedSpace`). On a manifold that is not compact, `lam` may depend on
-the basis (boundary conditions). -/
-structure IsLaplaceEigenbasis [MeasurableSpace M] (V : Measure M) (φ : ℕ → M → ℝ) (lam : ℕ → ℝ) :
-    Prop where
-  /-- Every `φ_i` is an eigenfunction. -/
-  eigenfunction : ∀ i, IsLaplaceEigenfunction d (φ i) (lam i)
-  /-- The functions are orthonormal. -/
-  orthonormal : ∀ i j, ∫ x, φ i x * φ j x ∂V = if i = j then 1 else 0
-  /-- The system is complete in `L²(V)`. -/
-  complete : ∀ g : M → ℝ, MemLp g 2 V → (∀ i, ∫ x, g x * φ i x ∂V = 0) → g =ᵐ[V] 0
-  /-- `lam₀ = 0`. -/
-  lam_zero : lam 0 = 0
-  /-- `lam₁ > 0`. -/
-  lam_one_pos : 0 < lam 1
-  /-- The eigenvalues are in increasing order. -/
-  monotone : Monotone lam
-
-end Laplace
-
-end AnalysisToolkit.RiemannianManifold
-
-end
-
-end
-
-run_cmd do
   let source := `AnalysisToolkit.Manifold.Eigenbasis
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1543,7 +5568,7 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Measures.Porous
+  let source := `AnalysisToolkit.Special.TauberianKaramata
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -1551,24 +5576,22 @@ section
 
 @[expose] public section
 
-open MeasureTheory Metric Set Filter
+open MeasureTheory Filter
 
-open scoped ENNReal NNReal Topology
+open scoped Topology
 
 namespace AnalysisToolkit
 
-variable {X : Type*} [PseudoMetricSpace X]
-
-/-- `E` is *porous* (uniformly, at small scales): there are `κ, s₀ > 0` such that for every
-`y ∈ E` and `0 < s ≤ s₀` some `y'` with `dist y y' ≤ s` is at distance at least `κ s` from `E`. -/
-def IsPorous (E : Set X) : Prop :=
-  ∃ κ s₀ : ℝ, 0 < κ ∧ 0 < s₀ ∧ ∀ y ∈ E, ∀ s : ℝ, 0 < s → s ≤ s₀ →
-    ∃ y', dist y y' ≤ s ∧ ∀ e ∈ E, κ * s ≤ dist y' e
-
-/-- **Porous sets are null** for a locally finite, uniformly locally doubling measure. -/
-theorem IsPorous.measure_eq_zero [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
-    {μ : Measure X} [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ] {E : Set X}
-    (hE : IsPorous E) : μ E = 0 := by
+/-- **Karamata's Tauberian theorem**: let `a i ≥ 0` be weights at real points `x i`, finitely many
+of them below each bound. If `t^γ ∑ a_i e^{-t x_i} → κ` as `t → 0+`, then
+`X^{-γ} ∑_{x_i ≤ X} a_i → κ / Γ(γ + 1)` as `X → ∞`. For `γ < 0` the hypothesis holds only if all the
+weights are `0`. -/
+theorem karamata_tauberian {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
+    (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ}
+    (hsum : ∀ t : ℝ, 0 < t → Summable fun i ↦ a i * Real.exp (-t * x i))
+    (h : Tendsto (fun t ↦ t ^ γ * ∑' i, a i * Real.exp (-t * x i)) (𝓝[>] 0) (𝓝 κ)) :
+    Tendsto (fun X ↦ X ^ (-γ) * ∑ i ∈ (hfin X).toFinset, a i) atTop
+      (𝓝 (κ / Real.Gamma (γ + 1))) := by
   sorry
 
 end AnalysisToolkit
@@ -1578,7 +5601,7 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Measures.BallGeometry
+  let source := `AnalysisToolkit.Manifold.Spectral.Eigenfunctions
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -1586,24 +5609,264 @@ section
 
 public section
 
-open Metric Set
+open MeasureTheory Module Bundle Filter Topology TauCeti
 
-namespace AnalysisToolkit
+open scoped ContDiff Manifold AnalysisToolkit.RiemannianManifold
 
-/-- A metric space with a uniform ball geometry: intermediate points exist, the space is unbounded,
-and balls of radius `R` are covered by a number of `ε`-balls that depends only on `R` and `ε`. -/
-class BallGeometry (X : Type*) [MetricSpace X] : Prop where
-  /-- For `0 ≤ s ≤ dist x y` there is a point at distance `≤ s` from `x` and `≤ dist x y - s`
-  from `y`. -/
-  exists_between : ∀ (x y : X) (s : ℝ), 0 ≤ s → s ≤ dist x y →
-    ∃ m, dist x m ≤ s ∧ dist m y ≤ dist x y - s
-  /-- There are points arbitrarily far from any point. -/
-  exists_far : ∀ (x : X) (r : ℝ), ∃ y, r ≤ dist x y
-  /-- Uniform total boundedness of balls. -/
-  covering : ∀ R ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ x : X, ∃ s : Finset X, s.card ≤ K ∧
-    ball x R ⊆ ⋃ y ∈ s, ball y ε
+namespace AnalysisToolkit.RiemannianManifold
 
-end AnalysisToolkit
+open Spectral
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+variable {d : ℕ} {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [MeasurableSpace M]
+  [BorelSpace M]
+  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
+
+/-- **The local Weyl law**: `∑_{lam_i ≤ L²} φ_i(x)² = (4π)^{-d/2} / Γ(d/2 + 1) L^d + o(L^d)` as
+`L → ∞`, uniformly in `x`. -/
+theorem IsLaplaceEigenbasis.local_weyl_law (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {η : ℝ} (hη : 0 < η) :
+    ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) → ∀ x : M,
+      |∑ i ∈ F, φ i x ^ 2 - (4 * Real.pi) ^ (-(d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1) * L ^ d| ≤
+        η * L ^ d := by
+  sorry
+
+/-- **Weyl's law**: the number of eigenvalues `lam_i ≤ L²`, with multiplicity, is
+`(4π)^{-d/2} / Γ(d/2 + 1) V(M) L^d + o(L^d)` as `L → ∞`. -/
+theorem IsLaplaceEigenbasis.weyl_law (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) :
+    Tendsto (fun L : ℝ ↦ ({i | lam i ≤ L ^ 2}.ncard : ℝ) / L ^ d) atTop
+      (𝓝 ((4 * Real.pi) ^ (-(d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1) * V.real Set.univ)) := by
+  sorry
+
+/-- **The heat kernel on the diagonal**: `t^{d/2} ∑ e^{-t lam_i} φ_i(x)² → (4π)^{-d/2}` as `t → 0`,
+uniformly in `x`. -/
+theorem IsLaplaceEigenbasis.heat_kernel_diagonal (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {η : ℝ} (hη : 0 < η) :
+    ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ x : M,
+      |t ^ ((d : ℝ) / 2) * ∑' i, φ i x ^ 2 * Real.exp (-t * lam i) -
+        (4 * Real.pi) ^ (-(d : ℝ) / 2)| ≤ η := by
+  sorry
+
+/-- `‖f‖_∞² ≤ C L^d ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`,
+`1 ≤ L`. -/
+theorem IsLaplaceEigenbasis.exists_sq_sum_le (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i ∈ F, lam i ≤ L ^ 2) →
+      ∀ (a : ℕ → ℝ) (x : M), (∑ i ∈ F, a i * φ i x) ^ 2 ≤ C * L ^ d * ∑ i ∈ F, a i ^ 2 := by
+  sorry
+
+/-- `‖∇f‖_∞² ≤ C L^{d+2} ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`,
+`1 ≤ L`. -/
+theorem IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i ∈ F, lam i ≤ L ^ 2) →
+      ∀ (a : ℕ → ℝ) (x : M), ‖gradient d (fun y ↦ ∑ i ∈ F, a i * φ i y) x‖ ^ 2 ≤
+        C * L ^ (d + 2) * ∑ i ∈ F, a i ^ 2 := by
+  sorry
+
+section Distance
+
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)] [IsRiemannianManifold (𝓡 d) M]
+  {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
+
+/-- **Decay of the kernels of functions of the Laplacian.** If `H` is smooth, even and zero outside
+`(-1, 1)`, the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)` is at most `C L^d (1 + L d(x, y))^{-N}`, for
+every `N`. The sum is over any finite set of indices that contains those with `lam_i < L²`; the
+other terms are `0`. -/
+theorem IsLaplaceEigenbasis.exists_kernel_le (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
+    (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, lam i < L ^ 2 → i ∈ F) → ∀ x y : M,
+      |∑ i ∈ F, H (√(lam i) / L) * φ i x * φ i y| ≤ C * L ^ d / (1 + L * dist x y) ^ N := by
+  sorry
+
+/-- **Lipschitz bound of the kernels of functions of the Laplacian**: if `d(x, x') ≤ 1 / L`, the
+values of the kernel of `exists_kernel_le` at `(x, y)` and `(x', y)` differ by at most
+`C L^d (L d(x, x')) (1 + L d(x, y))^{-N}`. -/
+theorem IsLaplaceEigenbasis.exists_kernel_sub_le (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
+    (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, lam i < L ^ 2 → i ∈ F) →
+      ∀ x x' y : M, dist x x' ≤ 1 / L →
+        |∑ i ∈ F, H (√(lam i) / L) * φ i x * φ i y - ∑ i ∈ F, H (√(lam i) / L) * φ i x' * φ i y| ≤
+          C * L ^ d * (L * dist x x') / (1 + L * dist x y) ^ N := by
+  sorry
+
+/-- **Finite propagation speed** of the wave operators `cos (t √(-Δ))`: there is a speed `c` such
+that `⟨cos (t √(-Δ)) f, g⟩ = 0` if the supports of `f` and `g` are at distance at least
+`r > c |t|`. Here `c` is some constant of the manifold; the optimal value `1` is not proved. -/
+theorem IsLaplaceEigenbasis.exists_finite_propagation (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) :
+    ∃ c : ℝ, 0 < c ∧ ∀ f g : M → ℝ, MemLp f 2 V → MemLp g 2 V → ∀ t r : ℝ, c * |t| < r →
+      (∀ x y, f x ≠ 0 → g y ≠ 0 → r ≤ dist x y) →
+        ∑' i, Real.cos (t * √(lam i)) * (∫ x, f x * φ i x ∂V) * (∫ x, g x * φ i x ∂V) = 0 := by
+  sorry
+
+/-- **The volume of small balls** is `ω_d r^d + o(r^d)` as `r → 0`, uniformly in the centre, where
+`ω_d` is the volume of the unit ball of `ℝ^d`. -/
+theorem IsRiemannianVolume.exists_abs_real_ball_sub_le (hV : IsRiemannianVolume d V) {η : ℝ}
+    (hη : 0 < η) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ x : M,
+      |V.real (Metric.ball x r) -
+        volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) * r ^ d| ≤ η * r ^ d := by
+  sorry
+
+/-- The volume of an annulus of width `t` is at most `C t (r + t)^{d-1}`, uniformly in the centre
+and in the radii. -/
+theorem IsRiemannianVolume.exists_real_annulus_le (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (x : M) (r t : ℝ), 0 ≤ r → 0 ≤ t →
+      V.real (Metric.ball x (r + t) \ Metric.ball x r) ≤ C * t * (r + t) ^ (d - 1) := by
+  sorry
+
+end Distance
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Superlevel.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+
+open scoped ContDiff ENNReal Topology Manifold
+
+namespace AnalysisToolkit.RiemannianManifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **The distribution function** `μ(t) = V {x ∈ U | t ≤ u x}` of `u` on `U` for the measure `V`, as
+a real number: it is `0` where this measure is infinite. -/
+noncomputable def superlevelVolume {X : Type*} [MeasurableSpace X] (V : Measure X) (u : X → ℝ)
+    (U : Set X) (t : ℝ) : ℝ :=
+  (V {x ∈ U | t ≤ u x}).toReal
+
+end AnalysisToolkit.RiemannianManifold
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Manifold.Superlevel.Laplacian
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Module Set Bundle TauCeti TauCeti.Manifold
+
+open scoped ContDiff ENNReal Manifold AnalysisToolkit.RiemannianManifold
+
+namespace AnalysisToolkit.RiemannianManifold.IsRiemannianVolume
+
+variable {d : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+  [IsManifold (𝓡 d) ∞ M] [T3Space M] [SecondCountableTopology M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
+    (fun x : M ↦ TangentSpace (𝓡 d) x)]
+  [MeasurableSpace M] [BorelSpace M] {V : Measure M}
+
+/-- The coarea formula over the regular points of the levels: for `u` of class `C¹` on the open set
+`U` and `f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the
+points of `U ∩ {u = t}` with `∇u ≠ 0`. -/
+theorem lintegral_mul_eNorm_gradient_eq_lintegral_setOf_ne_zero (hV : IsRiemannianVolume d V)
+    {u : M → ℝ} {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
+      ∫⁻ t : ℝ, ∫⁻ x in {x ∈ U | gradient d u x ≠ 0} ∩ u ⁻¹' {t}, f x
+        ∂hypersurfaceMeasure (𝓡 d) M := by
+  sorry
+
+/-- **The coarea formula**: `∫_U f |∇u| dV = ∫ (∫_{U ∩ {u = t}} f dσ) dt` for `u` of class `C¹` on
+the open set `U` and `f ≥ 0` measurable, where `σ` is the hypersurface measure. The function `u` may
+have critical points: they are a null set of almost every level. -/
+theorem lintegral_mul_eNorm_gradient_eq (hV : IsRiemannianVolume d V) {u : M → ℝ}
+    {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
+      ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure (𝓡 d) M := by
+  sorry
+
+variable {h : ℝ → ℝ} {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ}
+
+/-- **The differential inequality for the volume of superlevel sets**: `μ' ≤ -h(μ) / (c μ)` at
+almost every level `t > τ`, where `μ(t) = V {x ∈ U | t ≤ u x}`, if `-c ≤ Δu` where `u > τ` and
+`h(V A) ≤ |∂A|²` on `M`. At the levels above the supremum of `u` both sides are `0`, by the
+convention `x / 0 = 0`; for `c = 0` the right side is `0` at every level. -/
+theorem ae_deriv_superlevelVolume_le (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
+    (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
+    (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) :
+    ∀ᵐ t : ℝ, τ < t → ∃ m', HasDerivAt (superlevelVolume V u U) m' t ∧
+      m' ≤ -(h (superlevelVolume V u U t) / (c * superlevelVolume V u U t)) := by
+  sorry
+
+/-- **The integral form of the comparison**: `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and
+`μ(s)`, for levels `τ < s ≤ t` with `0 < μ(t)` and `μ(s) < V(M)`, where
+`μ(t) = V {x ∈ U | t ≤ u x}`. For `c = 0` the left side is `0`, by the convention `x / 0 = 0`. -/
+theorem sub_div_le_integral_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
+    (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
+    (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {s t : ℝ} (hs : τ < s) (hst : s ≤ t)
+    (ht : 0 < superlevelVolume V u U t) (hsV : superlevelVolume V u U s ∈ massInterval (V univ)) :
+    (t - s) / c ≤ ∫ y in (superlevelVolume V u U t)..(superlevelVolume V u U s), y / h y := by
+  sorry
+
+/-- **The comparison theorem**: for levels `τ < t₁ ≤ t₂ < sup u` the equation `g' = -h(g) / (c g)`
+has a solution on `[t₁, t₂]` with `g(t₂) = μ(t₂)`, and `0 < g ≤ μ` there, where
+`μ(t) = V {x ∈ U | t ≤ u x}`. If `M` is compact, its dimension is assumed to be at least `2`, so
+that the solution does not reach the value `V(M)`. If `μ(t₂) = V(M)` the solution given is the
+constant `V(M)`. -/
+theorem exists_isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hd : CompactSpace M → 2 ≤ d) (hiso : IsoperimetricInequality (𝓡 d) V h)
+    (hreg : IsRegularProfile (V univ) h) (hc : 0 < c)
+    (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
+    (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ ≤ t₂)
+    (h2 : ∃ x ∈ U, t₂ < u x) :
+    ∃ g : ℝ → ℝ, g t₂ = superlevelVolume V u U t₂ ∧ IsProfileSolution h c g (Icc t₁ t₂) ∧
+      ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume V u U t := by
+  sorry
+
+/-- **Comparison with a given solution**, in every dimension: for levels `τ < t₁ ≤ t₂`, if `g`
+solves `g' = -h(g) / (c g)` on `[t₁, t₂]` with values in `(0, V(M))` and `g(t₂) ≤ μ(t₂)`, then
+`g(t₁) ≤ μ(t₁)`, where `μ(t) = V {x ∈ U | t ≤ u x}`. -/
+theorem isProfileSolution_le_superlevelVolume (hV : IsRiemannianVolume d V)
+    (hiso : IsoperimetricInequality (𝓡 d) V h) (hreg : IsRegularProfile (V univ) h)
+    (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 2 u U)
+    (hcpt : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x})
+    (hlap : ∀ x ∈ U, τ < u x → -c ≤ laplacian d u x) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ ≤ t₂)
+    {g : ℝ → ℝ} (hg : IsProfileSolution h c g (Icc t₁ t₂))
+    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (V univ))
+    (h2 : g t₂ ≤ superlevelVolume V u U t₂) : g t₁ ≤ superlevelVolume V u U t₁ := by
+  sorry
+
+end AnalysisToolkit.RiemannianManifold.IsRiemannianVolume
 
 end
 
@@ -1723,39 +5986,11 @@ namespace AnalysisToolkit
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
 
-/-- **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against an s-finite
+/-- **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against a
 doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`. -/
-theorem lintegral_one_add_dist_div_pow_le [SFinite μ] [OpensMeasurableSpace X]
+theorem lintegral_one_add_dist_div_pow_le [OpensMeasurableSpace X]
     (h : IsDoubling μ D) {m : ℕ} (hm : 2 * D ≤ 2 ^ m) (v : X) {s : ℝ} (hs : 0 < s) :
     ∫⁻ u, ENNReal.ofReal (((1 + dist u v / s) ^ m)⁻¹) ∂μ ≤ (1 + 2 * D) * μ (ball v s) := by
-  sorry
-
-end AnalysisToolkit
-
-end
-
-end
-
-run_cmd do
-  let source := `AnalysisToolkit.Measures.LayerCakeExp
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open MeasureTheory Set Filter
-
-open scoped ENNReal
-
-namespace AnalysisToolkit
-
-/-- **Bound for the integral of `e^{-F}`**, `F` a distribution function:
-`∫ exp(-m{h ≤ h a}) dm(a) ≤ 1` for a finite measure `m` and a measurable function `h`. -/
-theorem lintegral_exp_neg_measure_sublevel_le_one {α : Type*} [MeasurableSpace α] (m : Measure α)
-    [IsFiniteMeasure m] {h : α → ℝ} (hh : Measurable h) :
-    ∫⁻ a, ENNReal.ofReal (Real.exp (-(m {b | h b ≤ h a}).toReal)) ∂m ≤ 1 := by
   sorry
 
 end AnalysisToolkit
@@ -3033,72 +7268,6 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sequences.Carleson
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-@[expose] public noncomputable section
-
-open MeasureTheory Metric Set Module
-
-open scoped ENNReal NNReal
-
-namespace AnalysisToolkit
-
-variable {X : Type*}
-
-section Carleson
-
-variable [PseudoMetricSpace X] [MeasurableSpace X] {S S' : Set X} {r₀ r₁ : ℝ} {ν ν' : Measure X}
-  {K K' : ℝ≥0}
-
-/-- `ν (ball x r) ≤ K r` for all centres `x ∈ S` and all radii `r > 0` with `r₀ ≤ r`. For `r₀ = 0`
-this is all radii; for `r₀ > 0` it is the Carleson condition at large scales.
-
-This is one-dimensional growth, the classical condition for Hardy spaces. It is not the embedding
-`∫ |f|^p dμ ≤ K ‖f‖^p` that MR1676043 calls Carleson measure, nor the condition for Fock spaces
-(`exists_measure_ball_le_of_radius`). -/
-def IsCarlesonWith (S : Set X) (r₀ : ℝ) (ν : Measure X) (K : ℝ≥0) : Prop :=
-  ∀ x ∈ S, ∀ r : ℝ, 0 < r → r₀ ≤ r → ν (ball x r) ≤ K * ENNReal.ofReal r
-
-end Carleson
-
-end AnalysisToolkit
-
-end
-
-end
-
-run_cmd do
-  let source := `AnalysisToolkit.Sequences.CarlesonLine
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open MeasureTheory Metric Set Complex
-
-open scoped ENNReal NNReal
-
-namespace AnalysisToolkit
-
-/-- **Poisson bound.**  `∫ t/(|w - s|² + t²) dν(w) ≤ 3K` for `s ∈ ℝ` and `t ≥ 1`. -/
-theorem IsCarlesonWith.lintegral_poisson_le_three_mul {ν : Measure ℂ} {K : ℝ≥0}
-    (h : IsCarlesonWith (range ofReal) 1 ν K) (s : ℝ) {t : ℝ} (ht : 1 ≤ t) :
-    ∫⁻ w, ENNReal.ofReal (t / (‖w - s‖ ^ 2 + t ^ 2)) ∂ν ≤ 3 * K := by
-  sorry
-
-end AnalysisToolkit
-
-end
-
-end
-
-run_cmd do
   let source := `AnalysisToolkit.Sequences.Density
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -3400,33 +7569,39 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Chordal
+  let source := `AnalysisToolkit.Sphere.Complex.Monomials
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
 
-@[expose] public noncomputable section
+public section
 
-open MeasureTheory Set
+open MeasureTheory Metric Set TauCeti.Probability
 
 open scoped ENNReal ComplexConjugate
 
 namespace AnalysisToolkit
 
-/-- The chordal distance `|z - w| / (√(1 + |z|²) √(1 + |w|²))` on the plane: half of the euclidean
-distance of the corresponding points of the unit sphere of `ℝ³`. -/
-def chordalDist (z w : ℂ) : ℝ := ‖z - w‖ / (√(1 + ‖z‖ ^ 2) * √(1 + ‖w‖ ^ 2))
+variable {ι : Type*} [Fintype ι]
 
-/-- The open disc of center `z` and radius `ρ` for the chordal distance. -/
-def chordalBall (z : ℂ) (ρ : ℝ) : Set ℂ := {w | chordalDist w z < ρ}
+/-- **The moments of the uniform measure** of the unit sphere of `ℂⁿ`:
+`∫ |ζ^α|² dσ = (n-1)! α! / (|α| + n - 1)!`. -/
+theorem integral_uniformSphereMeasure_prod_norm_sq_pow [Nonempty ι] (α : ι → ℕ) :
+    ∫ ζ : sphere (0 : EuclideanSpace ℂ ι) 1,
+        ∏ i, ‖(ζ : EuclideanSpace ℂ ι) i‖ ^ (2 * α i)
+          ∂uniformSphereMeasure (EuclideanSpace ℂ ι) =
+      (Fintype.card ι - 1).factorial * (∏ i, ((α i).factorial : ℝ)) /
+        (∑ i, α i + (Fintype.card ι - 1)).factorial := by
+  sorry
 
-/-- The rotation invariant probability measure `dm(z) / (π (1 + |z|²)²)` on the plane. -/
-def chordalMeasure : Measure ℂ :=
-  volume.withDensity fun z ↦ ENNReal.ofReal (1 / (Real.pi * (1 + ‖z‖ ^ 2) ^ 2))
-
-/-- The triangle inequality for the chordal distance. -/
-theorem chordalDist_triangle (z u w : ℂ) : chordalDist z w ≤ chordalDist z u + chordalDist u w := by
+/-- **Orthogonality of the monomials** on the unit sphere of `ℂⁿ`: if `α ≠ β` then
+`∫ ζ^α conj ζ^β dσ = 0`. -/
+theorem integral_uniformSphereMeasure_monomial_mul_conj_of_ne {α β : ι → ℕ} (h : α ≠ β) :
+    ∫ ζ : sphere (0 : EuclideanSpace ℂ ι) 1,
+        (∏ i, (ζ : EuclideanSpace ℂ ι) i ^ α i) *
+          conj (∏ i, (ζ : EuclideanSpace ℂ ι) i ^ β i)
+          ∂uniformSphereMeasure (EuclideanSpace ℂ ι) = 0 := by
   sorry
 
 end AnalysisToolkit
@@ -3436,63 +7611,60 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Euclidean.Defs
+  let source := `AnalysisToolkit.Sphere.Complex.AffineChart
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
 
-@[expose] public noncomputable section
+@[expose] public section
 
-open MeasureTheory Metric Set
+noncomputable section
+
+open MeasureTheory Metric Set TauCeti TauCeti.Probability
+
+open scoped ENNReal
 
 namespace AnalysisToolkit
 
-/-- The unit sphere `𝕊^d` of `ℝ^{d+1}`. -/
-abbrev Sph (d : ℕ) : Type := sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1
+variable {d : ℕ}
 
-section InnerProductSpace
+/-- `‖(a, z)‖² = ‖a‖² + ‖z‖²`. -/
+private theorem norm_toLp_cons_sq (a : ℂ) (z : EuclideanSpace ℂ (Fin d)) :
+    ‖WithLp.toLp 2 (Fin.cons a z.ofLp : Fin (d + 1) → ℂ)‖ ^ 2 = ‖a‖ ^ 2 + ‖z‖ ^ 2 := by
+  simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_succ]
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+private theorem norm_toLp_cons_one (z : EuclideanSpace ℂ (Fin d)) :
+    ‖WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ)‖ = √(1 + ‖z‖ ^ 2) := by
+  rw [← Real.sqrt_sq (norm_nonneg (WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ))),
+    norm_toLp_cons_sq, norm_one, one_pow]
 
-/-- The geodesic distance `arccos ⟨u, v⟩` of two points of the unit sphere: the angle between the
-two vectors. -/
-def geoDist (u v : sphere (0 : E) 1) : ℝ :=
-  Real.arccos (inner ℝ (u : E) (v : E))
+/-- The point `(1, z) / √(1 + ‖z‖²)` of the unit sphere of `ℂ^{d+1}`: the unit vector with positive
+first coordinate on the complex line of `(1, z)`. -/
+def affineUnitVector (z : EuclideanSpace ℂ (Fin d)) :
+    sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 :=
+  ⟨(√(1 + ‖z‖ ^ 2))⁻¹ • WithLp.toLp 2 (Fin.cons 1 z.ofLp : Fin (d + 1) → ℂ), by
+    have h0 : 0 < √(1 + ‖z‖ ^ 2) := by positivity
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_toLp_cons_one, norm_inv,
+      Real.norm_of_nonneg h0.le, inv_mul_cancel₀ h0.ne']⟩
 
-/-- The spherical cap of centre `u` and radius `r`: the points at geodesic distance `< r`. -/
-def sphericalCap (u : sphere (0 : E) 1) (r : ℝ) : Set (sphere (0 : E) 1) := {v | geoDist u v < r}
+/-- The **Fubini–Study measure** of the affine chart: the measure
+`d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`, where `dz` is the Lebesgue measure. It is normalized to be
+a probability measure; the volume of `ℂℙᵈ` for the Fubini–Study metric of holomorphic sectional
+curvature `4` is `πᵈ/d!`. For `d = 0` it is the Dirac mass at the only point. -/
+def fubiniStudyMeasure (d : ℕ) : Measure (EuclideanSpace ℂ (Fin d)) :=
+  volume.withDensity fun z ↦ ENNReal.ofReal
+    (d.factorial / Real.pi ^ d * ((1 + ‖z‖ ^ 2) ^ (d + 1))⁻¹)
 
-end InnerProductSpace
-
-/-- The surface measure of `𝕊^d`, of total mass the area of the sphere. -/
-abbrev sphereMeasure (d : ℕ) : Measure (Sph d) :=
-  (volume : Measure (EuclideanSpace ℝ (Fin (d + 1)))).toSphere
-
-/-- The surface measure of `𝕊^d` divided by the area of the sphere. -/
-def normSphereMeasure (d : ℕ) : Measure (Sph d) := (sphereMeasure d univ)⁻¹ • sphereMeasure d
-
-/-- The coordinate `u ↦ u_i` as a continuous complex function on the sphere. -/
-def complexSphereCoord (d : ℕ) (i : Fin (d + 1)) : C(Sph d, ℂ) :=
-  ⟨fun u ↦ (((u : EuclideanSpace ℝ (Fin (d + 1))) i : ℝ) : ℂ), by fun_prop⟩
-
-/-- Restriction to the sphere of polynomials in `d + 1` variables with complex coefficients. -/
-def restrictSphere (d : ℕ) : MvPolynomial (Fin (d + 1)) ℂ →ₐ[ℂ] C(Sph d, ℂ) :=
-  MvPolynomial.aeval (complexSphereCoord d)
-
-/-- The restrictions to `𝕊^d` of the polynomials of degree at most `L`. -/
-def spherePolys (d L : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
-  (MvPolynomial.restrictTotalDegree (Fin (d + 1)) ℂ L).map (restrictSphere d).toLinearMap
-
-/-- The spherical harmonics of degree `l`: restrictions to the sphere of the homogeneous
-polynomials `p` of degree `l` that are harmonic, `∑ᵢ ∂²p/∂Xᵢ² = 0`. -/
-def sphericalHarmonics (d l : ℕ) : Submodule ℂ C(Sph d, ℂ) :=
-  (MvPolynomial.homogeneousSubmodule (Fin (d + 1)) ℂ l ⊓
-    LinearMap.ker (∑ i, (MvPolynomial.pderiv i).toLinearMap ∘ₗ
-      (MvPolynomial.pderiv i).toLinearMap)).map (restrictSphere d).toLinearMap
-
-/-- The dimension of the space of the polynomials of degree at most `L` on `𝕊^d`. -/
-def spherePolysDim (d L : ℕ) : ℕ := Module.finrank ℂ (spherePolys d L)
+/-- **The change of variables to the affine chart**: for a function `f` on the unit sphere of
+`ℂ^{d+1}` that is invariant under the circle,
+`∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`. No measurability is needed. -/
+theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞}
+    (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
+    ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
+      ∫⁻ z, f (affineUnitVector z) ∂fubiniStudyMeasure d := by
+  sorry
 
 end AnalysisToolkit
 
@@ -3500,8 +7672,10 @@ end
 
 end
 
+end
+
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Euclidean.Surface
+  let source := `AnalysisToolkit.Sphere.Complex.CoordinateLaw
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -3509,18 +7683,29 @@ section
 
 public section
 
-open MeasureTheory Metric Set
+open MeasureTheory ProbabilityTheory Metric Set TauCeti.Probability
 
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal InnerProductSpace
 
 namespace AnalysisToolkit
 
-variable {d : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **Size of the balls**: `σ(B(u, δ))` is comparable to `δ^d`. -/
-theorem exists_sphereMeasure_ball_bounds (hd : 1 ≤ d) : ∃ c C : ℝ≥0, 0 < c ∧ ∀ (u : Sph d) (δ : ℝ),
-    0 < δ → δ ≤ 2 → c * ENNReal.ofReal (δ ^ d) ≤ sphereMeasure d (ball u δ) ∧
-      sphereMeasure d (ball u δ) ≤ C * ENNReal.ofReal (δ ^ d) := by
+/-- **The law of `|⟨η, ζ⟩|²`** for a unit vector `η` and a uniform point `ζ` of the unit sphere of
+a complex space of dimension `n ≥ 2` is the Beta distribution of parameters `1` and `n - 1`. -/
+theorem map_norm_inner_sq_uniformSphereMeasure (η : sphere (0 : E) 1)
+    (hE : 2 ≤ Module.finrank ℂ E) :
+    (uniformSphereMeasure E).map (fun ζ : sphere (0 : E) 1 ↦ ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2) =
+      betaMeasure 1 (Module.finrank ℂ E - 1 : ℕ) := by
+  sorry
+
+/-- **The measure of a cap**: in complex dimension `n`, for a unit vector `η` and `0 ≤ r < 1`,
+`σ {ζ | r < |⟨η, ζ⟩|²} = (1 - r)^(n - 1)`. -/
+theorem uniformSphereMeasure_real_setOf_lt_norm_inner_sq (η : sphere (0 : E) 1) {r : ℝ}
+    (hr₀ : 0 ≤ r) (hr₁ : r < 1) :
+    (uniformSphereMeasure E).real {ζ | r < ‖⟪(η : E), (ζ : E)⟫_ℂ‖ ^ 2} =
+      (1 - r) ^ (Module.finrank ℂ E - 1) := by
   sorry
 
 end AnalysisToolkit
@@ -3530,7 +7715,7 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Euclidean.Caps
+  let source := `TauCeti.Topology.ComplexProjectiveSpace.Basic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -3538,23 +7723,147 @@ section
 
 public section
 
-open MeasureTheory Metric Set
+namespace TauCeti
 
-open scoped ENNReal NNReal
+open Metric
+
+noncomputable section
+
+/-- Complex projective `n`-space, modelled as the orbit quotient of the unit sphere of
+`EuclideanSpace ℂ (Fin (n + 1))` under scalar multiplication by unit complex numbers. -/
+def ComplexProjectiveSpace (n : ℕ) : Type :=
+  Quotient (MulAction.orbitRel (sphere (0 : ℂ) 1)
+    (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1))
+
+namespace ComplexProjectiveSpace
+
+variable (n : ℕ)
+
+/-- The quotient topology on complex projective space. -/
+instance instTopologicalSpace : TopologicalSpace (ComplexProjectiveSpace n) :=
+  inferInstanceAs (TopologicalSpace (Quotient (MulAction.orbitRel (sphere (0 : ℂ) 1)
+    (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1))))
+
+/-- The projection from the unit sphere onto complex projective space. -/
+def mk : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → ComplexProjectiveSpace n :=
+  Quotient.mk _
+
+/-- Two unit vectors define the same point of complex projective space exactly when they differ
+by a unit complex scalar. -/
+@[simp]
+theorem mk_eq_mk_iff (x y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    mk n x = mk n y ↔ ∃ c : sphere (0 : ℂ) 1, c • y = x := by
+  unfold mk ComplexProjectiveSpace
+  rw [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+
+/-- Unit complex multiples of a unit vector define the same point of complex projective space. -/
+@[simp]
+theorem mk_smul (c : sphere (0 : ℂ) 1) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    mk n (c • x) = mk n x :=
+  (mk_eq_mk_iff n _ _).2 ⟨c, rfl⟩
+
+/-- A function on the unit sphere invariant under unit complex scalars descends to complex
+projective space. -/
+protected def lift {α : Sort*} (f : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → α)
+    (h : ∀ (c : sphere (0 : ℂ) 1) x, f (c • x) = f x) : ComplexProjectiveSpace n → α :=
+  Quotient.lift f fun x y hxy => by
+    obtain ⟨c, rfl⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 hxy)
+    exact h c y
+
+end ComplexProjectiveSpace
+
+end
+
+end TauCeti
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open Matrix Metric
+
+namespace TauCeti
+
+namespace ComplexProjectiveSpace
+
+variable {n : ℕ}
+
+/-- A unitary matrix acts on `CPⁿ` by `A • [x] = [A x]`. -/
+instance instSMulUnitaryGroup : SMul (unitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) where
+  smul A := ComplexProjectiveSpace.lift n
+    (fun x ↦ mk n (UnitaryGroup.toLinearIsometryEquiv A • x)) fun c x ↦ by
+      rw [smul_comm, mk_smul]
+
+end ComplexProjectiveSpace
+
+end TauCeti
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Complex.Projective
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+noncomputable section
+
+open MeasureTheory Metric Set TauCeti TauCeti.Probability Matrix
+
+open scoped ENNReal
 
 namespace AnalysisToolkit
 
-variable {d : ℕ}
+variable (n : ℕ)
 
-/-- **Size of the caps**: the normalized surface measure of a cap of radius `r ≤ 4` of `𝕊^d`,
-`d ≥ 1`, is comparable to `r ^ d`, with constants that depend only on `d`. -/
-theorem exists_normSphereMeasure_cap_bounds (hd : 1 ≤ d) : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
-    ∀ (u : Sph d) (r : ℝ), 0 < r → r ≤ 4 →
-      c * r ^ d ≤ (normSphereMeasure d).real (sphericalCap u r) ∧
-        (normSphereMeasure d).real (sphericalCap u r) ≤ C * r ^ d := by
+/-- The Borel σ-algebra of `ℂℙⁿ`. -/
+instance instMeasurableSpaceComplexProjectiveSpace :
+    MeasurableSpace (ComplexProjectiveSpace n) := borel _
+
+/-- The invariant probability measure of `ℂℙⁿ`: the image of the uniform probability measure of
+the unit sphere of `ℂ^{n+1}` by the quotient map. -/
+def projectiveMeasure : Measure (ComplexProjectiveSpace n) :=
+  (uniformSphereMeasure (EuclideanSpace ℂ (Fin (n + 1)))).map (ComplexProjectiveSpace.mk n)
+
+/-- **Uniqueness of the invariant measure of `ℂℙⁿ`**: an s-finite measure invariant under the
+unitary group is its total mass times `projectiveMeasure n`.
+
+From the form `∀ A, ν.map (A • ·) = ν` of the invariance the instance is
+`⟨fun A s hs ↦ by rw [← Measure.map_apply (measurable_const_smul A) hs, h A]⟩`. -/
+theorem eq_measure_univ_smul_projectiveMeasure (ν : Measure (ComplexProjectiveSpace n))
+    [SFinite ν]
+    [SMulInvariantMeasure (unitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) ν] :
+    ν = ν univ • projectiveMeasure n := by
+  sorry
+
+/-- **The measure of `ℂℙⁿ` in the affine chart** `z ↦ [1 : z]` is the Fubini–Study measure
+`n!/πⁿ (1 + ‖z‖²)^(-(n+1)) dz`. -/
+theorem map_mk_affineUnitVector_fubiniStudyMeasure :
+    (fubiniStudyMeasure n).map (fun z ↦ ComplexProjectiveSpace.mk n (affineUnitVector z)) =
+      projectiveMeasure n := by
   sorry
 
 end AnalysisToolkit
+
+end
 
 end
 
@@ -3702,7 +8011,7 @@ end
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Rotations
+  let source := `TauCeti.RingTheory.Polynomial.Jacobi.Basic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -3710,81 +8019,143 @@ section
 
 public section
 
-open MeasureTheory Set
+open Finset
 
-open scoped ENNReal NNReal ComplexConjugate
+open scoped Nat
 
-namespace AnalysisToolkit
+namespace Polynomial
 
-/-- The transformation `T(z) = (a z + b) / (-b̄ z + ā)`. -/
-@[expose] noncomputable def chordalRotation (a b z : ℂ) : ℂ := (a * z + b) / (-conj b * z + conj a)
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
-/-- `chordalRotation a b`, `|a|² + |b|² = 1`, preserves `chordalMeasure`. -/
-theorem measurePreserving_chordalRotation {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
-    MeasurePreserving (chordalRotation a b) chordalMeasure chordalMeasure := by
-  sorry
+/-- The coefficient of `(X - 1)^i (X + 1)^k` in `2ⁿ Pₙ^{(α,β)}`, for `i + k = n`:
+`(β + k + 1)_i (α + i + 1)_k / (i! k!)`. The factor `(β + k + 1)_i / i!` is `(n+β).choose i` and
+`(α + i + 1)_k / k!` is `(n+α).choose k`. -/
+noncomputable def jacobiCoeff (α β : R) (i k : ℕ) : R :=
+  ((1 : ℚ) / (i.factorial * k.factorial)) •
+    ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1))
 
-/-- `chordalDist z w ²` is uniformly distributed on `[0, 1]` when `z` has the law
-`chordalMeasure`. -/
-theorem lintegral_comp_chordalDist_sq {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) (w : ℂ) :
-    ∫⁻ z, φ (chordalDist z w ^ 2) ∂chordalMeasure = ∫⁻ t in Ioo (0 : ℝ) 1, φ t := by
-  sorry
+/-- The Jacobi polynomial `Pₙ^{(α,β)}` over a commutative `ℚ`-algebra (DLMF 18.5.8):
+`2⁻ⁿ ∑ k ≤ n, ((β + k + 1)_{n-k} (α + n - k + 1)_k / ((n-k)! k!)) (X - 1)^{n-k} (X + 1)^k`,
+with the coefficients `Polynomial.jacobiCoeff α β (n - k) k`.
+The factor `(β + k + 1)_{n-k} / (n-k)!` is `(n+β).choose (n-k)` and `(α + n - k + 1)_k / k!` is
+`(n+α).choose k`, so `β` travels with `X - 1` and `α` with `X + 1`. -/
+noncomputable def jacobi (α β : R) (n : ℕ) : R[X] :=
+  ((1 : ℚ) / 2 ^ n) • ∑ k ∈ Finset.range (n + 1),
+    jacobiCoeff α β (n - k) k • ((X - 1) ^ (n - k) * (X + 1) ^ k)
 
-/-- `chordalMeasure (chordalBall z ρ) = ρ²` for `ρ ∈ [0, 1]`. -/
-theorem chordalMeasure_chordalBall (z : ℂ) {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
-    chordalMeasure (chordalBall z ρ) = ENNReal.ofReal (ρ ^ 2) := by
-  sorry
-
-end AnalysisToolkit
+end Polynomial
 
 end
 
 end
 
 run_cmd do
-  let source := `AnalysisToolkit.Sphere.Stereographic
+  let source := `AnalysisToolkit.Sphere.Jacobi.Maximum
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
 
-@[expose] public noncomputable section
+public section
 
-open MeasureTheory Metric Set
+noncomputable section
 
-open scoped ComplexConjugate ENNReal
+open Set Filter Topology Polynomial
 
 namespace AnalysisToolkit
 
-/-- The unit sphere of `ℝ³` (local notation). -/
-local notation "Sphere2" => Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
-
-/-- The inverse of the stereographic projection from the north pole, as a map of the plane into the
-unit sphere of `ℝ³`: `z ↦ (2 Re z, 2 Im z, |z|² - 1) / (1 + |z|²)`. -/
-def sphereOfComplex (z : ℂ) : Sphere2 :=
-  ⟨!₂[2 * z.re / (1 + ‖z‖ ^ 2), 2 * z.im / (1 + ‖z‖ ^ 2), (‖z‖ ^ 2 - 1) / (1 + ‖z‖ ^ 2)], by
-    have h2 : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; ring
-    rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq, Real.sqrt_eq_one]
-    simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs, Matrix.cons_val]
-    field_simp
-    rw [h2]
-    ring⟩
-
-/-- The euclidean distance of two images is twice the chordal distance of the points. -/
-theorem dist_sphereOfComplex (z w : ℂ) :
-    dist (sphereOfComplex z) (sphereOfComplex w) = 2 * chordalDist z w := by
-  sorry
-
-/-- The image of `chordalMeasure` by the inverse of the stereographic projection is the normalized
-area of the sphere. -/
-theorem map_sphereOfComplex_chordalMeasure :
-    chordalMeasure.map sphereOfComplex =
-      (ENNReal.ofReal (4 * Real.pi))⁻¹ •
-        (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere := by
+/-- **The maximum at `1`**: `|P_n^{(α,β)}(x)| ≤ P_n^{(α,β)}(1)` on `[-1, 1]`, for
+`-1 < β ≤ α` and `-1/2 ≤ α`. The hypothesis `-1/2 ≤ α` cannot be weakened: for every
+`-1 < α < -1/2` one has `P_2^{(α,α)}(1) < |P_2^{(α,α)}(0)|`. -/
+theorem abs_eval_jacobi_le_eval_one {α β : ℝ} (hβ : -1 < β) (hαβ : β ≤ α) (hα : -1 / 2 ≤ α)
+    (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
+    |(jacobi α β n).eval x| ≤ (jacobi α β n).eval 1 := by
   sorry
 
 end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Jacobi.Decay
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open Set Polynomial
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- `P_n^{(d/2, d/2-1)}`. -/
+local notation "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
+
+/-- **Szegő's estimate** for `P_n^{(d/2, d/2-1)}`, `d ≥ 1`, on `[0, π]`:
+`|P_n(cos θ)| sin (θ/2) ^ ((d+1)/2) cos (θ/2) ^ ((d-1)/2) ≤ C n^{-1/2}`. -/
+theorem exists_abs_eval_cos_jacobi_half_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
+    ∀ θ ∈ Icc 0 Real.pi, |(𝔓[d, n]).eval (Real.cos θ)| *
+      Real.sin (θ / 2) ^ (((d : ℝ) + 1) / 2) * Real.cos (θ / 2) ^ (((d : ℝ) - 1) / 2) ≤
+        C * (n : ℝ) ^ (-(1 / 2) : ℝ) := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.Peak
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+noncomputable section
+
+open MeasureTheory Metric Set Polynomial TauCeti
+
+open scoped ENNReal NNReal
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- Points of `ℝ^{d+1}`. -/
+local notation (name := toolkitNotation7) "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
+
+/-- `P_n^{(d/2, d/2-1)}`. -/
+local notation (name := toolkitNotation8) "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
+
+/-- **Weighted sub-mean value property** on `𝕊^d`: for every `p > 0`, `D` and `m` there is
+`A` such that `|Q u|^p μ (B(u, 1/L)) ≤ A ∫ |Q v|^p (1 + L ‖u - v‖) ^ (-m) dμ v` for every doubling
+measure `μ` with constant `D`, every `L`, every `Q` of degree at most `L` and every `u`.
+For `L = 0` the left side is `0`, by the convention `1 / 0 = 0`. -/
+theorem exists_rpow_eNorm_mul_measure_ball_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
+    ∃ A : ℝ≥0, ∀ (μ : Measure (Sph d)), IsDoubling μ D → ∀ (L : ℕ), ∀ Q ∈ spherePolys d L,
+      ∀ u : Sph d, ‖Q u‖ₑ ^ p * μ (ball u (1 / L)) ≤
+          A * ∫⁻ v, ‖Q v‖ₑ ^ p * ENNReal.ofReal (((1 + L * dist u v) ^ m)⁻¹) ∂μ := by
+  sorry
+
+end AnalysisToolkit
+
+end
 
 end
 
@@ -3807,6 +8178,117 @@ namespace AnalysisToolkit
 of `𝕊²`. -/
 theorem map_sphereOfComplex_eq_normSphereMeasure :
     chordalMeasure.map sphereOfComplex = normSphereMeasure 2 := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Finset
+
+open scoped Nat
+
+namespace Polynomial
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
+/-- The Gegenbauer polynomial `Cₙ^{(λ)}`, defined by its explicit sum (DLMF 18.5.10).
+The factorial denominators are inverted in `ℚ`; no parameter-dependent division is used. -/
+noncomputable def gegenbauer (lam : R) (n : ℕ) : R[X] :=
+  ∑ k ∈ range (n / 2 + 1),
+    ((-1 : R) ^ k * (((1 : ℚ) / (k.factorial * (n - 2 * k).factorial)) •
+      (ascPochhammer R (n - k)).smeval lam)) • (C 2 * X) ^ (n - 2 * k)
+
+end Polynomial
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Jacobi.Gegenbauer
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Polynomial TauCeti.OrthogonalPolynomials
+
+namespace AnalysisToolkit
+
+/-- **Gegenbauer polynomials are Jacobi polynomials**:
+`C_k^λ = (2λ)_k / (λ + 1/2)_k · P_k^{(λ - 1/2, λ - 1/2)}` if `(λ + 1/2)_k ≠ 0`. -/
+theorem gegenbauer_eq_jacobi {lam : ℝ} {k : ℕ}
+    (h : (ascPochhammer ℝ k).eval (lam + 1 / 2) ≠ 0) :
+    gegenbauer lam k = C ((ascPochhammer ℝ k).eval (2 * lam) /
+      (ascPochhammer ℝ k).eval (lam + 1 / 2)) * jacobi (lam - 1 / 2) (lam - 1 / 2) k := by
+  sorry
+
+end AnalysisToolkit
+
+end
+
+end
+
+run_cmd do
+  let source := `AnalysisToolkit.Sphere.Euclidean.ReproducingKernel
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Module Polynomial
+
+open scoped ComplexConjugate
+
+namespace AnalysisToolkit
+
+variable {d : ℕ}
+
+/-- Points of `ℝ^{d+1}`. -/
+local notation (name := toolkitNotation9) "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
+
+/-- The space of functions of a space of continuous functions. -/
+local notation "𝔉" V => Submodule.map (FunLike.coeLinearMap ℂ C(Sph _, ℂ)) V
+
+/-- `P_n^{(d/2, d/2-1)}`. -/
+local notation (name := toolkitNotation11) "𝔓[" d ", " n "]" =>
+  Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
+
+/-- `C_l^{(d-1)/2}`. -/
+local notation "ℭ[" d ", " l "]" => Polynomial.gegenbauer ((((d : ℕ) : ℝ) - 1) / 2) l
+
+/-- **The reproducing kernel of the polynomials** of degree at most `L` on `𝕊^d`, `d ≥ 1`:
+`K(x, y) = (dim / P_L(1)) P_L(⟨x, y⟩)` with `P_L = P_L^{(d/2, d/2-1)}`. -/
+theorem isReproducingKernel_spherePolys (hd : 1 ≤ d) (L : ℕ) :
+    IsReproducingKernel (𝔉(spherePolys d L)) (normSphereMeasure d) fun x y : Sph d ↦
+      (((spherePolysDim d L / (𝔓[d, L]).eval 1 *
+        (𝔓[d, L]).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) := by
+  sorry
+
+/-- **The reproducing kernel of the spherical harmonics** of degree `l` on `𝕊^d`, `d ≥ 1`:
+`K(x, y) = (dim / P_l(1)) P_l(⟨x, y⟩)` with `P_l = P_l^{(d/2-1, d/2-1)}`. -/
+theorem isReproducingKernel_sphericalHarmonics (hd : 1 ≤ d) (l : ℕ) :
+    IsReproducingKernel (𝔉(sphericalHarmonics d l)) (normSphereMeasure d) fun x y : Sph d ↦
+      (((finrank ℂ (sphericalHarmonics d l) /
+          (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval 1 *
+        (Polynomial.jacobi ((d : ℝ) / 2 - 1) ((d : ℝ) / 2 - 1) l).eval
+          (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ)) : ℂ) := by
   sorry
 
 end AnalysisToolkit
@@ -4207,10 +8689,6 @@ open scoped Real
 namespace AnalysisToolkit
 
 @[expose] public section Definitions
-
-/-- The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`,
-nonincreasing (for `a < b`). It is a function on `ℝ`, to be composed with `|z|²`. -/
-noncomputable def smoothCutoff (a b t : ℝ) : ℝ := 1 - Real.smoothTransition ((t - a) / (b - a))
 
 /-- The normalized cut-off `smoothCutoff a b / ∫₀ᵇ smoothCutoff a b`, a radial profile with support
 bound `b` when `0 < a < b`. -/
