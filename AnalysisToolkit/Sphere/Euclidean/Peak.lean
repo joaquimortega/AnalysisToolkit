@@ -63,9 +63,6 @@ local notation "𝔼" d => EuclideanSpace ℝ (Fin (d + 1))
 local notation "𝔓[" d ", " n "]" =>
   Polynomial.jacobi (((d : ℕ) : ℝ) / 2) (((d : ℕ) : ℝ) / 2 - 1) n
 
-private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓[d, n]).eval 1 :=
-  eval_one_jacobi_pos (by linarith [d.cast_nonneg (α := ℝ)]) _ n
-
 /-- The normalized kernel decays: `|P_n(⟨u, v⟩) / P_n(1)| (1 + n θ) ≤ C`, where `θ` is the geodesic
 distance. -/
 private lemma exists_abs_eval_inner_div_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (n : ℕ)
@@ -73,7 +70,7 @@ private lemma exists_abs_eval_inner_div_mul_le (hd : 1 ≤ d) : ∃ C : ℝ, 1 �
       (𝔓[d, n]).eval 1| * (1 + n * geoDist u v) ≤ C := by
   obtain ⟨C, hC⟩ := exists_abs_eval_cos_jacobi_half_mul_one_add_le hd
   refine ⟨max C 1, le_max_right _ _, fun n u v => ?_⟩
-  have hP := eval_one_half_pos d n
+  have hP : 0 < (𝔓[d, n]).eval 1 := eval_one_jacobi_half_pos d n
   have h := hC n (geoDist u v) (geoDist_nonneg u v) (geoDist_le_pi u v)
   rw [cos_geoDist] at h
   rw [abs_div, abs_of_pos hP, div_mul_eq_mul_div, div_le_iff₀ hP]
@@ -131,6 +128,14 @@ private lemma exists_zonal_peak_sphere_zero (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧
       · simp
       · rw [show (1 / 2 * (-1) + 1 / 2 : ℝ) = 0 by norm_num, zero_pow hL.ne', zero_mul]
         exact zero_le_one
+/-- If `|p| w ≤ B` with `w ≥ 1`, then `p ^ N w ^ M ≤ B ^ N` for `N` even and `M ≤ N`. -/
+private lemma pow_mul_pow_le_of_abs_mul_le {p w B : ℝ} {M N : ℕ} (hN : Even N) (hMN : M ≤ N)
+    (hw : 1 ≤ w) (h : |p| * w ≤ B) : p ^ N * w ^ M ≤ B ^ N := by
+  rw [← hN.pow_abs]
+  calc |p| ^ N * w ^ M ≤ |p| ^ N * w ^ N := by gcongr
+    _ = (|p| * w) ^ N := (mul_pow _ _ _).symm
+    _ ≤ B ^ N := by gcongr
+
 /-- **Zonal peaking polynomials**, powers of the reproducing kernel: for every `L` there is one
 polynomial `G` of degree at most `L` with `G(1) = 1`, `0 ≤ G ≤ 1` on `[-1, 1]` and
 `G(⟨u, v⟩) ≤ C (1 + L ‖u - v‖)^{-M}`, with `C` independent of `L`. -/
@@ -153,7 +158,7 @@ theorem exists_zonal_peak (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ L : ℕ, ∃ 
     rw [← hn, mul_comm] at h1
     omega
   set P := 𝔓[d, n]
-  have hP1 : 0 < P.eval 1 := eval_one_half_pos d n
+  have hP1 : 0 < P.eval 1 := eval_one_jacobi_half_pos d n
   have heval : ∀ x : ℝ, (((Polynomial.C (P.eval 1)⁻¹ * P) ^ N).eval x) =
       (P.eval x / P.eval 1) ^ N := fun x ↦ by
     rw [Polynomial.eval_pow, Polynomial.eval_mul, Polynomial.eval_C, inv_mul_eq_div]
@@ -181,13 +186,9 @@ theorem exists_zonal_peak (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ L : ℕ, ∃ 
       calc |p| * (1 + L * dist u v) ≤ |p| * (K * (1 + n * geoDist u v)) := by gcongr
         _ = |p| * (1 + n * geoDist u v) * K := by ring
         _ ≤ C₁ * K := by gcongr
-    have hT : 1 ≤ 1 + L * dist u v := le_add_of_nonneg_right (by positivity)
-    rw [heval, ← hp, ← heven.pow_abs]
-    calc |p| ^ N * (1 + L * dist u v) ^ M ≤ |p| ^ N * (1 + L * dist u v) ^ N := by
-          gcongr
-          omega
-      _ = (|p| * (1 + L * dist u v)) ^ N := (mul_pow _ _ _).symm
-      _ ≤ (C₁ * K) ^ N := by gcongr
+    rw [heval, ← hp]
+    exact pow_mul_pow_le_of_abs_mul_le heven (by omega)
+      (le_add_of_nonneg_right (by positivity)) h3
 
 /-- **Peaking polynomials**: for every exponent `M` there are `J ∈ spherePolys d L` with
 `J z = 1`, `0 ≤ J ≤ 1` and `J u ≤ C (1 + L dist u z)^{-M}`, with `C` independent of `L` and `z`. -/
@@ -213,6 +214,25 @@ theorem exists_peak_mem_spherePolys (M : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (L 
   · rw [hnorm]
     exact hGb u z
 
+/-- A polynomial of degree at most `2 L` is at least half its maximum on the ball of radius
+`1/(8 L)` around a point where the maximum is attained, by Bernstein's inequality. -/
+private lemma half_norm_le_norm_apply {L : ℕ} (hL : 1 ≤ L) {P : C(Sph d, ℂ)}
+    (hP : P ∈ spherePolys d (L + L)) {v w : Sph d} (hw : ‖P w‖ = ‖P‖)
+    (hv : v ∈ ball w (1 / (8 * L))) : ‖P‖ / 2 ≤ ‖P v‖ := by
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  have hLvw : L * dist v w ≤ 1 / 8 := by
+    have h := mul_le_mul_of_nonneg_left (mem_ball.1 hv).le hL0.le
+    rwa [show (L : ℝ) * (1 / (8 * L)) = 1 / 8 by field_simp] at h
+  have h1 := norm_sub_le_dist_of_mem_spherePolys hP w v
+  rw [dist_comm] at h1
+  push_cast at h1
+  have h2 : 2 * ((L : ℝ) + L) * ‖P‖ * dist v w ≤ ‖P‖ / 2 := by
+    rw [show 2 * ((L : ℝ) + L) * ‖P‖ * dist v w = 4 * ‖P‖ * (L * dist v w) by ring]
+    nlinarith [norm_nonneg P]
+  have h3 := norm_sub_norm_le (P w) (P v)
+  rw [hw] at h3
+  linarith
+
 /-- The pointwise estimate on the ball of radius `1/(8 L)` around a maximum `w` of `|Q J|`, where
 `|J|` decays away from `u`: there `|Q J|` is at least half its maximum, by Bernstein's
 inequality. -/
@@ -226,31 +246,19 @@ private theorem rpow_norm_mul_le_of_mem_ball {p : ℝ} (hp : 0 < p) {m m₁ M : 
   have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
   have hCJ0 : 0 < 2 * CJ := by linarith
   set P := Q * J with hP
-  set S := ‖P‖ with hS
+  set S := ‖P‖
   have hS0 : 0 ≤ S := norm_nonneg _
-  set a : ℝ := 1 / (8 * L) with ha
   set y := 1 + L * dist u w with hy
-  have hvw : dist v w < a := mem_ball.1 hv
-  have hLa : L * a = 1 / 8 := by rw [ha]; field_simp
-  have hLvw : L * dist v w ≤ 1 / 8 :=
-    hLa ▸ mul_le_mul_of_nonneg_left hvw.le hL0.le
-  have hPv : S / 2 ≤ ‖P v‖ := by
-    have h1 := norm_sub_le_dist_of_mem_spherePolys hPmem w v
-    rw [← hS, dist_comm] at h1
-    push_cast at h1
-    have h2 : 2 * ((L : ℝ) + L) * S * dist v w ≤ S / 2 := by
-      have : 2 * ((L : ℝ) + L) * S * dist v w = 4 * S * (L * dist v w) := by ring
-      rw [this]
-      nlinarith
-    have h3 := norm_sub_norm_le (P w) (P v)
-    rw [hw] at h3
-    linarith
+  have hPv : S / 2 ≤ ‖P v‖ := half_norm_le_norm_apply hL hPmem hw hv
   set x := 1 + L * dist u v with hx
   have hx1 : 1 ≤ x := le_add_of_nonneg_right (by positivity)
   have hx0 : 0 < x := zero_lt_one.trans_le hx1
   have hyx : y ≤ 2 * x := by
     have htri := mul_le_mul_of_nonneg_left (dist_triangle u v w) hL0.le
     have : (0 : ℝ) ≤ L * dist u v := by positivity
+    have hLvw : L * dist v w ≤ 1 / 8 := by
+      have h := mul_le_mul_of_nonneg_left (mem_ball.1 hv).le hL0.le
+      rwa [show (L : ℝ) * (1 / (8 * L)) = 1 / 8 by field_simp] at h
     rw [hy, hx]
     linarith
   have h4 : S / 2 * x ^ M ≤ CJ * ‖Q v‖ := by
@@ -288,6 +296,20 @@ private lemma ofReal_mul_measure_le_lintegral (μ : Measure (Sph d)) {p T C : �
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC]
   exact ENNReal.ofReal_le_ofReal (h v hv)
 
+/-- For a doubling measure, the ball of radius `1/L` around `u` is controlled by the ball of radius
+`1/(8 L)` around `w`. -/
+private lemma measure_ball_one_div_le {μ : Measure (Sph d)} {D : ℝ≥0} (h : IsDoubling μ D) {m : ℕ}
+    (hm : D ≤ 2 ^ m) {L : ℕ} (hL : 1 ≤ L) (u w : Sph d) :
+    μ (ball u (1 / L)) ≤ 2 ^ m * ENNReal.ofReal ((1 + L * dist u w) ^ m) *
+      (D ^ 3 * μ (ball w (1 / (8 * L)))) := by
+  have hs : (0 : ℝ) < 1 / L := one_div_pos.2 (Nat.cast_pos.2 hL)
+  have h1 := measure_ball_le_pow_dist_of_doubling h hm u w hs
+  rw [div_div_eq_mul_div, div_one, mul_comm (dist u w)] at h1
+  refine h1.trans ?_
+  gcongr
+  have h2 := h.measure_ball_two_pow_mul_le w (1 / (8 * L)) 3
+  rwa [show (2 : ℝ) ^ 3 * (1 / (8 * L)) = 1 / L by field_simp; norm_num] at h2
+
 /-- **Weighted sub-mean value property with a peak function** on `𝕊^d`: for every `p > 0`,
 `D` and `m` there is `A`, which depends only on `d`, `p`, `D` and `m`, such that for every `L ≥ 1`
 and `u` there is `J` of degree at most `L`, with `J u = 1` and `‖J‖ ≤ 1`, with
@@ -308,12 +330,11 @@ theorem exists_peak_mul_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
   refine ⟨2 ^ m₁ * D ^ 3 * 2 ^ m₁ * B, fun L hL u ↦ ?_⟩
   obtain ⟨J, hJ, hJu, hJ1, -, hJdec⟩ := hpeak L u
   refine ⟨J, hJ, hJu, hJ1, fun μ h Q hQ ↦ ?_⟩
-  have hs : (0 : ℝ) < 1 / L := one_div_pos.2 (Nat.cast_pos.2 hL)
   set P := Q * J
   have hPmem : P ∈ spherePolys d (L + L) := mul_mem_spherePolys hQ hJ
   obtain ⟨w, hw⟩ := exists_norm_apply_eq_norm P
   set S := ‖P‖
-  set a : ℝ := 1 / (8 * L) with ha
+  set a : ℝ := 1 / (8 * L)
   set y := 1 + L * dist u w
   have hpt : ∀ v ∈ ball w a, S ^ p * y ^ m₁ ≤
       (2 * CJ) ^ p * 2 ^ m₁ * (‖Q v‖ ^ p * ((1 + L * dist u v) ^ m)⁻¹) := by
@@ -334,14 +355,8 @@ theorem exists_peak_mul_le {p : ℝ} (hp : 0 < p) (D : ℝ≥0) (m : ℕ) :
     rfl
   rw [hBe] at hE
   have hball : μ (ball u (1 / L)) ≤
-      2 ^ m₁ * ENNReal.ofReal (y ^ m₁) * (D ^ 3 * μ (ball w a)) := by
-    have h1 := measure_ball_le_pow_dist_of_doubling h hm₁.le u w hs
-    rw [div_div_eq_mul_div, div_one, mul_comm (dist u w)] at h1
-    refine h1.trans ?_
-    gcongr
-    have h2 := h.measure_ball_two_pow_mul_le w a 3
-    have e : (2 : ℝ) ^ 3 * a = 1 / L := by rw [ha]; field_simp; norm_num
-    rwa [e] at h2
+      2 ^ m₁ * ENNReal.ofReal (y ^ m₁) * (D ^ 3 * μ (ball w a)) :=
+    measure_ball_one_div_le h hm₁.le hL u w
   calc ‖P‖ₑ ^ p * μ (ball u (1 / L))
       ≤ ENNReal.ofReal (S ^ p) *
           (2 ^ m₁ * ENNReal.ofReal (y ^ m₁) * (D ^ 3 * μ (ball w a))) := by

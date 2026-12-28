@@ -251,6 +251,31 @@ private lemma hasDerivAt_energy_jacobiPoly {m n : ℕ} {t : ℝ} (hs : Real.sin 
   exact hasDerivAt_energy (hasDerivAt_weight hs hk) hv (hasDerivAt_slope hs hk)
     (hasDerivAt_potential _ (coeffSin m) (coeffCos m) hs hk) h0
 
+/-- `(g'/g)² ≤ n²/4` away from the ends. -/
+private lemma sq_weightLogDeriv_le {m n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+    (hs : ((m : ℝ) + 3) / n ≤ Real.sin (t / 2)) (hk : ((m : ℝ) + 3) / n ≤ Real.cos (t / 2)) :
+    weightLogDeriv m t ^ 2 ≤ (n : ℝ) ^ 2 / 4 := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have h0 : (0 : ℝ) < (m + 3) / n := by positivity
+  have hs0 : 0 < Real.sin (t / 2) := h0.trans_le hs
+  have hk0 : 0 < Real.cos (t / 2) := h0.trans_le hk
+  have key : ∀ c x y : ℝ, 0 ≤ c → c ≤ (m + 3) / 2 → ((m : ℝ) + 3) / n ≤ x → 0 ≤ y →
+      y ≤ 1 → 0 ≤ c * y / x ∧ c * y / x ≤ n / 2 := by
+    intro c x y hc0 hc hx hy0 hy1
+    have hx0 : 0 < x := h0.trans_le hx
+    have h1 : (m : ℝ) + 3 ≤ x * n := (div_le_iff₀ hn').1 hx
+    refine ⟨div_nonneg (mul_nonneg hc0 hy0) hx0.le, ?_⟩
+    rw [div_le_iff₀ hx0]
+    nlinarith [mul_le_of_le_one_right hc0 hy1]
+  have h1 := key ((m + 3) / 2) _ _ (by positivity) le_rfl hs hk0.le (Real.cos_le_one _)
+  have h2 := key ((m + 1) / 2) _ _ (by positivity) (by linarith) hk hs0.le (Real.sin_le_one _)
+  have h3 : |weightLogDeriv m t| ≤ n / 2 := by
+    rw [abs_le, weightLogDeriv]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
+  rw [sq_abs] at h4
+  linarith
+
 /-- The energy is comparable with the bound of Sonin's function on `[-1, 1]`. -/
 private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {t M : ℝ}
     (hs : ((m : ℝ) + 3) / n ≤ Real.sin (t / 2)) (hk : ((m : ℝ) + 3) / n ≤ Real.cos (t / 2))
@@ -266,23 +291,7 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
   have hφ0 : 0 < potential m n t :=
     (by positivity : (0 : ℝ) < (n : ℝ) ^ 2 / 2).trans_le hφ
   have hv2 : (𝔓[m + 2, n]).eval (Real.cos t) ^ 2 ≤ M ^ 2 := sq_le_sq.2 hv
-  have hw : weightLogDeriv m t ^ 2 ≤ (n : ℝ) ^ 2 / 4 := by
-    have key : ∀ c x y : ℝ, 0 ≤ c → c ≤ (m + 3) / 2 → ((m : ℝ) + 3) / n ≤ x → 0 ≤ y →
-        y ≤ 1 → 0 ≤ c * y / x ∧ c * y / x ≤ n / 2 := by
-      intro c x y hc0 hc hx hy0 hy1
-      have hx0 : 0 < x := h0.trans_le hx
-      have h1 : (m : ℝ) + 3 ≤ x * n := (div_le_iff₀ hn').1 hx
-      refine ⟨div_nonneg (mul_nonneg hc0 hy0) hx0.le, ?_⟩
-      rw [div_le_iff₀ hx0]
-      nlinarith [mul_le_of_le_one_right hc0 hy1]
-    have h1 := key ((m + 3) / 2) _ _ (by positivity) le_rfl hs hk0.le (Real.cos_le_one _)
-    have h2 := key ((m + 1) / 2) _ _ (by positivity) (by linarith) hk hs0.le (Real.sin_le_one _)
-    have h3 : |weightLogDeriv m t| ≤ n / 2 := by
-      rw [abs_le, weightLogDeriv]
-      constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-    have h4 := pow_le_pow_left₀ (abs_nonneg _) h3 2
-    rw [sq_abs] at h4
-    linarith
+  have hw := sq_weightLogDeriv_le hn hs hk
   have hd : (Real.sin t * (𝔓[m + 2, n]).derivative.eval (Real.cos t)) ^ 2 ≤
       2 * n ^ 2 * M ^ 2 := by
     have h1 := hS
@@ -310,6 +319,21 @@ private lemma energy_le {m n : ℕ} (hn : 1 ≤ n) (hmn : (m : ℝ) + 3 ≤ n) {
   rw [energy]
   exact (mul_le_mul_of_nonneg_left (add_le_add hv2 hzφ) hG).trans_eq (by ring)
 
+/-- If the numerator of `φ'` is nonnegative at `t`, it is nonnegative at every `t'` before `t`. -/
+private lemma potential_numerator_nonneg_of_le {m : ℕ} {t t' : ℝ} (h0 : 0 ≤ t') (hle : t' ≤ t)
+    (hπ : t < Real.pi)
+    (h : 0 ≤ coeffSin m * Real.cos (t / 2) ^ 4 - coeffCos m * Real.sin (t / 2) ^ 4) :
+    0 ≤ coeffSin m * Real.cos (t' / 2) ^ 4 - coeffCos m * Real.sin (t' / 2) ^ 4 := by
+  have ha0 : 0 ≤ coeffSin m := by
+    have : (0 : ℝ) ≤ m := m.cast_nonneg
+    rw [coeffSin]
+    nlinarith
+  refine potential_numerator_antitone ha0
+    (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)) ?_
+    (Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩) ?_ h
+  · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+  · exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
+
 /-- Where `φ' ≥ 0` the energy decreases and where `φ' ≤ 0` it increases, hence on `[θ₁, θ₂]` it
 is at most its value at one of the ends. -/
 private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : θ ∈ Icc θ₁ θ₂)
@@ -326,19 +350,6 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
     hasDerivAt_energy_jacobiPoly (hpos t ht).1.ne' (hpos t ht).2.ne' (hφ0 t ht).ne'
   have hG0 : ∀ t ∈ Icc θ₁ θ₂, 0 ≤ weight m t := fun t ht =>
     mul_nonneg (pow_nonneg (hpos t ht).1.le _) (pow_nonneg (hpos t ht).2.le _)
-  have ha0 : 0 ≤ coeffSin m := by
-    have : (0 : ℝ) ≤ m := m.cast_nonneg
-    rw [coeffSin]
-    nlinarith
-  have hsign : ∀ t ∈ Icc θ₁ θ₂, ∀ t' ∈ Icc θ₁ θ₂, t' ≤ t →
-      0 ≤ coeffSin m * Real.cos (t / 2) ^ 4 - coeffCos m * Real.sin (t / 2) ^ 4 →
-      0 ≤ coeffSin m * Real.cos (t' / 2) ^ 4 - coeffCos m * Real.sin (t' / 2) ^ 4 := by
-    intro t ht t' ht' hle h
-    refine potential_numerator_antitone ha0 (hpos t' ht').1.le ?_ (hpos t ht).2.le ?_ h
-    · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [ht'.1]) (by linarith [ht.2])
-        (by linarith)
-    · exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [ht'.1]) (by linarith [ht.2])
-        (by linarith)
   have hden : ∀ t ∈ Icc θ₁ θ₂, 0 < 4 * Real.sin (t / 2) ^ 3 * Real.cos (t / 2) ^ 3 :=
     fun t ht => by
       obtain ⟨hs0, hk0⟩ := hpos t ht
@@ -355,7 +366,8 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
       have ht' := interior_subset ht
       refine neg_nonpos.2 (mul_nonneg (mul_nonneg (hG0 t (hsub ht')) (div_nonneg ?_
         (hden t (hsub ht')).le)) (sq_nonneg _))
-      exact hsign θ hθ t (hsub ht') ht'.2 h
+      exact potential_numerator_nonneg_of_le (by linarith [(hsub ht').1]) ht'.2
+        (by linarith [hθ.2]) h
     exact hanti (left_mem_Icc.2 hθ.1) (right_mem_Icc.2 hθ.1) hθ.1
   have hright : coeffSin m * Real.cos (θ / 2) ^ 4 - coeffCos m * Real.sin (θ / 2) ^ 4 < 0 →
       energy m n θ ≤ energy m n θ₂ := by
@@ -369,7 +381,8 @@ private lemma energy_le_max_endpoints {m n : ℕ} {θ₁ θ₂ θ : ℝ} (hθ : 
         (hG0 t (hsub ht')) (div_nonpos_of_nonpos_of_nonneg ?_ (hden t (hsub ht')).le))
         (sq_nonneg _))
       by_contra hc
-      exact h.not_ge (hsign t (hsub ht') θ hθ ht'.1 (le_of_not_ge hc))
+      exact h.not_ge (potential_numerator_nonneg_of_le (by linarith [hθ.1]) ht'.1
+        (by linarith [(hsub ht').2]) (le_of_not_ge hc))
     exact hmono (left_mem_Icc.2 hθ.2) (right_mem_Icc.2 hθ.2) hθ.2
   rcases lt_or_ge (coeffSin m * Real.cos (θ / 2) ^ 4 - coeffCos m * Real.sin (θ / 2) ^ 4) 0
     with h | h
@@ -389,10 +402,8 @@ private lemma sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M�
     (h₂ : (1 - Real.cos θ₂ ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos θ₂) ^ 2 ≤
       n * (n + (m + 2 : ℕ)) * M₂ ^ 2)
     (h₂' : |(𝔓[m + 2, n]).eval (Real.cos θ₂)| ≤ |M₂|) :
-    Real.sin (θ / 2) ^ (m + 3) * Real.cos (θ / 2) ^ (m + 1) *
-        (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
-      11 * max (Real.sin (θ₁ / 2) ^ (m + 3) * Real.cos (θ₁ / 2) ^ (m + 1) * M₁ ^ 2)
-        (Real.sin (θ₂ / 2) ^ (m + 3) * Real.cos (θ₂ / 2) ^ (m + 1) * M₂ ^ 2) := by
+    weight m θ * (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤
+      11 * max (weight m θ₁ * M₁ ^ 2) (weight m θ₂ * M₂ ^ 2) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have h12 : θ₁ ≤ θ₂ := hθ.1.trans hθ.2
   have hbounds : ∀ t ∈ Icc θ₁ θ₂, ((m : ℝ) + 3) / n ≤ Real.sin (t / 2) ∧
@@ -416,29 +427,13 @@ private lemma sq_eval_jacobi_cos_le_max_endpoints (m n : ℕ) {θ₁ θ₂ θ M�
   have hlow : weight m θ * (𝔓[m + 2, n]).eval (Real.cos θ) ^ 2 ≤ energy m n θ :=
     mul_le_mul_of_nonneg_left (le_add_of_nonneg_right
       (div_nonneg (sq_nonneg _) (hφ0 θ hθ).le)) hG0
-  have hend : ∀ t ∈ Icc θ₁ θ₂, ∀ M : ℝ,
-      (1 - Real.cos t ^ 2) * (𝔓[m + 2, n]).derivative.eval (Real.cos t) ^ 2 ≤
-        n * (n + (m + 2 : ℕ)) * M ^ 2 →
-      |(𝔓[m + 2, n]).eval (Real.cos t)| ≤ |M| →
-      energy m n t ≤ 11 * (weight m t * M ^ 2) := fun t ht M hS hv =>
-    energy_le hn hmn (hbounds t ht).1 (hbounds t ht).2 hS hv
-  change weight m θ * _ ≤ 11 * max (weight m θ₁ * M₁ ^ 2) (weight m θ₂ * M₂ ^ 2)
   refine hlow.trans ((energy_le_max_endpoints hθ hθ₁ hθ₂ hφ0).trans ?_)
   rw [mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 11)]
-  exact max_le_max (hend θ₁ (left_mem_Icc.2 h12) M₁ h₁ h₁')
-    (hend θ₂ (right_mem_Icc.2 h12) M₂ h₂ h₂')
+  have hb₁ := hbounds θ₁ (left_mem_Icc.2 h12)
+  have hb₂ := hbounds θ₂ (right_mem_Icc.2 h12)
+  exact max_le_max (energy_le hn hmn hb₁.1 hb₁.2 h₁ h₁') (energy_le hn hmn hb₂.1 hb₂.2 h₂ h₂')
 
 /-! ### The two-end bound for `d = m + 2` -/
-
-/-- `cos (π - t) ≤ -1/d` for `0 ≤ t ≤ π/3` and `d ≥ 2`. -/
-private lemma cos_pi_sub_le {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ Real.pi / 3) :
-    Real.cos (Real.pi - t) ≤ -1 / d := by
-  have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd
-  have h1 := Real.cos_le_cos_of_nonneg_of_le_pi ht0 (by linarith [Real.pi_pos]) ht
-  rw [Real.cos_pi_div_three] at h1
-  have h2 : (1 : ℝ) / d ≤ 1 / 2 := one_div_le_one_div_of_le two_pos hd'
-  rw [Real.cos_pi_sub, neg_div]
-  linarith
 
 /-- The derivative of `P_n^{(d/2, d/2-1)}` is controlled by `P_n(1)`. -/
 private lemma deriv_half_le_one {d : ℕ} (hd : 1 ≤ d) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
@@ -492,7 +487,7 @@ theorem sin_pow_mul_cos_pow_mul_sq_eval_cos_jacobi_le_max {m n : ℕ} {θ : ℝ}
     rw [div_le_iff₀ hn', hc]
     have := mul_le_mul_of_nonneg_left h3 hpi.le
     linarith
-  have hx₂ := cos_pi_sub_le (d := m + 2) (by omega) hcn.le hcn3
+  have hx₂ := cos_pi_sub_le_neg_one_div_natCast (d := m + 2) (by omega) hcn.le hcn3
   have hend₁ : Real.cos (c / n) ∈ Icc (-1 : ℝ) 1 := ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩
   have h3 : ((m : ℝ) + 3) / n = 2 / Real.pi * (c / n / 2) := by
     rw [hc]

@@ -132,6 +132,11 @@ theorem eval_one_jacobi_pos {α : ℝ} (hα : -1 < α) (β : ℝ) (n : ℕ) :
   rw [eval_one_jacobi_eq_pochRatio]
   exact pochRatio_pos hα n
 
+/-- `P_n^{(d/2,d/2-1)}(1) > 0`, the case of the sphere `𝕊^d`. -/
+theorem eval_one_jacobi_half_pos (d n : ℕ) :
+    0 < (jacobi ((d : ℝ) / 2) ((d : ℝ) / 2 - 1) n).eval 1 :=
+  eval_one_jacobi_pos (neg_one_lt_zero.trans_le (by positivity)) _ n
+
 /-- **Size at `1`**: `P_n^{(α,β)}(1)` is comparable to `n^α`, for `α > -1`. -/
 theorem exists_eval_one_jacobi_bounds {α : ℝ} (hα : -1 < α) (β : ℝ) : ∃ c C : ℝ, 0 < c ∧
     ∀ n : ℕ, 1 ≤ n → c * (n : ℝ) ^ α ≤ (jacobi α β n).eval 1 ∧
@@ -308,5 +313,16 @@ theorem abs_eval_jacobi_le_eval_one_of_le_mul {α β : ℝ} (hβ : -1 < β) (hα
     ⟨by linarith [hx.2], by linarith [hx.1]⟩ (by linarith)
   rw [abs_eval_neg_jacobi, abs_eval_neg_jacobi] at h
   exact h.trans_eq (abs_of_pos (eval_one_jacobi_pos (by linarith) _ _))
+
+/-- `cos (π - t) ≤ -1/d` for `0 ≤ t ≤ π/3` and `d ≥ 2`. -/
+theorem cos_pi_sub_le_neg_one_div_natCast {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht0 : 0 ≤ t)
+    (ht : t ≤ Real.pi / 3) :
+    Real.cos (Real.pi - t) ≤ -1 / d := by
+  have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd
+  have h1 := Real.cos_le_cos_of_nonneg_of_le_pi ht0 (by linarith [Real.pi_pos]) ht
+  rw [Real.cos_pi_div_three] at h1
+  have h2 : (1 : ℝ) / d ≤ 1 / 2 := one_div_le_one_div_of_le two_pos hd'
+  rw [Real.cos_pi_sub, neg_div]
+  linarith
 
 end AnalysisToolkit

@@ -142,9 +142,6 @@ private lemma integral_eval_inner (hd : 1 ≤ d) (e : Sph d) (p : ℝ[X]) :
   rw [← integral_map hm.aemeasurable p.continuous.aestronglyMeasurable,
     map_inner_normSphereMeasure hd e, integral_smul_measure, ENNReal.toReal_ofReal hk, smul_eq_mul]
 
-private lemma eval_one_half_pos (d n : ℕ) : 0 < (𝔓[d, n]).eval 1 :=
-  eval_one_jacobi_pos (by linarith [d.cast_nonneg (α := ℝ)]) _ n
-
 /-- The polynomial of the kernel of `spherePolys d L`. -/
 private noncomputable def kernelPoly (d L : ℕ) : ℝ[X] :=
   Polynomial.C (spherePolysDim d L / (𝔓[d, L]).eval 1) * 𝔓[d, L]
@@ -153,7 +150,7 @@ private lemma natDegree_kernelPoly_le (d L : ℕ) : (kernelPoly d L).natDegree �
   (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_jacobi_le _ _ _)
 
 private lemma eval_one_kernelPoly (d L : ℕ) : (kernelPoly d L).eval 1 = spherePolysDim d L := by
-  rw [kernelPoly, Polynomial.eval_C_mul, div_mul_cancel₀ _ (eval_one_half_pos d L).ne']
+  rw [kernelPoly, Polynomial.eval_C_mul, div_mul_cancel₀ _ (eval_one_jacobi_half_pos d L).ne']
 
 /-- A zonal polynomial whose values at `⟨·, e⟩` reproduce the value at `e` is orthogonal to the
 lower degrees for the weight of `P^{(d/2, d/2-1)}`. -/
@@ -242,7 +239,7 @@ private theorem isReproducingKernel_kernelPoly (hd : 1 ≤ d) (L : ℕ) :
     have h := hk.integral_eq R (mem_map_coeFn.2 ⟨R, hR, fun _ ↦ rfl⟩) e
     simpa only [hsymm e, hkg] using h
   obtain ⟨c, hc⟩ := exists_eq_C_mul_jacobi_of_orthogonal ha hb hg horth
-  have hP : (𝔓[d, L]).eval 1 ≠ 0 := (eval_one_half_pos d L).ne'
+  have hP : (𝔓[d, L]).eval 1 ≠ 0 := (eval_one_jacobi_half_pos d L).ne'
   have hcv : c = spherePolysDim d L / (𝔓[d, L]).eval 1 := by
     rw [eq_div_iff hP, ← hg1, hc, Polynomial.eval_C_mul]
   rw [hkg, kernelPoly, ← hcv, hc]
@@ -275,7 +272,7 @@ private lemma integral_mul_eq_zero_of_lt (hd : 1 ≤ d) {l m : ℕ} (hml : m < l
     have h := integral_mul_star_eq_zero_of_mem_sphericalHarmonics hd (show l ≠ j by omega) hQ
       (star_mem_sphericalHarmonics hP)
     rw [LinearMap.mem_ker]
-    change ∫ u, (Q * P) u ∂(sphereMeasure d) = 0
+    change ∫ u, (Q * P) u ∂(sphereMeasure d) = 0 -- unfold `φ`, the integral of `Q * ·`
     simpa only [ContinuousMap.star_apply, star_star, mul_apply] using h
   have h0 : ∫ u, (Q * R) u ∂(sphereMeasure d) = 0 := hle hR
   rw [normSphereMeasure, integral_smul_measure]
@@ -288,6 +285,51 @@ private lemma spherePolys_succ (d m : ℕ) :
     spherePolys d (m + 1) = spherePolys d m ⊔ sphericalHarmonics d (m + 1) := by
   rw [spherePolys_eq_iSup, spherePolys_eq_iSup, Nat.iSup_le_succ]
 
+/-- The reproducing kernels of the harmonics of degree `m + 1` and of the polynomials of degree at
+most `m` add up to the one of the polynomials of degree at most `m + 1`: the spaces are
+orthogonal. -/
+private lemma isReproducingKernel_add_succ (hd : 1 ≤ d) (m : ℕ) {k Km : Sph d → Sph d → ℂ}
+    (hk : IsReproducingKernel (𝔉(sphericalHarmonics d (m + 1))) (normSphereMeasure d) k)
+    (hKm : IsReproducingKernel (𝔉(spherePolys d m)) (normSphereMeasure d) Km) :
+    IsReproducingKernel (𝔉(spherePolys d (m + 1))) (normSphereMeasure d)
+      fun x y ↦ k x y + Km x y := by
+  refine ⟨fun x ↦ ?_, fun f hf x ↦ ?_⟩
+  · obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1 (hk.mem_conj x)
+    obtain ⟨R, hR, hRk⟩ := mem_map_coeFn.1 (hKm.mem_conj x)
+    refine mem_map_coeFn.2 ⟨R + Q, ?_, fun y ↦ by simp [hQk, hRk, add_comm]⟩
+    rw [spherePolys_succ]
+    exact Submodule.add_mem_sup hR hQ
+  · obtain ⟨P, hP, hPf⟩ := mem_map_coeFn.1 hf
+    rw [spherePolys_succ] at hP
+    obtain ⟨P1, hP1, P2, hP2, rfl⟩ := Submodule.mem_sup.1 hP
+    obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1 (hk.mem_conj x)
+    obtain ⟨R, hR, hRk⟩ := mem_map_coeFn.1 (hKm.mem_conj x)
+    have hkx : ∀ y, k x y = (star Q) y := fun y ↦ by
+      rw [ContinuousMap.star_apply, hQk, ← starRingEnd_apply, Complex.conj_conj]
+    have hKx : ∀ y, Km x y = (star R) y := fun y ↦ by
+      rw [ContinuousMap.star_apply, hRk, ← starRingEnd_apply, Complex.conj_conj]
+    have hi : ∀ A B : C(Sph d, ℂ), Integrable (fun y ↦ A y * B y) (normSphereMeasure d) :=
+      fun A B ↦ (map_continuous (A * B)).integrable_of_compactSpace (μ := normSphereMeasure d)
+    have h1 := hk.integral_eq P2 (mem_map_coeFn.2 ⟨P2, hP2, fun _ ↦ rfl⟩) x
+    have h2 := hKm.integral_eq P1 (mem_map_coeFn.2 ⟨P1, hP1, fun _ ↦ rfl⟩) x
+    simp only [hkx] at h1
+    simp only [hKx] at h2
+    have h3 : ∫ y, (star Q) y * P1 y ∂normSphereMeasure d = 0 :=
+      integral_mul_eq_zero_of_lt hd (Nat.lt_succ_self m) (star_mem_sphericalHarmonics hQ) hP1
+    have h4 : ∫ y, (star R) y * P2 y ∂normSphereMeasure d = 0 := by
+      simp only [mul_comm ((star R) _)]
+      exact integral_mul_eq_zero_of_lt hd (Nat.lt_succ_self m) hP2 (star_mem_spherePolys hR)
+    have e : ∀ y, (k x y + Km x y) * f y =
+        ((star Q) y * P1 y + (star Q) y * P2 y) + ((star R) y * P1 y + (star R) y * P2 y) :=
+      fun y ↦ by
+      rw [hkx, hKx, ← hPf, add_apply]
+      ring
+    simp only [e]
+    rw [integral_add ((hi _ _).fun_add (hi _ _)) ((hi _ _).fun_add (hi _ _)),
+      integral_add (hi _ _) (hi _ _), integral_add (hi _ _) (hi _ _), h3, h4, h1, h2,
+      ← hPf, add_apply]
+    ring
+
 /-- The difference of the kernels of the polynomials of degrees `m + 1` and `m` is the kernel of the
 harmonics of degree `m + 1`. -/
 private theorem isReproducingKernel_sub (hd : 1 ≤ d) (m : ℕ) :
@@ -295,48 +337,7 @@ private theorem isReproducingKernel_sub (hd : 1 ≤ d) (m : ℕ) :
       (((kernelPoly d (m + 1) - kernelPoly d m).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by
   have hH := isL2Subspace_map_coeFn (normSphereMeasure d) (sphericalHarmonics d (m + 1))
   obtain ⟨k, hk⟩ := hH.exists_isReproducingKernel
-  have hKm := isReproducingKernel_kernelPoly hd m
-  set Km : Sph d → Sph d → ℂ := fun x y : Sph d ↦
-    (((kernelPoly d m).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ)
-  have hsum : IsReproducingKernel (𝔉(spherePolys d (m + 1))) (normSphereMeasure d)
-      (fun x y ↦ k x y + Km x y) := by
-    refine ⟨fun x ↦ ?_, fun f hf x ↦ ?_⟩
-    · obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1 (hk.mem_conj x)
-      obtain ⟨R, hR, hRk⟩ := mem_map_coeFn.1 (hKm.mem_conj x)
-      refine mem_map_coeFn.2 ⟨R + Q, ?_, fun y ↦ by simp [hQk, hRk, add_comm]⟩
-      rw [spherePolys_succ]
-      exact Submodule.add_mem_sup hR hQ
-    · obtain ⟨P, hP, hPf⟩ := mem_map_coeFn.1 hf
-      rw [spherePolys_succ] at hP
-      obtain ⟨P1, hP1, P2, hP2, rfl⟩ := Submodule.mem_sup.1 hP
-      obtain ⟨Q, hQ, hQk⟩ := mem_map_coeFn.1 (hk.mem_conj x)
-      obtain ⟨R, hR, hRk⟩ := mem_map_coeFn.1 (hKm.mem_conj x)
-      have hkx : ∀ y, k x y = (star Q) y := fun y ↦ by
-        rw [ContinuousMap.star_apply, hQk, ← starRingEnd_apply, Complex.conj_conj]
-      have hKx : ∀ y, Km x y = R y := fun y ↦ by
-        rw [hRk]
-        exact (Complex.conj_ofReal _).symm
-      have hi : ∀ A B : C(Sph d, ℂ), Integrable (fun y ↦ A y * B y) (normSphereMeasure d) :=
-        fun A B ↦ (map_continuous (A * B)).integrable_of_compactSpace (μ := normSphereMeasure d)
-      have h1 := hk.integral_eq P2 (mem_map_coeFn.2 ⟨P2, hP2, fun _ ↦ rfl⟩) x
-      have h2 := hKm.integral_eq P1 (mem_map_coeFn.2 ⟨P1, hP1, fun _ ↦ rfl⟩) x
-      change ∫ y, Km x y * P1 y ∂normSphereMeasure d = P1 x at h2
-      simp only [hkx] at h1
-      simp only [hKx] at h2
-      have h3 : ∫ y, (star Q) y * P1 y ∂normSphereMeasure d = 0 :=
-        integral_mul_eq_zero_of_lt hd (Nat.lt_succ_self m) (star_mem_sphericalHarmonics hQ) hP1
-      have h4 : ∫ y, R y * P2 y ∂normSphereMeasure d = 0 := by
-        simp only [mul_comm (R _)]
-        exact integral_mul_eq_zero_of_lt hd (Nat.lt_succ_self m) hP2 hR
-      have e : ∀ y, (k x y + Km x y) * f y =
-          ((star Q) y * P1 y + (star Q) y * P2 y) + (R y * P1 y + R y * P2 y) := fun y ↦ by
-        rw [hkx, hKx, ← hPf, add_apply]
-        ring
-      simp only [e]
-      rw [integral_add ((hi _ _).fun_add (hi _ _)) ((hi _ _).fun_add (hi _ _)),
-        integral_add (hi _ _) (hi _ _), integral_add (hi _ _) (hi _ _), h3, h4, h1, h2,
-        ← hPf, add_apply]
-      ring
+  have hsum := isReproducingKernel_add_succ hd m hk (isReproducingKernel_kernelPoly hd m)
   have h := hsum.unique (isL2Subspace_map_coeFn _ _) (isReproducingKernel_kernelPoly hd (m + 1))
   have hk' : k = fun x y : Sph d ↦
       (((kernelPoly d (m + 1) - kernelPoly d m).eval (inner ℝ (x : 𝔼 d) (y : 𝔼 d)) : ℝ) : ℂ) := by

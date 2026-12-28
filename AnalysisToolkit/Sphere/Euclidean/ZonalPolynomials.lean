@@ -162,8 +162,7 @@ private theorem exists_greatCircle (hd : 1 ≤ d) (e : Sph d) :
       linear_combination hs
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
   refine ⟨⟨_, mem_sphere_zero_iff_norm.2 hn⟩, rfl, ?_⟩
-  change inner ℝ (t • (e : EuclideanSpace ℝ (Fin (d + 1))) + s • f)
-    (e : EuclideanSpace ℝ (Fin (d + 1))) = t
+  dsimp only
   rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq, he,
     real_inner_comm, hef]
   ring
