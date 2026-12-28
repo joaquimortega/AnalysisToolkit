@@ -32,7 +32,7 @@ Apache-2.0); auxiliary lemmas renamed and made public.
 open MeasureTheory Module Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
-namespace AnalysisToolkit.Spectral
+namespace AnalysisToolkit.Spectral.HeatParametrix
 
 open RiemannianManifold
 
@@ -577,4 +577,4 @@ lemma abs_integral_sq_chartGaussian_sub_le (hχ : IsChartCutoff r χ) (hr : 0 < 
   exact mul_le_mul_of_nonneg_left (hmv.trans (mul_le_mul_of_nonneg_left h3 hA10)) hLsq0
 
 
-end AnalysisToolkit.Spectral
+end AnalysisToolkit.Spectral.HeatParametrix

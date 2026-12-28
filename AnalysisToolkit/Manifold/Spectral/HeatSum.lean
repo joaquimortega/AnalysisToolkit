@@ -100,6 +100,8 @@ theorem SpectralSystem.IsLaplace.summable_heat (h : S.IsLaplace I) (y : M) {t : 
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
   exact mul_le_mul_of_nonneg_right (neg_le_neg (min_le_left _ _)) (sq_nonneg _)
 
+namespace HeatParametrix
+
 /-- The heat flow `∑ c_i e^{-t λ_i²} φ_i` of a finite sum of eigenfunctions. -/
 noncomputable def heatSum (S : SpectralSystem M (riemannianVolume I M)) (F : Finset S.ι)
     (c : S.ι → ℝ) (t : ℝ) (x : M) : ℝ :=
@@ -211,5 +213,7 @@ theorem abs_sum_exp_mul_le {Ch : ℝ} (hCh : 0 < Ch)
   refine h4.trans ((mul_le_of_le_one_left (Finset.sum_nonneg fun i _ ↦
     mul_nonneg (sq_nonneg _) (Real.exp_pos _).le) hc).trans (h5.trans ?_))
   exact mul_le_mul_of_nonneg_left h6 hCh.le
+
+end HeatParametrix
 
 end AnalysisToolkit.Spectral

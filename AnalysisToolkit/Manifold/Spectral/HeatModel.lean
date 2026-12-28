@@ -40,7 +40,7 @@ namespace changed, `gaussMass`, `chartG` and `chartRho` renamed to `gaussianMass
 open MeasureTheory Module Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
-namespace AnalysisToolkit.Spectral
+namespace AnalysisToolkit.Spectral.HeatParametrix
 
 open RiemannianManifold
 
@@ -499,4 +499,4 @@ lemma IsChartCutoff.mul_eq_zero (hχ : IsChartCutoff r χ) (h : E → ℝ) (v : 
 
 end Chart
 
-end AnalysisToolkit.Spectral
+end AnalysisToolkit.Spectral.HeatParametrix

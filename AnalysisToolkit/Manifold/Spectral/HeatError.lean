@@ -35,7 +35,7 @@ Apache-2.0).
 open MeasureTheory Module Filter
 open scoped ContDiff ENNReal Topology Matrix
 
-namespace AnalysisToolkit.Spectral
+namespace AnalysisToolkit.Spectral.HeatParametrix
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ} {e : Basis (Fin n) ℝ E}
 
@@ -549,4 +549,4 @@ theorem exists_heat_error_le [FiniteDimensional ℝ E] {K U : Set E} (hK : IsCom
   rw [← hK0]
   exact weighted_gaussian_le n hc0 hC0.le hK00.le hs (norm_nonneg _) (hΓ y hy s hs _)
 
-end AnalysisToolkit.Spectral
+end AnalysisToolkit.Spectral.HeatParametrix

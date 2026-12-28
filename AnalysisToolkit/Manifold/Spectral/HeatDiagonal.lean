@@ -37,7 +37,7 @@ open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
 namespace AnalysisToolkit.Spectral
 
-open RiemannianManifold
+open RiemannianManifold HeatParametrix
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -50,9 +50,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable {S : SpectralSystem M (riemannianVolume I M)}
 
-/-- The error term of a heat test against a function of `L²` norm at most one. -/
+/-- The error term of an approximate heat kernel against a function of `L²` norm at most one. -/
 private theorem abs_integral_mul_error_le {C₀ s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
-    (hg : IsHeatTest I C₀ s₀ g g') (y : M) {u : M → ℝ} (hu : Continuous u)
+    (hg : IsApproxHeatKernel I C₀ s₀ g g') (y : M) {u : M → ℝ} (hu : Continuous u)
     (hu1 : ∫ x, u x ^ 2 ∂riemannianVolume I M ≤ 1) {T s : ℝ} (hT : 0 < T) (hs : T / 2 ≤ s)
     (hs' : s < s₀) :
     |∫ x, u x * (g' y s x - laplaceBeltrami I (g y s) x) ∂riemannianVolume I M| ≤
@@ -119,7 +119,7 @@ private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ 
     (hheat : ∀ y : M, ∀ t : ℝ, 0 < t → t ≤ 1 →
       (Summable fun i ↦ S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2)) ∧
         ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2) ≤ Ch * t ^ (-(finrank ℝ E : ℝ) / 2))
-    {g g' : M → ℝ → M → ℝ} (hg : IsHeatTest I C₀ s₀ g g') (y : M) {T t : ℝ} (hT : 0 < T)
+    {g g' : M → ℝ → M → ℝ} (hg : IsApproxHeatKernel I C₀ s₀ g g') (y : M) {T t : ℝ} (hT : 0 < T)
     (hT2 : T ≤ 1 / 2) (hTs : T < s₀) (h1 : 0 ≤ t) (h2 : t < T) {F : Finset S.ι} {c : S.ι → ℝ}
     (hc : ∑ i ∈ F, c i ^ 2 ≤ 1) :
     |∫ x, (heatSumDeriv S F c t x * g y (T - t) x - heatSum S F c t x * g' y (T - t) x)
@@ -189,7 +189,7 @@ private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hC
     (hheat : ∀ y : M, ∀ t : ℝ, 0 < t → t ≤ 1 →
       (Summable fun i ↦ S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2)) ∧
         ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2) ≤ Ch * t ^ (-(finrank ℝ E : ℝ) / 2))
-    {g g' : M → ℝ → M → ℝ} (hg : IsHeatTest I C₀ s₀ g g') (y : M) {T : ℝ} (hT : 0 < T)
+    {g g' : M → ℝ → M → ℝ} (hg : IsApproxHeatKernel I C₀ s₀ g g') (y : M) {T : ℝ} (hT : 0 < T)
     (hTs : T < s₀) (hT2 : T ≤ 1 / 2) (F : Finset S.ι) {c : S.ι → ℝ} (hc : ∑ i ∈ F, c i ^ 2 ≤ 1) :
     ∑ i ∈ F, c i * (S.φ i y * Real.exp (-T * S.freq i ^ 2) - S.coef (g y T) i) ≤
       2 * (√Ch * C₀ + √C₀ * √((2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2))) *
@@ -275,7 +275,7 @@ private theorem sum_mul_coef_sub_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hC
 /-- Duhamel's formula: the coefficients of the approximate heat kernel `g y T` are close to those of
 the heat kernel, in `ℓ²`. -/
 private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
-    (hg : IsHeatTest I C₀ s₀ g g') : ∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 0 < T → T < s₀ → T ≤ 1 / 2 →
+    (hg : IsApproxHeatKernel I C₀ s₀ g g') : ∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 0 < T → T < s₀ → T ≤ 1 / 2 →
       ∀ (y : M) (F : Finset S.ι),
         ∑ i ∈ F, (S.φ i y * Real.exp (-T * S.freq i ^ 2) - S.coef (g y T) i) ^ 2 ≤
           (C * T ^ (-(finrank ℝ E : ℝ) / 4) * √T) ^ 2 := by
@@ -345,7 +345,7 @@ private theorem abs_sq_sub_one_le {X Y δ : ℝ} (hX0 : 0 ≤ X) (hY0 : 0 ≤ Y)
 
 /-- The `ℓ²` estimate of the coefficients gives an estimate of the norms. -/
 private theorem abs_sqrt_heat_sub_le (h : S.IsLaplace I) {C₀ s₀ C t : ℝ} {g g' : M → ℝ → M → ℝ}
-    (hg : IsHeatTest I C₀ s₀ g g') (hC : 0 ≤ C) (ht : 0 < t) (hts : t / 2 < s₀) (y : M)
+    (hg : IsApproxHeatKernel I C₀ s₀ g g') (hC : 0 ≤ C) (ht : 0 < t) (hts : t / 2 < s₀) (y : M)
     (hcoef : ∀ F : Finset S.ι, ∑ i ∈ F,
       (S.φ i y * Real.exp (-(t / 2) * S.freq i ^ 2) - S.coef (g y (t / 2)) i) ^ 2 ≤
         (C * (t / 2) ^ (-(finrank ℝ E : ℝ) / 4) * √(t / 2)) ^ 2) :
@@ -376,7 +376,7 @@ theorem SpectralSystem.IsLaplace.heat_diagonal (h : S.IsLaplace I) {η : ℝ} (h
     ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y : M,
       |t ^ ((finrank ℝ E : ℝ) / 2) * ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.freq i ^ 2) -
         (4 * Real.pi) ^ (-(finrank ℝ E : ℝ) / 2)| ≤ η := by
-  obtain ⟨C₀, s₀, g, g', hg⟩ := exists_isHeatTest I M
+  obtain ⟨C₀, s₀, g, g', hg⟩ := exists_isApproxHeatKernel I M
   obtain ⟨C, hC, hcoef⟩ := exists_coef_sub_le h hg
   set m : ℝ := (finrank ℝ E : ℝ)
   have hπ : (0 : ℝ) < 8 * Real.pi := by positivity

@@ -16,9 +16,10 @@ on `y`. This replaces the parametrix of the heat kernel.
 
 ## Main definitions and results
 
-* `IsHeatTest I C s₀ g g'`: `g` is an approximate heat kernel; see its docstring for the list of
+* `IsApproxHeatKernel I C s₀ g g'`: `g` is an approximate heat kernel; see its docstring for the
+  list of
   properties.
-* `exists_isHeatTest`: approximate heat kernels exist.
+* `exists_isApproxHeatKernel`: approximate heat kernels exist.
 
 ## Implementation notes
 
@@ -36,7 +37,7 @@ open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
 namespace AnalysisToolkit.Spectral
 
-open RiemannianManifold
+open RiemannianManifold HeatParametrix
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
@@ -48,7 +49,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
-/-- `IsHeatTest I C s₀ g g'` says that `g y s`, for `y : M` and `0 < s < s₀ ≤ 1`, is an
+/-- `IsApproxHeatKernel I C s₀ g g'` says that `g y s`, for `y : M` and `0 < s < s₀ ≤ 1`, is an
 *approximate* heat kernel with pole `y` at time `s`, with time derivative `g' y s` and with
 constants that do not depend on `y`. With `m = finrank ℝ E`:
 
@@ -61,7 +62,7 @@ constants that do not depend on `y`. With `m = finrank ℝ E`:
 
 It is not the heat kernel: the heat equation is solved only up to the error above, and nothing is
 said about the symmetry in `(x, y)` or the dependence on `y`. -/
-structure IsHeatTest (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold I ∞ M]
+structure IsApproxHeatKernel (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold I ∞ M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
     (C s₀ : ℝ) (g g' : M → ℝ → M → ℝ) : Prop where
@@ -88,7 +89,7 @@ structure IsHeatTest (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold
 /-! ### The properties at one point -/
 
 /-- The properties of an approximate heat kernel at one point `y`, for `0 < s < 1`. -/
-private structure HeatAt (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold I ∞ M]
+private structure ApproxHeatAt (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold I ∞ M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
     (C : ℝ) (y : M) (g g' : ℝ → M → ℝ) : Prop where
@@ -113,7 +114,7 @@ private structure HeatAt (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsMani
 
 /-- The cut-off Gaussian function in a chart has the properties of an approximate heat kernel at
 the point `φ⁻¹ y`, with an explicit bound for the constant. -/
-private lemma heatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : ℝ} (hr : 0 < r)
+private lemma approxHeatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : ℝ} (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
     (hyK : y ∈ Metric.closedBall (extChartAt I p p) r) (hχ : IsChartCutoff r χ)
     {b : E → Fin (finrank ℝ E) → ℝ}
@@ -152,7 +153,8 @@ private lemma heatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : ℝ} (h
       ∫ v, ‖v‖ * Γ v ∂(finBasis ℝ E).addHaar ≤ A1 * √s)
     (h0 : C0 ≤ C') (h1 : R / m ≤ C') (h2 : R * CE * gaussianMass E cE ≤ C')
     (h3 : R * CE ^ 2 * gaussianMass E (2 * cE) ≤ C') (h4 : (L + 2 * R / r) * A1 ≤ C') :
-    HeatAt I C' ((extChartAt I p).symm y) (chartGaussian I p y χ) (chartGaussianDeriv I p y χ) := by
+    ApproxHeatAt I C' ((extChartAt I p).symm y) (chartGaussian I p y χ)
+      (chartGaussianDeriv I p y χ) := by
   have hUm : MeasurableSet (Metric.closedBall (extChartAt I p p) (4 * r)) :=
     measurableSet_closedBall
   have hKU : Metric.closedBall (extChartAt I p p) r ⊆
@@ -190,9 +192,9 @@ private lemma heatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : ℝ} (h
 
 /-- The approximate heat kernels at the points near the centre of one chart, with uniform constants.
 -/
-private lemma exists_heatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ, 0 < C ∧
+private lemma exists_approxHeatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ, 0 < C ∧
     ∀ y ∈ (extChartAt I p).source, extChartAt I p y ∈ Metric.closedBall (extChartAt I p p) r →
-      ∀ C' : ℝ, C ≤ C' → ∃ g g' : ℝ → M → ℝ, HeatAt I C' y g g' := by
+      ∀ C' : ℝ, C ≤ C' → ∃ g g' : ℝ → M → ℝ, ApproxHeatAt I C' y g g' := by
   set c := extChartAt I p p
   -- the radius
   obtain ⟨r, hr, hUt⟩ : ∃ r : ℝ, 0 < r ∧ Metric.closedBall c (4 * r) ⊆ (extChartAt I p).target := by
@@ -229,7 +231,8 @@ private lemma exists_heatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ, 
   have hC30 : 0 ≤ C3 := by positivity
   have hC40 : 0 ≤ C4 := by positivity
   refine ⟨r, hr, C0 + C1 + C2 + C3 + C4, by linarith, fun y hy hyK C' hC' ↦ ?_⟩
-  have h := heatAt_chartGaussian (I := I) (p := p) (y := extChartAt I p y) (C' := C') hr hUt hyK hχ
+  have h := approxHeatAt_chartGaussian (I := I) (p := p) (y := extChartAt I p y) (C' := C') hr hUt
+    hyK hχ
     hlap hc0 hC0 (hΓ _ hyK) hcE hCE (hheat _ hyK) hR0 hρR hm0 (hm _ hyK) hL0 hρL hA10 hmom
     (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
   rw [(extChartAt I p).left_inv hy] at h
@@ -237,8 +240,9 @@ private lemma exists_heatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ, 
 
 variable (I M) in
 /-- A compact Riemannian manifold has approximate heat kernels. -/
-theorem exists_isHeatTest : ∃ (C s₀ : ℝ) (g g' : M → ℝ → M → ℝ), IsHeatTest I C s₀ g g' := by
-  choose r hr C hC h using exists_heatAt_chart (I := I) (M := M)
+theorem exists_isApproxHeatKernel :
+    ∃ (C s₀ : ℝ) (g g' : M → ℝ → M → ℝ), IsApproxHeatKernel I C s₀ g g' := by
+  choose r hr C hC h using exists_approxHeatAt_chart (I := I) (M := M)
   obtain ⟨t, ht⟩ := isCompact_univ.elim_nhds_subcover (fun p : M ↦ (extChartAt I p).source ∩
       extChartAt I p ⁻¹' Metric.ball (extChartAt I p p) (r p)) fun p _ ↦
     (isOpen_extChartAt_preimage' p Metric.isOpen_ball).mem_nhds
@@ -247,7 +251,7 @@ theorem exists_isHeatTest : ∃ (C s₀ : ℝ) (g g' : M → ℝ → M → ℝ),
   have hC'0 : 0 < C' := by
     have := Finset.sum_nonneg (s := t) fun p _ ↦ (hC p).le
     linarith
-  have hy : ∀ y : M, ∃ g g' : ℝ → M → ℝ, HeatAt I C' y g g' := fun y ↦ by
+  have hy : ∀ y : M, ∃ g g' : ℝ → M → ℝ, ApproxHeatAt I C' y g g' := fun y ↦ by
     obtain ⟨p, hp, hyp⟩ := Set.mem_iUnion₂.1 (ht.2 (Set.mem_univ y))
     refine h p y hyp.1 (Metric.ball_subset_closedBall hyp.2) C' ?_
     have := Finset.single_le_sum (f := C) (fun p _ ↦ (hC p).le) hp
