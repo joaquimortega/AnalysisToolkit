@@ -27,7 +27,8 @@ form in `L²` whose adjoint and whose `∂̄`, in the sense of distributions, ar
 The equation is mollified without the weight: one mollifies `-∑ ∂ⱼβⱼ = b - ∑ (∂ⱼφ) βⱼ`, whose
 right hand side is in `L²`, so that no commutator estimate occurs.
 
-**Provenance.** MR2217685, `Hormander/Mollify.lean` (same author, Apache-2.0).
+**Provenance.** MR2217685, `Hormander/Mollify.lean` and part of `Hormander/Weighted.lean` (same
+author, Apache-2.0).
 -/
 
 @[expose] public noncomputable section

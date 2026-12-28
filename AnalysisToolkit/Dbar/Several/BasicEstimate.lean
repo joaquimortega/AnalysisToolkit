@@ -24,7 +24,11 @@ A `(0,1)`-form `α = ∑ αⱼ dz̄ⱼ` on `ℂⁿ` with test coefficients is th
 * `AnalysisToolkit.mul_integral_norm_sq_le_integral_norm_sq_dbarAdj`: the basic estimate of
   Morrey, Kohn and Hörmander, for a weight whose Levi form `TauCeti.leviForm` is bounded below.
 
-**Provenance.** MR2217685, `BasicEstimate.lean` (same author, Apache-2.0); the Levi form is
+The file ends with private facts on the measure `e^{-φ} dV`, which the following modules of this
+folder read with `import all`.
+
+**Provenance.** MR2217685, `BasicEstimate.lean` and part of `Hormander/Weighted.lean` (same
+author, Apache-2.0); the index set `Fin n` is now a finite type, the Levi form is
 Tau Ceti's and the comparison with the Wirtinger derivatives is now used from there.
 -/
 
