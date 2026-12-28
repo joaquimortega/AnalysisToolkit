@@ -10,8 +10,15 @@ public import AnalysisToolkit.Manifold.Boundary
 /-!
 # Neighbourhoods for the Riemannian distance
 
-If the distance of a Riemannian manifold is already its Riemannian distance, then the neighbourhoods
-of a set for the Riemannian distance of the metric are the usual ones.
+If the distance of a manifold is already the distance of its Riemannian metric, then the
+neighbourhoods of a set for the distance `EMetricSpace.ofRiemannianMetric` are the usual ones. The
+statements about `AnalysisToolkit.RiemannianManifold.hypersurfaceMeasure` use the latter distance.
+
+## Main results
+
+* `thickening_ofRiemannianMetric`.
+
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/Thickening.lean`. Change: docstrings.
 -/
 
 @[expose] public section

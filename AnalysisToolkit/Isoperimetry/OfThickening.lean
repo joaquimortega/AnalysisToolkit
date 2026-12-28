@@ -5,16 +5,24 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AnalysisToolkit.Manifold.Superlevel.Defs
 public import AnalysisToolkit.Manifold.Superlevel.ODE
 public import AnalysisToolkit.Manifold.Minkowski.Content
-public import AnalysisToolkit.Isoperimetry.Polarization
 
 /-!
-# From neighbourhoods to the inequality (1.1)
+# Isoperimetric inequalities from the comparison of neighbourhoods with balls
 
-If the balls have the smallest neighbourhoods and their volume `V(r)` satisfies `V'² = H(V)`, then
-the inequality (1.1) holds with the function `H`.
+Suppose that, on a Riemannian manifold, a compact set of volume `v r` has `ε`-neighbourhoods of
+volume at least `v (r + ε)` for small `ε > 0` (as is the case if balls have the smallest
+neighbourhoods and `v r` is the volume of a ball of radius `r`), that `v` takes all the values
+between `0` and the total volume, and that `(v')² = h ∘ v` with `v' ≥ 0`. Then `h |A| ≤ |∂A|²`.
+The proof compares the growth of `v` with the Minkowski content of the smooth boundary.
+
+## Main results
+
+* `AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.of_thickening`.
+
+**Provenance.** MR4929479, `Monotonicity/Isoperimetric/Model.lean`. Changes: the conclusion is the
+inequality for the Riemannian volume alone, without the hypotheses of regularity of `h`; docstrings.
 -/
 
 @[expose] public section
@@ -22,9 +30,7 @@ the inequality (1.1) holds with the function `H`.
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal Topology Manifold
 
-namespace AnalysisToolkit.Isoperimetry
-
-open RiemannianManifold
+namespace AnalysisToolkit.RiemannianManifold
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -36,8 +42,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
-/-- **The inequality (1.1) from the comparison of neighbourhoods with balls.** -/
-theorem _root_.AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
+/-- **An isoperimetric inequality from the comparison of neighbourhoods**: `h |A| ≤ |∂A|²` for the
+Riemannian volume, if the values `x ∈ (0, |M|)` of the volume are of the form `v r` with
+`r ∈ (0, R)`, `v` has on `(0, R)` a derivative `v' ≥ 0` with `v'² = h ∘ v`, and every compact set of
+volume `v r`, `r ∈ (0, R)`, has for small `ε > 0` an `ε`-neighbourhood of volume at least
+`v (r + ε)`. The neighbourhoods are those of the Riemannian distance. -/
+theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
     (hsurj : ∀ x ∈ massInterval (riemannianVolume I M univ), ∃ r ∈ massInterval R, v r = x)
     (hderiv : ∀ r ∈ massInterval R, HasDerivAt v (v' r) r)
     (hsq : ∀ r ∈ massInterval R, 0 ≤ v' r ∧ v' r ^ 2 = h (v r))
@@ -98,4 +108,4 @@ theorem _root_.AnalysisToolkit.RiemannianManifold.IsoperimetricInequality.of_thi
       gcongr
       exact ENNReal.ofReal_le_of_le_toReal hle
 
-end AnalysisToolkit.Isoperimetry
+end AnalysisToolkit.RiemannianManifold
