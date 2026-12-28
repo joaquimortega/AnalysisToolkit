@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Sphere.Euclidean.Polar
+public import AnalysisToolkit.Sphere.Euclidean.Zonal
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 /-!
@@ -18,8 +19,8 @@ of a Euclidean space of dimension `d`, for a unit vector `e`.
 ## Main definitions and results
 
 * `bbmConst d p`: the constant `K_{d,p}`.
-* `bbmConst_pos`, `bbmConst_zero_left`, `bbmConst_one_left`, `bbmConst_one`, `bbmConst_two`,
-  `bbmConst_two_one`: positivity and values.
+* `bbmConst_pos`, `bbmConst_zero_left`, `bbmConst_one_left`, `bbmConst_one`,
+  `bbmConst_one_eq_sphereArea_div`, `bbmConst_two`, `bbmConst_two_one`: positivity and values.
 * `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} ‖v‖^p`, for the uniform probability
   measure `σ` of the sphere (`TauCeti.Probability.uniformSphereMeasure`). The case `p = 1` is
   `TauCeti.Probability.integral_abs_inner_uniformSphereMeasure`.
@@ -91,6 +92,22 @@ of the mean of `|⟨v, ξ⟩|` on the sphere. -/
 theorem bbmConst_one (d : ℕ) :
     bbmConst d 1 = Real.Gamma ((d : ℝ) / 2) / (√Real.pi * Real.Gamma (((d : ℝ) + 1) / 2)) := by
   rw [bbmConst, show ((1 : ℝ) + 1) / 2 = 1 by norm_num, Real.Gamma_one, mul_one, mul_comm]
+
+/-- `K_{d,1} = ω_d / (π ω_{d-1})` for `d ≥ 1`, where `ω_k` is the area of the unit sphere `𝕊^k` of
+`ℝ^{k+1}` (`sphereArea k`). -/
+theorem bbmConst_one_eq_sphereArea_div {d : ℕ} (hd : 1 ≤ d) :
+    bbmConst d 1 = sphereArea d / (Real.pi * sphereArea (d - 1)) := by
+  have h1 : (((d - 1 : ℕ) : ℝ) + 1) / 2 = (d : ℝ) / 2 := by
+    rw [Nat.cast_sub hd, Nat.cast_one, sub_add_cancel]
+  have : (0 : ℝ) < d := by exact_mod_cast hd
+  have := Real.Gamma_pos_of_pos (s := (d : ℝ) / 2) (by positivity)
+  have := Real.Gamma_pos_of_pos (s := ((d : ℝ) + 1) / 2) (by positivity)
+  have h2 : Real.pi ^ (((d : ℝ) + 1) / 2) = Real.pi ^ ((d : ℝ) / 2) * √Real.pi := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add Real.pi_pos, add_div]
+  have h3 : √Real.pi * √Real.pi = Real.pi := Real.mul_self_sqrt Real.pi_pos.le
+  rw [bbmConst_one, sphereArea, sphereArea, h1, h2]
+  field_simp
+  nlinarith [h3]
 
 /-- `K_{2,1} = 2/π`. -/
 theorem bbmConst_two_one : bbmConst 2 1 = 2 / Real.pi := by

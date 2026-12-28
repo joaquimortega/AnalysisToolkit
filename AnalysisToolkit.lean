@@ -51,6 +51,7 @@ public import AnalysisToolkit.FinitePerimeter.EssentialBoundary
 public import AnalysisToolkit.FinitePerimeter.Regularization
 public import AnalysisToolkit.FinitePerimeter.Representation
 public import AnalysisToolkit.FinitePerimeter.Weak
+public import AnalysisToolkit.FinitePerimeter.WeakGradient
 public import AnalysisToolkit.GaussianAnalytic.Basic
 public import AnalysisToolkit.GaussianAnalytic.Law
 public import AnalysisToolkit.GaussianAnalytic.LogCovariance

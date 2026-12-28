@@ -27,6 +27,9 @@ derivative is `TauCeti.HasWeakFDerivOn`. All the energies take values in `[0, �
 author, Apache-2.0). The energy uses `TauCeti.HasWeakFDerivOn` instead of a weak gradient tested
 against vector fields. In the asymptotically radial mollifiers the radial profiles are no longer
 assumed to be nonnegative.
+
+The constant `bbmConst` of the limits is in `FinitePerimeter.Constants`, and the form of
+`gradEnergy` with vector fields as test functions in `FinitePerimeter.WeakGradient`.
 -/
 
 @[expose] public noncomputable section
@@ -55,7 +58,9 @@ theorem _root_.TauCeti.HasWeakFDerivOn.gradEnergy_eq
   exact lintegral_congr_ae (hae.fun_comp fun L : E →L[ℝ] ℝ ↦ ‖L‖ₑ ^ p)
 
 /-- The double integral `∫∫ ‖f x - f y‖^p / |x - y|^p K x y dy dx` of the increments of `f` against
-the kernel `K`. For `p > 0` the diagonal contributes nothing, since `0 / 0 = 0`. -/
+the kernel `K`. For `p > 0` the diagonal contributes nothing, since `0 / 0 = 0`. The function has
+values in any normed group, so in the energy of a set the codomain has to be written:
+`interaction p K (A.indicator (1 : E → ℝ))`. -/
 def interaction {F : Type*} [NormedAddCommGroup F] (p : ℝ) (K : E → E → ℝ≥0∞) (f : E → F) : ℝ≥0∞ :=
   ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p / edist x y ^ p * K x y
 

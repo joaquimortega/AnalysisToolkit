@@ -14,7 +14,9 @@ Only additions in the library; the names of v0.5.0 do not change.
 - **Jacobi polynomials and zonal kernels** (`Sphere/Jacobi/`, `Sphere/Euclidean/`): sizes at `±1`, the maximum on `[-1, 1]` in the whole classical range, decay estimates for `(d/2, d/2 - 1)`, Gegenbauer polynomials as
   Jacobi polynomials; the reproducing kernels of the polynomials of degree at most `L` and of the harmonics of one degree on `𝕊^d`; zonal polynomials that peak at a point, with a weighted sub-mean value property for doubling measures.
 - **Sets of finite perimeter** (`FinitePerimeter/`): the theorems of Bourgain, Brezis and Mironescu (`p > 1`) and of Dávila (`p = 1`) for radial mollifiers and for kernels close to them; the perimeter as the Hausdorff measure of the
-  essential boundary for every null measurable set, in every open set and dimension.
+  essential boundary for every null measurable set, in every open set and dimension; the weak derivative of Tau Ceti as a weak gradient tested against vector fields.
+  For papers that replace their own copies: `interaction` has any normed group as codomain, so for the indicator of a set write `A.indicator (1 : E → ℝ)`; `IsAsympRadialMollifier` does not ask that the radial profiles are nonnegative
+  (one component less); statement files need both `FinitePerimeter.Defs` and `FinitePerimeter.Constants`.
 - **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
 - **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
 - **Small additions**: cut-off functions with bounds of the first two derivatives (`Analysis/Cutoff`), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,

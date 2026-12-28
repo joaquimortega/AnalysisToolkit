@@ -1597,6 +1597,7 @@ The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` indep
 - **`dilog`**: The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges).
 - `summable_dilog`: The series of the dilogarithm converges on `[0, 1]`.
 - `dilog_bounds`: `t ≤ Li₂(t) ≤ 2 t` on `[0, 1]`.
+- `posSemidef_fin_two_of_norm_le_one`: The matrix with rows `(1, θ)` and `(conj θ, 1)` is positive semidefinite if `‖θ‖ ≤ 1`.
 - `covariance_log_norm`: **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.
 
 ### `AnalysisToolkit.GaussianAnalytic.MeanVariance`
@@ -2015,7 +2016,7 @@ The measure of the sphere is `TauCeti.Probability.uniformSphereMeasure E`, the s
 
 ## Sets of finite perimeter and norm representations
 
-Total variation, perimeter and essential boundary are those of Tau Ceti, for `volume`; the weak derivative is `TauCeti.HasWeakFDerivOn`. `gradEnergy p f` is `∫ ‖Df‖^p` and `interaction p K f` is `∫∫ ‖f x - f y‖^p / |x - y|^p K x y`, both in `[0, ∞]`. The constant `bbmConst d p` (Bourgain–Brezis–Mironescu) is the mean of `|⟨e, ξ⟩|^p` on the unit sphere. Main results: for radial kernels `K` of mass tending to one that concentrate on the diagonal, and for kernels that are close to them (`IsRadialMollifier`, `IsWeakRadialMollifier`, `IsAsympRadialMollifier`), `interaction p K f` tends to `bbmConst d p * gradEnergy p f` if `1 < p` (Bourgain, Brezis and Mironescu) and to `bbmConst d 1` times the total variation if `p = 1` (Dávila); the perimeter is the Hausdorff measure `μHE[d - 1]` of the essential boundary for every null measurable set, also if it is infinite, in every dimension; the essential boundary of any set is measurable.
+Total variation, perimeter and essential boundary are those of Tau Ceti, for `volume`; the weak derivative is `TauCeti.HasWeakFDerivOn`. `gradEnergy p f` is `∫ ‖Df‖^p` and `interaction p K f` is `∫∫ ‖f x - f y‖^p / |x - y|^p K x y`, both in `[0, ∞]`. The constant `bbmConst d p` (Bourgain–Brezis–Mironescu) is the mean of `|⟨e, ξ⟩|^p` on the unit sphere. Main results: for radial kernels `K` of mass tending to one that concentrate on the diagonal, and for kernels that are close to them (`IsRadialMollifier`, `IsWeakRadialMollifier`, `IsAsympRadialMollifier`), `interaction p K f` tends to `bbmConst d p * gradEnergy p f` if `1 < p` (Bourgain, Brezis and Mironescu) and to `bbmConst d 1` times the total variation if `p = 1` (Dávila); the perimeter is the Hausdorff measure `μHE[d - 1]` of the essential boundary for every null measurable set, also if it is infinite, in every dimension; the essential boundary of any set is measurable. `hasWeakFDerivOn_innerSL_iff` compares the weak derivative with the weak gradient tested against vector fields.
 
 ### `AnalysisToolkit.FinitePerimeter.Defs`
 
@@ -2027,6 +2028,11 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - **`IsWeakRadialMollifier`**: **Weak radial `p`-mollifiers**: radial functions that need not be integrable at infinity.
 - **`IsAsympRadialMollifier`**: **Asymptotically radial `p`-mollifiers** in the set `Ω`: symmetric finite kernels `ϱ i x y` that concentrate on the diagonal, with mass tending to one, and that are close near the diagonal to radial functions `h i (dist x y)`, the same for all the points.
 
+### `AnalysisToolkit.FinitePerimeter.WeakGradient`
+
+- `hasWeakFDerivOn_innerSL_iff`: `G` is the weak gradient of `f` on the open set `Ω` if and only if both are locally integrable on `Ω` and `∫ f div φ = -∫ ⟪G, φ⟫` for every smooth vector field `φ` with compact support in `Ω`.
+- `gradEnergy_eq_iInf_integral_mul_trace`: The Sobolev energy with weak gradients tested against vector fields: it is `∫ ‖G‖^p` for the vector field `G` with `∫ f div φ = -∫ ⟪G, φ⟫` for all smooth `φ` with compact support, and `∞` if there is none.
+
 ### `AnalysisToolkit.FinitePerimeter.Constants`
 
 - **`bbmConst`**: The constant `K_{d,p} = Γ(d/2) Γ((p+1)/2) / (Γ((d+p)/2) √π)` of the norm representations.
@@ -2035,6 +2041,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 - `bbmConst_one_left`: `K_{1,p} = 1` for `p > -1`: on the line there is no constant.
 - `bbmConst_two`: `K_{d,2} = 1/d`; for `d = 0` both sides are `0`.
 - `bbmConst_one`: `K_{d,1} = Γ(d/2) / (√π Γ((d+1)/2))`.
+- `bbmConst_one_eq_sphereArea_div`: `K_{d,1} = ω_d / (π ω_{d-1})` for `d ≥ 1`, where `ω_k` is the area of the unit sphere `𝕊^k` of `ℝ^{k+1}` (`sphereArea k`).
 - `bbmConst_two_one`: `K_{2,1} = 2/π`.
 - `lintegral_eNorm_inner_rpow`: `∫ |⟨v, ξ⟩|^p dσ(ξ) = K_{d,p} |v|^p` over the unit sphere of a space of dimension `d`, with the normalized surface measure, for `p ≥ 0`.
 
@@ -2049,8 +2056,10 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ### `AnalysisToolkit.FinitePerimeter.Representation`
 
+- `interaction_le_of_contDiff`: The upper bound for a `C¹` function, with its derivative in the place of the weak one: `∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`.
 - `interaction_le_gradEnergy`: The double integral of a locally integrable function with a radial weight is at most `K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`.
 - `interaction_le_totalVariationOn`: The bound for `p = 1` with the total variation.
+- `tendsto_lintegral_ofReal_abs_inner_sub_rpow`: The truncated means `∫ (|⟨v, ξ⟩| - η)₊^p dσ(ξ)` tend to `K_{d,p} |v|^p` as `η → 0`, `p ≥ 0`.
 - `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: The lower bound for a differentiable function and `0 < p`: `K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`.
 - `tendsto_interaction_of_isRadialMollifier`: **Theorem of Bourgain, Brezis and Mironescu** on a Euclidean space, `1 < p < ∞`: for radial mollifiers the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`.
 - `tendsto_interaction_one_of_isRadialMollifier`: **Theorem of Dávila** on a Euclidean space: for radial mollifiers and `p = 1` the double integrals of a locally integrable `f` tend to `K_{d,1}` times the total variation of `f`, which may be `∞`.
@@ -2080,6 +2089,7 @@ Total variation, perimeter and essential boundary are those of Tau Ceti, for `vo
 
 ### In Mathlib and Tau Ceti
 
+- `TauCeti.HasWeakFDerivOn.integral_divergenceCLM_smul_eq_neg_integral`: integration by parts of a weakly differentiable function against the divergence of a test field (`TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace`)
 - `TauCeti.totalVariationOn`: total variation on an open set, lower semicontinuity, and the value for weakly differentiable functions (`TauCeti.Analysis.BoundedVariation.TotalVariation`)
 - `TauCeti.perimeter`: the perimeter of a set (`TauCeti.Analysis.BoundedVariation.Perimeter`)
 - `TauCeti.essentialBoundary`, `TauCeti.essentialInterior`, `TauCeti.essentialExterior`: densities, essential interior, exterior and boundary (`TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic`)
