@@ -62,7 +62,8 @@ private theorem of_update_eq_updateCol (f : ι → X → K) (x : ι → X) (j : 
 determinant `det (f i (x k))` is not zero for some points `x`.
 
 For square matrices with columns in a set of vectors, compare with
-`Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` of Tau Ceti. -/
+`Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` of Tau Ceti, and the equivalence
+`Matrix.exists_det_ne_zero_iff` in the same module. -/
 theorem linearIndependent_iff_exists_det_ne_zero {f : ι → X → K} :
     LinearIndependent K f ↔ ∃ x : ι → X, (Matrix.of fun i k ↦ f i (x k)).det ≠ 0 := by
   constructor
