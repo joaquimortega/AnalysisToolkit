@@ -9,8 +9,9 @@ public import Mathlib
 public import AnalysisToolkit.Sphere.Complex.Measure
 public import TauCeti.Analysis.Normed.Module.Normalize
 import AnalysisToolkit.Sphere.Euclidean.Polar
-import AnalysisToolkit.Sphere.Complex.Monomials
+import all AnalysisToolkit.Sphere.Complex.Monomials
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # The affine chart of the unit sphere of `ℂ^{d+1}` and the Fubini–Study density
@@ -24,7 +25,8 @@ on `ℂᵈ` against the Fubini–Study probability measure.
 
 * `affineUnitVector z`: the point `(1, z) / √(1 + ‖z‖²)` of the sphere, with its coordinates.
 * `fubiniStudyMeasure d`: the measure `d!/πᵈ (1 + ‖z‖²)^(-(d+1)) dz` on `ℂᵈ`.
-* `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`: the change of variables for
+* `lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure`,
+  `integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure`: the change of variables for
   functions on the sphere invariant under the circle.
 * `isProbabilityMeasure_fubiniStudyMeasure`: `fubiniStudyMeasure d` is a probability measure.
 * `integral_fubiniStudyMeasure`: integrals against it as integrals against the Lebesgue measure.
@@ -241,10 +243,8 @@ private theorem apply_sphereDirection_toLp_cons
   push_cast
   ring
 
-/-- **The change of variables to the affine chart**: for a function `f` on the unit sphere of
-`ℂ^{d+1}` that is invariant under the circle,
-`∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`. -/
-theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
+/-- The change of variables to the affine chart for measurable functions. -/
+private theorem lintegral_uniformSphereMeasure_of_measurable
     {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f)
     (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
     ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
@@ -316,8 +316,117 @@ theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
 instance isProbabilityMeasure_fubiniStudyMeasure (d : ℕ) :
     IsProbabilityMeasure (fubiniStudyMeasure d) := by
   refine ⟨?_⟩
-  have h := lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure (d := d)
+  have h := lintegral_uniformSphereMeasure_of_measurable (d := d)
     (f := fun _ ↦ 1) measurable_const fun _ _ ↦ rfl
   simpa using h.symm
+
+/-! ### A point of the sphere as a phase and a point of the chart -/
+
+/-- The uniform measure of the sphere is invariant under the circle. -/
+private theorem lintegral_circle_smul (c : Circle)
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ ζ, f (c • ζ) ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
+      ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) := by
+  let A : EuclideanSpace ℂ (Fin (d + 1)) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin (d + 1)) :=
+    { toLinearEquiv := LinearEquiv.smulOfUnit (Units.mk0 (c : ℂ) c.coe_ne_zero)
+      norm_map' := fun z ↦ by
+        change ‖(c : ℂ) • z‖ = ‖z‖
+        rw [norm_smul, c.norm_coe, one_mul] }
+  have h (ζ : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) : c • ζ = A • ζ :=
+    Subtype.ext (LinearIsometryEquiv.coe_smul_unitSphere A ζ).symm
+  simp_rw [h]
+  exact (measurePreserving_smul_uniformSphereMeasure A).lintegral_comp hf
+
+private theorem continuous_circle_smul_affineUnitVector :
+    Continuous fun p : Circle × EuclideanSpace ℂ (Fin d) ↦ p.1 • affineUnitVector p.2 :=
+  continuous_fst.smul (continuous_affineUnitVector.comp continuous_snd)
+
+/-- The map `(c, z) ↦ c (1, z) / √(1 + ‖z‖²)` is injective, hence a measurable embedding. -/
+private theorem measurableEmbedding_circle_smul_affineUnitVector : MeasurableEmbedding
+    fun p : Circle × EuclideanSpace ℂ (Fin d) ↦ p.1 • affineUnitVector p.2 := by
+  refine continuous_circle_smul_affineUnitVector.measurableEmbedding ?_
+  rintro ⟨c, z⟩ ⟨c', z'⟩ h
+  have hi (i : Fin (d + 1)) : (c : ℂ) * (affineUnitVector z : EuclideanSpace ℂ (Fin (d + 1))) i =
+      c' * (affineUnitVector z' : EuclideanSpace ℂ (Fin (d + 1))) i :=
+    congrArg (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 ↦
+      (ζ : EuclideanSpace ℂ (Fin (d + 1))) i) h
+  have h0 : 0 < (√(1 + ‖z‖ ^ 2))⁻¹ := by positivity
+  have h0' : 0 < (√(1 + ‖z'‖ ^ 2))⁻¹ := by positivity
+  have h1 := hi 0
+  rw [affineUnitVector_zero, affineUnitVector_zero] at h1
+  have h2 := congrArg norm h1
+  rw [norm_mul, norm_mul, c.norm_coe, c'.norm_coe, one_mul, one_mul, Complex.norm_real,
+    Complex.norm_real, Real.norm_of_nonneg h0.le, Real.norm_of_nonneg h0'.le] at h2
+  have h3 : (((√(1 + ‖z'‖ ^ 2))⁻¹ : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 h0'.ne'
+  rw [h2] at h1
+  have hc : c = c' := Circle.ext (mul_right_cancel₀ h3 h1)
+  refine Prod.ext hc (PiLp.ext fun i ↦ ?_)
+  have h4 := hi i.succ
+  rw [affineUnitVector_succ, affineUnitVector_succ, h2, hc] at h4
+  exact mul_left_cancel₀ h3 (mul_left_cancel₀ c'.coe_ne_zero h4)
+
+/-- A uniform point of the sphere is `c (1, z) / √(1 + ‖z‖²)` with a uniform phase `c` and an
+independent point `z` with the Fubini–Study law. -/
+private theorem map_circle_smul_affineUnitVector (d : ℕ) :
+    ((haarProb Circle).prod (fubiniStudyMeasure d)).map (fun p ↦ p.1 • affineUnitVector p.2) =
+      uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) := by
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  have hF : Measurable fun q : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 × Circle ↦
+      f (q.2 • q.1) := hf.comp (continuous_snd.smul continuous_fst).measurable
+  have h := lintegral_uniformSphereMeasure_of_measurable
+    (f := fun ζ ↦ ∫⁻ c, f (c • ζ) ∂haarProb Circle) hF.lintegral_prod_right' fun c ζ ↦
+      (lintegral_congr fun x ↦ congrArg f (smul_smul x c ζ)).trans
+        (lintegral_mul_right_eq_self (μ := haarProb Circle) (fun x ↦ f (x • ζ)) c)
+  rw [lintegral_lintegral_swap hF.aemeasurable] at h
+  simp_rw [lintegral_circle_smul _ hf] at h
+  rw [lintegral_const, measure_univ, mul_one] at h
+  rw [h, lintegral_map hf continuous_circle_smul_affineUnitVector.measurable]
+  exact lintegral_prod_symm _
+    (hf.comp continuous_circle_smul_affineUnitVector.measurable).aemeasurable
+
+/-- The lower integral of a function of the second variable, which need not be measurable. -/
+private theorem lintegral_prod_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} [IsProbabilityMeasure μ] {ν : Measure β} [SFinite ν] (F : β → ℝ≥0∞) :
+    ∫⁻ p, F p.2 ∂μ.prod ν = ∫⁻ y, F y ∂ν := by
+  refine le_antisymm ?_ ?_
+  · obtain ⟨g, hg, hgF, hint⟩ := exists_measurable_le_lintegral_eq (μ := μ.prod ν) fun p ↦ F p.2
+    rw [hint, lintegral_prod_symm _ hg.aemeasurable]
+    refine lintegral_mono fun y ↦ (lintegral_mono fun x ↦ hgF (x, y)).trans_eq ?_
+    simp
+  · have h := lintegral_map_le (μ := μ.prod ν) F measurable_snd.aemeasurable
+    rwa [Measure.map_snd_prod, measure_univ, one_smul] at h
+
+/-- **The change of variables to the affine chart**: for a function `f` on the unit sphere of
+`ℂ^{d+1}` that is invariant under the circle,
+`∫ f dσ = ∫ f((1, z) / √(1 + ‖z‖²)) dfubiniStudyMeasure(z)`. No measurability is needed. -/
+theorem lintegral_uniformSphereMeasure_eq_lintegral_fubiniStudyMeasure
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → ℝ≥0∞}
+    (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
+    ∫⁻ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
+      ∫⁻ z, f (affineUnitVector z) ∂fubiniStudyMeasure d := by
+  rw [← map_circle_smul_affineUnitVector,
+    measurableEmbedding_circle_smul_affineUnitVector.lintegral_map]
+  simp_rw [hinv]
+  exact lintegral_prod_snd fun z ↦ f (affineUnitVector z)
+
+/-- **The change of variables to the affine chart** for the Bochner integral of a function on the
+unit sphere of `ℂ^{d+1}` that is invariant under the circle. No measurability is needed. -/
+theorem integral_uniformSphereMeasure_eq_integral_fubiniStudyMeasure {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 → F}
+    (hinv : ∀ (c : Circle) ζ, f (c • ζ) = f ζ) :
+    ∫ ζ, f ζ ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin (d + 1))) =
+      ∫ z, f (affineUnitVector z) ∂fubiniStudyMeasure d := by
+  rw [← map_circle_smul_affineUnitVector,
+    measurableEmbedding_circle_smul_affineUnitVector.integral_map]
+  simp_rw [hinv]
+  rw [integral_fun_snd fun z ↦ f (affineUnitVector z), probReal_univ, one_smul]
+
+/-- The map `z ↦ (1, z) / √(1 + ‖z‖²)` meets every orbit of the circle at most once. -/
+theorem circle_smul_affineUnitVector_eq_iff {c : Circle} {z w : EuclideanSpace ℂ (Fin d)} :
+    c • affineUnitVector z = affineUnitVector w ↔ c = 1 ∧ z = w := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; exact one_smul _ _⟩
+  exact Prod.ext_iff.1 (measurableEmbedding_circle_smul_affineUnitVector.injective
+    (a₁ := (c, z)) (a₂ := (1, w)) (h.trans (one_smul Circle _).symm))
 
 end AnalysisToolkit
