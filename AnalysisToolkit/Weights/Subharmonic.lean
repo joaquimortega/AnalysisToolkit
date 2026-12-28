@@ -178,11 +178,12 @@ theorem harmonicOnNhd_sub (hΩ : IsOpen Ω) (h₁ : IsSubharmonicWeight Ω φ μ
       h₁.integral_mul_laplacian χ hχ hc hs,
     h₂.integral_mul_laplacian χ hχ hc hs, sub_self]
 
-/-- On a compact subset of `Ω` two Riesz measures of the same function agree. -/
-private theorem measure_compact_le (hΩ : IsOpen Ω) (h₁ : IsSubharmonicWeight Ω φ μ)
-    (h₂ : IsSubharmonicWeight Ω φ ν) {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    μ K = ν K := by
-  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
+/-- Smooth functions `0 ≤ χ n ≤ 1`, supported near the compact set `K`, which tend to the
+indicator of `K`. -/
+private theorem exists_smooth_tendsto_indicator {K : Set ℂ} (hK : IsCompact K) {δ : ℝ}
+    (hδ : 0 < δ) : ∃ χ : ℕ → ℂ → ℝ, (∀ n, ContDiff ℝ (⊤ : ℕ∞) (χ n)) ∧
+      (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧ (∀ n, tsupport (χ n) ⊆ cthickening δ K) ∧
+      ∀ z, Tendsto (fun n ↦ χ n z) atTop (𝓝 (K.indicator 1 z)) := by
   -- smooth functions `0 ≤ χ n ≤ 1`, equal to `1` on `K`, decreasing to the indicator of `K`
   have hχ : ∀ n : ℕ, ∃ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ z, χ z ∈ Icc (0 : ℝ) 1) ∧
       (∀ z ∈ K, χ z = 1) ∧ ∀ z ∉ thickening (δ / (n + 1)) K, χ z = 0 := by
@@ -199,24 +200,30 @@ private theorem measure_compact_le (hΩ : IsOpen Ω) (h₁ : IsSubharmonicWeight
     closure_minimal (fun z hz ↦ thickening_subset_cthickening_of_le
       (div_le_self hδ.le (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])) K
       (by_contra fun h' ↦ hz (hχ0 n z h'))) isClosed_cthickening
+  refine ⟨χ, hχs, hχ01, hsupp, fun z ↦ ?_⟩
+  by_cases hz : z ∈ K
+  · simp [indicator_of_mem hz, hχ1 _ z hz]
+  rw [indicator_of_notMem hz]
+  refine tendsto_const_nhds.congr' ?_
+  have h0 : Tendsto (fun n : ℕ ↦ δ / (n + 1)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact Eventually.of_forall fun n ↦ (hχ0 n z (by simp)).symm
+  have hpos : 0 < infDist z K := (hK.isClosed.notMem_iff_infDist_pos hne).1 hz
+  filter_upwards [h0.eventually (gt_mem_nhds hpos)] with n hn
+  refine (hχ0 n z fun h' ↦ ?_).symm
+  obtain ⟨y, hy, hzy⟩ := mem_thickening_iff.1 h'
+  exact (infDist_le_dist_of_mem hy).not_gt (hzy.trans hn)
+
+/-- On a compact subset of `Ω` two Riesz measures of the same function agree. -/
+private theorem measure_compact_le (hΩ : IsOpen Ω) (h₁ : IsSubharmonicWeight Ω φ μ)
+    (h₂ : IsSubharmonicWeight Ω φ ν) {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    μ K = ν K := by
+  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
+  obtain ⟨χ, hχs, hχ01, hsupp, hlim⟩ := exists_smooth_tendsto_indicator hK hδ
   have hcpt : IsCompact (cthickening δ K) := hK.cthickening
   have hcs : ∀ n, HasCompactSupport (χ n) := fun n ↦
     hcpt.of_isClosed_subset (isClosed_tsupport _) (hsupp n)
-  have hlim : ∀ z, Tendsto (fun n ↦ χ n z) atTop (𝓝 (K.indicator 1 z)) := by
-    intro z
-    by_cases hz : z ∈ K
-    · simp [indicator_of_mem hz, hχ1 _ z hz]
-    rw [indicator_of_notMem hz]
-    refine tendsto_const_nhds.congr' ?_
-    have h0 : Tendsto (fun n : ℕ ↦ δ / (n + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    rcases K.eq_empty_or_nonempty with rfl | hne
-    · exact Eventually.of_forall fun n ↦ (hχ0 n z (by simp)).symm
-    have hpos : 0 < infDist z K := (hK.isClosed.notMem_iff_infDist_pos hne).1 hz
-    filter_upwards [h0.eventually (gt_mem_nhds hpos)] with n hn
-    refine (hχ0 n z fun h' ↦ ?_).symm
-    obtain ⟨y, hy, hzy⟩ := mem_thickening_iff.1 h'
-    exact (infDist_le_dist_of_mem hy).not_gt (hzy.trans hn)
   have key : ∀ (ρ : Measure ℂ), IsSubharmonicWeight Ω φ ρ →
       Tendsto (fun n ↦ ∫ z, χ n z ∂ρ) atTop (𝓝 (ρ.real K)) := by
     intro ρ hρ
@@ -267,14 +274,14 @@ theorem measure_unique (hΩ : IsOpen Ω) (h₁ : IsSubharmonicWeight Ω φ μ)
   refine ext_of_generate_finite _ ?_ isPiSystem_isClosed hC (hC univ isClosed_univ)
   rw [BorelSpace.measurable_eq (α := ℂ), borel_eq_generateFrom_isClosed]
 
-/-- The distributional equation of a weight on an open set holds for every test function of class
-`C²`, not only for the smooth ones. -/
-theorem integral_mul_laplacian_of_contDiff (h : IsSubharmonicWeight Ω φ μ) (hΩ : IsOpen Ω)
-    {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ω) :
-    ∫ z, φ z * Δ χ z = ∫ z, χ z ∂μ := by
-  obtain ⟨δ, hδ, hδΩ⟩ := hc.isCompact.exists_cthickening_subset_open hΩ hs
-  set C := cthickening δ (tsupport χ)
-  have hC : IsCompact C := hc.isCompact.cthickening
+/-- Mollifications of a `C²` function of compact support: smooth, supported in a neighbourhood of
+its support, uniformly bounded together with their Laplacians, and converging pointwise. -/
+private theorem exists_smooth_approx_contDiff {χ : ℂ → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) :
+    ∃ (χn : ℕ → ℂ → ℝ) (M N : ℝ), (∀ n, ContDiff ℝ (⊤ : ℕ∞) (χn n)) ∧
+      (∀ n, tsupport (χn n) ⊆ cthickening δ (tsupport χ)) ∧ (∀ n x, ‖χn n x‖ ≤ M) ∧
+      (∀ n x, ‖Δ (χn n) x‖ ≤ N) ∧ (∀ x, Tendsto (fun n ↦ χn n x) atTop (𝓝 (χ x))) ∧
+      ∀ x, Tendsto (fun n ↦ Δ (χn n) x) atTop (𝓝 (Δ χ x)) := by
   -- mollify the test function
   let ρ : ℕ → ContDiffBump (0 : ℂ) := fun n ↦
     ⟨δ / (n + 2), δ / (n + 1), by positivity,
@@ -288,15 +295,13 @@ theorem integral_mul_laplacian_of_contDiff (h : IsSubharmonicWeight Ω φ μ) (h
   have hsmooth : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (χn n) := fun n ↦
     (ρ n).hasCompactSupport_normed.contDiff_convolution_left _ (ρ n).contDiff_normed
       hχ.continuous.locallyIntegrable
-  have hsupp : ∀ n, tsupport (χn n) ⊆ C := fun n ↦ by
+  have hsupp : ∀ n, tsupport (χn n) ⊆ cthickening δ (tsupport χ) := fun n ↦ by
     refine closure_minimal (fun x hx ↦ ?_) isClosed_cthickening
     obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_add.1 (support_convolution_subset _ hx)
     rw [(ρ n).support_normed_eq, mem_ball_zero_iff] at ha
     refine mem_cthickening_of_dist_le _ b _ _ (subset_tsupport _ hb) ?_
     rw [dist_eq_norm, add_sub_cancel_right]
     exact ha.le.trans (hr n)
-  have hcs : ∀ n, HasCompactSupport (χn n) := fun n ↦
-    hC.of_isClosed_subset (isClosed_tsupport _) (hsupp n)
   have hΔ : ∀ n, Δ (χn n) =
       convolution ((ρ n).normed volume) (Δ χ) (ContinuousLinearMap.lsmul ℝ ℝ) volume := fun n ↦
     hc.laplacian_convolution_right _ (ρ n).continuous_normed.locallyIntegrable hχ
@@ -316,6 +321,23 @@ theorem integral_mul_laplacian_of_contDiff (h : IsSubharmonicWeight Ω φ μ) (h
       fun y _ ↦ by rw [dist_zero_right]; exact hM y
   obtain ⟨M, -, hMb, hMl⟩ := key χ hχ.continuous hc
   obtain ⟨N, -, hNb, hNl⟩ := key (Δ χ) hχ.continuous_laplacian hc.laplacian
+  refine ⟨χn, M, N, hsmooth, hsupp, hMb, fun n x ↦ ?_, hMl, fun x ↦ ?_⟩
+  · rw [hΔ]
+    exact hNb n x
+  · simp_rw [hΔ]
+    exact hNl x
+
+/-- The distributional equation of a weight on an open set holds for every test function of class
+`C²`, not only for the smooth ones. -/
+theorem integral_mul_laplacian_of_contDiff (h : IsSubharmonicWeight Ω φ μ) (hΩ : IsOpen Ω)
+    {χ : ℂ → ℝ} (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ω) :
+    ∫ z, φ z * Δ χ z = ∫ z, χ z ∂μ := by
+  obtain ⟨δ, hδ, hδΩ⟩ := hc.isCompact.exists_cthickening_subset_open hΩ hs
+  set C := cthickening δ (tsupport χ)
+  have hC : IsCompact C := hc.isCompact.cthickening
+  obtain ⟨χn, M, N, hsmooth, hsupp, hMb, hNb, hMl, hNl⟩ := exists_smooth_approx_contDiff hδ hχ hc
+  have hcs : ∀ n, HasCompactSupport (χn n) := fun n ↦
+    hC.of_isClosed_subset (isClosed_tsupport _) (hsupp n)
   have hzero : ∀ n z, z ∉ C → χn n z = 0 ∧ Δ (χn n) z = 0 := fun n z hz ↦
     ⟨image_eq_zero_of_notMem_tsupport fun h' ↦ hz (hsupp n h'),
       TauCeti.laplacian_of_notMem_tsupport fun h' ↦ hz (hsupp n h')⟩
@@ -327,11 +349,10 @@ theorem integral_mul_laplacian_of_contDiff (h : IsSubharmonicWeight Ω φ μ) (h
     · exact (integrable_indicator_iff isClosed_cthickening.measurableSet).2
         (((h.continuousOn.mono hδΩ).norm.mul continuousOn_const).integrableOn_compact hC)
     · by_cases hz : z ∈ C
-      · rw [indicator_of_mem hz, norm_mul, hΔ]
+      · rw [indicator_of_mem hz, norm_mul]
         exact mul_le_mul_of_nonneg_left (hNb n z) (norm_nonneg _)
       · rw [indicator_of_notMem hz, (hzero n z hz).2, mul_zero, norm_zero]
-    · simp_rw [hΔ]
-      exact (hNl z).const_mul _
+    · exact (hNl z).const_mul _
   have h2 : Tendsto (fun n ↦ ∫ z, χn n z ∂μ) atTop (𝓝 (∫ z, χ z ∂μ)) := by
     refine tendsto_integral_of_dominated_convergence (C.indicator fun _ ↦ M)
       (fun n ↦ (hsmooth n).continuous.aestronglyMeasurable) ?_

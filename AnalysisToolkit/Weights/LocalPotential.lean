@@ -465,6 +465,44 @@ theorem integrable_mollifierPotential (h : IsLocalPotentialData Ω σ s) {z : �
     (Eventually.of_forall fun ζ ↦ ?_)
   simp
 
+/-- The local potential is its truncation at the height `T` plus a tail which is small if the
+logarithmic integrals of `σ` near the point are small. -/
+private theorem localPotential_eq_trunc_add_tail (h : IsLocalPotentialData Ω σ s)
+    {C₀ S ρ Λ T η r₀ : ℝ} {z₀ z : ℂ} [SigmaFinite σ]
+    (hC : ∀ s : ℝ, 0 < s → ∀ x : ℂ, x ≠ 0 → ‖x‖ < s →
+      mollifierPotential s x ≤ (4 * π)⁻¹ * (Real.log (s ^ 2 / ‖x‖ ^ 2) + C₀))
+    (hC₀ : 0 ≤ C₀) (hS : ∀ z, s z ≤ S) (hr₀Ω : closedBall z₀ r₀ ⊆ Ω) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
+    (hΛdef : Λ = (4 * π)⁻¹ * (|Real.log (S ^ 2)| + C₀ + 2))
+    (hTdef : T = max 0 ((4 * π)⁻¹ * (Real.log (S ^ 2 / ρ ^ 2) + C₀))) (hη : 0 ≤ η)
+    (hz : z ∈ closedBall z₀ r₀)
+    (hlog : ∫⁻ ζ in ball z ρ, ENNReal.ofReal (1 + Real.log (1 / ‖z - ζ‖)) ∂σ
+      ≤ ENNReal.ofReal η) :
+    localPotential σ s z = (∫ ζ, min (mollifierPotential (s ζ) (z - ζ)) T ∂σ) +
+        ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ ∧
+      0 ≤ ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ ∧
+      ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ
+        ≤ Λ * η := by
+  have hΛ : 0 ≤ Λ := by have := Real.pi_pos; rw [hΛdef]; positivity
+  have hT0 : 0 ≤ T := hTdef ▸ le_max_left _ _
+  have hK₀c : IsCompact (closedBall z₀ r₀) := isCompact_closedBall _ _
+  have hφ := integral_logDom_le (σ := σ) (z := z) hΛ hη hρ1 hlog
+  have hfm := h.measurable_mollifierPotential_at
+  have hti : Integrable (fun ζ ↦
+      mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) σ := by
+    refine Integrable.mono' hφ.1
+      ((hfm z).sub ((hfm z).min measurable_const)).aestronglyMeasurable ?_
+    filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
+    obtain ⟨a, b⟩ := h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2
+    rw [Real.norm_eq_abs, abs_of_nonneg a]; exact b
+  refine ⟨?_, integral_nonneg_of_ae ?_, (integral_mono_ae hti hφ.1 ?_).trans hφ.2⟩
+  · rw [← integral_add (h.integrable_trunc hr₀Ω hK₀c hT0 hz) hti]
+    simp only [localPotential]
+    congr 1; ext ζ; ring
+  · filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
+    exact (h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2).1
+  · filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
+    exact (h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2).2
+
 /-- The local potential is continuous on `Ω`. -/
 theorem continuousOn_localPotential (h : IsLocalPotentialData Ω σ s) :
     ContinuousOn (localPotential σ s) Ω := by
@@ -480,7 +518,7 @@ theorem continuousOn_localPotential (h : IsLocalPotentialData Ω σ s) :
   rw [Metric.continuousAt_iff]
   intro ε hε
   set Λ := (4 * π)⁻¹ * (|Real.log (S ^ 2)| + C₀ + 2) with hΛdef
-  have hΛ : 0 ≤ Λ := by have := Real.pi_pos; positivity
+  have : 0 ≤ Λ := by have := Real.pi_pos; positivity
   set η := ε / (3 * (Λ + 1)) with hηdef
   have hη : 0 < η := by positivity
   have hΛη : Λ * η < ε / 3 := by
@@ -494,35 +532,8 @@ theorem continuousOn_localPotential (h : IsLocalPotentialData Ω σ s) :
     (lintegral_mono_set (ball_subset_ball (min_le_left δ 1))).trans (hlog' z hz)
   set T := max 0 ((4 * π)⁻¹ * (Real.log (S ^ 2 / ρ ^ 2) + C₀)) with hTdef
   have hT0 : 0 ≤ T := le_max_left _ _
-  have hφ := fun z hz ↦ integral_logDom_le (σ := σ) hΛ hη.le hρ1 (hlog z hz)
-  have hfm := h.measurable_mollifierPotential_at
-  have hti : ∀ z ∈ closedBall z₀ r₀,
-      Integrable (fun ζ ↦
-        mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) σ :=
-    fun z hz ↦ by
-      refine Integrable.mono' (hφ z hz).1
-        ((hfm z).sub ((hfm z).min measurable_const)).aestronglyMeasurable ?_
-      filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
-      obtain ⟨a, b⟩ := h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2
-      rw [Real.norm_eq_abs, abs_of_nonneg a]; exact b
-  have ht_int : ∀ z ∈ closedBall z₀ r₀,
-      0 ≤ ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ ∧
-        ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ
-          ≤ Λ * η := by
-    intro z hz
-    refine ⟨integral_nonneg_of_ae ?_, (integral_mono_ae (hti z hz) (hφ z hz).1 ?_).trans
-      (hφ z hz).2⟩
-    · filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
-      exact (h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2).1
-    · filter_upwards [h.ae_mem, h.ae_ne z] with ζ h1 h2
-      exact (h.tail_bound hC hC₀ hS hρ hρ1 hΛdef hTdef z ζ h1 h2).2
-  have hsplit : ∀ z ∈ closedBall z₀ r₀, localPotential σ s z =
-      (∫ ζ, min (mollifierPotential (s ζ) (z - ζ)) T ∂σ) +
-        ∫ ζ, (mollifierPotential (s ζ) (z - ζ) - min (mollifierPotential (s ζ) (z - ζ)) T) ∂σ := by
-    intro z hz
-    rw [← integral_add (h.integrable_trunc hr₀Ω hK₀c hT0 hz) (hti z hz)]
-    simp only [localPotential]
-    congr 1; ext ζ; ring
+  have hsplit := fun z (hz : z ∈ closedBall z₀ r₀) ↦
+    h.localPotential_eq_trunc_add_tail hC hC₀ hS hr₀Ω hρ hρ1 hΛdef hTdef hη.le hz (hlog z hz)
   have hcont := h.tendsto_integral_trunc hr₀ hr₀Ω hT0
   obtain ⟨δ₂, hδ₂, hδ₂'⟩ := Metric.tendsto_nhds_nhds.1 hcont (ε / 3) (by positivity)
   refine ⟨min δ₂ r₀, lt_min hδ₂ hr₀, fun z hz ↦ ?_⟩
@@ -531,9 +542,9 @@ theorem continuousOn_localPotential (h : IsLocalPotentialData Ω σ s) :
   have hz₀K : z₀ ∈ closedBall z₀ r₀ := mem_closedBall_self hr₀.le
   have h1 := hδ₂' (hz.trans_le (min_le_left _ _))
   rw [Real.dist_eq] at h1 ⊢
-  rw [hsplit z hzK, hsplit z₀ hz₀K]
-  obtain ⟨a1, a2⟩ := ht_int z hzK
-  obtain ⟨b1, b2⟩ := ht_int z₀ hz₀K
+  obtain ⟨ea, a1, a2⟩ := hsplit z hzK
+  obtain ⟨eb, b1, b2⟩ := hsplit z₀ hz₀K
+  rw [ea, eb]
   rw [abs_lt] at h1 ⊢
   constructor <;> linarith [h1.1, h1.2]
 
