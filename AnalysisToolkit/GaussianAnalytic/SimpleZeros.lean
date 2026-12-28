@@ -155,6 +155,26 @@ private theorem ae_gaf_eq_seriesSum_update (hu : IsGAFSystem u)
   rw [hGg]
   exact ((hd.tendsto_at (mem_univ z)).congr he).limUnder_eq
 
+/-- A nonnegative continuous function has a zero in the compact set `K` if and only if it takes
+arbitrarily small values on a dense subset `D` of `K`. -/
+private theorem exists_eq_zero_iff_forall_exists_lt {K D : Set ℂ} (hK : IsCompact K) (hDK : D ⊆ K)
+    (hKD : K ⊆ closure D) {Φ : ℂ → ℝ} (hΦ : Continuous Φ) (hΦ0 : ∀ z, 0 ≤ Φ z) :
+    (∃ z ∈ K, Φ z = 0) ↔ ∀ q : ℕ, ∃ w ∈ D, Φ w < 1 / ((q : ℝ) + 1) := by
+  constructor
+  · rintro ⟨z, hzK, hz⟩ q
+    have hopen : IsOpen {w | Φ w < 1 / ((q : ℝ) + 1)} := isOpen_lt hΦ continuous_const
+    obtain ⟨w, hw, hwD⟩ := mem_closure_iff.1 (hKD hzK) _ hopen
+      (by rw [mem_ofPred_eq, hz]; exact Nat.one_div_pos_of_nat)
+    exact ⟨w, hwD, hw⟩
+  · intro hy
+    obtain ⟨z₀, hz₀, -⟩ := hy 0
+    obtain ⟨z, hz, hmin⟩ := hK.exists_isMinOn ⟨z₀, hDK hz₀⟩ hΦ.continuousOn
+    refine ⟨z, hz, le_antisymm (le_of_forall_pos_lt_add fun ε hε ↦ ?_) (hΦ0 z)⟩
+    obtain ⟨q, hq⟩ := exists_nat_one_div_lt hε
+    obtain ⟨w, hw, hwq⟩ := hy q
+    rw [zero_add]
+    exact (hmin (hDK hw)).trans_lt (hwq.trans hq)
+
 /-- Let `Gₓ` be a family of functions, measurable in the parameter `x`, and `v` an entire
 function.  There is a measurable set of pairs `(x, y)` whose section at every `x` with `Gₓ` entire
 is the set of the `y` for which `Gₓ + y v` has a double zero outside the zeros of `v`. -/
@@ -186,40 +206,23 @@ private theorem exists_measurableSet_double_zero {α : Type*} [MeasurableSpace �
     have : Differentiable ℂ (deriv (G x)) := fun z ↦ ((hGd.analyticAt z).deriv).differentiableAt
     exact ((hGd.continuous.add (continuous_const.mul hvd.continuous)).norm).add
       ((this.continuous.add (continuous_const.mul hvd'.continuous)).norm)
+  have hΦ0 : ∀ y z, Φ (x, y) z = 0 ↔
+      G x z + y * v z = 0 ∧ deriv (G x) z + y * deriv v z = 0 := fun y z ↦ by
+    simp only [hΦ, hG'e]
+    rw [add_eq_zero_iff_of_nonneg (norm_nonneg _) (norm_nonneg _), norm_eq_zero, norm_eq_zero]
   ext y
   simp only [preimage_iUnion, preimage_iInter, mem_iUnion, mem_iInter, mem_preimage,
     mem_ofPred_eq, exists_prop]
+  have key (j k : ℕ) := exists_eq_zero_iff_forall_exists_lt (hKcc j k) (hDK j k) (hKD j k)
+    (hcont y) fun z ↦ add_nonneg (norm_nonneg _) (norm_nonneg _)
+  simp only [← key]
   constructor
-  · rintro ⟨j, k, hy⟩
-    obtain ⟨z₀, hz₀, -⟩ := hy 0
-    obtain ⟨z, hz, hmin⟩ :=
-      (hKcc j k).exists_isMinOn ⟨z₀, hDK j k hz₀⟩ (hcont y).continuousOn
-    have h0 : Φ (x, y) z ≤ 0 := by
-      refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-      obtain ⟨q, hq⟩ := exists_nat_one_div_lt hε
-      obtain ⟨w, hw, hwq⟩ := hy q
-      rw [zero_add]
-      exact (hmin (hDK j k hw)).trans_lt (hwq.trans hq)
-    have h1 := norm_nonneg (G x z + y * v z)
-    have h2 := norm_nonneg (G' x z + y * deriv v z)
-    simp only [hΦ] at h0
-    refine ⟨z, norm_pos_iff.1 (lt_of_lt_of_le Nat.one_div_pos_of_nat hz.2),
-      norm_le_zero_iff.1 (by linarith), ?_⟩
-    rw [← hG'e]
-    exact norm_le_zero_iff.1 (by linarith)
-  · rintro ⟨z, hz, h0, h1⟩
+  · rintro ⟨j, k, z, hz, h0⟩
+    exact ⟨z, norm_pos_iff.1 (lt_of_lt_of_le Nat.one_div_pos_of_nat hz.2), (hΦ0 y z).1 h0⟩
+  · rintro ⟨z, hz, h0⟩
     obtain ⟨j, hj⟩ := exists_nat_ge ‖z‖
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hz)
-    have hzK : z ∈ Kc j k := ⟨mem_closedBall_zero_iff.2 hj, hk.le⟩
-    have hΦz : Φ (x, y) z = 0 := by
-      simp only [hΦ, hG'e]
-      rw [h0, h1, norm_zero, add_zero]
-    refine ⟨j, k, fun q ↦ ?_⟩
-    have hopen : IsOpen {w | Φ (x, y) w < 1 / ((q : ℝ) + 1)} :=
-      isOpen_lt (hcont y) continuous_const
-    obtain ⟨w, hw, hwD⟩ := mem_closure_iff.1 (hKD j k hzK) _ hopen
-      (by rw [mem_ofPred_eq, hΦz]; exact Nat.one_div_pos_of_nat)
-    exact ⟨w, hwD, hw⟩
+    exact ⟨j, k, z, ⟨mem_closedBall_zero_iff.2 hj, hk.le⟩, (hΦ0 y z).2 h0⟩
 
 /-- **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does
 not vanish at any zero `z` with `K(z, z) > 0`. -/

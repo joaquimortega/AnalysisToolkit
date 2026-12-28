@@ -278,6 +278,41 @@ private theorem integral_zeroMeasure_of_analyticOrderAt_ne_top {Ω : Set ℂ} (h
   have hz' : (analyticOrderNatAt f z : ℝ) ≠ 0 ∧ ψ z ≠ 0 := mul_ne_zero_iff.1 hz
   exact (Set.Finite.coe_toFinset hfin).symm ▸ ⟨subset_tsupport _ hz'.2, by exact_mod_cast hz'.1⟩
 
+/-- If the support of `ψ` is covered by two disjoint open sets `W` and `Z`, then `ψ` cut to `W`
+is as smooth as `ψ`, with compact support in `W`, and it agrees near every point with `ψ` or, on
+`Z`, with `0`. -/
+private theorem contDiff_indicator_of_tsupport_subset_union {W Z : Set ℂ} (hWo : IsOpen W)
+    (hZo : IsOpen Z) (hWZ : Disjoint W Z) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ W ∪ Z) :
+    ContDiff ℝ 2 (W.indicator ψ) ∧ HasCompactSupport (W.indicator ψ) ∧
+      tsupport (W.indicator ψ) ⊆ W ∧ (∀ z ∈ W, W.indicator ψ =ᶠ[𝓝 z] ψ) ∧
+      (∀ z ∈ Z, W.indicator ψ =ᶠ[𝓝 z] 0) ∧
+      ∀ z ∉ W ∪ Z, ψ =ᶠ[𝓝 z] 0 ∧ W.indicator ψ =ᶠ[𝓝 z] 0 := by
+  set χ : ℂ → ℝ := W.indicator ψ with hχ
+  have hχW : ∀ z ∈ W, χ =ᶠ[𝓝 z] ψ := fun z hz ↦
+    (hWo.eventually_mem hz).mono fun w hw ↦ indicator_of_mem hw _
+  have hχZ : ∀ z ∈ Z, χ =ᶠ[𝓝 z] 0 := fun z hz ↦
+    (hZo.eventually_mem hz).mono fun w hw ↦
+      indicator_of_notMem (fun h : w ∈ W ↦ disjoint_left.1 hWZ h hw) _
+  have hout : ∀ z ∉ W ∪ Z, ψ =ᶠ[𝓝 z] 0 ∧ χ =ᶠ[𝓝 z] 0 := fun z hz ↦ by
+    have h0 : ψ =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hs h)
+    refine ⟨h0, h0.mono fun w hw ↦ ?_⟩
+    by_cases h : w ∈ W <;> simp [hχ, h, hw]
+  have hcases (z : ℂ) : z ∈ W ∨ z ∈ Z ∨ z ∉ W ∪ Z := by
+    rw [mem_union]
+    tauto
+  have hχ2 : ContDiff ℝ 2 χ := contDiff_iff_contDiffAt.2 fun z ↦ by
+    rcases hcases z with h | h | h
+    · exact hψ.contDiffAt.congr_of_eventuallyEq (hχW z h)
+    · exact contDiffAt_const.congr_of_eventuallyEq (hχZ z h)
+    · exact contDiffAt_const.congr_of_eventuallyEq (hout z h).2
+  refine ⟨hχ2, hc.mono (support_indicator.trans_subset inter_subset_right), fun z hz ↦ ?_,
+    hχW, hχZ, hout⟩
+  rcases hcases z with h | h | h
+  · exact h
+  · exact (notMem_tsupport_iff_eventuallyEq.2 (hχZ z h) hz).elim
+  · exact (notMem_tsupport_iff_eventuallyEq.2 (hout z h).2 hz).elim
+
 /-- **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense
 of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting
 measure of the zeros of `f`, which is holomorphic on `Ω`. In the components of `Ω` where `f` is
@@ -300,32 +335,17 @@ theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : An
       exists_prop, exists_eq_right_right]
     exact and_comm
   -- `ψ` on the second ones
-  set χ : ℂ → ℝ := W.indicator ψ with hχ
-  have hχW : ∀ z ∈ W, χ =ᶠ[𝓝 z] ψ := fun z hz ↦
-    (hWo.eventually_mem hz).mono fun w hw ↦ indicator_of_mem hw _
-  have hχZ : ∀ z ∈ Z, χ =ᶠ[𝓝 z] 0 := fun z hz ↦
-    (hZo.eventually_mem hz).mono fun w hw ↦ indicator_of_notMem (fun h : w ∈ W ↦ h.2 hw.2) _
-  have hψΩ : ∀ z ∉ Ω, ψ =ᶠ[𝓝 z] 0 := fun z hz ↦
-    notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hs h)
-  have hχΩ : ∀ z ∉ Ω, χ =ᶠ[𝓝 z] 0 := fun z hz ↦ (hψΩ z hz).mono fun w hw ↦ by
-    by_cases h : w ∈ W <;> simp [hχ, h, hw]
-  have hcases (z : ℂ) : z ∈ W ∨ z ∈ Z ∨ z ∉ Ω := by
-    by_cases h : z ∈ Ω
-    · by_cases h' : analyticOrderAt f z = ⊤
-      · exact .inr (.inl ⟨h, h'⟩)
-      · exact .inl ⟨h, h'⟩
-    · exact .inr (.inr h)
-  have hχ2 : ContDiff ℝ 2 χ := contDiff_iff_contDiffAt.2 fun z ↦ by
-    rcases hcases z with h | h | h
-    · exact hψ.contDiffAt.congr_of_eventuallyEq (hχW z h)
-    · exact contDiffAt_const.congr_of_eventuallyEq (hχZ z h)
-    · exact contDiffAt_const.congr_of_eventuallyEq (hχΩ z h)
-  have hχc : HasCompactSupport χ := hc.mono (support_indicator.trans_subset inter_subset_right)
-  have hχs : tsupport χ ⊆ W := fun z hz ↦ by
-    rcases hcases z with h | h | h
-    · exact h
-    · exact (notMem_tsupport_iff_eventuallyEq.2 (hχZ z h) hz).elim
-    · exact (notMem_tsupport_iff_eventuallyEq.2 (hχΩ z h) hz).elim
+  have hWZ : Disjoint W Z := disjoint_left.2 fun z h h' ↦ h.2 h'.2
+  have hΩWZ : Ω ⊆ W ∪ Z := fun z hz ↦ by
+    by_cases h : analyticOrderAt f z = ⊤
+    · exact .inr ⟨hz, h⟩
+    · exact .inl ⟨hz, h⟩
+  obtain ⟨hχ2, hχc, hχs, hχW, hχZ, hout⟩ :=
+    contDiff_indicator_of_tsupport_subset_union hWo hZo hWZ hψ hc (hs.trans hΩWZ)
+  set χ : ℂ → ℝ := W.indicator ψ
+  have hcases (z : ℂ) : z ∈ W ∨ z ∈ Z ∨ z ∉ W ∪ Z := by
+    rw [mem_union]
+    tauto
   have key := integral_zeroMeasure_of_analyticOrderAt_ne_top hWo (hf.mono fun _ h ↦ h.1)
     (fun _ h ↦ h.2) hχ2 hχc hχs
   -- the two integrals do not change
@@ -341,13 +361,13 @@ theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : An
     rcases hcases z with h | h | h
     · exact (hχW z h).self_of_nhds.symm
     · exact (hz h).elim
-    · rw [(hψΩ z h).self_of_nhds, (hχΩ z h).self_of_nhds]
+    · rw [(hout z h).1.self_of_nhds, (hout z h).2.self_of_nhds]
   have h2 (z : ℂ) : Δ ψ z * Real.log ‖f z‖ = Δ χ z * Real.log ‖f z‖ := by
     rcases hcases z with h | h | h
     · rw [(laplacian_congr_nhds (hχW z h)).self_of_nhds]
     · simp [(analyticOrderAt_eq_top.1 h.2).self_of_nhds]
-    · rw [(laplacian_congr_nhds (hψΩ z h)).self_of_nhds,
-        (laplacian_congr_nhds (hχΩ z h)).self_of_nhds]
+    · rw [(laplacian_congr_nhds (hout z h).1).self_of_nhds,
+        (laplacian_congr_nhds (hout z h).2).self_of_nhds]
   rw [h1, key]
   simp_rw [h2]
 
