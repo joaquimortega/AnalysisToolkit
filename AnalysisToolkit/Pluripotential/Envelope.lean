@@ -61,7 +61,7 @@ theorem exists_polynomial_line {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.
   · refine (MvPolynomial.aeval_natDegree_le p hp _ fun i ↦ ?_).trans_eq (mul_one m)
     rw [add_comm]
     exact Polynomial.natDegree_linear_le
-  · change Polynomial.aeval ζ (MvPolynomial.aeval _ p) = _
+  · rw [← Polynomial.coe_aeval_eq_eval]
     rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval, polyEval]
     congr 2
     funext i
@@ -76,6 +76,7 @@ theorem exists_translate {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.totalD
     fun z ↦ ?_⟩
   · refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ (by simp))
     rw [MvPolynomial.totalDegree_X]
+  -- `polyEval` is the evaluation `aeval z`, the form that `comp_aeval_apply` needs
   · change MvPolynomial.aeval (fun i ↦ z i) (MvPolynomial.aeval _ p) = _
     rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval, polyEval]
     congr 2

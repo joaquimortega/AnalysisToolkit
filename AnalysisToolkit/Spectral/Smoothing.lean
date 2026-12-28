@@ -96,8 +96,7 @@ private theorem exists_abs_lt_of_measure_eq_top {X : Type*} [MeasurableSpace X] 
   push Not at hcon
   have h1 := hf.integrable_sq.measure_ge_lt_top (pow_pos hε 2)
   refine h1.ne (top_le_iff.1 (hB ▸ measure_mono fun x hx ↦ ?_))
-  change ε ^ 2 ≤ f x ^ 2
-  rw [← sq_abs (f x)]
+  rw [Set.mem_ofPred_eq, ← sq_abs (f x)]
   exact pow_le_pow_left₀ hε.le (hcon x hx) 2
 
 variable [OpensMeasurableSpace M]

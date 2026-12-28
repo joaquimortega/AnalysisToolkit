@@ -362,7 +362,7 @@ private lemma exists_hilbertBasis_isLaplaceEigenfunction (hV : IsRiemannianVolum
   · have := DFunLike.congr_fun (hΔ x) y
     rw [TauCeti.smoothLaplaceBeltrami_apply] at this
     rw [laplacian_eq_laplaceBeltrami, this]
-    change -(-μ x * u x y) = μ x * u x y
+    rw [ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
 
 /-- A nonempty compact connected Riemannian manifold of positive dimension has an orthonormal

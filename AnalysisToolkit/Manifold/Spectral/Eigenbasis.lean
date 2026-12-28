@@ -82,6 +82,7 @@ theorem isLaplace_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) : (h.spectralSystem hV).IsLaplace (𝓡 d) where
   contMDiff i := (h.eigenfunction i).contMDiff
   laplaceBeltrami_eq i x := by
+    -- the frequencies of `spectralSystem` are `√(lam i)` and its functions `φ i`
     change _ = -√(lam i) ^ 2 * φ i x
     rw [Real.sq_sqrt (h.lam_nonneg i)]
     exact (h.eigenfunction i).laplaceBeltrami_eq x

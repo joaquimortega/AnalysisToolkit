@@ -354,7 +354,6 @@ private theorem lintegral_sets_le {e : Sph d} {A B A' B' : Set (Sph d)}
   set ψj : ℕ → ℝ → ℝ≥0∞ := fun j t ↦ min (ψ t) j
   have hmono : ∀ j, Antitone (ψj j) := fun j a b hab ↦ min_le_min_right _ (hψ hab)
   have hsup : ∀ t, ψ t = ⨆ j, ψj j t := fun t ↦ by
-    change ψ t = ⨆ j : ℕ, ψ t ⊓ (j : ℝ≥0∞)
     rw [← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
   have key : ∀ S T : Set (Sph d), MeasurableSet S → MeasurableSet T →
       ∫⁻ z, S.indicator 1 z.1 * T.indicator 1 z.2 * ψ (dist z.1 z.2)

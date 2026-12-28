@@ -51,6 +51,7 @@ private theorem exists_isometry_snd_eq_inner {n : ℕ} (e : EuclideanSpace ℝ (
   let c : K ≃ₗᵢ[ℝ] ℝ := (LinearIsometryEquiv.toSpanUnitSingleton e he).symm
   refine ⟨K.orthogonalDecomposition.trans ((LinearIsometryEquiv.withLpProdComm 2 ℝ K Kᗮ).trans
     (LinearIsometryEquiv.withLpProdCongr 2 b c)), fun x ↦ ?_⟩
+  -- the second component of the composed isometry is `c` of the projection
   change c (K.orthogonalProjectionOnto x) = ⟪e, x⟫_ℝ
   have h : LinearIsometryEquiv.toSpanUnitSingleton e he ⟪e, x⟫_ℝ
       = K.orthogonalProjectionOnto x := by

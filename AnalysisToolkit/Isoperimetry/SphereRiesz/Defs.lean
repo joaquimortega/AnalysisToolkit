@@ -99,16 +99,18 @@ theorem exists_isSymmRearrangement (e : Sph d) (f : Sph d → ℝ≥0∞) :
     ext x
     exact hsup x t
   refine ⟨f', measurable_of_Ioi fun t ↦ ?_, fun x y hxy ↦ ?_, fun t ↦ ?_⟩
+  -- write the preimage `f' ⁻¹' Ioi t` as a set, the form of `hset`
   · change MeasurableSet {x | t < f' x}
     rw [hset]
     exact measurableSet_lt (hF.measurable.comp (by fun_prop)) measurable_const
   · exact sSup_le_sSup fun t (ht : F (dist y e) < G t) ↦ (hF hxy).trans_lt ht
   rw [hset]
+  -- the right side is `G t` by definition of `G`; state it as `G t`
   change normSphereMeasure d {x | F (dist x e) < G t} = G t
   rcases eq_zero_or_pos (G t) with h0 | h0
   · simp [h0]
   obtain ⟨R, hR, hiff⟩ := exists_normSphereMeasure_ball_eq hd e h0 prob_le_one
-  change normSphereMeasure d {x | dist x e < R} = G t at hR
+  rw [Metric.ball] at hR
   rw [← hR]
   congr 1
   ext x

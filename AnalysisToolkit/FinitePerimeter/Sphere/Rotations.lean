@@ -387,6 +387,7 @@ theorem le_liminf_lintegral_haarRot_inner {p : ℝ} (hp : 0 < p) {V : Sph d → 
     simpa using (tendsto_const_nhds (x := |a g|)).sub
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   rw [← lintegral_haarRot_inner hp hV ht]
+  -- unfold `a`: it is the left side of `lintegral_haarRot_inner`
   change ∫⁻ g, ‖a g‖ₑ ^ p ∂haarRot d ≤ _
   simp_rw [← hsup]
   rw [lintegral_iSup (fun n ↦ by fun_prop) hmono]

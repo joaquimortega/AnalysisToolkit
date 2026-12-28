@@ -75,6 +75,7 @@ theorem isSphereC1_sphereRegularize {f : Sph d → ℝ} (hf : Integrable f (norm
   have hRc : lineReflection (q z) = (Rz : Amb d →L[ℝ] Amb d) := lineReflection_eq _
   have hRx : Rz • x₀ = x := by
     refine Subtype.ext ?_
+    -- the action on the sphere is that of the linear map, on the normalisations
     change (Rz : Amb d →L[ℝ] Amb d) (NormedSpace.normalize z₀) = NormedSpace.normalize z
     rw [← hRc]
     exact lineReflection_add ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere x₀).symm)
@@ -180,6 +181,7 @@ private theorem isSphereWeakGradient_sphereRegularize {g : Sph d → ℝ} {G : S
       refine integral_eq_zero_of_ae (Eventually.of_forall fun ν ↦ ?_)
       have e : (y : Amb d) = Unitary.linearIsometryEquiv ν (ν⁻¹ • y : Sph d) := by
         rw [← coe_smul_rot, smul_inv_smul_rot]
+      -- state the goal for `y` in `Amb d`, so that `conv_lhs` can rewrite `y`
       change ⟪(y : Amb d), _⟫_ℝ = 0
       conv_lhs => arg 2; rw [e]
       rw [LinearIsometryEquiv.inner_map_map, real_inner_comm]

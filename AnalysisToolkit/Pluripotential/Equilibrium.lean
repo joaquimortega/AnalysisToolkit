@@ -91,6 +91,7 @@ lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) {Λ
       have h := ((imCn (n := n)).hasFDerivAt (x := y)).norm_sq.const_mul Λ
       rw [h.fderiv]
       ext b
+      -- evaluate the scalar multiples and compositions of linear maps at `b`
       change Λ * (2 • inner ℝ (imCn y) (imCn b)) = 2 * Λ * inner ℝ (imCn y) (imCn b)
       rw [nsmul_eq_mul, Nat.cast_ofNat]
       ring

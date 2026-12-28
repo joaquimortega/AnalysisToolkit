@@ -147,6 +147,7 @@ theorem exists_isLaplace :
   refine ⟨S, fun i ↦ (u i).contMDiff, fun i x ↦ ?_, fun f hf ↦ ?_⟩
   · have h := DFunLike.congr_fun (heig i) x
     simp only [smoothLaplaceBeltrami_apply] at h
+    -- the frequencies of `S` are `√(μ i)` and its functions are `u i`
     change laplaceBeltrami I (u i) x = -√(μ i) ^ 2 * u i x
     rw [Real.sq_sqrt (hμ i), h]
     simp

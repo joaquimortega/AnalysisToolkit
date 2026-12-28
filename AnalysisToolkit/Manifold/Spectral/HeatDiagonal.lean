@@ -68,7 +68,6 @@ private theorem abs_integral_mul_error_le {C₀ s₀ : ℝ} {g g' : M → ℝ �
     (hg.contMDiff y _ hs0 hs').of_le (by exact WithTop.coe_le_coe.2 le_top)
   set e : M → ℝ := fun x ↦ g' y s x - laplaceBeltrami I (g y s) x
   have hec : Continuous e := (hg.continuous_deriv y hs0 hs').sub (continuous_laplaceBeltrami hg2)
-  change |∫ x, u x * e x ∂riemannianVolume I M| ≤ _
   have h4 : ∫ x, e x ^ 2 ∂riemannianVolume I M ≤ C₀ * (2 : ℝ) ^ (m / 2) * Tm ^ 2 * s⁻¹ := by
     refine (hg.integral_error_sq y _ hs0 hs').trans ?_
     have h5 : s ^ (-m / 2) ≤ (2 : ℝ) ^ (m / 2) * Tm ^ 2 := by
