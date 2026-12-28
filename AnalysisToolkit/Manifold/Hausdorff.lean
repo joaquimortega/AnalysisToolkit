@@ -63,6 +63,60 @@ private lemma norm_fderiv_comp_trans_isometry_symm {X V W : Type*} [NormedAddCom
   rw [h3]
   exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ ι.symm
 
+omit [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
+/-- Near `p`, in the chart at `p` followed by the orthonormal coordinates `ι` of the tangent space
+at `p`, the gradients of the functions change at most by the factor `r > 1`. -/
+private lemma exists_nhds_enorm_mgradient_chart (p : M) {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (ι : TangentSpace I p ≃ₗᵢ[ℝ] V) {r : NNReal} (hr : 1 < r)
+    (hp : p ∈ (trivializationAt E (fun x : M ↦ TangentSpace I x) p).baseSet) :
+    letI A : E ≃L[ℝ] V := (((trivializationAt E (fun x : M ↦ TangentSpace I x) p
+      ).continuousLinearEquivAt ℝ p hp).symm : E ≃L[ℝ] TangentSpace I p).trans
+        ι.toContinuousLinearEquiv
+    ∃ W : Set M, IsOpen W ∧ p ∈ W ∧ ∀ (u : M → ℝ), ∀ x ∈ W, x ∈ (chartAt H p).source →
+      MDifferentiableAt I 𝓘(ℝ) u x →
+      ‖mgradient I u x‖ₑ ≤
+          r * ‖fderiv ℝ (u ∘ (extChartAt I p).symm ∘ A.symm) (A (extChartAt I p x))‖ₑ ∧
+        ‖fderiv ℝ (u ∘ (extChartAt I p).symm ∘ A.symm) (A (extChartAt I p x))‖ₑ ≤
+          r * ‖mgradient I u x‖ₑ := by
+  have : FiniteDimensional ℝ (TangentSpace I p) := inferInstanceAs (FiniteDimensional ℝ E)
+  set e := trivializationAt E (fun x : M ↦ TangentSpace I x) p
+  set B : E ≃L[ℝ] TangentSpace I p := (e.continuousLinearEquivAt ℝ p hp).symm
+  have hr' : (1 : ℝ) < r := by exact_mod_cast hr
+  obtain ⟨W, hW, hWo, hpW⟩ := eventually_nhds_iff.1
+    ((eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p hr').and
+      (eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient (I := I) p hr'))
+  refine ⟨W, hWo, hpW, fun u x hxW hx hu ↦ ?_⟩
+  have hxs : x ∈ (extChartAt I p).source := by rwa [extChartAt_source]
+  have hd : DifferentiableAt ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p x) := by
+    have h1 : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm (extChartAt I p x) := by
+      have := mdifferentiableWithinAt_extChartAt_symm ((extChartAt I p).map_source hxs)
+      rwa [ModelWithCorners.range_eq_univ, mdifferentiableWithinAt_univ] at this
+    rw [← (extChartAt I p).left_inv hxs] at hu
+    exact (hu.comp _ h1).differentiableAt
+  set ℓ := fderiv ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p x)
+  have hf : ‖fderiv ℝ (u ∘ (extChartAt I p).symm ∘ (B.trans ι.toContinuousLinearEquiv).symm)
+        (ι (B (extChartAt I p x)))‖ =
+      ‖(ℓ ∘L e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ)‖ := by
+    have h := norm_fderiv_comp_trans_isometry_symm (u ∘ (extChartAt I p).symm) B ι
+      (extChartAt I p x)
+    have hB : (B.symm : TangentSpace I p →L[ℝ] E) = e.continuousLinearMapAt ℝ p := by
+      ext w
+      rw [e.continuousLinearMapAt_apply_of_mem (R := ℝ) hp]
+      rfl
+    rw [hB] at h
+    exact h
+  have key : ∀ a b : ℝ, 0 ≤ b → a ≤ r * b →
+      ENNReal.ofReal a ≤ r * ENNReal.ofReal b := fun a b _ h ↦ by
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul r.coe_nonneg]
+    exact ENNReal.ofReal_le_ofReal h
+  simp only [← ofReal_norm]
+  -- unfold the coordinates `A = ι ∘ B`
+  change _ ≤ _ * ENNReal.ofReal ‖fderiv ℝ _ (ι (B (extChartAt I p x)))‖ ∧
+    ENNReal.ofReal ‖fderiv ℝ _ (ι (B (extChartAt I p x)))‖ ≤ _
+  rw [hf]
+  exact ⟨key _ _ (ContinuousLinearMap.opNorm_nonneg _) ((hW x hxW).1 u hd),
+    key _ _ (norm_nonneg _) ((hW x hxW).2 u)⟩
+
 omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- **Almost isometric charts.** For `r > 1`, every point `p` has a smooth chart `φ` with values in
 the Euclidean space of the same dimension, such that `φ` and its inverse are `r`-Lipschitz for the
@@ -93,10 +147,7 @@ theorem exists_chart_lipschitzOnWith (p : M) {r : NNReal} (hr : 1 < r) :
   let φ₀ := ((chartAt H p).transHomeomorph I.toHomeomorph).transHomeomorph A.toHomeomorph
   obtain ⟨U, hU, hpU, -, hLip, g, hg, hgLip⟩ :=
     exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn (I := I) p hr
-  have hr' : (1 : ℝ) < r := by exact_mod_cast hr
-  obtain ⟨W, hW, hWo, hpW⟩ := eventually_nhds_iff.1
-    ((eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p hr').and
-      (eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient (I := I) p hr'))
+  obtain ⟨W, hWo, hpW, hW⟩ := exists_nhds_enorm_mgradient_chart (I := I) p ι hr hp
   let φ := φ₀.restrOpen (U ∩ W) (hU.inter hWo)
   have hsrc : φ.source ⊆ (chartAt H p).source ∩ (U ∩ W) := fun x hx ↦ hx
   have hφ : ∀ x, φ x = ι (e.symmL ℝ p (extChartAt I p x)) := fun x ↦ hA _
@@ -117,35 +168,7 @@ theorem exists_chart_lipschitzOnWith (p : M) {r : NNReal} (hr : 1 < r) :
     rw [hg (hsrc hx).2.1, hg (hsrc hy).2.1] at h
     refine h.trans_eq ?_
     conv_rhs => rw [← φ.right_inv hz, ← φ.right_inv hz', hφ, hφ, ι.isometry.edist_eq]
-  · intro u x hx hu
-    have hxs : x ∈ (extChartAt I p).source := by
-      rw [extChartAt_source]; exact (hsrc hx).1
-    have hd : DifferentiableAt ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p x) := by
-      have h1 : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm (extChartAt I p x) := by
-        have := mdifferentiableWithinAt_extChartAt_symm ((extChartAt I p).map_source hxs)
-        rwa [ModelWithCorners.range_eq_univ, mdifferentiableWithinAt_univ] at this
-      rw [← (extChartAt I p).left_inv hxs] at hu
-      exact (hu.comp _ h1).differentiableAt
-    set ℓ := fderiv ℝ (u ∘ (extChartAt I p).symm) (extChartAt I p x)
-    have hf : ‖fderiv ℝ (u ∘ φ.symm) (φ x)‖ =
-        ‖(ℓ ∘L e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ)‖ := by
-      have h := norm_fderiv_comp_trans_isometry_symm (u ∘ (extChartAt I p).symm) B ι
-        (extChartAt I p x)
-      have hB : (B.symm : TangentSpace I p →L[ℝ] E) = e.continuousLinearMapAt ℝ p := by
-        ext w
-        rw [e.continuousLinearMapAt_apply_of_mem (R := ℝ) hp]
-        rfl
-      rw [hB] at h
-      exact h
-    have hw := hW x (hsrc hx).2.2
-    have key : ∀ a b : ℝ, 0 ≤ b → a ≤ r * b →
-        ENNReal.ofReal a ≤ r * ENNReal.ofReal b := fun a b _ h ↦ by
-      rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul r.coe_nonneg]
-      exact ENNReal.ofReal_le_ofReal h
-    simp only [← ofReal_norm]
-    rw [hf]
-    exact ⟨key _ _ (ContinuousLinearMap.opNorm_nonneg _) (hw.1 u hd),
-      key _ _ (norm_nonneg _) (hw.2 u)⟩
+  · exact fun u x hx hu ↦ hW u x (hsrc hx).2.2 (hsrc hx).1 hu
 
 variable (I M) in
 /-- The Riemannian volume is the normalized `n`-dimensional Hausdorff measure of the Riemannian

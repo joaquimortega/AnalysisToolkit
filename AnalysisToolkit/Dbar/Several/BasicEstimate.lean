@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import AnalysisToolkit.Dbar.Several.Defs
 public import AnalysisToolkit.Dbar.Several.WeaklyHolomorphic
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Wirtinger.LeviForm
@@ -19,20 +20,21 @@ A `(0,1)`-form `α = ∑ αⱼ dz̄ⱼ` on `ℂⁿ` with test coefficients is th
 
 ## Main definitions and results
 
-* `AnalysisToolkit.dbarAdj`: the formal adjoint of `∂̄` in `L²(e^{-φ})`.
-* `AnalysisToolkit.integral_mul_conj_dbarAdj`: the adjoint formula.
-* `AnalysisToolkit.mul_integral_norm_sq_le_integral_norm_sq_dbarAdj`: the basic estimate of
-  Morrey, Kohn and Hörmander, for a weight whose Levi form `TauCeti.leviForm` is bounded below.
+* `AnalysisToolkit.integral_mul_conj_dbarAdj`: the adjoint formula for
+  `AnalysisToolkit.dbarAdj`.
+* `AnalysisToolkit.mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add`: the basic estimate of
+  Morrey, Kohn and Hörmander, for a `C²` weight
+  whose Levi form `TauCeti.leviForm` is bounded below.
 
 The file ends with private facts on the measure `e^{-φ} dV`, which the following modules of this
-folder read with `import all`.
+folder read with `import all`; it reads those of `WeaklyHolomorphic` in the same way.
 
 **Provenance.** MR2217685, `BasicEstimate.lean` and part of `Hormander/Weighted.lean` (same
 author, Apache-2.0); the index set `Fin n` is now a finite type, the Levi form is
 Tau Ceti's and the comparison with the Wirtinger derivatives is now used from there.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open MeasureTheory Metric Set Complex Filter Topology TauCeti
 open scoped ENNReal NNReal ContDiff ComplexConjugate
@@ -41,25 +43,25 @@ namespace AnalysisToolkit
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem contDiff_wirtingerDeriv_apply {f : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ ∞ f)
-    (v : EuclideanSpace ℂ ι) : ContDiff ℝ ∞ fun z ↦ wirtingerDeriv f z v :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.wirtingerDeriv_apply (m := ∞) (by simp) v
+private theorem contDiff_wirtingerDeriv_apply {f : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ 2 f)
+    (v : EuclideanSpace ℂ ι) : ContDiff ℝ 1 fun z ↦ wirtingerDeriv f z v :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.wirtingerDeriv_apply (m := 1) (by norm_num) v
 
 private theorem contDiff_conjWirtingerDeriv_apply {f : EuclideanSpace ℂ ι → ℂ}
-    (hf : ContDiff ℝ ∞ f) (v : EuclideanSpace ℂ ι) :
-    ContDiff ℝ ∞ fun z ↦ conjWirtingerDeriv f z v :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.conjWirtingerDeriv_apply (m := ∞) (by simp) v
+    (hf : ContDiff ℝ 2 f) (v : EuclideanSpace ℂ ι) :
+    ContDiff ℝ 1 fun z ↦ conjWirtingerDeriv f z v :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.conjWirtingerDeriv_apply (m := 1) (by norm_num) v
 
 /-- The operator `δ_v f = ∂_v f - (∂_v φ) f`. -/
 private def delta (φ : EuclideanSpace ℂ ι → ℝ) (v : EuclideanSpace ℂ ι)
     (f : EuclideanSpace ℂ ι → ℂ) (z : EuclideanSpace ℂ ι) : ℂ :=
   wirtingerDeriv f z v - wirtingerDeriv (fun x ↦ (φ x : ℂ)) z v * f z
 
-private theorem contDiff_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {f : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ ∞ f) (v : EuclideanSpace ℂ ι) :
-    ContDiff ℝ ∞ (delta φ v f) :=
+private theorem contDiff_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+    {f : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ 2 f) (v : EuclideanSpace ℂ ι) :
+    ContDiff ℝ 1 (delta φ v f) :=
   (contDiff_wirtingerDeriv_apply hf v).sub
-    ((contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ) v).mul hf)
+    ((contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ) v).mul (hf.of_le one_le_two))
 
 private theorem hasCompactSupport_delta (φ : EuclideanSpace ℂ ι → ℝ) {f : EuclideanSpace ℂ ι → ℂ}
     (hf : HasCompactSupport f) (v : EuclideanSpace ℂ ι) : HasCompactSupport (delta φ v f) :=
@@ -72,22 +74,24 @@ private theorem integral_mul_conjWirtingerDeriv_of_or {u χ : EuclideanSpace ℂ
     (hc : HasCompactSupport u ∨ HasCompactSupport χ) (v : EuclideanSpace ℂ ι) :
     ∫ z, u z * conjWirtingerDeriv χ z v = -∫ z, conjWirtingerDeriv u z v * χ z := by
   rcases hc with hc | hc
-  · have h := integral_mul_conjWirtingerDeriv_eq_neg hχ hu hc v (μ := volume)
+  · have h := integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ hχ.contDiffOn hu hc
+      (subset_univ _) v (μ := volume)
     simp only [mul_comm (χ _), mul_comm (conjWirtingerDeriv χ _ v)] at h
     rw [h, neg_neg]
-  · exact integral_mul_conjWirtingerDeriv_eq_neg hu hχ hc v
+  · exact integral_mul_conjWirtingerDeriv_eq_neg isOpen_univ hu.contDiffOn hχ hc
+      (subset_univ _) v
 
 /-- `-δ_v` is the formal adjoint of `∂̄_v` in `L²(e^{-φ})`. -/
-private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {f g : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
+private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 1 φ)
+    {f g : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g)
     (hc : HasCompactSupport f ∨ HasCompactSupport g) (v : EuclideanSpace ℂ ι) :
     ∫ z, delta φ v f z * conj (g z) * Real.exp (-φ z) =
       -∫ z, f z * conj (conjWirtingerDeriv g z v) * Real.exp (-φ z) := by
   set E : EuclideanSpace ℂ ι → ℂ := fun z ↦ (Real.exp (-φ z) : ℂ)
-  have hEs : ContDiff ℝ ∞ E := ofRealCLM.contDiff.comp hφ.neg.exp
+  have hEs : ContDiff ℝ 1 E := ofRealCLM.contDiff.comp hφ.neg.exp
   set F : EuclideanSpace ℂ ι → ℂ := fun z ↦ f z * E z
-  have hFs : ContDiff ℝ ∞ F := hf.mul hEs
-  have hconj : ContDiff ℝ ∞ fun z ↦ conj (F z) := conjCLE.contDiff.comp hFs
+  have hFs : ContDiff ℝ 1 F := hf.mul hEs
+  have hconj : ContDiff ℝ 1 fun z ↦ conj (F z) := conjCLE.contDiff.comp hFs
   have hdF (z : EuclideanSpace ℂ ι) : wirtingerDeriv F z v = delta φ v f z * E z := by
     have hEd : HasFDerivAt E (E z • -fderiv ℝ (fun x ↦ (φ x : ℂ)) z) z := by
       have h1 := (hφ.differentiable (by simp) z).hasFDerivAt
@@ -103,8 +107,8 @@ private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (h�
     ring
   have hc' : HasCompactSupport (fun z ↦ conj (F z)) ∨ HasCompactSupport g :=
     hc.imp_left fun h ↦ (h.mul_right (f' := E)).comp_left (map_zero _)
-  have key := integral_mul_conjWirtingerDeriv_of_or (contDiff_infty.1 hconj 1)
-    (contDiff_infty.1 hg 1) hc' v
+  have key := integral_mul_conjWirtingerDeriv_of_or (hconj)
+    (hg) hc' v
   have key' := congrArg conj key
   rw [map_neg, ← integral_conj, ← integral_conj] at key'
   have h₁ : (fun z ↦ conj (conj (F z) * conjWirtingerDeriv g z v)) =
@@ -122,37 +126,35 @@ private theorem integral_delta_mul_conj {φ : EuclideanSpace ℂ ι → ℝ} (h�
   rw [key', neg_neg]
 
 /-- The entries of the Levi form of a smooth weight are continuous. -/
-private theorem continuous_leviForm_apply {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
+private theorem continuous_leviForm_apply {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
     (a b : EuclideanSpace ℂ ι) : Continuous fun z ↦ leviForm φ z a b := by
   have h (z : EuclideanSpace ℂ ι) : leviForm φ z a b =
       conjWirtingerDeriv (fun y ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) y b) z a :=
     (TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm
-      (contDiff_infty.1 hφ 2).contDiffAt a b).symm
+      (hφ).contDiffAt a b).symm
   simp only [h]
-  exact (contDiff_conjWirtingerDeriv_apply
-    (contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ) b) a).continuous
+  exact (contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ)
+    b).continuous_conjWirtingerDeriv_apply a
 
 /-- The commutator of `∂̄_a` and `δ_b` is the Levi form. -/
-private theorem conjWirtingerDeriv_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {g : EuclideanSpace ℂ ι → ℂ} (hg : ContDiff ℝ ∞ g) (a b z : EuclideanSpace ℂ ι) :
+private theorem conjWirtingerDeriv_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+    {g : EuclideanSpace ℂ ι → ℂ} (hg : ContDiff ℝ 2 g) (a b z : EuclideanSpace ℂ ι) :
     conjWirtingerDeriv (delta φ b g) z a =
       delta φ b (fun y ↦ conjWirtingerDeriv g y a) z - leviForm φ z a b * g z := by
-  have hΦ : ContDiff ℝ ∞ fun x ↦ (φ x : ℂ) := ofRealCLM.contDiff.comp hφ
-  have hdiff {F : EuclideanSpace ℂ ι → ℂ} (hF : ContDiff ℝ ∞ F) : Differentiable ℝ F :=
-    hF.differentiable (by simp)
-  have h₁ := hdiff (contDiff_wirtingerDeriv_apply hg b) z
-  have h₂ := hdiff (contDiff_wirtingerDeriv_apply hΦ b) z
-  have h₃ := hdiff hg z
+  have hΦ : ContDiff ℝ 2 fun x ↦ (φ x : ℂ) := ofRealCLM.contDiff.comp hφ
+  have h₁ := (contDiff_wirtingerDeriv_apply hg b).differentiable one_ne_zero z
+  have h₂ := (contDiff_wirtingerDeriv_apply hΦ b).differentiable one_ne_zero z
+  have h₃ := hg.differentiable two_ne_zero z
   unfold delta
   rw [conjWirtingerDeriv_fun_sub h₁ (by exact h₂.mul h₃), conjWirtingerDeriv_fun_mul h₂ h₃]
   simp only [sub_apply, add_apply, smul_apply, smul_eq_mul]
-  rw [← wirtingerDeriv_conjWirtingerDeriv_comm (contDiff_infty.1 hg 2).contDiffAt,
-    TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm (contDiff_infty.1 hφ 2).contDiffAt]
+  rw [← wirtingerDeriv_conjWirtingerDeriv_comm (hg).contDiffAt,
+    TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm (hφ).contDiffAt]
   ring
 
 /-- The integral `∫ δⱼαⱼ conj (δₖαₖ) e^{-φ}` after two integrations by parts. -/
-private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {f g : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
+private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+    {f g : EuclideanSpace ℂ ι → ℂ} (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
     (hfc : HasCompactSupport f) (a b : EuclideanSpace ℂ ι) :
     ∫ z, delta φ a f z * conj (delta φ b g z) * Real.exp (-φ z) =
       ∫ z, conjWirtingerDeriv f z b * conj (conjWirtingerDeriv g z a) * Real.exp (-φ z)
@@ -163,14 +165,18 @@ private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → �
   have hga := contDiff_conjWirtingerDeriv_apply hg a
   have hfb := contDiff_conjWirtingerDeriv_apply hf b
   have hfbc := hasCompactSupport_conjWirtingerDeriv_apply hfc b
-  rw [integral_delta_mul_conj hφ hf hδ (.inl hfc) a]
+  have hφ1 := hφ.of_le one_le_two
+  rw [integral_delta_mul_conj hφ1 (hf.of_le one_le_two) hδ (.inl hfc) a]
   have hi₁ : Integrable fun z ↦
       f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z) :=
     ((hf.continuous.mul (continuous_conj.comp
-      (contDiff_delta hφ hga b).continuous)).mul hE).integrable_of_hasCompactSupport
+      (show Continuous (delta φ b fun y ↦ conjWirtingerDeriv g y a) from
+        (hga.continuous_wirtingerDeriv_apply b).sub
+          ((contDiff_wirtingerDeriv_apply (ofRealCLM.contDiff.comp hφ) b).continuous.mul
+            hga.continuous)))).mul hE).integrable_of_hasCompactSupport
       (hfc.mul_right.mul_right)
   have hL' (z : EuclideanSpace ℂ ι) : leviForm φ z b a = conj (leviForm φ z a b) :=
-    ((isSymm_leviForm (contDiff_infty.1 hφ 2).contDiffAt).eq a b).symm
+    ((isSymm_leviForm (hφ).contDiffAt).eq a b).symm
   have hi₂ : Integrable fun z ↦ f z * conj (g z) * leviForm φ z b a * Real.exp (-φ z) :=
     (((hf.continuous.mul (continuous_conj.comp hg.continuous)).mul
       (continuous_leviForm_apply hφ b a)).mul hE).integrable_of_hasCompactSupport
@@ -187,7 +193,7 @@ private theorem integral_delta_mul_conj_delta {φ : EuclideanSpace ℂ ι → �
     ring
   have h₂ : ∫ z, f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z)
       = -∫ z, conjWirtingerDeriv f z b * conj (conjWirtingerDeriv g z a) * Real.exp (-φ z) := by
-    have key := congrArg conj (integral_delta_mul_conj hφ hga hf (.inr hfc) b)
+    have key := congrArg conj (integral_delta_mul_conj hφ1 hga (hf.of_le one_le_two) (.inr hfc) b)
     rw [map_neg, ← integral_conj, ← integral_conj] at key
     simp only [map_mul, conj_conj, conj_ofReal] at key
     have h₃ : (fun z ↦ f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z)
@@ -214,24 +220,17 @@ section
 
 variable [DecidableEq ι]
 
-/-- The **formal adjoint** of `∂̄` on `(0,1)`-forms `α = ∑ αⱼ dz̄ⱼ` in `L²(e^{-φ})`:
-`dbarAdj φ α = -∑ⱼ (∂ⱼαⱼ - (∂ⱼφ) αⱼ)`, where `∂ⱼ` is `TauCeti.wirtingerDeriv` in the `j`-th
-coordinate direction. See `integral_mul_conj_dbarAdj`. -/
-def dbarAdj (φ : EuclideanSpace ℂ ι → ℝ) (α : ι → EuclideanSpace ℂ ι → ℂ)
-    (z : EuclideanSpace ℂ ι) : ℂ :=
-  -∑ j, (wirtingerDeriv (α j) z (EuclideanSpace.single j 1) -
-    wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * α j z)
-
 private theorem dbarAdj_eq (φ : EuclideanSpace ℂ ι → ℝ) (α : ι → EuclideanSpace ℂ ι → ℂ)
     (z : EuclideanSpace ℂ ι) :
     dbarAdj φ α z = -∑ j, delta φ (EuclideanSpace.single j 1) (α j) z :=
   rfl
 
-/-- **The adjoint of `∂̄`** in `L²(e^{-φ})`: for a test form `α` and a smooth function `u`,
+/-- **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C¹`, then for a
+`(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`,
 `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`. -/
-theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ ∞ (α j))
-    (hαc : ∀ j, HasCompactSupport (α j)) {u : EuclideanSpace ℂ ι → ℂ} (hu : ContDiff ℝ ∞ u) :
+theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 1 φ)
+    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 1 (α j))
+    (hαc : ∀ j, HasCompactSupport (α j)) {u : EuclideanSpace ℂ ι → ℂ} (hu : ContDiff ℝ 1 u) :
     ∫ z, u z * conj (dbarAdj φ α z) * Real.exp (-φ z) =
       ∫ z, (∑ j, conjWirtingerDeriv u z (EuclideanSpace.single j 1) * conj (α j z)) *
         Real.exp (-φ z) := by
@@ -240,12 +239,16 @@ theorem integral_mul_conj_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ} (hφ : Co
   set e : ι → EuclideanSpace ℂ ι := fun j ↦ EuclideanSpace.single j 1
   have hi₁ (j : ι) : Integrable fun z ↦
       u z * conj (delta φ (e j) (α j) z) * Real.exp (-φ z) :=
-    ((hu.continuous.mul (continuous_conj.comp (contDiff_delta hφ (hα j) (e j)).continuous)).mul
+    ((hu.continuous.mul (continuous_conj.comp
+      (show Continuous (delta φ (e j) (α j)) from
+        ((hα j).continuous_wirtingerDeriv_apply (e j)).sub
+          (((ofRealCLM.contDiff.comp hφ).continuous_wirtingerDeriv_apply (e j)).mul
+            (hα j).continuous)))).mul
       hE).integrable_of_hasCompactSupport
       ((((hasCompactSupport_delta φ (hαc j) (e j)).comp_left (map_zero _)).mul_left).mul_right)
   have hi₂ (j : ι) : Integrable fun z ↦
       conjWirtingerDeriv u z (e j) * conj (α j z) * Real.exp (-φ z) :=
-    (((contDiff_conjWirtingerDeriv_apply hu (e j)).continuous.mul
+    (((hu.continuous_conjWirtingerDeriv_apply (e j)).mul
       (continuous_conj.comp (hα j).continuous)).mul hE).integrable_of_hasCompactSupport
       (((hαc j).comp_left (map_zero _)).mul_left).mul_right
   have h₁ : (fun z ↦ u z * conj (dbarAdj φ α z) * Real.exp (-φ z)) =
@@ -315,8 +318,8 @@ private def basicForm (φ : EuclideanSpace ℂ ι → ℝ) (α : ι → Euclidea
       leviForm φ z (EuclideanSpace.single k 1) (EuclideanSpace.single j 1))
 
 /-- `∫ |dbarAdj φ α|² e^{-φ}` is the integral of `basicForm φ α`, which is integrable. -/
-private theorem integral_norm_sq_dbarAdj_eq {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ ∞ (α j))
+private theorem integral_norm_sq_dbarAdj_eq {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
+    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 2 (α j))
     (hαc : ∀ j, HasCompactSupport (α j)) :
     Integrable (fun z ↦ basicForm φ α z * Real.exp (-φ z)) ∧
       ∫ z, ‖dbarAdj φ α z‖ ^ 2 * Real.exp (-φ z) =
@@ -370,12 +373,13 @@ private theorem integral_norm_sq_dbarAdj_eq {φ : EuclideanSpace ℂ ι → ℝ}
   simp only [RCLike.re_to_complex] at h'
   exact h.trans h'.symm
 
-/-- **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if the Levi form of `φ`
-is at least `c ‖v‖²`, then for every smooth compactly supported `(0,1)`-form `α`,
+/-- **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if `φ` is `C²` and its
+Levi form is at least `c ‖v‖²` (`c` may be any real number), then for every `(0,1)`-form `α` with
+compactly supported `C²` coefficients,
 `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`. -/
-theorem mul_integral_norm_sq_le_integral_norm_sq_dbarAdj {φ : EuclideanSpace ℂ ι → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
-    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ ∞ (α j))
+theorem mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add {φ : EuclideanSpace ℂ ι → ℝ}
+    (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {α : ι → EuclideanSpace ℂ ι → ℂ} (hα : ∀ j, ContDiff ℝ 2 (α j))
     (hαc : ∀ j, HasCompactSupport (α j)) :
     c * ∫ z, (∑ j, ‖α j z‖ ^ 2) * Real.exp (-φ z) ≤
       (∫ z, ‖dbarAdj φ α z‖ ^ 2 * Real.exp (-φ z)) +
@@ -416,6 +420,7 @@ theorem mul_integral_norm_sq_le_integral_norm_sq_dbarAdj {φ : EuclideanSpace �
   linarith
 
 end
+
 
 /-! ### The measure `e^{-φ} dV`, for the other modules of this folder -/
 

@@ -123,7 +123,8 @@ theorem posSemidef_complexHessian_iff {u : Cn n → ℝ} {z : Cn n} (hu : ContDi
 
 /-- If the complex Hessian of a `C²` function `u` at `z` is at least `c` times the identity, then
 the Levi form of `u` at `z` satisfies `c ‖v‖² ≤ L_u(v, v)`. This is the hypothesis on the weight in
-Hörmander's theorem (`AnalysisToolkit.exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`). -/
+Hörmander's theorem
+(`AnalysisToolkit.exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm`). -/
 theorem mul_sq_norm_le_re_leviForm_of_posSemidef {u : Cn n → ℝ} {z : Cn n}
     (hu : ContDiffAt ℝ 2 u z) {c : ℝ}
     (h : (complexHessian u z - (c : ℂ) • 1).PosSemidef) (v : Cn n) :
@@ -553,6 +554,26 @@ theorem integrable_maDensity_logWeight : Integrable (maDensity (logWeight : Cn n
   simp only [maDensity_logWeight, h2]
   rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
 
+/-- The derivative of `(r² / (1 + r²)) ^ n`. -/
+private theorem hasDerivAt_one_sub_inv_one_add_sq_pow {n : ℕ} (hn : n ≠ 0) (r : ℝ) :
+    HasDerivAt (fun r : ℝ ↦ (1 - (1 + r ^ 2)⁻¹) ^ n)
+      (2 * n * (r ^ (2 * n - 1) * ((1 + r ^ 2) ^ (n + 1))⁻¹)) r := by
+  have hpos : (0 : ℝ) < 1 + r ^ 2 := by positivity
+  have h1 : HasDerivAt (fun r : ℝ ↦ 1 - (1 + r ^ 2)⁻¹) (2 * r / (1 + r ^ 2) ^ 2) r := by
+    have := (((hasDerivAt_pow 2 r).const_add 1).inv hpos.ne').const_sub 1
+    refine this.congr_deriv ?_
+    push_cast
+    ring
+  refine (h1.pow n).congr_deriv ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have h3 : 1 - (1 + r ^ 2)⁻¹ = r ^ 2 / (1 + r ^ 2) := by
+    field_simp
+    ring
+  have h4 : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
+  simp only [h3, h4, Nat.succ_eq_add_one, add_tsub_cancel_right, div_pow, ← pow_mul]
+  field_simp
+  ring
+
 /-- The Monge–Ampère density of `logWeight` has total mass `1`. -/
 theorem integral_maDensity_logWeight : ∫ z : Cn n, maDensity logWeight z = 1 := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -573,23 +594,7 @@ theorem integral_maDensity_logWeight : ∫ z : Cn n, maDensity logWeight z = 1 :
   -- the radial integral, with primitive `(r² / (1 + r²)) ^ n`
   set G : ℝ → ℝ := fun r ↦ (1 - (1 + r ^ 2)⁻¹) ^ n
   set G' : ℝ → ℝ := fun r ↦ 2 * n * (r ^ (2 * n - 1) * ((1 + r ^ 2) ^ (n + 1))⁻¹)
-  have hG : ∀ r : ℝ, HasDerivAt G (G' r) r := by
-    intro r
-    have hpos : (0 : ℝ) < 1 + r ^ 2 := by positivity
-    have h1 : HasDerivAt (fun r : ℝ ↦ 1 - (1 + r ^ 2)⁻¹) (2 * r / (1 + r ^ 2) ^ 2) r := by
-      have := (((hasDerivAt_pow 2 r).const_add 1).inv hpos.ne').const_sub 1
-      refine this.congr_deriv ?_
-      push_cast
-      ring
-    refine (h1.pow n).congr_deriv ?_
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    have h3 : 1 - (1 + r ^ 2)⁻¹ = r ^ 2 / (1 + r ^ 2) := by
-      field_simp
-      ring
-    have h4 : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
-    simp only [G', h3, h4, Nat.succ_eq_add_one, add_tsub_cancel_right, div_pow, ← pow_mul]
-    field_simp
-    ring
+  have hG : ∀ r : ℝ, HasDerivAt G (G' r) r := hasDerivAt_one_sub_inv_one_add_sq_pow hn
   have hlim : Tendsto G atTop (𝓝 1) := by
     have h1 : Tendsto (fun r : ℝ ↦ (1 + r ^ 2)⁻¹) atTop (𝓝 0) :=
       (tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero)).inv_tendsto_atTop

@@ -11,10 +11,11 @@ namespace `AnalysisToolkit` unless they start with another one; definitions are 
 - [Local estimates of holomorphic functions](#local-estimates-of-holomorphic-functions)
 - [Jensen's inequality for finitely many zeros](#jensens-inequality-for-finitely-many-zeros)
 - [Weighted L² theory of the d-bar operator](#weighted-l-theory-of-the-d-bar-operator)
-- [The d-bar equation in several variables](#the-d-bar-equation-in-several-variables)
+- [The d-bar equation in ℂⁿ](#the-d-bar-equation-in-)
 - [Subharmonic weights](#subharmonic-weights)
 - [Averaging kernels and potentials](#averaging-kernels-and-potentials)
 - [Geometry of the unit disc](#geometry-of-the-unit-disc)
+- [Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem](#bounded-interpolation-in-the-half-plane-blaschke-products-and-carlesons-theorem)
 - [Jones's bounded solution of d-bar in the half-plane](#joness-bounded-solution-of-d-bar-in-the-half-plane)
 - [Separated sequences, Carleson measures and densities](#separated-sequences-carleson-measures-and-densities)
 - [Locally doubling measures and the radius of mass one](#locally-doubling-measures-and-the-radius-of-mass-one)
@@ -337,52 +338,64 @@ For the functions of exponential type, see `IsExpTypeLE.sum_log_div_norm_add_le`
 
 - `LinearMap.exists_comp_eq_of_norm_le`: a functional bounded by `‖A d‖` factors through `A` (`TauCeti.Analysis.Normed.Operator.Extend`)
 
-## The d-bar equation in several variables
+## The d-bar equation in ℂⁿ
 
-Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely.
+`(0,1)`-forms are maps to the antilinear maps, `∂̄` is `TauCeti.conjWirtingerDeriv` and the Levi form `TauCeti.leviForm`, with `L(v, v) = ∑ ∂²φ/∂zⱼ∂z̄ₖ vⱼ v̄ₖ`, without other factors. Hörmander's theorem is for `ℂⁿ`, the weight `e^{-φ}` with `φ` of class `C²` and Levi form at least `c‖v‖²`, `c > 0`, and smooth data, with the constant `c⁻¹`; pseudoconvex domains and weights that are only plurisubharmonic are not here. In one variable `exists_isWeakDbarSol_setLIntegral_le` has any open set, a variable lower bound and measurable data.
 
-### `AnalysisToolkit.Dbar.Several.Hormander`
+### `AnalysisToolkit.Dbar.Several.Defs`
 
-- `exists_contDiff_conjWirtingerDeriv_eq_of_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a smooth real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
-
-### `AnalysisToolkit.Dbar.Several.Duality`
-
-- `exists_integral_mul_conj_dbarAdj_eq_of_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let the Levi form of `φ` be at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
-
-### `AnalysisToolkit.Dbar.Several.Estimate`
-
-- `mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`: **The basic estimate for weakly closed forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, let `β` be a `(0,1)`-form with coefficients in `L²(e^{-φ})` which is `∂̄`-closed in the sense of distributions, and let `b ∈ L²(e^{-φ})` be its weak adjoint, `∫ ⟨∂̄w, β⟩ e^{-φ} = ∫ w b̄ e^{-φ}` for all test functions `w`.
-
-### `AnalysisToolkit.Dbar.Several.Mollify`
-
-- `mul_integral_norm_sq_le_of_hasCompactSupport`: **The basic estimate for compactly supported weak forms.** Let the Levi form of `φ` be at least `c ‖v‖²`, and `β` a `(0,1)`-form with compactly supported coefficients in `L²`, such that, in the sense of distributions, `-∑ⱼ ∂ⱼβⱼ = b - ∑ⱼ (∂ⱼφ) βⱼ` and `∂̄ᵢβⱼ - ∂̄ⱼβᵢ = θᵢⱼ`, with `b` and `θᵢⱼ` compactly supported in `L²`.
-
-### `AnalysisToolkit.Dbar.Several.BasicEstimate`
-
+- **`IsDbarClosed`**: The `(0,1)`-form `g`, given as a map to the antilinear maps, is `∂̄`-closed: `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`.
+- `contDiff_conjWirtingerDeriv`: `∂̄u`, as a map to the antilinear maps, is `Cⁿ` if `u` is `Cⁿ⁺¹`.
+- `isDbarClosed_conjWirtingerDeriv`: `∂̄u` of a `C²` function `u` is `∂̄`-closed.
+- `isDbarClosed_iff_single`: **Closedness in coordinates**: a differentiable `(0,1)`-form on `ℂⁿ` is `∂̄`-closed if and only if `∂̄ᵢgⱼ = ∂̄ⱼgᵢ` everywhere, where `gⱼ z = g z (EuclideanSpace.single j 1)` are its coefficients.
+- `contDiff_iff_forall_apply_single`: A `(0,1)`-form on `ℂⁿ` is `Cⁿ` if and only if its coefficients are.
+- `norm_sq_eq_sum_norm_sq_apply_single`: The norm of a `(0,1)`-covector on `ℂⁿ` is the Euclidean norm of its coefficients.
 - **`dbarAdj`**: The **formal adjoint** of `∂̄` on `(0,1)`-forms `α = ∑ αⱼ dz̄ⱼ` in `L²(e^{-φ})`: `dbarAdj φ α = -∑ⱼ (∂ⱼαⱼ - (∂ⱼφ) αⱼ)`, where `∂ⱼ` is `TauCeti.wirtingerDeriv` in the `j`-th coordinate direction.
-- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: for a test form `α` and a smooth function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
-- `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if the Levi form of `φ` is at least `c ‖v‖²`, then for every smooth compactly supported `(0,1)`-form `α`, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
 
 ### `AnalysisToolkit.Dbar.Several.WeaklyHolomorphic`
 
-- **`IsDbarClosed`**: A `(0,1)`-form `g`, given as a map to the antilinear maps, is smooth and `∂̄`-closed: `∂̄ᵥ(g w) = ∂̄_w(g v)` at every point, for all vectors `v`, `w`.
-- `IsDbarClosed.contDiff_apply`: The values of a smooth `∂̄`-closed form on a fixed vector are smooth.
-- `isDbarClosed_conjWirtingerDeriv`: `∂̄u` of a smooth function `u` is a smooth `∂̄`-closed form.
-- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` for `C¹` functions `u`, `χ` on a finite dimensional complex space, one of which, `χ`, has compact support.
-- `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: Weyl's lemma: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
+- `integral_mul_conjWirtingerDeriv_eq_neg`: **Integration by parts for `∂̄`**: `∫ u ∂̄ᵥχ = -∫ (∂̄ᵥu) χ` if `u` is `C¹` on the open set `U` of a finite dimensional complex space and `χ` is a `C¹` function with compact support in `U`.
+- `exists_differentiableOn_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on an open set `U` of `ℂⁿ`: let `u` be locally integrable on `U` with `∫ u ∂̄ᵥχ = 0` for every vector `v` and every smooth `χ` with compact support in `U`.
+- `exists_differentiable_ae_eq_of_integral_mul_conjWirtingerDeriv_eq_zero`: **Weyl's lemma** for `∂̄` on `ℂⁿ`: a locally integrable function with `∂̄u = 0` in the sense of distributions is almost everywhere equal to an entire function.
 
 ### `AnalysisToolkit.Dbar.Several.Levi`
 
 - `integral_mul_leviForm_eq_integral_leviForm_mul`: **Integration by parts for the Levi form**: if `u` is `C²` on the open set `U` and `χ` is a `C²` function with compact support in `U`, then `∫ u L_χ(v, w) = ∫ L_u(v, w) χ`, where `L` is Tau Ceti's `leviForm`.
 - `le_circleAverage_of_re_leviForm_nonneg`: **The sub-mean value inequality on circles** for functions with nonnegative Levi form: let `u` be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U` and have `L_u(v, v) ≥ 0`.
 
+### `AnalysisToolkit.Dbar.Several.BasicEstimate`
+
+- `integral_mul_conj_dbarAdj`: **The adjoint of `∂̄`** in `L²(e^{-φ})`: if the weight `φ` is `C²`, then for a `(0,1)`-form `α` with compactly supported `C¹` coefficients and a `C¹` function `u`, `∫ u conj(dbarAdj φ α) e^{-φ} = ∫ ⟨∂̄u, α⟩ e^{-φ}`.
+- `mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add`: **The basic estimate** of Morrey, Kohn and Hörmander for test forms: if `φ` is `C²` and its Levi form is at least `c ‖v‖²` (`c` may be any real number), then for every `(0,1)`-form `α` with compactly supported `C²` coefficients, `c ∫ |α|² e^{-φ} ≤ ∫ |dbarAdj φ α|² e^{-φ} + ½ ∫ ∑ᵢⱼ |∂̄ᵢαⱼ - ∂̄ⱼαᵢ|² e^{-φ}`.
+
+### `AnalysisToolkit.Dbar.Several.Mollify`
+
+- `integral_sum_conjWirtingerDeriv_mul_eq_of_forall_contDiff`: **A weak `∂̄` equation holds against `C¹` test functions** as soon as it holds against smooth ones: let `aⱼ` and `b` be locally integrable on `ℂⁿ` and `vⱼ` vectors such that `∫ ∑ⱼ (∂̄_{vⱼ}χ) aⱼ = ∫ χ b` for every smooth `χ` with compact support.
+
+### `AnalysisToolkit.Dbar.Several.Estimate`
+
+- `mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`: **The basic estimate for weakly closed forms.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, where `c` is any real number.
+
+### `AnalysisToolkit.Dbar.Several.Duality`
+
+- `exists_integral_mul_conj_dbarAdj_eq_of_const_le_leviForm`: **The weak `L²` solution of `∂̄v = g`.** Let `φ` be `C²` with Levi form at least `c ‖v‖²`, `0 < c`, and `g` a `∂̄`-closed `(0,1)`-form of class `C¹` on `ℂⁿ` with `∫ ‖g‖² e^{-φ} < ∞`.
+
+### `AnalysisToolkit.Dbar.Several.Hormander`
+
+- `exists_contDiff_conjWirtingerDeriv_eq_of_const_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form with `∫ ‖g‖² e^{-φ} < ∞`.
+- `exists_contDiff_conjWirtingerDeriv_eq_lintegral_le_of_const_le_leviForm`: **Hörmander's `L²` theorem for `∂̄` on `ℂⁿ`, without integrability hypothesis.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `g` a smooth `∂̄`-closed `(0,1)`-form.
+- `exists_contDiff_conjWirtingerDeriv_single_eq_of_const_le_leviForm`: **Hörmander's `L²` theorem in coordinates.** Let `φ` be a `C²` real function on `ℂⁿ` whose Levi form is at least `c ‖v‖²` with `0 < c`, and `fⱼ` smooth functions with `∂fⱼ/∂z̄ᵢ = ∂fᵢ/∂z̄ⱼ` and `∫ (∑ |fⱼ|²) e^{-φ} < ∞`.
+
 ### In Mathlib and Tau Ceti
 
 - `TauCeti.leviForm`: the Levi form of a real function, with its calculus (`TauCeti.Analysis.Complex.LeviForm.Basic`)
 - `TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm`: the Levi form as a mixed second Wirtinger derivative (`TauCeti.Analysis.Complex.Wirtinger.LeviForm`)
-- `TauCeti.exists_contDiff_conjWirtingerDeriv_eq`: smooth solutions of `∂̄u = g` for smooth closed forms, without estimate (`TauCeti.Analysis.Complex.Wirtinger.WholeSpace`)
+- `TauCeti.exists_contDiff_conjWirtingerDeriv_eq`: a smooth solution of `∂̄u = g` on a finite dimensional space, without estimates (`TauCeti.Analysis.Complex.Wirtinger.WholeSpace`)
+- `TauCeti.delBarCoeff`: `∂̄` on `(0,q)`-forms in coordinates (`TauCeti.Analysis.Complex.Wirtinger.Forms`)
 - `TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq`: Weyl's lemma for `∂̄` in one variable (`TauCeti.Analysis.Complex.Wirtinger.Weyl`)
+- `TauCeti.leviForm_norm_sq`: the Levi form of `‖z‖²` is the inner product (`TauCeti.Analysis.Complex.QuadraticLeviForm`)
 - `TauCeti.sum_re_leviForm_apply_self`: the trace of the Levi form is `Δ/4` (`TauCeti.Analysis.Complex.LeviForm.Laplacian`)
+- `TauCeti.le_average_toSphere_of_laplacian_nonneg`: sub-mean values on spheres for functions with nonnegative Laplacian (`TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`)
 
 ## Subharmonic weights
 
@@ -632,6 +645,180 @@ The pseudohyperbolic distance is `TauCeti.pseudoHyperbolicExpr` and the hyperbol
 - `TauCeti.sep_ball_pseudoHyperbolicExpr_lt_eq_ball`, `TauCeti.sep_ball_hyperbolicDist_lt_eq_ball`, `TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh`: hyperbolic discs are euclidean discs (`TauCeti.Analysis.Complex.Conformal.Poincare.Ball`)
 - `TauCeti.PoincareDisc`: the disc as a metric space (`TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace`)
 - `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: Laplacian of the composition with a holomorphic function (`TauCeti.Analysis.Complex.Conformal.Laplacian`)
+
+## Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem
+
+The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar.
+
+### `AnalysisToolkit.HalfPlane.PseudoHyperbolic`
+
+- `sub_conj_ne_zero_of_im_add_pos`: `z - w̄ ≠ 0` if `Im z + Im w > 0`; in particular if one of the two points is in the open upper half-plane and the other in the closed one.
+- `norm_sub_conj_comm`: `|z - w̄| = |w - z̄|`.
+- `norm_sub_conj_self`: `|z - z̄| = 2 |Im z|`.
+- `norm_sub_conj_sq_sub_norm_sub_sq`: `|z - w̄|² - |z - w|² = 4 Im z Im w`.
+- **`pseudoHyperbolicHalfPlane`**: The pseudohyperbolic distance `|(z - w) / (z - w̄)|` of the upper half-plane, for complex numbers.
+- `pseudoHyperbolicHalfPlane_eq_div`: `ρ(z, w) = |z - w| / |z - w̄|`.
+- `pseudoHyperbolicHalfPlane_nonneg`: The pseudohyperbolic distance is nonnegative.
+- `pseudoHyperbolicHalfPlane_self`: The pseudohyperbolic distance of a point to itself is `0`.
+- `pseudoHyperbolicHalfPlane_comm`: The pseudohyperbolic distance is symmetric.
+- `pseudoHyperbolicHalfPlane_conj`: The pseudohyperbolic distance is invariant under reflection of both points in the real line.
+- `one_sub_pseudoHyperbolicHalfPlane_sq`: `1 - ρ(z, w)² = 4 Im z Im w / |z - w̄|²` if `z ≠ w̄`.
+- `pseudoHyperbolicHalfPlane_eq_zero_iff`: `ρ(z, w) = 0` if and only if `z = w`, for two points with `z ≠ w̄`.
+- `pseudoHyperbolicHalfPlane_pos`: The pseudohyperbolic distance of two distinct points of the upper half-plane is positive.
+- `pseudoHyperbolicHalfPlane_le_one`: The pseudohyperbolic distance of two points of the closed upper half-plane is at most `1`.
+- `pseudoHyperbolicHalfPlane_lt_one`: The pseudohyperbolic distance of two points of the open upper half-plane is less than `1`.
+- `pseudoHyperbolicHalfPlane_ofReal_left`: The pseudohyperbolic distance of a point `x` of the real line to a point that is not real is `1`.
+- `pseudoHyperbolicHalfPlane_coe`: On Mathlib's upper half-plane `ℍ` the pseudohyperbolic distance is `tanh (d(z, w) / 2)`.
+- **`halfPlaneOfDisc`**: The conformal map `w ↦ (a - ā w) / (1 - w)` from the unit disc onto the upper half-plane that sends `0` to `a`, for `Im a > 0`.
+- `halfPlaneOfDisc_zero`: `halfPlaneOfDisc a` sends `0` to `a`.
+- `halfPlaneOfDisc_I`: `halfPlaneOfDisc i` is the inverse Cayley transform `w ↦ i (1 + w) / (1 - w)`.
+- `im_halfPlaneOfDisc_pos`: `halfPlaneOfDisc a` maps the unit disc into the upper half-plane if `Im a > 0`.
+- `differentiableOn_halfPlaneOfDisc`: `halfPlaneOfDisc a` is holomorphic in the unit disc.
+- `halfPlaneOfDisc_div`: `halfPlaneOfDisc a ((z - a) / (z - ā)) = z` in the upper half-plane.
+- `halfPlaneOfDisc_sub_div`: `(z - a) / (z - ā) = w` for `z = halfPlaneOfDisc a w`, in the unit disc.
+- `bijOn_halfPlaneOfDisc`: `halfPlaneOfDisc a` is a bijection of the unit disc onto the upper half-plane if `Im a > 0`.
+- `pseudoHyperbolicExpr_discCoordinate`: The conformal map `z ↦ (z - a) / (z - ā)` of the upper half-plane onto the unit disc carries the pseudohyperbolic distance to that of the disc.
+- `pseudoHyperbolicHalfPlane_halfPlaneOfDisc`: `halfPlaneOfDisc a` carries the pseudohyperbolic distance of the unit disc to that of the upper half-plane.
+- `pseudoHyperbolicHalfPlane_le_add_div`: The strong triangle inequality `ρ(z, v) ≤ (ρ(z, w) + ρ(w, v)) / (1 + ρ(z, w) ρ(w, v))` in the upper half-plane.
+- `pseudoHyperbolicHalfPlane_triangle`: The triangle inequality for the pseudohyperbolic distance in the upper half-plane.
+- `div_le_pseudoHyperbolicHalfPlane`: Euclidean separation gives pseudohyperbolic separation in a horizontal strip: if `|z - w| ≥ d` and `|Im w| ≤ A`, then `ρ(z, w) ≥ d / (d + 2A)`, unless `z = w̄`.
+
+### `AnalysisToolkit.HalfPlane.Blaschke`
+
+- **`halfPlaneBlaschkeFactor`**: The Blaschke factor `b_w(z) = c (z - w) / (z - w̄)` of the upper half-plane.
+- `norm_halfPlaneBlaschkeFactor`: The modulus of the Blaschke factor `b_w(z)` is the pseudohyperbolic distance of `z` and `w`.
+- `halfPlaneBlaschkeFactor_self`: `b_w(w) = 0`.
+- `halfPlaneBlaschkeFactor_eq_norm_div`: The formula `b_w(z) = |w² + 1| / (w² + 1) · (z - w) / (z - w̄)`, for `w² ≠ -1`.
+- `halfPlaneBlaschkeFactor_I`: The normalization of the Blaschke factor: `b_w(i) = |(i - w) / (i - w̄)|`.
+- `halfPlaneBlaschkeFactor_eq_zero_iff`: `b_w` vanishes only at `w`: `b_w(z) = 0` if and only if `z = w`, for `z ≠ w̄`.
+- `differentiableAt_halfPlaneBlaschkeFactor`: `b_w` is holomorphic away from `w̄`.
+- `halfPlaneBlaschkeFactor_conj`: Reflection in the real line: `b_{w̄}(z)` is the conjugate of `b_w(z̄)`.
+- `norm_halfPlaneBlaschkeFactor_sub_one_le`: The estimate for the convergence of Blaschke products: for `Im w > 0`, `Im z ≥ η > 0` and `|z - i| ≤ R`, `|b_w(z) - 1| ≤ (4 + 2R(R/η + 1)) Im w / (1 + |w|²)`.
+- `antitone_prod_pseudoHyperbolicHalfPlane`: The finite products of pseudohyperbolic distances decrease with the set of factors.
+- `multipliable_pseudoHyperbolicHalfPlane`: The product `∏ |(z - z_j) / (z - z̄_j)|` of pseudohyperbolic distances converges, for every family of points of the closed upper half-plane; the limit may be `0`.
+- `tprod_pseudoHyperbolicHalfPlane_le_prod`: `∏_j |(z - z_j) / (z - z̄_j)|` is at most each of its finite partial products.
+- `summable_im_div_of_tprod_ne_zero`: If the product of the pseudohyperbolic distances from one point `z` of the upper half-plane to the points `z_j` is not `0`, then the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞` holds.
+- `summable_norm_halfPlaneBlaschkeFactor_sub_one`: Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the sum `∑ |b_j(z) - 1|` converges at every point of the upper half-plane.
+- **`halfPlaneBlaschkeProd`**: The Blaschke product `B(z) = ∏_j b_{z_j}(z)` of a family `Z` of points of the upper half-plane, finite or infinite, with multiplicities.
+- `hasProd_halfPlaneBlaschkeFactor`: The Blaschke product converges at every point `z` of the upper half-plane, for every family of points of the upper half-plane.
+- `hasProd_pseudoHyperbolicHalfPlane`: `|B(z)| = ∏_j |(z - z_j) / (z - z̄_j)|` in the upper half-plane, as a convergent product.
+- `norm_halfPlaneBlaschkeProd`: The modulus of the Blaschke product is the product of the pseudohyperbolic distances: `|B(z)| = ∏_j |(z - z_j) / (z - z̄_j)|` in the upper half-plane.
+- `norm_halfPlaneBlaschkeProd_le_prod`: `|B(z)|` is at most each of the finite products `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)|`.
+- `norm_halfPlaneBlaschkeProd_le_one`: `|B| ≤ 1` in the upper half-plane.
+- `norm_halfPlaneBlaschkeProd_le`: `|B(z)| ≤ |(z - z_j) / (z - z̄_j)|` for each zero `z_j`.
+- `norm_halfPlaneBlaschkeProd_ofReal`: `|B| = 1` on the real line, for points `z_j` that are not real.
+- `halfPlaneBlaschkeProd_eq_zero_of_not_summable`: If the Blaschke condition fails, the Blaschke product is `0` in the upper half-plane.
+- `halfPlaneBlaschkeProd_apply_self`: The Blaschke product vanishes at the points `z_j`.
+- `halfPlaneBlaschkeProd_eq_zero_iff`: Under the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`, the zeros of the Blaschke product in the upper half-plane are the points `z_j`.
+- `hasSum_log_pseudoHyperbolicHalfPlane`: Under the Blaschke condition, `log |B(z)| = ∑_j log |(z - z_j) / (z - z̄_j)|` if `z` is none of the points `z_j`.
+- `hasProdLocallyUniformlyOn_halfPlaneBlaschkeFactor`: Under the Blaschke condition the product converges locally uniformly in the upper half-plane.
+- `differentiableOn_halfPlaneBlaschkeProd`: The Blaschke product is holomorphic in the upper half-plane, for every family of points of the upper half-plane.
+- `halfPlaneBlaschkeProd_conj`: Reflection in the real line: the product of the family `z̄_j` at `z` is the conjugate of the product of `Z` at `z̄`.
+- `halfPlaneBlaschkeProd_eq_mul`: Splitting off one factor: `B(z) = b_j(z) B_j(z)`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `hasDerivAt_halfPlaneBlaschkeProd`: The derivative of the Blaschke product at `z_j` is `b_j'(z_j) B_j(z_j)`, where `B_j` is the product of the points `z_k`, `k ≠ j`.
+- `two_mul_im_mul_norm_deriv_halfPlaneBlaschkeProd`: `2 Im z_j |B'(z_j)| = |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+
+### `AnalysisToolkit.HalfPlane.Division`
+
+- `exists_eq_mul_of_simple_zeros`: Division by a holomorphic function with simple zeros: if `f` and `s` are holomorphic in the open set `V`, all zeros of `s` in `V` are simple and `f` vanishes at each of them, then `f = h s` in `V` with `h` holomorphic.
+- `exists_eq_halfPlaneBlaschkeFactor_mul`: Division by one Blaschke factor (the Schwarz lemma in the upper half-plane): a holomorphic function with `|f| ≤ C` in the upper half-plane and `f(a) = 0` is `f = b_a h`, with `h` holomorphic and `|h| ≤ C`.
+- `norm_le_mul_prod_pseudoHyperbolicHalfPlane`: The Schwarz lemma for finitely many zeros: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j`, `j ∈ S`, satisfies `|f(z)| ≤ C ∏_{j ∈ S} |(z - z_j) / (z - z̄_j)|`.
+- `norm_le_mul_norm_halfPlaneBlaschkeProd`: The Schwarz lemma for the zeros `z_j`: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j` satisfies `|f| ≤ C |B|`, where `B` is their Blaschke product.
+- `summable_im_div_of_bounded`: The distinct zeros `z_j` of a bounded holomorphic function in the upper half-plane that is not identically `0` satisfy the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `deriv_halfPlaneBlaschkeProd_ne_zero`: Under the Blaschke condition, the Blaschke product of distinct points has simple zeros.
+- `exists_eq_halfPlaneBlaschkeProd_mul`: Division by a Blaschke product: a holomorphic function with `|f| ≤ C` in the upper half-plane that vanishes at the distinct points `z_j` is `f = B h`, where `B` is the Blaschke product of the points and `h` is holomorphic with `|h| ≤ C`.
+
+### `AnalysisToolkit.HalfPlane.CarlesonDelta`
+
+- **`carlesonDelta`**: Carleson's characteristic `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` of a family of points of the upper half-plane.
+- `carlesonDelta_eq_iInf_enorm`: `δ(Z) = inf_j |B_j(z_j)|`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_le_ofReal_norm`: `δ(Z) ≤ |B_j(z_j)|` for each `j`, where `B_j` is the Blaschke product of the points `z_k`, `k ≠ j`.
+- `carlesonDelta_le_one`: `δ(Z) ≤ 1` for a nonempty family.
+- `ofReal_le_carlesonDelta_iff`: `δ ≤ δ(Z)` if and only if `δ ≤ ∏_{k ∈ S} |(z_j - z_k) / (z_j - z̄_k)|` for every `j` and every finite set `S` of indices that does not contain `j`.
+- `carlesonDelta_le_pseudoHyperbolicHalfPlane`: `δ(Z) ≤ |(z_j - z_k) / (z_j - z̄_k)|` for `j ≠ k`: a uniformly separated family is separated for the pseudohyperbolic distance.
+- `injective_of_carlesonDelta_pos`: The points of a uniformly separated family are distinct.
+- `summable_im_div_of_tprod_compl_ne_zero`: If `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| ≠ 0` for one `j`, the family satisfies the Blaschke condition `∑ Im z_k / (1 + |z_k|²) < ∞`.
+- `countable_of_summable_im_div`: A family of points of the upper half-plane with the Blaschke condition is countable.
+- `summable_im_div_of_carlesonDelta_pos`: A uniformly separated family satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `countable_of_carlesonDelta_pos`: A uniformly separated family is countable.
+
+### `AnalysisToolkit.HalfPlane.BlaschkeCarleson`
+
+- `sum_smul_dirac_eq_withDensity`: For an injective family `Z`, the measure `∑_j c(z_j) δ_{z_j}` is the counting measure of the set of the points, with density `c`.
+- `sum_ofReal_im_smul_dirac_eq`: For an injective family of points of the closed upper half-plane, `∑_j Im z_j δ_{z_j}` is the measure `∑_{w} |Im w| δ_w` of the set of the points.
+- `IsCarlesonWith.tsum_im_mul_im_div_le`: The Poisson bound for a Carleson sequence: if `∑_{|z_j - x| < r} Im z_j ≤ K r` for all discs centred on the real line, then `∑_j Im z Im z_j / |z - z̄_j|² ≤ 2K` in the upper half-plane.
+- `IsCarlesonWith.sum_im_mul_im_div_le`: The Poisson bound for finite sums: `∑_{j ∈ S} Im z Im z_j / |z - z̄_j|² ≤ 2K`.
+- `IsCarlesonWith.summable_im_div`: A Carleson sequence satisfies the Blaschke condition `∑ Im z_j / (1 + |z_j|²) < ∞`.
+- `IsCarlesonWith.exp_neg_le_prod_pseudoHyperbolicHalfPlane`: Lower bound for finite products of a Carleson sequence: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for `j ∈ S`, then `∏_{j ∈ S} |(z - z_j) / (z - z̄_j)| ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.exp_neg_le_norm_halfPlaneBlaschkeProd`: The Blaschke product of a Carleson sequence is bounded below away from its zeros: if `|(z - z_j) / (z - z̄_j)| ≥ δ` for all `j`, then `|B(z)| ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.ofReal_exp_neg_le_carlesonDelta`: A Carleson sequence that is separated for the pseudohyperbolic distance is uniformly separated: if `|(z_j - z_k) / (z_j - z̄_k)| ≥ δ` for `j ≠ k`, then `δ(Z) ≥ exp(-4K/δ²)`.
+- `IsCarlesonWith.exp_neg_mul_iInf_le_norm_halfPlaneBlaschkeProd`: For a Carleson sequence that is `δ`-separated for the pseudohyperbolic distance, `|B(z)| ≥ exp(-16K/δ²) inf_j |(z - z_j) / (z - z̄_j)|` in the whole upper half-plane.
+
+### `AnalysisToolkit.HalfPlane.Interpolation`
+
+- **`IsHInftyInterpolating`**: `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane: for each bounded family `w` of complex numbers the problem `f(z_j) = w_j` has a bounded holomorphic solution `f`.
+- **`hInftyInterpConst`**: The constant of interpolation `M(Z)`: the smallest `C` such that every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane; `∞` if there is no such `C`.
+- `IsHInftyInterpolating.injective`: The points of an interpolating family are distinct.
+- `hInftyInterpConst_le`: `M(Z) ≤ C` if every problem `f(z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with `|f| ≤ C` in the upper half-plane.
+- `one_le_hInftyInterpConst`: `1 ≤ M(Z)` for a nonempty family of points of the upper half-plane.
+- `exists_subseq_tendstoLocallyUniformlyOn_of_norm_le`: Montel's theorem for a uniformly bounded sequence: holomorphic functions `f n` on an open set with `|f n| ≤ C` have a subsequence that converges locally uniformly to a holomorphic function bounded by `C`.
+- `exists_interpolation_of_hInftyInterpConst_ne_top`: The constant of interpolation is attained: if `M(Z) < ∞`, every problem `f(z_j) = w_j` with `|w_j| ≤ K` has a holomorphic solution with `|f| ≤ M(Z) K` in the upper half-plane.
+- `hInftyInterpConst_lt_top_iff`: `M(Z) < ∞` if and only if `Z` is an interpolating family for the bounded holomorphic functions of the upper half-plane (open mapping theorem).
+
+### `AnalysisToolkit.HalfPlane.Jones.Interpolation`
+
+- **`halfPlaneToI`**: The affine map `z ↦ (z - Re a) / Im a`.
+- `im_halfPlaneToI`: `Im ((z - Re a) / Im a) = Im z / Im a`.
+- `im_halfPlaneToI_pos`: `z ↦ (z - Re a) / Im a` maps the upper half-plane into itself if `Im a > 0`.
+- `halfPlaneToI_self`: `z ↦ (z - Re a) / Im a` sends `a` to `i` if `Im a ≠ 0`.
+- `differentiable_halfPlaneToI`: `z ↦ (z - Re a) / Im a` is an entire function.
+- `harmonicOnNhd_comp_halfPlaneToI`: If `u` is harmonic in the upper half-plane, so is `z ↦ u((z - Re a) / Im a)`, for `Im a > 0`.
+- `sum_mul_exp_neg_sum_le_one`: The lower Riemann sum of `∫₀^∞ e^{-t} dt`: `∑_j t_j exp (-∑_{y_k ≤ y_j} t_k) ≤ 1`.
+- `exists_re_hasSum_of_harmonicOnNhd`: A series of nonnegative harmonic functions on a simply connected open set that converges at one point converges at every point, and its sum is the real part of a holomorphic function.
+- **`jonesConst`**: The constant `sup_n ∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` of Jones's formula, where `z_j = x_j + i y_j` and `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`.
+- `tprod_pos_of_jonesConst_ne_top`: If `jonesConst Z u < ∞` and `u(i) > 0`, all the products `∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|` are positive.
+- `summable_and_tsum_le_jonesConst`: If `jonesConst Z u < ∞`, the series `∑_{y_j ≤ y_n} u((z_n - x_j) / y_j) / |B_j(z_j)|` converges for each `n`, with sum at most `jonesConst Z u`.
+- `one_le_jonesConst`: `1 ≤ jonesConst Z u` for a nonempty family, if `u(i) ≥ 1`.
+- `jones_interpolation_formula`: **P.
+- `hInftyInterpConst_le_exp_mul_jonesConst`: The bound of the constant of interpolation by Jones's formula: `M(Z) ≤ e jonesConst Z u`, if `u` is a harmonic majorant of `|g|`, with `g` holomorphic in the upper half-plane and `g(i) = 1`.
+
+### `AnalysisToolkit.HalfPlane.InterpolationTheorem`
+
+- **`havinConst`**: Havin's characteristic `c_H(Z) = sup_k ∑_j 4 y_k y_j / |z_k - z̄_j|² / |B_j(z_j)|` of a family of points `z_j = x_j + i y_j` of the upper half-plane, where `|B_j(z_j)| = ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)|`.
+- `norm_sum_div_blaschke_le`: The residue theorem for `f / B` in the unit disc, where `B(z) = ∏_{l ∈ S} (z - a_l) / (1 - ā_l z)` and `|f| ≤ C`: the sum of the residues `f(a_j) / B'(a_j)` has modulus at most `C`.
+- `sum_div_prod_le_hInftyInterpConst`: The inequality `c_H(Z) ≤ M(Z)` for finite sums and finite products: `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² / ∏_{l ∈ S, l ≠ j} |(z_j - z_l) / (z_j - z̄_l)| ≤ M(Z)`, for each index `k` and each finite set `S`.
+- `havinConst_le_hInftyInterpConst`: The lower bound of the constant of interpolation: `c_H(Z) ≤ M(Z)`.
+- `jonesConst_le_two_mul_havinConst`: The constant of Jones's formula for `g(z) = -4 / (z + i)²` and the harmonic majorant `4 (Im z + 1) / |z + i|²` of `|g|` is at most `2 c_H(Z)`.
+- `hInftyInterpConst_le_two_mul_exp_mul_havinConst`: The upper bound of the constant of interpolation: `M(Z) ≤ 2e c_H(Z)`.
+- `inv_carlesonDelta_le_havinConst`: The lower bound `1 / δ(Z) ≤ c_H(Z)`.
+- `sum_four_mul_im_mul_im_div_le`: For a uniformly separated family, `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² ≤ 1 + 2 log (1 / δ(Z))`, for each index `k` and each finite set `S` of indices.
+- `havinConst_le_log`: The upper bound `c_H(Z) ≤ (1 + 2 log (1 / δ(Z))) / δ(Z)`.
+- `hInftyInterpConst_le_log`: The explicit bound of the constant of interpolation by Carleson's characteristic: `M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`.
+- `isHInftyInterpolating_iff_carlesonDelta_pos`: **Carleson's interpolation theorem**: a family of points of the upper half-plane is interpolating for the bounded holomorphic functions if and only if it is uniformly separated, `δ(Z) = inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`.
+
+### `AnalysisToolkit.HalfPlane.CarlesonCharacterization`
+
+- `isCarlesonWith_of_sum_im_mul_im_div_le`: A criterion for Carleson measures: if the points `z_j = x_j + i y_j` of the upper half-plane satisfy `∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² ≤ M` for each index `k` and each finite set `S`, then `∑_j y_j δ_{z_j}` is a Carleson measure on the real line with constant `5M`.
+- `isCarlesonWith_of_carlesonDelta_pos`: A uniformly separated family of points `z_j` of the upper half-plane gives a Carleson measure `∑_j Im z_j δ_{z_j}` on the real line, with constant `5 (1 + 2 log (1 / δ(Z)))`.
+- `isHInftyInterpolating_tfae`: **Carleson's interpolation theorem.** For a family of points `z_j` of the upper half-plane the following are equivalent: it is interpolating for the bounded holomorphic functions; it is uniformly separated, `inf_j ∏_{k ≠ j} |(z_j - z_k) / (z_j - z̄_k)| > 0`; it is separated for the pseudohyperbolic distance `|(z - w) / (z - w̄)|` and `∑_j Im z_j δ_{z_j}` is a Carleson measure on the real line.
+- `isHInftyInterpolating_coe_iff`: Carleson's interpolation theorem for a set `Λ` of points of the upper half-plane: `Λ` is interpolating for the bounded holomorphic functions if and only if it is separated for the pseudohyperbolic distance and `∑_{w ∈ Λ} Im w δ_w` is a Carleson measure on the real line.
+
+### `AnalysisToolkit.HalfPlane.Majorant`
+
+- **`IsLeastHarmonicMajorantOn`**: `u` is the least harmonic majorant of `φ` in the set `Ω`: it is harmonic in a neighbourhood of each point of `Ω`, `φ ≤ u` in `Ω`, and `u ≤ v` in `Ω` for every other harmonic majorant `v`.
+- `integrable_and_integral_poissonKernel_mul_le`: A nonnegative harmonic function `v` in the upper half-plane dominates the Poisson integral of its values on a horizontal line: `∫ P(z, t) v(t + iδ) dt ≤ v(z + iδ)`, and the integral converges.
+- `isLeastHarmonicMajorantOn_norm_of_bounded`: For a bounded holomorphic function `g` in the upper half-plane, the least harmonic majorant of `|g|` is the Poisson integral of the vertical boundary values `p` of `|g|`.
+
+### In Mathlib and Tau Ceti
+
+- `UpperHalfPlane.tanh_half_dist`: the hyperbolic distance of `ℍ`; the pseudohyperbolic one is `tanh (dist / 2)` (`Mathlib.Analysis.Complex.UpperHalfPlane.Metric`)
+- `UpperHalfPlane.discCoordinate`, `UpperHalfPlane.discCoordinateHomeomorph`: the map `(τ - z) / (τ - conj z)` of `ℍ` onto the disc; `halfPlaneOfDisc` is its inverse, as a map of complex numbers (`TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate`)
+- `TauCeti.pseudoHyperbolicExpr`: the pseudohyperbolic distance of the disc (`TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic`)
+- `TauCeti.blaschkeFactor`, `TauCeti.blaschkeProduct`: finite Blaschke products of the disc (`TauCeti.Analysis.Complex.Conformal.BlaschkeProduct`)
+- `TauCeti.boundedHolomorphicFunctions`: the Banach space of bounded holomorphic functions (`TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded`)
+- `TauCeti.montel`: Montel's theorem (`TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic`)
+- `TauCeti.upperHalfPlanePoissonIntegral`: Poisson integrals of measures (`TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic`)
+- `TauCeti.exists_eq_mul_im_add_upperHalfPlanePoissonIntegral`: the representation of the nonnegative harmonic functions of the half-plane (`TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic`)
 
 ## Jones's bounded solution of d-bar in the half-plane
 
@@ -942,7 +1129,7 @@ Locally doubling is Mathlib's `IsUnifLocDoublingMeasure`; `massRadius μ x` is t
 - `isDoubling_iff_forall_pos`: A measure is doubling if the doubling inequality holds for every ball of positive radius.
 - `measure_ball_le_pow_of_doubling_of_dist`: Iterated doubling for balls with different centres: `μ (ball y s) ≤ D ^ k μ (ball x t)` if `dist x y + s ≤ 2 ^ k t`.
 - `measure_ball_le_pow_dist_of_doubling`: **Comparison of balls of the same radius** for a doubling measure with constant `D ≤ 2 ^ m`: `μ (ball x s) ≤ 2 ^ m (1 + dist x y / s) ^ m μ (ball y s)`.
-- `lintegral_one_add_dist_div_pow_le`: **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against an s-finite doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`.
+- `lintegral_one_add_dist_div_pow_le`: **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against a doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`.
 
 ### In Mathlib and Tau Ceti
 
@@ -1528,40 +1715,42 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 ## Gaussian analytic functions
 
-The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`.
+`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. Functions on a domain are not covered, nor are hole probabilities and limit theorems.
 
 ### `AnalysisToolkit.GaussianAnalytic.Basic`
 
 - **`covKernel`**: The covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))` of the random function `∑ₙ aₙ uₙ`.
-- **`corr`**: The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the normalized function.
+- **`corrKernel`**: The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the normalized function.
 - **`IsGAFSystem`**: The hypotheses under which `∑ aₙ uₙ` is a Gaussian analytic function: the `uₙ` are entire and `∑ ‖uₙ‖²` is bounded on compact sets.
-- **`IsGaussianSeq`**: `(aₙ)` is a sequence of independent random variables, each with the standard proper complex Gaussian law (density `π⁻¹ e^{-‖z‖²}`).
+- **`IsStdComplexGaussianSeq`**: `(aₙ)` is a sequence of independent random variables, each with the standard proper complex Gaussian law (density `π⁻¹ e^{-‖z‖²}`).
 - **`gaf`**: The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the series need not converge absolutely).
 - **`normGaf`**: The normalized function `f̂(z) = f(z) / K(z, z)^{1/2}`, where `f = gaf u a ω`.
+- `exists_isStdComplexGaussianSeq`: There is a sequence of independent standard complex Gaussians, on the countable product of the law of one of them.
 - `IsGAFSystem.summable`: For a system of this kind `∑ |uₙ(z)|²` converges at every point.
-- `summable_mul_conj`: The series `∑ uₙ(z) conj uₙ(w)` converges.
 - `covKernel_self`: `K(z, z) = ∑ ‖uₙ(z)‖²`.
 - `conj_covKernel`: The covariance kernel is Hermitian.
+- `hasSum_covKernel`: If `∑ ‖uₙ‖²` converges at every point, the series of the covariance kernel converges to it.
+- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
+- `norm_corrKernel_le_one`: `|θ(z, w)| ≤ 1` if `∑ ‖uₙ‖²` converges at every point.
+- `corrKernel_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
+- `posSemidef_corrKernel`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
+- `conj_corrKernel`: The normalized correlation is Hermitian.
+- `norm_corrKernel_comm`: The modulus of the normalized correlation is symmetric.
 - `IsGAFSystem.continuous_covKernel`: The covariance kernel is continuous.
 - `IsGAFSystem.differentiable_covKernel`: The covariance kernel is holomorphic in the first variable.
-- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite.
-- `norm_corr_le_one`: `|θ(z, w)| ≤ 1`.
-- `corr_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
-- `posSemidef_corr`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite.
-- `conj_corr`: The normalized correlation is Hermitian.
-- `norm_corr_comm`: The modulus of the normalized correlation is symmetric.
-- `IsGAFSystem.continuous_corr`: The correlation is continuous if the kernel is positive on the diagonal.
+- `IsGAFSystem.continuous_corrKernel`: The correlation is continuous if the kernel is positive on the diagonal.
 
 ### `AnalysisToolkit.GaussianAnalytic.Law`
 
 - `properComplexGaussianScalar_absolutelyContinuous`: A standard proper complex Gaussian has a density.
 - `ae_ne_zero_properComplexGaussianScalar`: A standard proper complex Gaussian is almost surely not zero.
-- `IsGaussianSeq.isProbabilityMeasure`: A space which carries a sequence of independent Gaussians is a probability space.
-- `IsGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
+- `IsStdComplexGaussianSeq.isProbabilityMeasure`: A space which carries a sequence of independent Gaussians is a probability space.
+- `IsStdComplexGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
 - `ae_tendstoLocallyUniformly_gaf`: Almost surely the series `∑ aₙ uₙ` converges locally uniformly.
 - `ae_differentiable_gaf`: Almost surely `∑ aₙ uₙ` is entire.
 - `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`.
-- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function.
+- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function: `(f(zᵢ))ᵢ` is a proper complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`.
+- `integral_gaf_mul_conj_gaf`: **The covariance of a Gaussian analytic function**: `E f(z) conj f(w) = K(z, w)`.
 - `hasLaw_normGaf`: The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is the correlation `θ(zᵢ, zⱼ)`.
 - `hasLaw_normGaf_apply`: If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian.
 
@@ -1569,23 +1758,32 @@ The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` indep
 
 - **`zeroMeasure`**: The counting measure of the zeros of `f`, with multiplicity: the mass of a point is the order of `f` there, `analyticOrderNatAt f z`.
 - `zeroMeasure_zero`: The zero function has no zeros counted by `zeroMeasure`.
-- `zeroMeasure_lt_top`: A bounded set contains finitely many zeros of an entire function, counted with multiplicity.
-- `zeroMeasure_eq_zero_iff`: For a measurable set `U`, a nonzero entire function has no zeros in `U` if and only if its counting measure vanishes on `U`.
-- `isFiniteMeasureOnCompacts_zeroMeasure`: The counting measure of the zeros of an entire function is finite on compact sets.
+- `zeroMeasure_singleton`: The mass of a point for `zeroMeasure f` is the order of `f` there.
+- `zeroMeasure_lt_top`: A nonzero entire function has finitely many zeros in a bounded set, counted with multiplicity.
+- `zeroMeasure_eq_zero_iff`: A nonzero entire function has no zeros in a set `U` if and only if its counting measure vanishes on `U`.
+- `isFiniteMeasureOnCompacts_zeroMeasure`: The counting measure of the zeros of an entire function is finite on compact sets (it is `0` for `f = 0`).
 - `isIntegerValued_zeroMeasure`: The counting measure of the zeros is integer-valued.
-- **`zeroPointMeasure`**: The zeros of an entire function, with multiplicity, as a point measure.
+- **`zeroPointMeasure`**: The zeros of an entire function, with multiplicity, as a point measure (it is `0` for `f = 0`).
 - `toMeasure_zeroPointMeasure`: The measure underlying `zeroPointMeasure` is `zeroMeasure`.
-- `locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for an entire function `f`.
-- `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, where `n` is the counting measure of the zeros of the entire function `f`.
-- `countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
+- `Differentiable.locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for a nonzero entire function `f`; for `f = 0` it is the function `0` in Lean.
+- `Differentiable.countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
+- `integral_zeroMeasure_of_isOpen`: **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting measure of the zeros of `f`, which is holomorphic on `Ω` and not identically zero near any point of `Ω`.
+- `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support, where `n` is the counting measure of the zeros of the entire function `f`.
+
+### `AnalysisToolkit.GaussianAnalytic.RandomZeros`
+
 - `ae_gaf_ne_zero`: If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`.
-- `ae_integral_zeroMeasure_gaf`: The linear statistics in terms of the normalized function `f̂`.
-- `aemeasurable_integral_zeroMeasure`: The smooth linear statistics of the zeros are random variables.
-- `aemeasurable_zeroMeasure`: The number of zeros in a bounded open set is a random variable.
+- `IsGAFSystem.ae_covKernel_self_pos`: **Positivity of the kernel**: if one of the `uₙ` is not zero, then `K(z, z) > 0` for almost every `z`.
+- `IsGAFSystem.locallyIntegrable_log_covKernel`: `log K(z, z)` is locally integrable for every system; where `K(z, z) = 0` its value is `0` in Lean.
+- `ae_integral_zeroMeasure_gaf`: **The linear statistics in terms of the normalized function** `f̂`: almost surely `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f̂‖ + (4π)⁻¹ ∫ Δψ log K(z, z)`, where `n` is the counting measure of the zeros.
+- `aemeasurable_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are random variables.
+- `aemeasurable_zeroMeasure`: **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.
+- `exists_measurable_zeroPointMeasure`: **The zeros as a point process**: there is a random element of `TauCeti.PointMeasure ℂ` which is almost surely the counting measure of the zeros.
 
 ### `AnalysisToolkit.GaussianAnalytic.SimpleZeros`
 
-- `ae_deriv_ne_zero`: **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does not vanish at any zero `z` with `K(z, z) > 0`.
+- `ae_deriv_gaf_ne_zero`: **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does not vanish at any zero `z` with `K(z, z) > 0`.
+- `ae_zeroMeasure_gaf_singleton_le_one`: **The zeros of a Gaussian analytic function are simple**, in terms of the counting measure: almost surely every `z` with `K(z, z) > 0` has mass at most one.
 
 ### `AnalysisToolkit.GaussianAnalytic.LogMoments`
 
@@ -1594,28 +1792,39 @@ The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` indep
 - `integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar`: `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and `v ≥ 0`.
 - `integral_exp_neg_pair_properComplexGaussianScalar`: The joint Laplace transform of `‖X‖²` and `‖Y‖²`, where `X = ζ₁` and `Y = conj θ ζ₁ + (1 - ‖θ‖²)^{1/2} ζ₂` with `ζ₁, ζ₂` independent standard complex Gaussians, so that `E X conj Y = θ`.
 
-### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
+### `AnalysisToolkit.Special.Dilog`
 
 - **`dilog`**: The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges).
-- `summable_dilog`: The series of the dilogarithm converges on `[0, 1]`.
-- `dilog_bounds`: `t ≤ Li₂(t) ≤ 2 t` on `[0, 1]`.
+- `summable_dilog`: The series of the dilogarithm converges for `|t| ≤ 1`.
+- `le_dilog`: `t ≤ Li₂(t)` for `0 ≤ t ≤ 1`.
+- `dilog_le_two_mul`: `Li₂(t) ≤ 2 t` for `0 ≤ t ≤ 1`.
+- `dilog_one`: `Li₂(1) = π² / 6`.
+
+### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
+
 - `posSemidef_fin_two_of_norm_le_one`: The matrix with rows `(1, θ)` and `(conj θ, 1)` is positive semidefinite if `‖θ‖ ≤ 1`.
 - `covariance_log_norm`: **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.
 
 ### `AnalysisToolkit.GaussianAnalytic.MeanVariance`
 
-- `integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log |f̂| dm` is in `L²(P)`, has mean `-(γ/2) ∫ h dm` and variance `¼ ∬ h(z) h(w) Li₂(|θ(z, w)|²)`.
-- `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros; the linear statistic is moreover in `L²`.
-- `variance_integral_zeroMeasure`: The variance of a smooth linear statistic of the zeros.
+- `covariance_log_norm_normGaf`: **Covariance of the logarithms** of two values of the normalized function: `Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`.
+- `memLp_integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log ‖f̂‖` is in `L²(P)`.
+- `integral_integral_mul_log_normGaf`: `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` continuous with compact support, if `K(z, z) > 0` for almost every `z`.
+- `variance_integral_mul_log_normGaf`: `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` continuous with compact support.
+- `memLp_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are square integrable.
+- `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros and `ψ` is of class `C²` with compact support.
+- `variance_integral_zeroMeasure`: **The variance of a smooth linear statistic** of the zeros: `Var ∫ ψ dn = (16π²)⁻¹ ∬ Δψ(z) Δψ(w) Li₂(‖θ(z, w)‖²)`, for `ψ` of class `C²` with compact support.
 
 ### In Mathlib and Tau Ceti
 
 - `TauCeti.Probability.properComplexGaussianScalar`, `TauCeti.Probability.properComplexGaussianMeasure`: the laws of the coefficients and of the values (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic`)
 - `TauCeti.Probability.map_norm_sq_properComplexGaussianScalar`: `‖ζ‖²` has the exponential law of rate `1` (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus`)
-- `TauCeti.PointMeasure`: point measures; `zeroPointMeasure` is the one of the zeros of an entire function (`TauCeti.MeasureTheory.Measure.PointMeasure.Basic`)
+- `TauCeti.PointMeasure`: point measures, simple point measures (`TauCeti.MeasureTheory.Measure.PointMeasure.Basic`)
+- `MeasureTheory.Measure.intensity`: the mean measure of a random measure (`TauCeti.Probability.RandomMeasure.Intensity`)
 - `MeromorphicOn.divisor`: the divisor of a meromorphic function, as a function and not as a measure (`Mathlib.Analysis.Meromorphic.Divisor`)
 - `ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le`: the Lévy–Ottaviani inequality (`TauCeti.Probability.IndependentSeries.LevyOttaviani`)
 - `Real.integral_Ioi_inv_mul_exp_neg_mul_sub`: Frullani's integral for the exponential (`TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp`)
+- `TauCeti.rationalPolylogSeries`: the formal power series of the polylogarithm (not compiled in the package store) (`TauCeti.RingTheory.PowerSeries.Polylog`)
 
 ## The sphere 𝕊² in the plane model
 

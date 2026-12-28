@@ -245,17 +245,17 @@ theorem exists_measure_ball_bounds_massRadius [BorelSpace X] (C : ℝ≥0) :
   · have := measure_ball_le_rpow (R := R) hD1 (fun x r hr ↦ hD x r (by linarith)) hρ hρr hrR hxx
     simpa [h1] using this
 
-/-- **Comparability of `ρ`**: if `dist x y ≤ K max(ρ(x), ρ(y))` then `ρ(x) ≤ A ρ(y)`. -/
-theorem exists_massRadius_le_mul [BorelSpace X] (C : ℝ≥0) (K : ℝ) :
-    ∃ A : ℝ, 0 < A ∧ ∀ (μ : Measure X) [IsLocallyFiniteMeasure μ] (R : ℝ),
-      (∀ x : X, ∀ r ≤ 2 * (max K 0 + 1) * R, μ (ball x (2 * r)) ≤ C * μ (ball x r)) →
-      ∀ x y : X, (∃ s, 1 ≤ μ (ball y s)) → massRadius μ x ≤ R →
-        dist x y ≤ K * max (massRadius μ x) (massRadius μ y) →
-        massRadius μ x ≤ A * massRadius μ y := by
-  set D : ℝ≥0 := max C 2
-  have hD1 : 1 ≤ D := le_trans one_le_two (le_max_right _ _)
-  set K' := max K 0
-  have hK' : 0 ≤ K' := le_max_right _ _
+/-- The comparison of `ρ` at two points in the only nontrivial case `ρ(y) < ρ(x) / 2`, with an
+explicit constant. -/
+private theorem massRadius_le_of_two_mul_lt [BorelSpace X] {μ : Measure X}
+    [IsLocallyFiniteMeasure μ] [IsUnifLocDoublingMeasure μ] {D : ℝ≥0} (hD1 : 1 ≤ D) {K' R : ℝ}
+    (hD : ∀ x : X, ∀ r ≤ 2 * ((K' + 1) * R), μ (ball x (2 * r)) ≤ D * μ (ball x r))
+    (hK' : 0 ≤ K') {x y : X} (hy : ∃ s, 1 ≤ μ (ball y s)) (hxR : massRadius μ x ≤ R)
+    (h2 : 2 * massRadius μ y < massRadius μ x)
+    (hxy : dist x y ≤ K' * max (massRadius μ x) (massRadius μ y)) :
+    massRadius μ x ≤ 2 * (((D : ℝ) ^ 2 * (K' + 1) ^ Real.logb 2 D) /
+      ((D : ℝ) * (1 + ((D : ℝ) ^ 3)⁻¹))⁻¹) ^ (Real.logb 2 (1 + ((D : ℝ) ^ 3)⁻¹))⁻¹ *
+        massRadius μ y := by
   set a : ℝ := 1 + ((D : ℝ) ^ 3)⁻¹
   have ha : 1 < a := lt_add_of_pos_right _ (by positivity)
   set δ := Real.logb 2 a
@@ -265,23 +265,15 @@ theorem exists_massRadius_le_mul [BorelSpace X] (C : ℝ≥0) (K : ℝ) :
   set U : ℝ := (D : ℝ) ^ 2 * (K' + 1) ^ Real.logb 2 D
   have hU : 0 < U := by positivity
   set A := 2 * (U / c) ^ δ⁻¹
-  refine ⟨max 2 A, lt_max_of_lt_left two_pos, fun μ _ R hC x y hy hxR hxy ↦ ?_⟩
-  rcases le_or_gt (massRadius μ x) (2 * massRadius μ y) with h2 | h2
-  · exact h2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
   have hρx : 0 < massRadius μ x :=
     (mul_nonneg zero_le_two (massRadius_nonneg _ _)).trans_lt h2
   have hR : 0 < R := hρx.trans_le hxR
   have hRS : R ≤ (K' + 1) * R := le_mul_of_one_le_left hR.le (by linarith)
-  have hD : ∀ x : X, ∀ r ≤ 2 * ((K' + 1) * R), μ (ball x (2 * r)) ≤ D * μ (ball x r) :=
-    fun x r hr ↦ (hC x r (by rw [mul_assoc]; exact hr)).trans (by gcongr; exact le_max_left _ _)
-  have : IsUnifLocDoublingMeasure μ := isUnifLocDoublingMeasure_of_measure_ball_two_mul_le
-    (by positivity : 0 < 2 * ((K' + 1) * R)) hD
   have hρy := massRadius_pos hy
   set ρx := massRadius μ x
-  set ρy := massRadius μ y with hρydef
+  set ρy := massRadius μ y
   have hd : dist x y ≤ K' * ρx := by
-    rw [max_eq_left (by linarith : ρy ≤ ρx)] at hxy
-    exact hxy.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hρx.le)
+    rwa [max_eq_left (by linarith : ρy ≤ ρx)] at hxy
   have hy2 : 1 ≤ μ (ball y (2 * ρy)) :=
     one_le_measure_ball_of_massRadius_lt hy (by linarith)
   have hL := rpow_le_measure_ball hD1 hD (x := y) (y := y) (r := ρx) (r' := 2 * ρy)
@@ -307,7 +299,66 @@ theorem exists_massRadius_le_mul [BorelSpace X] (C : ℝ≥0) (K : ℝ) :
   rw [div_le_iff₀ (by positivity)] at h3
   calc ρx ≤ (U / c) ^ δ⁻¹ * (2 * ρy) := h3
     _ = A * ρy := by simp only [A]; ring
-    _ ≤ max 2 A * ρy := mul_le_mul_of_nonneg_right (le_max_right _ _) hρy.le
+
+/-- **Comparability of `ρ`**: if `dist x y ≤ K max(ρ(x), ρ(y))` then `ρ(x) ≤ A ρ(y)`. -/
+theorem exists_massRadius_le_mul [BorelSpace X] (C : ℝ≥0) (K : ℝ) :
+    ∃ A : ℝ, 0 < A ∧ ∀ (μ : Measure X) [IsLocallyFiniteMeasure μ] (R : ℝ),
+      (∀ x : X, ∀ r ≤ 2 * (max K 0 + 1) * R, μ (ball x (2 * r)) ≤ C * μ (ball x r)) →
+      ∀ x y : X, (∃ s, 1 ≤ μ (ball y s)) → massRadius μ x ≤ R →
+        dist x y ≤ K * max (massRadius μ x) (massRadius μ y) →
+        massRadius μ x ≤ A * massRadius μ y := by
+  set D : ℝ≥0 := max C 2
+  have hD1 : 1 ≤ D := le_trans one_le_two (le_max_right _ _)
+  set K' := max K 0
+  have hK' : 0 ≤ K' := le_max_right _ _
+  set A := 2 * (((D : ℝ) ^ 2 * (K' + 1) ^ Real.logb 2 D) /
+    ((D : ℝ) * (1 + ((D : ℝ) ^ 3)⁻¹))⁻¹) ^ (Real.logb 2 (1 + ((D : ℝ) ^ 3)⁻¹))⁻¹
+  refine ⟨max 2 A, lt_max_of_lt_left two_pos, fun μ _ R hC x y hy hxR hxy ↦ ?_⟩
+  rcases le_or_gt (massRadius μ x) (2 * massRadius μ y) with h2 | h2
+  · exact h2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (massRadius_nonneg _ _))
+  have hρx : 0 < massRadius μ x :=
+    (mul_nonneg zero_le_two (massRadius_nonneg _ _)).trans_lt h2
+  have hR : 0 < R := hρx.trans_le hxR
+  have : R ≤ (K' + 1) * R := le_mul_of_one_le_left hR.le (by linarith)
+  have hD : ∀ x : X, ∀ r ≤ 2 * ((K' + 1) * R), μ (ball x (2 * r)) ≤ D * μ (ball x r) :=
+    fun x r hr ↦ (hC x r (by rw [mul_assoc]; exact hr)).trans (by gcongr; exact le_max_left _ _)
+  have : IsUnifLocDoublingMeasure μ := isUnifLocDoublingMeasure_of_measure_ball_two_mul_le
+    (by positivity : 0 < 2 * ((K' + 1) * R)) hD
+  refine (massRadius_le_of_two_mul_lt (R := R) hD1 hD hK' hy hxR h2
+    (hxy.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (le_max_of_le_left hρx.le)))).trans ?_
+  exact mul_le_mul_of_nonneg_right (le_max_right _ _) (massRadius_nonneg _ _)
+
+/-- The real-variable step of the decay of `ρ`: an inequality between powers of the ratios of the
+radii gives the decay. -/
+private theorem div_le_mul_rpow_of_mul_rpow_le {a b d c U δ s : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hd : 0 < d) (had : a ≤ d) (hc : 0 < c) (hU : 0 < U) (hδ : 0 < δ) (hs : 0 < s)
+    (h : c * (3 * d / (2 * a)) ^ δ ≤ U * (3 * d / b) ^ s) :
+    b / d ≤ 3 * (U / c) ^ s⁻¹ * (a / d) ^ min 1 (δ / s) := by
+  set P := 3 * d / b with hPdef
+  set Q := 3 * d / (2 * a) with hQdef
+  have hP : 0 < P := by positivity
+  have hQ : 0 < Q := by positivity
+  have hPQ : (c / U) ^ s⁻¹ * Q ^ (δ / s) ≤ P := by
+    have h3 : c / U * Q ^ δ ≤ P ^ s := by
+      rwa [div_mul_eq_mul_div, div_le_iff₀' hU]
+    have h4 := Real.rpow_le_rpow (by positivity) h3 (inv_nonneg.2 hs.le)
+    rwa [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hQ.le,
+      Real.rpow_rpow_inv hP.le hs.ne', ← div_eq_mul_inv] at h4
+  have hQinv : Q⁻¹ ≤ a / d := by
+    rw [hQdef, inv_div, div_le_div_iff₀ (by positivity) hd]
+    nlinarith
+  calc b / d = 3 / P := by rw [hPdef]; field_simp
+    _ ≤ 3 / ((c / U) ^ s⁻¹ * Q ^ (δ / s)) :=
+        div_le_div_of_nonneg_left (by norm_num) (by positivity) hPQ
+    _ = 3 * (U / c) ^ s⁻¹ * Q⁻¹ ^ (δ / s) := by
+        rw [Real.inv_rpow hQ.le, ← inv_div c U, Real.inv_rpow (by positivity)]
+        field_simp
+    _ ≤ 3 * (U / c) ^ s⁻¹ * (a / d) ^ (δ / s) := by gcongr
+    _ ≤ 3 * (U / c) ^ s⁻¹ * (a / d) ^ min 1 (δ / s) := by
+        gcongr 3 * (U / c) ^ s⁻¹ * ?_
+        exact Real.rpow_le_rpow_of_exponent_ge (by positivity) ((div_le_one hd).2 had)
+          (min_le_right _ _)
 
 /-- **Decay of `ρ`**: `ρ(y)/d ≤ A (ρ(x)/d)^α` where `d = dist x y ∈ [ρ(x), M]`. -/
 theorem exists_massRadius_div_dist_le [BorelSpace X] (C : ℝ≥0) :
@@ -346,18 +397,16 @@ theorem exists_massRadius_div_dist_le [BorelSpace X] (C : ℝ≥0) :
   have hρy := massRadius_pos hy
   set ρx := massRadius μ x
   set ρy := massRadius μ y
-  have hlip : ρy ≤ ρx + d := by
-    have := massRadius_le_add_dist μ y x
-    rwa [dist_comm] at this
+  have hlip : ρy ≤ ρx + d := (massRadius_le_add_dist μ y x).trans_eq (by rw [dist_comm])
   have hup := measure_ball_le_rpow (R := 3 * M) hD1 (fun x r hr ↦ hD x r (by linarith))
     (x := x) (y := y) (r := 3 * d) (r' := ρy) hρy (by linarith) (by linarith) (by linarith)
   have hL := rpow_le_measure_ball hD1 hD (x := x) (y := x) (r := 3 * d) (r' := 2 * ρx)
     (by positivity) (by linarith) (by linarith) (by rw [dist_self]; positivity)
   have h2 : 1 ≤ μ (ball x (2 * ρx)) := one_le_measure_ball_of_massRadius_lt hx (by linarith)
-  set P := 3 * d / ρy with hPdef
-  set Q := 3 * d / (2 * ρx) with hQdef
-  have hP : 0 < P := by positivity
-  have hQ : 0 < Q := by positivity
+  set P := 3 * d / ρy
+  set Q := 3 * d / (2 * ρx)
+  have : 0 < P := by positivity
+  have : 0 < Q := by positivity
   have hchain : ENNReal.ofReal (c * Q ^ δ) ≤ ENNReal.ofReal (U * P ^ s) :=
     calc ENNReal.ofReal (c * Q ^ δ) ≤ ENNReal.ofReal (c * Q ^ δ) * μ (ball x (2 * ρx)) :=
           le_mul_of_one_le_right' h2
@@ -366,26 +415,20 @@ theorem exists_massRadius_div_dist_le [BorelSpace X] (C : ℝ≥0) :
       _ ≤ ENNReal.ofReal (U * P ^ s) :=
           mul_le_of_le_one_right' (measure_ball_massRadius_le_one μ y)
   rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at hchain
-  have hPQ : (c / U) ^ s⁻¹ * Q ^ (δ / s) ≤ P := by
-    have h3 : c / U * Q ^ δ ≤ P ^ s := by
-      rwa [div_mul_eq_mul_div, div_le_iff₀' hU]
-    have h4 := Real.rpow_le_rpow (by positivity) h3 (inv_nonneg.2 hs.le)
-    rwa [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hQ.le,
-      Real.rpow_rpow_inv hP.le hs.ne', ← div_eq_mul_inv] at h4
-  have hQinv : Q⁻¹ ≤ ρx / d := by
-    rw [hQdef, inv_div, div_le_div_iff₀ (by positivity) hd]
-    nlinarith
-  calc ρy / d = 3 / P := by rw [hPdef]; field_simp
-    _ ≤ 3 / ((c / U) ^ s⁻¹ * Q ^ (δ / s)) :=
-        div_le_div_of_nonneg_left (by norm_num) (by positivity) hPQ
-    _ = 3 * (U / c) ^ s⁻¹ * Q⁻¹ ^ (δ / s) := by
-        rw [Real.inv_rpow hQ.le, ← inv_div c U, Real.inv_rpow (by positivity)]
-        field_simp
-    _ ≤ 3 * (U / c) ^ s⁻¹ * (ρx / d) ^ (δ / s) := by gcongr
-    _ ≤ 3 * (U / c) ^ s⁻¹ * (ρx / d) ^ α := by
-        gcongr 3 * (U / c) ^ s⁻¹ * ?_
-        exact Real.rpow_le_rpow_of_exponent_ge (by positivity) ((div_le_one hd).2 hxd)
-          (min_le_right _ _)
+  exact div_le_mul_rpow_of_mul_rpow_le hρx hρy hd hxd hc hU hδ hs hchain
+
+/-- A finite multiple of a doubling measure is locally finite and doubling. -/
+private theorem isLocallyFiniteMeasure_and_doubling_smul {μ : Measure X}
+    [IsLocallyFiniteMeasure μ] [IsUnifLocDoublingMeasure μ] {D : ℝ≥0} {S : ℝ} (hS : 0 < S)
+    (hD : ∀ x : X, ∀ r ≤ S, μ (ball x (2 * r)) ≤ D * μ (ball x r)) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    IsLocallyFiniteMeasure (c • μ) ∧ IsUnifLocDoublingMeasure (c • μ) := by
+  refine ⟨⟨fun z ↦ ⟨ball z 1, ball_mem_nhds z one_pos, by
+    simpa using ENNReal.mul_lt_top hc.lt_top
+      (IsUnifLocDoublingMeasure.measure_ball_lt_top (μ := μ) z 1)⟩⟩,
+    isUnifLocDoublingMeasure_of_measure_ball_two_mul_le (C := D) hS fun y r hr ↦ ?_⟩
+  simp only [smul_apply, smul_eq_mul]
+  rw [mul_left_comm]
+  exact mul_le_mul_right (hD y r hr) _
 
 /-- Multiplying the measure by `c ∈ [1, N]` does not change the size of `ρ`: always
 `ρ_{cμ} ≤ ρ_μ`, and `ρ_μ ≤ A ρ_{cμ}`. -/
@@ -415,15 +458,8 @@ theorem exists_massRadius_le_mul_massRadius_smul [BorelSpace X] (C N : ℝ≥0) 
   have : IsUnifLocDoublingMeasure μ := isUnifLocDoublingMeasure_of_measure_ball_two_mul_le
     (by positivity : 0 < 2 ^ (k + 1) * R) hD
   have hc_top : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.coe_ne_top hcN
-  have : IsLocallyFiniteMeasure (c • μ) := ⟨fun z ↦
-    ⟨ball z 1, ball_mem_nhds z one_pos, by
-      simpa using ENNReal.mul_lt_top hc_top.lt_top
-        (IsUnifLocDoublingMeasure.measure_ball_lt_top (μ := μ) z 1)⟩⟩
-  have : IsUnifLocDoublingMeasure (c • μ) := isUnifLocDoublingMeasure_of_measure_ball_two_mul_le
-    (C := D) (by positivity : 0 < 2 ^ (k + 1) * R) fun y r hr ↦ by
-      simp only [smul_apply, smul_eq_mul]
-      rw [mul_left_comm]
-      exact mul_le_mul_right (hD y r hr) _
+  obtain ⟨_, _⟩ := isLocallyFiniteMeasure_and_doubling_smul
+    (by positivity : 0 < 2 ^ (k + 1) * R) hD hc_top
   have hx' : ∃ s, 1 ≤ (c • μ) (ball x s) := hx.imp fun s hs ↦ hs.trans (hsmul _)
   have hσ := massRadius_pos hx'
   set σ := massRadius (c • μ) x

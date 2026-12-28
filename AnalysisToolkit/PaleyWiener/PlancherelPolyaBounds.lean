@@ -133,6 +133,31 @@ theorem IsExpTypeLE.enorm_rpow_le_lintegral (hf : IsExpTypeLE t f) (hd : Differe
 
 /-! ## Inclusions between the spaces -/
 
+/-- Interpolation between `L^r` and `L^∞`: if `‖g‖ ≤ K^{1/r} N` everywhere and
+`∫ ‖g‖^r = N^r`, then `‖g‖_s ≤ K^{1/r - 1/s} N` for `s ≥ r`. -/
+private theorem lintegral_rpow_rpow_inv_le {g : ℝ → ℂ} (hgm : AEStronglyMeasurable g volume)
+    {r s : ℝ} (hr : 0 < r) (hrs : r ≤ s) (K : ℝ≥0∞) {N : ℝ≥0∞}
+    (hpt : ∀ x, ‖g x‖ₑ ≤ K ^ r⁻¹ * N) (hN : ∫⁻ x, ‖g x‖ₑ ^ r = N ^ r) :
+    (∫⁻ x, ‖g x‖ₑ ^ s) ^ s⁻¹ ≤ K ^ (r⁻¹ - s⁻¹) * N := by
+  have hs : 0 < s := hr.trans_le hrs
+  set S := K ^ r⁻¹ * N with hS
+  have hmain : ∫⁻ x, ‖g x‖ₑ ^ s ≤ S ^ (s - r) * N ^ r := by
+    rw [← hN, ← lintegral_const_mul'' _ (hgm.eNorm.pow_const _)]
+    refine lintegral_mono fun x ↦ ?_
+    calc ‖g x‖ₑ ^ s = ‖g x‖ₑ ^ (s - r) * ‖g x‖ₑ ^ r := by
+          rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hrs) hr.le, sub_add_cancel]
+      _ ≤ S ^ (s - r) * ‖g x‖ₑ ^ r :=
+          mul_le_mul_left (ENNReal.rpow_le_rpow (hpt x) (sub_nonneg.2 hrs)) _
+  refine (ENNReal.rpow_le_rpow hmain (inv_nonneg.2 hs.le)).trans_eq ?_
+  have h1 : r⁻¹ * (s - r) * s⁻¹ = r⁻¹ - s⁻¹ := by field_simp
+  have h2 : (s - r) * s⁻¹ + r * s⁻¹ = 1 := by field_simp; ring
+  rw [hS, ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hs.le), ← ENNReal.rpow_mul,
+    ← ENNReal.rpow_mul,
+    ENNReal.mul_rpow_of_nonneg _ _ (mul_nonneg (sub_nonneg.2 hrs) (inv_nonneg.2 hs.le)),
+    ← ENNReal.rpow_mul, ← mul_assoc r⁻¹, h1, mul_assoc,
+    ← ENNReal.rpow_add_of_nonneg _ _ (mul_nonneg (sub_nonneg.2 hrs) (inv_nonneg.2 hs.le))
+      (mul_nonneg hr.le (inv_nonneg.2 hs.le)), h2, ENNReal.rpow_one]
+
 /-- **The spaces `PW_t^p` increase with `p`**, with the norm inequality
 `‖f‖_q ≤ (2 e^{p |t| ρ} / (π ρ)) ^ (1/p - 1/q) ‖f‖_p` on the real line, `0 < p ≤ q ≤ ∞`, for every
 `ρ > 0`; a good choice is `ρ = 1 / (p |t|)`. The constant is written with `p.toReal` and
@@ -183,25 +208,10 @@ theorem eLpNorm_le_of_mem_paleyWienerLp {f : ℂ → ℂ} {p q : ℝ≥0∞} (hf
   have hexp : (p⁻¹ - q⁻¹).toReal = r⁻¹ - s⁻¹ := by
     rw [ENNReal.toReal_sub_of_le (ENNReal.inv_le_inv.2 hpq) (ENNReal.inv_ne_top.2 hp), hrinv,
       ENNReal.toReal_inv]
-  have hmain : ∫⁻ x, ‖g x‖ₑ ^ s ≤ S ^ (s - r) * N ^ r := by
-    rw [← hN, ← lintegral_const_mul'' _ (hgm.eNorm.pow_const _)]
-    refine lintegral_mono fun x ↦ ?_
-    calc ‖g x‖ₑ ^ s = ‖g x‖ₑ ^ (s - r) * ‖g x‖ₑ ^ r := by
-          rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hrs) hr.le, sub_add_cancel]
-      _ ≤ S ^ (s - r) * ‖g x‖ₑ ^ r :=
-          mul_le_mul_left (ENNReal.rpow_le_rpow (hpt x) (sub_nonneg.2 hrs)) _
   have hq_eq : eLpNorm g q = (∫⁻ x, ‖g x‖ₑ ^ s) ^ s⁻¹ := by
     rw [eLpNorm_eq_eLpNorm' hq hq' hgm, eLpNorm'_eq_lintegral_eNorm, one_div]
   rw [hq_eq, hexp]
-  refine (ENNReal.rpow_le_rpow hmain (inv_nonneg.2 hs.le)).trans_eq ?_
-  have h1 : r⁻¹ * (s - r) * s⁻¹ = r⁻¹ - s⁻¹ := by field_simp
-  have h2 : (s - r) * s⁻¹ + r * s⁻¹ = 1 := by field_simp; ring
-  simp only [S]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hs.le), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    ENNReal.mul_rpow_of_nonneg _ _ (mul_nonneg (sub_nonneg.2 hrs) (inv_nonneg.2 hs.le)),
-    ← ENNReal.rpow_mul, ← mul_assoc r⁻¹, h1, mul_assoc,
-    ← ENNReal.rpow_add_of_nonneg _ _ (mul_nonneg (sub_nonneg.2 hrs) (inv_nonneg.2 hs.le))
-      (mul_nonneg hr.le (inv_nonneg.2 hs.le)), h2, ENNReal.rpow_one]
+  exact lintegral_rpow_rpow_inv_le hgm hr hrs K hpt hN
 
 /-- `PW_t^p ⊆ PW_t^q` for `p ≤ q ≤ ∞`. -/
 theorem paleyWienerLp_mono_exponent {p q : ℝ≥0∞} (hpq : p ≤ q) :
@@ -473,6 +483,41 @@ theorem IsExpTypeLE.lintegral_enorm_deriv_rpow_le (hf : IsExpTypeLE t f) (hd : D
   simp only [c]
   field_simp
 
+/-- The bound for the derivative in `L^∞`: Cauchy's estimate on the circle of radius `ρ`. -/
+private theorem eLpNorm_top_deriv_le {f : ℂ → ℂ} (hd : Differentiable ℂ f) (ht : IsExpTypeLE t f)
+    (hmem : MemLp (fun x : ℝ ↦ f x) ∞) {ρ : ℝ} (hρ : 0 < ρ) :
+    eLpNorm (fun x : ℝ ↦ deriv f x) ∞ ≤
+      ENNReal.ofReal (4 / ρ * Real.exp (|t| * ρ)) * eLpNorm (fun x : ℝ ↦ f x) ∞ := by
+  set g : ℝ → ℂ := fun x ↦ f x
+  set g' : ℝ → ℂ := fun x ↦ deriv f x
+  have hgm : AEStronglyMeasurable g volume := hmem.aestronglyMeasurable
+  have hg'm : AEStronglyMeasurable g' volume :=
+    ((hd.contDiff.continuous_deriv le_top).comp continuous_ofReal).aestronglyMeasurable
+  set M := (eLpNorm g ∞).toReal
+  have hM : ∀ x : ℝ, ‖f x‖ ≤ M := by
+    have hs : IsClosed {x : ℝ | ‖f x‖ ≤ M} :=
+      isClosed_le (hd.continuous.comp continuous_ofReal).norm continuous_const
+    refine fun x ↦ hs.closure_subset (Measure.dense_of_ae (μ := volume) ?_ x)
+    filter_upwards [ae_le_eLpNormEssSup (f := g)] with y hy
+    rw [← eLpNorm_exponent_top hgm] at hy
+    simpa [g, M] using ENNReal.toReal_mono hmem.eLpNorm_ne_top hy
+  have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
+  have hbd (x : ℝ) : ‖g' x‖ ≤ 4 / ρ * Real.exp (|t| * ρ) * M := by
+    have h : ‖deriv f x‖ ≤ M * Real.exp (|t| * ρ) / ρ := by
+      refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hρ hd.diffContOnCl
+        fun w hw ↦ (ht.norm_le_mul_exp_abs_im hd hM w).trans ?_
+      have hw' : |w.im| ≤ ρ := by
+        rw [mem_sphere, dist_eq_norm] at hw
+        simpa [hw] using abs_im_le_norm (w - x)
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hM0
+      exact (mul_le_mul (le_abs_self t) hw' (abs_nonneg _) (abs_nonneg _))
+    refine h.trans ?_
+    rw [show 4 / ρ * Real.exp (|t| * ρ) * M = 4 * (M * Real.exp (|t| * ρ) / ρ) by ring]
+    linarith [show 0 ≤ M * Real.exp (|t| * ρ) / ρ by positivity]
+  rw [eLpNorm_exponent_top hg'm]
+  refine (eLpNormEssSup_le_of_ae_bound (.of_forall hbd)).trans_eq ?_
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hmem.eLpNorm_ne_top]
+
 /-- The bound for the derivative of a function of `PW_t^p`, `0 < p ≤ ∞`, on the real line:
 `‖f'‖_p ≤ (16 ^ (1/p) (4 / ρ) e^{|t| ρ}) ‖f‖_p` for every `ρ > 0`. The constant is
 written with `(p⁻¹).toReal`, which is `0` for `p = ∞`. -/
@@ -494,32 +539,8 @@ theorem eLpNorm_deriv_le_of_mem_paleyWienerLp {f : ℂ → ℂ} {p : ℝ≥0∞}
   have hg'm : AEStronglyMeasurable g' volume :=
     ((hd.contDiff.continuous_deriv le_top).comp continuous_ofReal).aestronglyMeasurable
   rcases eq_or_ne p ∞ with rfl | hp'
-  · -- Cauchy's estimate on the circle of radius `ρ`.
-    rw [ENNReal.inv_top, ENNReal.toReal_zero, Real.rpow_zero, one_mul]
-    set M := (eLpNorm g ∞).toReal
-    have hM : ∀ x : ℝ, ‖f x‖ ≤ M := by
-      have hs : IsClosed {x : ℝ | ‖f x‖ ≤ M} :=
-        isClosed_le (hd.continuous.comp continuous_ofReal).norm continuous_const
-      refine fun x ↦ hs.closure_subset (Measure.dense_of_ae (μ := volume) ?_ x)
-      filter_upwards [ae_le_eLpNormEssSup (f := g)] with y hy
-      rw [← eLpNorm_exponent_top hgm] at hy
-      simpa [g, M] using ENNReal.toReal_mono hmem.eLpNorm_ne_top hy
-    have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
-    have hbd (x : ℝ) : ‖g' x‖ ≤ 4 / ρ * Real.exp (|t| * ρ) * M := by
-      have h : ‖deriv f x‖ ≤ M * Real.exp (|t| * ρ) / ρ := by
-        refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hρ hd.diffContOnCl
-          fun w hw ↦ (ht.norm_le_mul_exp_abs_im hd hM w).trans ?_
-        have hw' : |w.im| ≤ ρ := by
-          rw [mem_sphere, dist_eq_norm] at hw
-          simpa [hw] using abs_im_le_norm (w - x)
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hM0
-        exact (mul_le_mul (le_abs_self t) hw' (abs_nonneg _) (abs_nonneg _))
-      refine h.trans ?_
-      rw [show 4 / ρ * Real.exp (|t| * ρ) * M = 4 * (M * Real.exp (|t| * ρ) / ρ) by ring]
-      linarith [show 0 ≤ M * Real.exp (|t| * ρ) / ρ by positivity]
-    rw [eLpNorm_exponent_top hg'm]
-    refine (eLpNormEssSup_le_of_ae_bound (.of_forall hbd)).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hmem.eLpNorm_ne_top]
+  · rw [ENNReal.inv_top, ENNReal.toReal_zero, Real.rpow_zero, one_mul]
+    exact eLpNorm_top_deriv_le hd ht hmem hρ
   have hr : 0 < p.toReal := ENNReal.toReal_pos hp hp'
   set r := p.toReal
   have hrinv : (p⁻¹).toReal = r⁻¹ := ENNReal.toReal_inv p

@@ -215,6 +215,87 @@ private lemma interaction_le_add {f : E → ℝ} (hf : Measurable f) {p : ℝ} {
   gcongr
   exact h x y
 
+/-- A symmetric weight, restricted to a symmetric region, whose integrals over the sections tend
+to zero uniformly on a set containing the support of `f ∈ L^p` gives a double integral that tends
+to zero. -/
+private lemma tendsto_lintegral_eNorm_sub_rpow_mul_indicator {p : ℝ} (hp : 0 < p) {f : E → ℝ}
+    (hf : Measurable f) (hN : ∫⁻ x, ‖f x‖ₑ ^ p ≠ ⊤) {K : Set E} (hfK : ∀ x, f x ≠ 0 → x ∈ K)
+    {S : E → Set E} (hS : MeasurableSet {q : E × E | q.2 ∈ S q.1})
+    (hSs : ∀ x y, y ∈ S x ↔ x ∈ S y) {w : ι → E → E → ℝ≥0∞}
+    (hw : ∀ i, Measurable (Function.uncurry (w i))) (hws : ∀ i x y, w i x y = w i y x)
+    (h0 : Tendsto (fun i ↦ ⨆ x ∈ K, ∫⁻ y in S x, w i x y) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * (S x).indicator (w i x) y) l (𝓝 0) := by
+  classical
+  refine tendsto_lintegral_eNorm_sub_rpow_mul hf hp hN
+    (w := fun i x y ↦ (S x).indicator (w i x) y) (fun i ↦ (hw i).indicator hS)
+    (fun i x y ↦ ?_) h0 fun i x hx ↦ ?_
+  · simp only [indicator_apply, hSs x y, hws i x y]
+  · have hSx : MeasurableSet (S x) := measurable_prodMk_left hS
+    rw [lintegral_indicator hSx]
+    exact le_iSup₂ (f := fun x _ ↦ ∫⁻ y in S x, w i x y) x (hfK x hx)
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A finite weight and the radial weight `h 1_{r < δ}` differ, divided by `|x - y|^p`, by at most
+the error near the diagonal and the weight away from it. -/
+private lemma indicator_div_edist_rpow_le_add {a : ℝ≥0∞} (ha : a ≠ ⊤) (h : ℝ → ℝ) (δ p : ℝ)
+    (x y : E) :
+    (Iio δ).indicator (fun t ↦ ENNReal.ofReal (h t)) (dist x y) / edist x y ^ p ≤
+        a / edist x y ^ p + (Metric.ball x δ).indicator
+          (fun y ↦ ‖a.toReal - h (dist x y)‖ₑ / edist x y ^ p) y ∧
+      a / edist x y ^ p ≤
+        (Iio δ).indicator (fun t ↦ ENNReal.ofReal (h t)) (dist x y) / edist x y ^ p +
+          ((Metric.ball x δ)ᶜ.indicator (fun y ↦ a / edist x y ^ p) y +
+            (Metric.ball x δ).indicator
+              (fun y ↦ ‖a.toReal - h (dist x y)‖ₑ / edist x y ^ p) y) := by
+  classical
+  have hab := ofReal_le_add_eNorm_sub ha (h (dist x y))
+  by_cases hd : dist x y < δ
+  · have h' : y ∈ Metric.ball x δ := by rwa [Metric.mem_ball, dist_comm]
+    simp only [indicator_of_mem (show dist x y ∈ Iio δ from hd), indicator_of_mem h',
+      indicator_of_notMem (show y ∉ (Metric.ball x δ)ᶜ from not_not_intro h'), zero_add,
+      ← ENNReal.add_div]
+    exact ⟨ENNReal.div_le_div_right hab.1 _, ENNReal.div_le_div_right hab.2 _⟩
+  · have h' : y ∉ Metric.ball x δ := by rwa [Metric.mem_ball, dist_comm]
+    simp only [indicator_of_notMem (show dist x y ∉ Iio δ from hd),
+      indicator_of_notMem h', indicator_of_mem (show y ∈ (Metric.ball x δ)ᶜ from h'),
+      add_zero, ENNReal.zero_div, zero_add]
+    exact ⟨zero_le, le_rfl⟩
+
+/-- If two families of weights differ, divided by `|x - y|^p`, by errors whose double integrals
+tend to zero, then the double integrals with them have the same limit. -/
+private lemma tendsto_interaction_of_le_add_error {f : E → ℝ} (hf : Measurable f) {p : ℝ}
+    {a b F G : ι → E → E → ℝ≥0∞} (ha : ∀ i, Measurable (Function.uncurry (a i)))
+    (hb : ∀ i, Measurable (Function.uncurry (b i)))
+    (hF : ∀ i, Measurable (Function.uncurry (F i)))
+    (hba : ∀ i x y, b i x y / edist x y ^ p ≤ a i x y / edist x y ^ p + G i x y)
+    (hab : ∀ i x y, a i x y / edist x y ^ p ≤ b i x y / edist x y ^ p + (F i x y + G i x y))
+    (hEF : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) l (𝓝 0))
+    (hEG : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) l (𝓝 0)) {L : ℝ≥0∞}
+    (hL : Tendsto (fun i ↦ interaction p (b i) f) l (𝓝 L)) :
+    Tendsto (fun i ↦ interaction p (a i) f) l (𝓝 L) := by
+  have hBA (i : ι) : interaction p (b i) f ≤
+      interaction p (a i) f + ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y :=
+    interaction_le_add hf (ha i) (hba i)
+  have hAB (i : ι) : interaction p (a i) f ≤ interaction p (b i) f +
+      ((∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) +
+        ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) := by
+    refine (interaction_le_add hf (c := fun x y ↦ F i x y + G i x y) (hb i) (hab i)).trans_eq ?_
+    have h3 : Measurable (Function.uncurry fun x y ↦ ‖f x - f y‖ₑ ^ p * F i x y) :=
+      (((hf.comp measurable_fst).sub (hf.comp measurable_snd)).eNorm.pow_const p).mul (hF i)
+    have h4 (x : E) : ∫⁻ y, ‖f x - f y‖ₑ ^ p * (F i x y + G i x y) =
+        (∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) + ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y := by
+      simp only [mul_add]
+      exact lintegral_add_left (h3.comp measurable_prodMk_left) _
+    have h5 : Measurable fun x ↦ ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y := h3.lintegral_prod_right'
+    simp only [h4]
+    rw [lintegral_add_left h5]
+  have hlow := ENNReal.Tendsto.sub hL hEG (Or.inr ENNReal.zero_ne_top)
+  have hupp := hL.add (hEF.add hEG)
+  rw [tsub_zero] at hlow
+  rw [add_zero, add_zero] at hupp
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hupp
+    (fun i ↦ tsub_le_iff_right.2 (hBA i)) hAB
+
 /-- Replacement of the mollifiers near the diagonal: if the weights `ϱ_i` are concentrated on the
 diagonal and close to `h_i(|x - y|)` for `|x - y| < δ`, around the points of a set that contains
 the support of `f ∈ L^p`, then the double integrals with `ϱ_i` and with `h_i 1_{r < δ}` have the
@@ -247,64 +328,26 @@ private lemma tendsto_interaction_of_close_to_radial {p : ℝ} (hp : 1 ≤ p) {f
     ((hHm i).ennreal_ofReal.indicator measurableSet_Iio).comp hdm
   have hFm (i : ι) : Measurable (Function.uncurry (F i)) :=
     ((hm i).div hed).indicator hball_set.compl
-  have hGm (i : ι) : Measurable (Function.uncurry (G i)) :=
-    ((((hm i).ennreal_toReal.sub ((hHm i).comp hdm)).eNorm).div hed).indicator hball_set
-  have hFs (i : ι) (x y : E) : F i x y = F i y x := by
-    simp only [F, indicator_apply, mem_compl_iff, Metric.mem_ball, dist_comm y x, edist_comm y x,
-      hsym i y x]
-  have hGs (i : ι) (x y : E) : G i x y = G i y x := by
-    simp only [G, indicator_apply, Metric.mem_ball, dist_comm y x, edist_comm y x, hsym i y x]
-  have hEF : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) l (𝓝 0) := by
-    refine tendsto_lintegral_eNorm_sub_rpow_mul hf (zero_lt_one.trans_le hp) hN hFm
-      hFs hfar fun i x hx ↦ ?_
-    simp only [F, lintegral_indicator measurableSet_ball.compl]
-    exact le_iSup₂ (f := fun x _ ↦ ∫⁻ y in (Metric.ball x δ)ᶜ, ϱ i x y / edist x y ^ p) x
-      (hfK x hx)
-  have hEG : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) l (𝓝 0) := by
-    refine tendsto_lintegral_eNorm_sub_rpow_mul hf (zero_lt_one.trans_le hp) hN hGm
-      hGs hnear fun i x hx ↦ ?_
-    simp only [G, lintegral_indicator measurableSet_ball]
-    exact le_iSup₂ (f := fun x _ ↦ ∫⁻ y in Metric.ball x δ,
-      ‖(ϱ i x y).toReal - H i (dist x y)‖ₑ / edist x y ^ p) x (hfK x hx)
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hball_symm (x y : E) : y ∈ Metric.ball x δ ↔ x ∈ Metric.ball y δ := Metric.mem_ball_comm
+  have hEF : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) l (𝓝 0) :=
+    tendsto_lintegral_eNorm_sub_rpow_mul_indicator hp0 hf hN hfK
+      (S := fun x ↦ (Metric.ball x δ)ᶜ) hball_set.compl (fun x y ↦ not_congr (hball_symm x y))
+      (w := fun i x y ↦ ϱ i x y / edist x y ^ p) (fun i ↦ (hm i).div hed)
+      (fun i x y ↦ by rw [hsym i x y, edist_comm]) hfar
+  have hEG : Tendsto (fun i ↦ ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) l (𝓝 0) :=
+    tendsto_lintegral_eNorm_sub_rpow_mul_indicator hp0 hf hN hfK
+      (S := fun x ↦ Metric.ball x δ) hball_set hball_symm
+      (w := fun i x y ↦ ‖(ϱ i x y).toReal - H i (dist x y)‖ₑ / edist x y ^ p)
+      (fun i ↦ (((hm i).ennreal_toReal.sub ((hHm i).comp hdm)).eNorm).div hed)
+      (fun i x y ↦ by rw [hsym i x y, edist_comm, dist_comm]) hnear
   -- the pointwise comparison of the weights
   have hpt (i : ι) (x y : E) :
       ψ i (dist x y) / edist x y ^ p ≤ ϱ i x y / edist x y ^ p + G i x y ∧
-      ϱ i x y / edist x y ^ p ≤ ψ i (dist x y) / edist x y ^ p + (F i x y + G i x y) := by
-    have hab := ofReal_le_add_eNorm_sub (hne i x y) (H i (dist x y))
-    by_cases h : dist x y < δ
-    · have h' : y ∈ Metric.ball x δ := by rwa [Metric.mem_ball, dist_comm]
-      simp only [ψ, F, G, indicator_of_mem (show dist x y ∈ Iio δ from h), indicator_of_mem h',
-        indicator_of_notMem (show y ∉ (Metric.ball x δ)ᶜ from not_not_intro h'), zero_add,
-        ← ENNReal.add_div]
-      exact ⟨ENNReal.div_le_div_right hab.1 _, ENNReal.div_le_div_right hab.2 _⟩
-    · have h' : y ∉ Metric.ball x δ := by rwa [Metric.mem_ball, dist_comm]
-      simp only [ψ, F, G, indicator_of_notMem (show dist x y ∉ Iio δ from h),
-        indicator_of_notMem h', indicator_of_mem (show y ∈ (Metric.ball x δ)ᶜ from h'),
-        add_zero, ENNReal.zero_div, zero_add]
-      exact ⟨zero_le, le_rfl⟩
-  have hBA (i : ι) : interaction p (fun x y ↦ ψ i (dist x y)) f ≤
-      interaction p (ϱ i) f + ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y :=
-    interaction_le_add hf (hm i) fun x y ↦ (hpt i x y).1
-  have hAB (i : ι) : interaction p (ϱ i) f ≤ interaction p (fun x y ↦ ψ i (dist x y)) f +
-      ((∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) +
-        ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y) := by
-    refine (interaction_le_add hf (c := fun x y ↦ F i x y + G i x y) (hψm i)
-      fun x y ↦ (hpt i x y).2).trans_eq ?_
-    have h3 : Measurable (Function.uncurry fun x y ↦ ‖f x - f y‖ₑ ^ p * F i x y) :=
-      (((hf.comp measurable_fst).sub (hf.comp measurable_snd)).eNorm.pow_const p).mul (hFm i)
-    have h4 (x : E) : ∫⁻ y, ‖f x - f y‖ₑ ^ p * (F i x y + G i x y) =
-        (∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y) + ∫⁻ y, ‖f x - f y‖ₑ ^ p * G i x y := by
-      simp only [mul_add]
-      exact lintegral_add_left (h3.comp measurable_prodMk_left) _
-    have h5 : Measurable fun x ↦ ∫⁻ y, ‖f x - f y‖ₑ ^ p * F i x y := h3.lintegral_prod_right'
-    simp only [h4]
-    rw [lintegral_add_left h5]
-  have hlow := ENNReal.Tendsto.sub hL hEG (Or.inr ENNReal.zero_ne_top)
-  have hupp := hL.add (hEF.add hEG)
-  rw [tsub_zero] at hlow
-  rw [add_zero, add_zero] at hupp
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hupp
-    (fun i ↦ tsub_le_iff_right.2 (hBA i)) hAB
+      ϱ i x y / edist x y ^ p ≤ ψ i (dist x y) / edist x y ^ p + (F i x y + G i x y) :=
+    indicator_div_edist_rpow_le_add (hne i x y) (H i) δ p x y
+  exact tendsto_interaction_of_le_add_error hf hm hψm hFm (fun i x y ↦ (hpt i x y).1)
+    (fun i x y ↦ (hpt i x y).2) hEF hEG hL
 
 /-- The norm representation for asymptotically radial mollifiers from the one for radial
 mollifiers: near the diagonal the kernels are replaced by radial ones. -/
@@ -358,8 +401,8 @@ private lemma eq_zero_of_tsupport_eq_empty {p : ℝ} (hp : 0 < p) {f : E → ℝ
 /-- **Asymptotically radial mollifiers**, `1 < p < ∞`: if `f ∈ L^p` has compact support contained
 in `Ω` and `ϱ i` are asymptotically radial `p`-mollifiers in `Ω`, the double integrals tend to
 `K_{d,p} ∫ ‖Df‖^p`. -/
-theorem tendsto_interaction_of_isAsympRadialMollifier [l.IsCountablyGenerated]
-    {p : ℝ} (hp : 1 < p) {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
+theorem tendsto_interaction_of_isAsympRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f)
     {Ω : Set E} (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞}
     (hϱ : IsAsympRadialMollifier l p Ω ϱ) :
     Tendsto (fun i ↦ interaction p (ϱ i) f) l
@@ -375,8 +418,8 @@ theorem tendsto_interaction_of_isAsympRadialMollifier [l.IsCountablyGenerated]
 /-- **Asymptotically radial mollifiers**, `p = 1`: if `f` is integrable with compact support
 contained in `Ω` and `ϱ i` are asymptotically radial `1`-mollifiers in `Ω`, the double integrals
 tend to `K_{d,1}` times the total variation of `f`. -/
-theorem tendsto_interaction_one_of_isAsympRadialMollifier [l.IsCountablyGenerated]
-    {f : E → ℝ} (hf : Integrable f) (hc : HasCompactSupport f) {Ω : Set E}
+theorem tendsto_interaction_one_of_isAsympRadialMollifier {f : E → ℝ} (hf : Integrable f)
+    (hc : HasCompactSupport f) {Ω : Set E}
     (hs : tsupport f ⊆ Ω) {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l 1 Ω ϱ) :
     Tendsto (fun i ↦ interaction 1 (ϱ i) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) := by

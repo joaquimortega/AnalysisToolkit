@@ -500,6 +500,46 @@ theorem IsFiniteUnionSeparatedFor.isClosed (h : IsFiniteUnionSeparatedFor dist �
 
 /-! ## Sums over the sets -/
 
+/-- Eventually the sum of `f` over `Λ i` is the sum over the points `y i a` of `Λ i` close to the
+points `a` of the limit set that are near the support of `f`. -/
+private theorem TendstoSetWeakly.eventually_tsum_eq_sum [l.NeBot] {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] (h : TendstoSetWeakly Λ l Γ) {δ : ℝ} (hδ : 0 < δ)
+    (hsep : ∀ᶠ i in l, ∀ a ∈ Λ i, ∀ b ∈ Λ i, a ≠ b → δ ≤ dist a b) {f : X → M}
+    (hfc : HasCompactSupport f) {F : Finset X}
+    (hmemF : ∀ a, a ∈ F ↔ a ∈ Γ ∧ a ∈ cthickening 1 (tsupport f)) (y : ι → X → X)
+    (hspec : ∀ i a, (∃ b ∈ Λ i, dist a b < δ / 4) → y i a ∈ Λ i ∧ dist a (y i a) < δ / 4) :
+    ∀ᶠ i in l, ∑' a : Λ i, f a = ∑ a ∈ F, f (y i a) := by
+  classical
+  have hρ : 0 < min (δ / 4) 1 := lt_min (by positivity) one_pos
+  have hnear : ∀ᶠ i in l, ∀ a ∈ F, ∃ b ∈ Λ i, dist a b < δ / 4 :=
+    (eventually_all_finset F).2 fun a ha ↦
+      h.eventually_exists_dist_lt ((hmemF a).1 ha).1 (by positivity)
+  filter_upwards [hnear, h _ hfc _ hρ, hsep] with i hi hi' hsi
+  have hinj : InjOn (y i) F := by
+    intro a ha b hb hab
+    by_contra hne
+    have h1 := (hspec i a (hi a ha)).2
+    have h2 := (hspec i b (hi b hb)).2
+    rw [← hab] at h2
+    have h3 := h.le_dist hsep a ((hmemF a).1 ha).1 b ((hmemF b).1 hb).1 hne
+    linarith [dist_triangle_right a b (y i a)]
+  rw [tsum_subtype (Λ i) f, tsum_eq_sum (s := F.image (y i)) fun b hb ↦ ?_,
+    Finset.sum_image hinj]
+  · exact Finset.sum_congr rfl fun a ha ↦ indicator_of_mem (hspec i a (hi a ha)).1 f
+  refine indicator_apply_eq_zero.2 fun hbΛ ↦ image_eq_zero_of_notMem_tsupport fun hbt ↦ hb ?_
+  obtain ⟨a, ha, hba⟩ := mem_thickening_iff.1 (hi'.2 ⟨hbΛ, hbt⟩)
+  have haF : a ∈ F := by
+    refine (hmemF a).2 ⟨ha, mem_cthickening_of_dist_le a b 1 _ hbt ?_⟩
+    rw [dist_comm]
+    exact hba.le.trans (min_le_right _ _)
+  refine Finset.mem_image.2 ⟨a, haF, ?_⟩
+  have h1 := hspec i a (hi a haF)
+  by_contra hne
+  have h2 := hsi _ h1.1 b hbΛ hne
+  have h3 := dist_triangle_left (y i a) b a
+  rw [dist_comm a b] at h3
+  linarith [h1.2, hba.trans_le (min_le_left _ _)]
+
 /-- **Convergence of the sums over uniformly separated sets.** If the `δ`-separated sets `Λ i`
 converge weakly to `Γ`, and `f` is continuous with compact support, then `∑_{a ∈ Λ i} f a` tends to
 `∑_{a ∈ Γ} f a`. All these sums have finitely many nonzero terms
@@ -551,35 +591,7 @@ theorem TendstoSetWeakly.tendsto_tsum [ProperSpace X] {M : Type*} [AddCommMonoid
     tendsto_finsetSum F fun a ha ↦ (hf.tendsto a).comp (hlim a ha)
   rw [hΓsum]
   refine hsum.congr' ?_
-  have hρ : 0 < min (δ / 4) 1 := lt_min (by positivity) one_pos
-  have hnear : ∀ᶠ i in l, ∀ a ∈ F, ∃ b ∈ Λ i, dist a b < δ / 4 :=
-    (eventually_all_finset F).2 fun a ha ↦
-      h.eventually_exists_dist_lt ((hmemF a).1 ha).1 (by positivity)
-  filter_upwards [hnear, h _ hfc _ hρ, hsep] with i hi hi' hsi
-  have hinj : InjOn (y i) F := by
-    intro a ha b hb hab
-    by_contra hne
-    have h1 := (hspec i a (hi a ha)).2
-    have h2 := (hspec i b (hi b hb)).2
-    rw [← hab] at h2
-    have h3 := h.le_dist hsep a ((hmemF a).1 ha).1 b ((hmemF b).1 hb).1 hne
-    linarith [dist_triangle_right a b (y i a)]
-  rw [tsum_subtype (Λ i) f, tsum_eq_sum (s := F.image (y i)) fun b hb ↦ ?_,
-    Finset.sum_image hinj]
-  · exact Finset.sum_congr rfl fun a ha ↦ (indicator_of_mem (hspec i a (hi a ha)).1 f).symm
-  refine indicator_apply_eq_zero.2 fun hbΛ ↦ image_eq_zero_of_notMem_tsupport fun hbt ↦ hb ?_
-  obtain ⟨a, ha, hba⟩ := mem_thickening_iff.1 (hi'.2 ⟨hbΛ, hbt⟩)
-  have haF : a ∈ F := by
-    refine (hmemF a).2 ⟨ha, mem_cthickening_of_dist_le a b 1 _ hbt ?_⟩
-    rw [dist_comm]
-    exact hba.le.trans (min_le_right _ _)
-  refine Finset.mem_image.2 ⟨a, haF, ?_⟩
-  have h1 := hspec i a (hi a haF)
-  by_contra hne
-  have h2 := hsi _ h1.1 b hbΛ hne
-  have h3 := dist_triangle_left (y i a) b a
-  rw [dist_comm a b] at h3
-  linarith [h1.2, hba.trans_le (min_le_left _ _)]
+  filter_upwards [h.eventually_tsum_eq_sum hδ hsep hfc hmemF y hspec] with i hi using hi.symm
 
 /-- The sum over a separated set of a function with compact support has finitely many nonzero
 terms. -/

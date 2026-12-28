@@ -17,7 +17,7 @@ Riemannian manifold `M` of dimension `d`, in the terms of `Manifold.Defs`: the b
 `IsLaplaceEigenbasis d V φ lam`, and `V` is the volume of the metric, `IsRiemannianVolume d V` (not
 normalized). The statements use only these definitions and Mathlib. A sum over the eigenvalues
 `lam_i ≤ Λ` is written with a finite set `F` such that `i ∈ F ↔ lam i ≤ Λ`; it exists by
-`IsLaplaceEigenbasis.finite_setOf_le`.
+`IsLaplaceEigenbasis.finite_setOf_le`. In the bounds one of the two inclusions is enough.
 
 ## Main results
 
@@ -79,30 +79,30 @@ theorem IsLaplaceEigenbasis.one_le_dim (h : IsLaplaceEigenbasis d V φ lam) : 1 
     exact h1.resolve_left h.lam_one_pos.ne'
   simpa [h0] using h.orthonormal 1 1
 
-/-- A compact Hausdorff manifold is metrizable. -/
-private theorem metrizableSpace_of_compact (d : ℕ) (M : Type*) [TopologicalSpace M] [T2Space M]
-    [CompactSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] :
-    TopologicalSpace.MetrizableSpace M := by
-  have := ChartedSpace.secondCountable_of_sigmaCompact (EuclideanSpace ℝ (Fin d)) M
-  infer_instance
-
-section Compact
-
-variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [IsManifold (𝓡 d) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡 d) x)]
-  [IsContMDiffRiemannianBundle (𝓡 d) ∞ (EuclideanSpace ℝ (Fin d))
-    (fun x : M ↦ TangentSpace (𝓡 d) x)]
-  {V : Measure M} {φ : ℕ → M → ℝ} {lam : ℕ → ℝ}
-
 /-- The indices of the spectral system with frequency at most `L` are those with `lam i ≤ L²`. -/
-private theorem idx_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
-    (hV : IsRiemannianVolume d V) {L : ℝ} (hL : 0 ≤ L) {F : Finset ℕ}
-    (hF : ∀ i, i ∈ F ↔ lam i ≤ L ^ 2) : (h.spectralSystem hV).idx L = F := by
-  ext i
-  exact (SpectralSystem.mem_idx _).trans ((Real.sqrt_le_left hL).trans (hF i).symm)
+private theorem mem_idx_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {L : ℝ} (hL : 0 ≤ L) {i : ℕ} :
+    i ∈ (h.spectralSystem hV).idx L ↔ lam i ≤ L ^ 2 :=
+  (SpectralSystem.mem_idx _).trans (Real.sqrt_le_left hL)
 
-end Compact
+/-- The kernel of a multiplier as a sum over any finite set with the indices `lam i < L²`: the other
+terms vanish. -/
+private theorem multiplierKernel_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH0 : ∀ x, 1 ≤ |x| → H x = 0) {L : ℝ} (hL : 0 < L)
+    {F : Finset ℕ} (hF : ∀ i, lam i < L ^ 2 → i ∈ F) (x y : M) :
+    (h.spectralSystem hV).multiplierKernel H L x y =
+      ∑ i ∈ F, H (√(lam i) / L) * φ i x * φ i y := by
+  have hzero (i : ℕ) (hi : ¬ lam i < L ^ 2) : H (√(lam i) / L) * φ i x * φ i y = 0 := by
+    have h1 : L ≤ √(lam i) := Real.le_sqrt_of_sq_le (not_lt.1 hi)
+    rw [hH0 _ (((one_le_div hL).2 h1).trans (le_abs_self _)), zero_mul, zero_mul]
+  have hsum (G : Finset ℕ) (hG : ∀ i, lam i < L ^ 2 → i ∈ G) :
+      ∑ i ∈ G, H (√(lam i) / L) * φ i x * φ i y =
+        ∑ i ∈ (h.finite_setOf_le (L ^ 2)).toFinset with lam i < L ^ 2,
+          H (√(lam i) / L) * φ i x * φ i y := by
+    refine (Finset.sum_subset (fun i hi ↦ hG i (Finset.mem_filter.1 hi).2) fun i _ hi ↦
+      hzero i fun hlt ↦ hi ?_).symm
+    exact Finset.mem_filter.2 ⟨(Set.Finite.mem_toFinset _).2 (Set.mem_ofPred.2 hlt.le), hlt⟩
+  exact (hsum _ fun i hi ↦ (mem_idx_spectralSystem h hV hL.le).2 hi.le).trans (hsum F hF).symm
 
 /-- **The local Weyl law**: `∑_{lam_i ≤ L²} φ_i(x)² = (4π)^{-d/2} / Γ(d/2 + 1) L^d + o(L^d)` as
 `L → ∞`, uniformly in `x`. -/
@@ -111,13 +111,12 @@ theorem IsLaplaceEigenbasis.local_weyl_law (h : IsLaplaceEigenbasis d V φ lam)
     ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) → ∀ x : M,
       |∑ i ∈ F, φ i x ^ 2 - (4 * Real.pi) ^ (-(d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1) * L ^ d| ≤
         η * L ^ d := by
-  have := metrizableSpace_of_compact d M
-  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
-  obtain ⟨L₀, hL₀, hw⟩ := (h.isLaplace_spectralSystem hV).weyl (by simpa using h.one_le_dim) hη
+  obtain ⟨L₀, hL₀, hw⟩ := (h.isLaplace_spectralSystem hV).weyl hη
   refine ⟨L₀, hL₀, fun L hL F hF x ↦ ?_⟩
   have := hw L hL x
-  rw [SpectralSystem.reproducingKernel, idx_spectralSystem h hV (hL₀.le.trans hL) hF,
-    finrank_euclideanSpace_fin] at this
+  have hidx : (h.spectralSystem hV).idx L = F := Finset.ext fun i ↦
+    (mem_idx_spectralSystem h hV (hL₀.le.trans hL)).trans (hF i).symm
+  rw [SpectralSystem.reproducingKernel, hidx, finrank_euclideanSpace_fin] at this
   have e : ∑ i ∈ F, φ i x ^ 2 = ∑ i ∈ F, φ i x * φ i x := Finset.sum_congr rfl fun _ _ ↦ sq _
   rw [e]
   exact this
@@ -171,8 +170,6 @@ theorem IsLaplaceEigenbasis.heat_kernel_diagonal (h : IsLaplaceEigenbasis d V φ
     ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ x : M,
       |t ^ ((d : ℝ) / 2) * ∑' i, φ i x ^ 2 * Real.exp (-t * lam i) -
         (4 * Real.pi) ^ (-(d : ℝ) / 2)| ≤ η := by
-  have := metrizableSpace_of_compact d M
-  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨t₀, ht₀, hw⟩ := (h.isLaplace_spectralSystem hV).heat_diagonal hη
   refine ⟨t₀, ht₀, fun t ht htt x ↦ ?_⟩
   have := hw t ht htt x
@@ -180,35 +177,45 @@ theorem IsLaplaceEigenbasis.heat_kernel_diagonal (h : IsLaplaceEigenbasis d V φ
   rw [finrank_euclideanSpace_fin, tsum_congr fun i ↦ by rw [e i]] at this
   exact this
 
+/-- The combination `∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²` has frequency at most `L`. -/
+private theorem sum_mem_bandlimited_spectralSystem (h : IsLaplaceEigenbasis d V φ lam)
+    (hV : IsRiemannianVolume d V) {L : ℝ} (hL : 0 ≤ L) {F : Finset ℕ}
+    (hF : ∀ i ∈ F, lam i ≤ L ^ 2) (a : ℕ → ℝ) :
+    (fun x ↦ ∑ i ∈ F, a i * φ i x) ∈ (h.spectralSystem hV).bandlimited L := by
+  have e : (fun x ↦ ∑ i ∈ F, a i * φ i x) = ∑ i ∈ F, a i • φ i := by
+    ext x
+    simp
+  rw [e]
+  exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
+    ((h.spectralSystem hV).φ_mem_bandlimited ((Real.sqrt_le_left hL).2 (hF i hi)))
+
 /-- `‖f‖_∞² ≤ C L^d ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`,
 `1 ≤ L`. -/
 theorem IsLaplaceEigenbasis.exists_sq_sum_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) →
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i ∈ F, lam i ≤ L ^ 2) →
       ∀ (a : ℕ → ℝ) (x : M), (∑ i ∈ F, a i * φ i x) ^ 2 ≤ C * L ^ d * ∑ i ∈ F, a i ^ 2 := by
-  have := metrizableSpace_of_compact d M
-  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).hasSupBound
   refine ⟨C, hC, fun L hL F hF a x ↦ ?_⟩
-  have := hb L hL _ (SpectralSystem.sum_mem_bandlimited _ a) x
-  rw [(h.spectralSystem hV).integral_sq_sum L a, idx_spectralSystem h hV (by linarith) hF,
-    finrank_euclideanSpace_fin] at this
+  have := hb L hL _ (sum_mem_bandlimited_spectralSystem h hV (by linarith) hF a) x
+  have hsq : ∫ y, (∑ i ∈ F, a i * φ i y) ^ 2 ∂riemannianVolume (𝓡 d) M = ∑ i ∈ F, a i ^ 2 :=
+    (h.spectralSystem hV).integral_sq_sum F a
+  rw [hsq, finrank_euclideanSpace_fin] at this
   exact this
 
 /-- `‖∇f‖_∞² ≤ C L^{d+2} ‖f‖₂²` for the sums `f = ∑ a_i φ_i` of eigenfunctions with `lam_i ≤ L²`,
 `1 ≤ L`. -/
 theorem IsLaplaceEigenbasis.exists_norm_gradient_sum_sq_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) →
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i ∈ F, lam i ≤ L ^ 2) →
       ∀ (a : ℕ → ℝ) (x : M), ‖gradient d (fun y ↦ ∑ i ∈ F, a i * φ i y) x‖ ^ 2 ≤
         C * L ^ (d + 2) * ∑ i ∈ F, a i ^ 2 := by
-  have := metrizableSpace_of_compact d M
-  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨C, hC, hb⟩ := (h.isLaplace_spectralSystem hV).exists_norm_mgradient_sq_le
   refine ⟨C, hC, fun L hL F hF a x ↦ ?_⟩
-  have := hb L hL _ (SpectralSystem.sum_mem_bandlimited _ a) x
-  rw [(h.spectralSystem hV).integral_sq_sum L a, idx_spectralSystem h hV (by linarith) hF,
-    finrank_euclideanSpace_fin] at this
+  have := hb L hL _ (sum_mem_bandlimited_spectralSystem h hV (by linarith) hF a) x
+  have hsq : ∫ y, (∑ i ∈ F, a i * φ i y) ^ 2 ∂riemannianVolume (𝓡 d) M = ∑ i ∈ F, a i ^ 2 :=
+    (h.spectralSystem hV).integral_sq_sum F a
+  rw [hsq, finrank_euclideanSpace_fin] at this
   rw [gradient_eq_mgradient]
   exact this
 
@@ -223,20 +230,20 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [Borel
 
 /-- **Decay of the kernels of functions of the Laplacian.** If `H` is smooth, even and zero outside
 `(-1, 1)`, the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)` is at most `C L^d (1 + L d(x, y))^{-N}`, for
-every `N`. -/
+every `N`. The sum is over any finite set of indices that contains those with `lam_i < L²`; the
+other terms are `0`. -/
 theorem IsLaplaceEigenbasis.exists_kernel_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
     (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) → ∀ x y : M,
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, lam i < L ^ 2 → i ∈ F) → ∀ x y : M,
       |∑ i ∈ F, H (√(lam i) / L) * φ i x * φ i y| ≤ C * L ^ d / (1 + L * dist x y) ^ N := by
   have hS := h.isLaplace_spectralSystem hV
-  obtain ⟨c, hc, hp⟩ := hS.exists_hasPropagation
-  have := hV.isOpenPosMeasure
-  obtain ⟨C, hC, hb⟩ := SpectralSystem.kernel_decay_of_propagation hc hS.complete hp hS.hasSupBound
+  obtain ⟨c, -, hp⟩ := hS.exists_hasPropagation
+  obtain ⟨C, hC, hb⟩ := SpectralSystem.kernel_decay_of_propagation hS.complete hp hS.hasSupBound
     ⟨hH, hHe, hH0⟩ N
   refine ⟨C, hC, fun L hL F hF x y ↦ ?_⟩
   have := hb L hL x y
-  rw [SpectralSystem.multiplierKernel, idx_spectralSystem h hV (by linarith) hF,
+  rw [multiplierKernel_spectralSystem h hV hH0 (by linarith) hF,
     finrank_euclideanSpace_fin] at this
   exact this
 
@@ -246,18 +253,18 @@ values of the kernel of `exists_kernel_le` at `(x, y)` and `(x', y)` differ by a
 theorem IsLaplaceEigenbasis.exists_kernel_sub_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
     (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, i ∈ F ↔ lam i ≤ L ^ 2) →
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ F : Finset ℕ, (∀ i, lam i < L ^ 2 → i ∈ F) →
       ∀ x x' y : M, dist x x' ≤ 1 / L →
         |∑ i ∈ F, H (√(lam i) / L) * φ i x * φ i y - ∑ i ∈ F, H (√(lam i) / L) * φ i x' * φ i y| ≤
           C * L ^ d * (L * dist x x') / (1 + L * dist x y) ^ N := by
   have hS := h.isLaplace_spectralSystem hV
-  obtain ⟨c, hc, hp⟩ := hS.exists_hasPropagation
-  obtain ⟨C, hC, hb⟩ := SpectralSystem.kernel_lipschitz_of_propagation hc hS.complete hp
+  obtain ⟨c, -, hp⟩ := hS.exists_hasPropagation
+  obtain ⟨C, hC, hb⟩ := SpectralSystem.kernel_lipschitz_of_propagation hS.complete hp
     hS.hasSupBound hS.hasLipschitzBound ⟨hH, hHe, hH0⟩ N
   refine ⟨C, hC, fun L hL F hF x x' y hx ↦ ?_⟩
   have := hb L hL x x' y hx
-  rw [SpectralSystem.multiplierKernel, SpectralSystem.multiplierKernel,
-    idx_spectralSystem h hV (by linarith) hF, finrank_euclideanSpace_fin] at this
+  rw [multiplierKernel_spectralSystem h hV hH0 (by linarith) hF,
+    multiplierKernel_spectralSystem h hV hH0 (by linarith) hF, finrank_euclideanSpace_fin] at this
   exact this
 
 /-- **Finite propagation speed** of the wave operators `cos (t √(-Δ))`: there is a speed `c` such
@@ -287,7 +294,7 @@ theorem IsRiemannianVolume.exists_abs_real_ball_sub_le (hV : IsRiemannianVolume 
 /-- The volume of an annulus of width `t` is at most `C t (r + t)^{d-1}`, uniformly in the centre
 and in the radii. -/
 theorem IsRiemannianVolume.exists_real_annulus_le (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (x : M) (r t : ℝ), 0 ≤ r → 0 < t →
+    ∃ C : ℝ, 0 < C ∧ ∀ (x : M) (r t : ℝ), 0 ≤ r → 0 ≤ t →
       V.real (Metric.ball x (r + t) \ Metric.ball x r) ≤ C * t * (r + t) ^ (d - 1) := by
   have := exists_volume_annulus_le (I := 𝓡 d) (M := M) (by simpa using hd)
   rw [← hV.eq_riemannianVolume, finrank_euclideanSpace_fin] at this

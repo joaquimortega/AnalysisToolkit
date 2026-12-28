@@ -74,15 +74,18 @@ related = [
 ]
 
 [[topic]]
-title = "The d-bar equation in several variables"
-intro = "Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight whose Levi form `(TauCeti.leviForm φ z v v).re` is at least `c ‖v‖²`; `∂̄` is `TauCeti.conjWirtingerDeriv`. For one variable, `Dbar.Hormander` (under the weighted `L²` theory) has any open set, a `C²` weight, a variable lower bound and measurable data; with Weyl's lemma it contains the case `n = 1` of the theorem here, and not conversely."
-modules = ["Dbar.Several.Hormander", "Dbar.Several.Duality", "Dbar.Several.Estimate", "Dbar.Several.Mollify", "Dbar.Several.BasicEstimate", "Dbar.Several.WeaklyHolomorphic", "Dbar.Several.Levi"]
+title = "The d-bar equation in ℂⁿ"
+intro = "`(0,1)`-forms are maps to the antilinear maps, `∂̄` is `TauCeti.conjWirtingerDeriv` and the Levi form `TauCeti.leviForm`, with `L(v, v) = ∑ ∂²φ/∂zⱼ∂z̄ₖ vⱼ v̄ₖ`, without other factors. Hörmander's theorem is for `ℂⁿ`, the weight `e^{-φ}` with `φ` of class `C²` and Levi form at least `c‖v‖²`, `c > 0`, and smooth data, with the constant `c⁻¹`; pseudoconvex domains and weights that are only plurisubharmonic are not here. In one variable `exists_isWeakDbarSol_setLIntegral_le` has any open set, a variable lower bound and measurable data."
+modules = ["Dbar.Several.Defs", "Dbar.Several.WeaklyHolomorphic", "Dbar.Several.Levi", "Dbar.Several.BasicEstimate", "Dbar.Several.Mollify", "Dbar.Several.Estimate", "Dbar.Several.Duality", "Dbar.Several.Hormander"]
 related = [
   { names = ["TauCeti.leviForm"], module = "TauCeti.Analysis.Complex.LeviForm.Basic", text = "the Levi form of a real function, with its calculus" },
   { names = ["TauCeti.conjWirtingerDeriv_wirtingerDeriv_eq_leviForm"], module = "TauCeti.Analysis.Complex.Wirtinger.LeviForm", text = "the Levi form as a mixed second Wirtinger derivative" },
-  { names = ["TauCeti.exists_contDiff_conjWirtingerDeriv_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.WholeSpace", text = "smooth solutions of `∂̄u = g` for smooth closed forms, without estimate" },
+  { names = ["TauCeti.exists_contDiff_conjWirtingerDeriv_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.WholeSpace", text = "a smooth solution of `∂̄u = g` on a finite dimensional space, without estimates" },
+  { names = ["TauCeti.delBarCoeff"], module = "TauCeti.Analysis.Complex.Wirtinger.Forms", text = "`∂̄` on `(0,q)`-forms in coordinates" },
   { names = ["TauCeti.HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq"], module = "TauCeti.Analysis.Complex.Wirtinger.Weyl", text = "Weyl's lemma for `∂̄` in one variable" },
+  { names = ["TauCeti.leviForm_norm_sq"], module = "TauCeti.Analysis.Complex.QuadraticLeviForm", text = "the Levi form of `‖z‖²` is the inner product" },
   { names = ["TauCeti.sum_re_leviForm_apply_self"], module = "TauCeti.Analysis.Complex.LeviForm.Laplacian", text = "the trace of the Levi form is `Δ/4`" },
+  { names = ["TauCeti.le_average_toSphere_of_laplacian_nonneg"], module = "TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic", text = "sub-mean values on spheres for functions with nonnegative Laplacian" },
 ]
 
 [[topic]]
@@ -111,6 +114,21 @@ related = [
   { names = ["TauCeti.sep_ball_pseudoHyperbolicExpr_lt_eq_ball", "TauCeti.sep_ball_hyperbolicDist_lt_eq_ball", "TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh"], module = "TauCeti.Analysis.Complex.Conformal.Poincare.Ball", text = "hyperbolic discs are euclidean discs" },
   { names = ["TauCeti.PoincareDisc"], module = "TauCeti.Analysis.Complex.Conformal.Poincare.MetricSpace", text = "the disc as a metric space" },
   { names = ["TauCeti.laplacian_comp_eq_norm_deriv_sq_smul"], module = "TauCeti.Analysis.Complex.Conformal.Laplacian", text = "Laplacian of the composition with a holomorphic function" },
+]
+
+[[topic]]
+title = "Bounded interpolation in the half-plane, Blaschke products and Carleson's theorem"
+intro = "The upper half-plane is Mathlib's set `UpperHalfPlane.upperHalfPlaneSet` and functions on it are functions on `ℂ`. Points are families `Z : ι → ℂ` with `0 < (Z j).im`, finite or infinite; for a set `Λ` take `Z = ((↑) : Λ → ℂ)`. `ρ(z, w) = pseudoHyperbolicHalfPlane z w = ‖(z - w) / (z - conj w)‖`. `halfPlaneBlaschkeProd Z` has multiplicities and the normalization `b_w(i) ≥ 0`; it is holomorphic with modulus `∏' j, ρ(z, z_j)` for every family, and it is `0` if the Blaschke condition `∑ im z_j / (1 + ‖z_j‖²) < ∞` fails. Uniformly separated is `0 < carlesonDelta Z`. The Carleson measure of a family is `Measure.sum fun j ↦ ENNReal.ofReal (Z j).im • Measure.dirac (Z j)`; for a set it is the measure of `Sequences.CarlesonLine` (`sum_ofReal_im_smul_dirac_eq`). The formula of Jones here has values at points as data; for the one with a measure as datum see the topic on his solution of d-bar."
+modules = ["HalfPlane.PseudoHyperbolic", "HalfPlane.Blaschke", "HalfPlane.Division", "HalfPlane.CarlesonDelta", "HalfPlane.BlaschkeCarleson", "HalfPlane.Interpolation", "HalfPlane.Jones.Interpolation", "HalfPlane.InterpolationTheorem", "HalfPlane.CarlesonCharacterization", "HalfPlane.Majorant"]
+related = [
+  { names = ["UpperHalfPlane.tanh_half_dist"], module = "Mathlib.Analysis.Complex.UpperHalfPlane.Metric", text = "the hyperbolic distance of `ℍ`; the pseudohyperbolic one is `tanh (dist / 2)`" },
+  { names = ["UpperHalfPlane.discCoordinate", "UpperHalfPlane.discCoordinateHomeomorph"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate", text = "the map `(τ - z) / (τ - conj z)` of `ℍ` onto the disc; `halfPlaneOfDisc` is its inverse, as a map of complex numbers" },
+  { names = ["TauCeti.pseudoHyperbolicExpr"], module = "TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic", text = "the pseudohyperbolic distance of the disc" },
+  { names = ["TauCeti.blaschkeFactor", "TauCeti.blaschkeProduct"], module = "TauCeti.Analysis.Complex.Conformal.BlaschkeProduct", text = "finite Blaschke products of the disc" },
+  { names = ["TauCeti.boundedHolomorphicFunctions"], module = "TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded", text = "the Banach space of bounded holomorphic functions" },
+  { names = ["TauCeti.montel"], module = "TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic", text = "Montel's theorem" },
+  { names = ["TauCeti.upperHalfPlanePoissonIntegral"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic", text = "Poisson integrals of measures" },
+  { names = ["TauCeti.exists_eq_mul_im_add_upperHalfPlanePoissonIntegral"], module = "TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic", text = "the representation of the nonnegative harmonic functions of the half-plane" },
 ]
 
 [[topic]]
@@ -243,15 +261,17 @@ related = [
 
 [[topic]]
 title = "Gaussian analytic functions"
-intro = "The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`."
-modules = ["GaussianAnalytic.Basic", "GaussianAnalytic.Law", "GaussianAnalytic.Zeros", "GaussianAnalytic.SimpleZeros", "GaussianAnalytic.LogMoments", "GaussianAnalytic.LogCovariance", "GaussianAnalytic.MeanVariance"]
+intro = "`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. Functions on a domain are not covered, nor are hole probabilities and limit theorems."
+modules = ["GaussianAnalytic.Basic", "GaussianAnalytic.Law", "GaussianAnalytic.Zeros", "GaussianAnalytic.RandomZeros", "GaussianAnalytic.SimpleZeros", "GaussianAnalytic.LogMoments", "Special.Dilog", "GaussianAnalytic.LogCovariance", "GaussianAnalytic.MeanVariance"]
 related = [
   { names = ["TauCeti.Probability.properComplexGaussianScalar", "TauCeti.Probability.properComplexGaussianMeasure"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic", text = "the laws of the coefficients and of the values" },
   { names = ["TauCeti.Probability.map_norm_sq_properComplexGaussianScalar"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus", text = "`‖ζ‖²` has the exponential law of rate `1`" },
-  { names = ["TauCeti.PointMeasure"], module = "TauCeti.MeasureTheory.Measure.PointMeasure.Basic", text = "point measures; `zeroPointMeasure` is the one of the zeros of an entire function" },
+  { names = ["TauCeti.PointMeasure"], module = "TauCeti.MeasureTheory.Measure.PointMeasure.Basic", text = "point measures, simple point measures" },
+  { names = ["MeasureTheory.Measure.intensity"], module = "TauCeti.Probability.RandomMeasure.Intensity", text = "the mean measure of a random measure" },
   { names = ["MeromorphicOn.divisor"], module = "Mathlib.Analysis.Meromorphic.Divisor", text = "the divisor of a meromorphic function, as a function and not as a measure" },
   { names = ["ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le"], module = "TauCeti.Probability.IndependentSeries.LevyOttaviani", text = "the Lévy–Ottaviani inequality" },
   { names = ["Real.integral_Ioi_inv_mul_exp_neg_mul_sub"], module = "TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp", text = "Frullani's integral for the exponential" },
+  { names = ["TauCeti.rationalPolylogSeries"], module = "TauCeti.RingTheory.PowerSeries.Polylog", text = "the formal power series of the polylogarithm (not compiled in the package store)" },
 ]
 
 [[topic]]

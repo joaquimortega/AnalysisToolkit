@@ -113,7 +113,7 @@ end HilbertBasis
 
 /-- A nonempty manifold of positive dimension is infinite. -/
 private lemma infinite_of_chartedSpace {d : ℕ} (hd : 0 < d) (M : Type*) [TopologicalSpace M]
-    [T1Space M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [Nonempty M] : Infinite M := by
+    [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] [Nonempty M] : Infinite M := by
   obtain ⟨p⟩ := ‹Nonempty M›
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   refine ⟨fun hfin ↦ ?_⟩
@@ -171,10 +171,9 @@ theorem IsLaplaceEigenbasis.hasSum_sq_integral_mul [OpensMeasurableSpace M]
 
 variable [CompactSpace M] [T2Space M] [BorelSpace M]
 
-/-- Only finitely many eigenvalues of an eigenbasis of a compact manifold are at most `L`. Here `V`
-is any measure, for instance the normalized volume. -/
-theorem IsLaplaceEigenbasis.finite_setOf_le (h : IsLaplaceEigenbasis d V φ lam) (L : ℝ) :
-    {i | lam i ≤ L}.Finite := by
+/-- Each eigenvalue of an eigenbasis of a compact manifold occurs finitely many times. -/
+private theorem IsLaplaceEigenbasis.finite_setOf_eq (h : IsLaplaceEigenbasis d V φ lam) (ν : ℝ) :
+    {i | lam i = ν}.Finite := by
   let u : ℕ → C^∞⟮𝓡 d, M; ℝ⟯ := fun i ↦ ⟨φ i, (h.eigenfunction i).contMDiff⟩
   have hu : ∀ i, TauCeti.smoothLaplaceBeltrami (𝓡 d) M (u i) = -lam i • u i := fun i ↦ by
     ext x
@@ -195,12 +194,22 @@ theorem IsLaplaceEigenbasis.finite_setOf_le (h : IsLaplaceEigenbasis d V φ lam)
       simp [integral_const_mul, h.orthonormal, hj]
     rw [← h1]
     simp [← mul_assoc, ← Finset.sum_mul, h0]
-  have hfib : ∀ ν, {i | lam i = ν}.Finite := fun ν ↦ by
-    let v : {i | lam i = ν} → Module.End.eigenspace (TauCeti.smoothLaplaceBeltrami (𝓡 d) M) (-ν) :=
-      fun i ↦ ⟨u i, Module.End.mem_eigenspace_iff.2 (by rw [hu, i.property])⟩
-    have hv : LinearIndependent ℝ v :=
-      LinearIndependent.of_comp (Submodule.subtype _) (hli.comp _ Subtype.val_injective)
-    exact finite_coe_iff.1 hv.finite_of_isNoetherian
+  let v : {i | lam i = ν} → Module.End.eigenspace (TauCeti.smoothLaplaceBeltrami (𝓡 d) M) (-ν) :=
+    fun i ↦ ⟨u i, Module.End.mem_eigenspace_iff.2 (by rw [hu, i.property])⟩
+  have hv : LinearIndependent ℝ v :=
+    LinearIndependent.of_comp (Submodule.subtype _) (hli.comp _ Subtype.val_injective)
+  exact finite_coe_iff.1 hv.finite_of_isNoetherian
+
+/-- Only finitely many eigenvalues of an eigenbasis of a compact manifold are at most `L`. Here `V`
+is any measure, for instance the normalized volume. -/
+theorem IsLaplaceEigenbasis.finite_setOf_le (h : IsLaplaceEigenbasis d V φ lam) (L : ℝ) :
+    {i | lam i ≤ L}.Finite := by
+  let u : ℕ → C^∞⟮𝓡 d, M; ℝ⟯ := fun i ↦ ⟨φ i, (h.eigenfunction i).contMDiff⟩
+  have hu : ∀ i, TauCeti.smoothLaplaceBeltrami (𝓡 d) M (u i) = -lam i • u i := fun i ↦ by
+    ext x
+    rw [TauCeti.smoothLaplaceBeltrami_apply]
+    exact (h.eigenfunction i).laplaceBeltrami_eq x
+  have hfib : ∀ ν, {i | lam i = ν}.Finite := h.finite_setOf_eq
   -- One function for each eigenvalue, normalized: they are orthonormal for the Riemannian volume.
   choose e he using fun ν : range lam ↦ ν.property
   let w : ℕ → TauCeti.Manifold.SobolevH1 (𝓡 d) M := fun i ↦

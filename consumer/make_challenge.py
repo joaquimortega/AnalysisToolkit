@@ -186,9 +186,13 @@ def only_copied(part, copied, lib):
         return before.removesuffix(" hiding ") + m["after"] if before.endswith(" hiding ") else ""
     part = re.sub(r"^(?P<before>open (?P<space>[\w.]+) (?:\(|hiding ))(?P<names>[^)\n]*?(?:\n  [^)\n]*?)*?)"
                   r"(?P<after>\)(?: in)?\n| in\n|\n(?!  ))", names, part, flags=re.M)
-    # A local notation for something that is not copied: nothing uses it.
-    part = re.sub(rf"^(?:/--(?:(?!-/)[\s\S])*-/\n)?{LOCAL}[^\n]*=>(?P<rhs>[^\n]*(?:\n  [^\n]*)*)\n",
-                  lambda m: "" if any(lost(n) for n in re.findall(r"[^\W\d][\w.']*", m["rhs"])) else m[0], part, flags=re.M)
+    # A local notation for something that is not copied is dropped, but not if the copied text uses it: a variable
+    # `V` of the notation can be the last name of a declaration `N.V` that is not copied.
+    def notation(m):
+        token = re.search(r'"\s*([^"]*?)\s*"', m["lhs"])
+        used = token and token[1] in blank(m.string[:m.start()] + m.string[m.end():])
+        return m[0] if used or not any(lost(n) for n in re.findall(r"[^\W\d][\w.']*", m["rhs"])) else ""
+    part = re.sub(rf"^(?:/--(?:(?!-/)[\s\S])*-/\n)?{LOCAL}(?P<lhs>[^\n]*?)=>(?P<rhs>[^\n]*(?:\n  [^\n]*)*)\n", notation, part, flags=re.M)
     return re.sub(r"^(?P<before>attribute \[local instance[^\]]*\]\s+)(?P<space>)(?P<names>[^\n]*(?:\n  [^\n]*)*?)(?P<after>(?: in)?\n)",
                   names, part, flags=re.M)
 

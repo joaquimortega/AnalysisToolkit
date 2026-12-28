@@ -36,6 +36,22 @@ namespace IsLocalPotentialData
 
 variable {Ω : Set ℂ} {σ : Measure ℂ} {s : ℂ → ℝ}
 
+/-- A function on `ℂ × ℂ` is integrable for `volume.prod σ` if its integrals in the first variable
+are bounded by a constant on a set of finite measure and vanish outside. -/
+private theorem integrable_uncurry_of_integral_norm_le_indicator [SigmaFinite σ] {F : ℂ → ℂ → ℝ}
+    {A : Set ℂ} {C : ℝ} (hA : MeasurableSet A) (hσA : σ A < ∞)
+    (hF : StronglyMeasurable (Function.uncurry F))
+    (hint : ∀ᵐ ζ ∂σ, Integrable fun z ↦ F z ζ)
+    (hle : ∀ᵐ ζ ∂σ, ∫ z, ‖F z ζ‖ ≤ A.indicator (fun _ ↦ C) ζ) :
+    Integrable (Function.uncurry F) (volume.prod σ) := by
+  rw [integrable_prod_iff' hF.aestronglyMeasurable]
+  refine ⟨hint, Integrable.mono' (g := A.indicator fun _ ↦ C)
+    ((integrable_indicator_iff hA).2 (integrableOn_const hσA.ne))
+    (hF.norm.integral_prod_left' (μ := volume)).aestronglyMeasurable ?_⟩
+  filter_upwards [hle] with ζ hζ
+  rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+  exact hζ
+
 /-- The potential part `(z, ζ) ↦ G_{s ζ}(z − ζ) Δχ(z)` is integrable for `volume.prod σ`. -/
 private theorem integrable_potentialPart (h : IsLocalPotentialData Ω σ s) {χ : ℂ → ℝ}
     (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ω) :
@@ -88,17 +104,8 @@ private theorem integrable_potentialPart (h : IsLocalPotentialData Ω σ s) {χ 
       by_cases hz : z ∈ K
       · simp [hFdef, mollifierPotential_eq_zero hsζ (hfar ζ hζ hζA z hz)]
       · simp [hFdef, hΔK z hz]
-  have hFint2 : Integrable (Function.uncurry F) (volume.prod σ) := by
-    rw [integrable_prod_iff' hFm.aestronglyMeasurable]
-    refine ⟨?_, ?_⟩
-    · filter_upwards [h.ae_mem] with ζ hζ using hFint ζ hζ
-    · refine Integrable.mono' (g := A.indicator fun _ ↦ M * (C₁ * S ^ 2))
-        ((integrable_indicator_iff hA).2 (integrableOn_const hσA.ne))
-        (hFm.norm.integral_prod_left' (μ := volume)).aestronglyMeasurable ?_
-      filter_upwards [h.ae_mem] with ζ hζ
-      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-      exact hFnorm ζ hζ
-  exact hFint2
+  exact integrable_uncurry_of_integral_norm_le_indicator hA hσA hFm
+    (h.ae_mem.mono fun ζ hζ ↦ hFint ζ hζ) (h.ae_mem.mono hFnorm)
 
 /-- The smoothed part `(z, ζ) ↦ k_{s ζ}(z − ζ) χ(z)` is integrable for `volume.prod σ`. -/
 private theorem integrable_smoothPart (h : IsLocalPotentialData Ω σ s) {χ : ℂ → ℝ}
@@ -145,17 +152,8 @@ private theorem integrable_smoothPart (h : IsLocalPotentialData Ω σ s) {χ : �
       by_cases hz : z ∈ K
       · simp [hHdef, mollifierKernel_eq_zero hsζ (hfar ζ hζ hζA z hz)]
       · simp [hHdef, hχK z hz]
-  have hHint2 : Integrable (Function.uncurry H) (volume.prod σ) := by
-    rw [integrable_prod_iff' hHm.aestronglyMeasurable]
-    refine ⟨?_, ?_⟩
-    · exact ae_of_all _ hHint
-    · refine Integrable.mono' (g := A.indicator fun _ ↦ Mχ)
-        ((integrable_indicator_iff hA).2 (integrableOn_const hσA.ne))
-        (hHm.norm.integral_prod_left' (μ := volume)).aestronglyMeasurable ?_
-      filter_upwards [h.ae_mem] with ζ hζ
-      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-      exact hHnorm ζ hζ
-  exact hHint2
+  exact integrable_uncurry_of_integral_norm_le_indicator hA hσA hHm
+    (ae_of_all _ hHint) (h.ae_mem.mono hHnorm)
 
 /-- **`ΔV = σ̃ − σ` weakly**: with `V = localPotential σ s` and `σ̃` the measure with density
 `smoothedDensity σ s`, `∫ V Δχ = ∫ χ dσ̃ - ∫ χ dσ` for `χ` of class `C²` with compact support in

@@ -43,7 +43,8 @@ attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -111,32 +112,56 @@ private structure ApproxHeatAt (I : ModelWithCorners ℝ E H) [I.Boundaryless] [
       C * √s
 
 
+omit [I.Boundaryless] in
+/-- The upper bounds of an approximate heat kernel for the cut-off Gaussian function in a chart,
+from a pointwise bound of its error in the heat equation. -/
+private lemma chartGaussian_upper_bounds {p : M} {y : E} {χ : E → ℝ} {r : ℝ}
+    (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
+    (hyU : y ∈ Metric.closedBall (extChartAt I p p) (4 * r)) (hχ : IsChartCutoff r χ)
+    (hball : Metric.closedBall y (2 * r) ⊆ Metric.closedBall (extChartAt I p p) (4 * r))
+    {c0 C0 cE CE R m C' : ℝ} (hc0 : 0 < c0) (hC0 : 0 < C0)
+    (hΓ : ∀ s : ℝ, 0 < s → ∀ v : E, gaussian (finBasis ℝ E) (chartGram I p y) s v ≤
+      C0 * s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-c0 * ‖v‖ ^ 2 / s))
+    (hcE : 0 < cE) (hCE : 0 < CE)
+    (herr : ∀ s, 0 < s → s < 1 → ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
+      |chartHeatError I p y χ s ((extChartAt I p).symm x)| ≤
+        CE * s ^ (-(1 : ℝ) / 2) * s ^ (-(finrank ℝ E : ℝ) / 2) *
+          Real.exp (-cE * ‖x - y‖ ^ 2 / s))
+    (hR0 : 0 ≤ R) (hρR : ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
+      chartDensity I p x ≤ R)
+    (hm0 : 0 < m) (hρy : m ≤ chartDensity I p y) (h0 : C0 ≤ C') (h1 : R / m ≤ C')
+    (h2 : R * CE * gaussianMass E cE ≤ C') (h3 : R * CE ^ 2 * gaussianMass E (2 * cE) ≤ C')
+    {s : ℝ} (hs : 0 < s) :
+    (∀ x, chartGaussian I p y χ s x ≤ C' * s ^ (-(finrank ℝ E : ℝ) / 2)) ∧
+      ∫ x, chartGaussian I p y χ s x ∂riemannianVolume I M ≤ C' ∧
+      (s < 1 → ∫ x, |chartGaussianDeriv I p y χ s x -
+        laplaceBeltrami I (chartGaussian I p y χ s) x| ∂riemannianVolume I M ≤
+          C' * s ^ (-(1 : ℝ) / 2)) ∧
+      (s < 1 → ∫ x, (chartGaussianDeriv I p y χ s x -
+        laplaceBeltrami I (chartGaussian I p y χ s) x) ^ 2 ∂riemannianVolume I M ≤
+          C' * s ^ (-1 - (finrank ℝ E : ℝ) / 2)) := by
+  have hUm : MeasurableSet (Metric.closedBall (extChartAt I p p) (4 * r)) :=
+    measurableSet_closedBall
+  refine ⟨fun x ↦ (chartGaussian_le hχ hc0 hC0 hΓ hs x).trans
+      (mul_le_mul_of_nonneg_right h0 (Real.rpow_nonneg hs.le _)),
+    (integral_chartGaussian_le hχ hUm hUt hball (posDef_chartGram (hUt hyU)) hR0 hρR hm0 hρy
+      hs).trans h1, fun hs1 ↦ ?_, fun hs1 ↦ ?_⟩
+  · exact (integral_abs_chartHeatError_le hχ hUm hUt hball hR0 hρR hcE hCE hs
+      (herr s hs hs1)).trans (mul_le_mul_of_nonneg_right h2 (Real.rpow_nonneg hs.le _))
+  · exact (integral_sq_chartHeatError_le hχ hUm hUt hball hR0 hρR hcE hs (herr s hs hs1)).trans
+      (mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg hs.le _))
+
 /-- The cut-off Gaussian function in a chart has the properties of an approximate heat kernel at
 the point `φ⁻¹ y`, with an explicit bound for the constant. -/
 private lemma approxHeatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : ℝ} (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
     (hyK : y ∈ Metric.closedBall (extChartAt I p p) r) (hχ : IsChartCutoff r χ)
-    {b : E → Fin (finrank ℝ E) → ℝ}
-    (hlap : ∀ x ∈ (extChartAt I p).target, ∀ f : M → ℝ,
-      ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x) →
-        laplaceBeltrami I f ((extChartAt I p).symm x) =
-          ∑ i, ∑ j, Riemannian.Tensor.chartInvGramMatrix (I := I) p ((extChartAt I p).symm x) i j *
-            fderiv ℝ (fun u ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) u (finBasis ℝ E j)) x
-              (finBasis ℝ E i) +
-          ∑ j, b x j * fderiv ℝ (f ∘ (extChartAt I p).symm) x (finBasis ℝ E j))
     {c0 C0 : ℝ} (hc0 : 0 < c0) (hC0 : 0 < C0)
     (hΓ : ∀ s : ℝ, 0 < s → ∀ v : E, gaussian (finBasis ℝ E) (chartGram I p y) s v ≤
       C0 * s ^ (-(finrank ℝ E : ℝ) / 2) * Real.exp (-c0 * ‖v‖ ^ 2 / s))
     {cE CE : ℝ} (hcE : 0 < cE) (hCE : 0 < CE)
-    (hheat : ∀ s : ℝ, 0 < s → s ≤ 1 → ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
-      |χ (x - y) * gaussianDeriv (finBasis ℝ E) (chartGram I p y) s (x - y) -
-        (∑ i, ∑ j, (chartGram I p x)⁻¹ i j *
-            fderiv ℝ (fun z ↦ fderiv ℝ
-              (fun u ↦ χ (u - y) * gaussian (finBasis ℝ E) (chartGram I p y) s (u - y)) z
-              (finBasis ℝ E j)) x (finBasis ℝ E i) +
-          ∑ j, b x j * fderiv ℝ
-            (fun u ↦ χ (u - y) * gaussian (finBasis ℝ E) (chartGram I p y) s (u - y)) x
-            (finBasis ℝ E j))| ≤
+    (herr : ∀ s, 0 < s → s < 1 → ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
+      |chartHeatError I p y χ s ((extChartAt I p).symm x)| ≤
         CE * s ^ (-(1 : ℝ) / 2) * s ^ (-(finrank ℝ E : ℝ) / 2) *
           Real.exp (-cE * ‖x - y‖ ^ 2 / s))
     {R m L A1 C' : ℝ} (hR0 : 0 ≤ R)
@@ -154,8 +179,6 @@ private lemma approxHeatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : �
     (h3 : R * CE ^ 2 * gaussianMass E (2 * cE) ≤ C') (h4 : (L + 2 * R / r) * A1 ≤ C') :
     ApproxHeatAt I C' ((extChartAt I p).symm y) (chartGaussian I p y χ)
       (chartGaussianDeriv I p y χ) := by
-  have hUm : MeasurableSet (Metric.closedBall (extChartAt I p p) (4 * r)) :=
-    measurableSet_closedBall
   have hKU : Metric.closedBall (extChartAt I p p) r ⊆
       Metric.closedBall (extChartAt I p p) (4 * r) :=
     Metric.closedBall_subset_closedBall (by linarith)
@@ -163,31 +186,49 @@ private lemma approxHeatAt_chartGaussian {p : M} {y : E} {χ : E → ℝ} {r : �
   have hball : Metric.closedBall y (2 * r) ⊆ Metric.closedBall (extChartAt I p p) (4 * r) :=
     Metric.closedBall_subset_closedBall' (by rw [dist_eq_norm]; linarith)
   have hballt := hball.trans hUt
-  have herr : ∀ s, 0 < s → s < 1 → ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
-      |chartHeatError I p y χ s ((extChartAt I p).symm x)| ≤
-      CE * s ^ (-(1 : ℝ) / 2) * s ^ (-(finrank ℝ E : ℝ) / 2) *
-        Real.exp (-cE * ‖x - y‖ ^ 2 / s) := fun s hs hs1 x hx ↦
-    abs_chartHeatError_le hχ hballt hlap (hUt hx) (hheat s hs hs1.le x hx)
+  have hbd := fun s (hs : 0 < s) ↦ chartGaussian_upper_bounds hUt (hKU hyK) hχ hball hc0 hC0 hΓ
+    hcE hCE herr hR0 hρR hm0 hρy h0 h1 h2 h3 hs
   exact
     { contMDiff := fun s _ _ ↦ contMDiff_chartGaussian hχ hballt s
       continuousOn := (continuousOn_chartGaussian hχ hballt).1
       continuousOn' := (continuousOn_chartGaussian hχ hballt).2
       hasDerivAt := fun s hs _ x ↦ hasDerivAt_chartGaussian hs x
       nonneg := fun s hs _ x ↦ chartGaussian_nonneg hχ hs x
-      le := fun s hs _ x ↦ (chartGaussian_le hχ hc0 hC0 hΓ hs x).trans
-        (mul_le_mul_of_nonneg_right h0 (Real.rpow_nonneg hs.le _))
-      integral_le := fun s hs _ ↦ (integral_chartGaussian_le hχ hUm hUt hball
-        (posDef_chartGram (hUt (hKU hyK))) hR0 hρR hm0 hρy hs).trans h1
-      integral_error := fun s hs hs1 ↦ (integral_abs_chartHeatError_le hχ hUm hUt hball hR0 hρR
-        hcE hCE hs (herr s hs hs1)).trans
-        (mul_le_mul_of_nonneg_right h2 (Real.rpow_nonneg hs.le _))
-      integral_error_sq := fun s hs hs1 ↦ (integral_sq_chartHeatError_le hχ hUm hUt hball hR0 hρR
-        hcE hs (herr s hs hs1)).trans (mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg hs.le _))
+      le := fun s hs _ ↦ (hbd s hs).1
+      integral_le := fun s hs _ ↦ (hbd s hs).2.1
+      integral_error := fun s hs hs1 ↦ (hbd s hs).2.2.1 hs1
+      integral_error_sq := fun s hs hs1 ↦ (hbd s hs).2.2.2 hs1
       tendsto := fun f hf ↦
         tendsto_integral_mul_chartGaussian hχ hr hUt hyK hball hR0 hρR hm0 hρy hmom hΓ hf
       integral_sq := fun s hs _ ↦ (abs_integral_sq_chartGaussian_sub_le hχ hr hUt hyK hball hR0 hρR
         (hm0.trans_le hρy) hL0 hρL hA10 hmom hΓ hs).trans
         (mul_le_mul_of_nonneg_right h4 (Real.sqrt_nonneg _)) }
+
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+/-- The error of the cut-off Gaussian functions in the heat equation has a Gaussian bound, uniformly
+for the centres near the centre of one chart. -/
+private lemma exists_abs_chartHeatError_le (p : M) {r : ℝ} (hr : 0 < r)
+    (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
+    {χ : E → ℝ} (hχ : IsChartCutoff r χ) :
+    ∃ cE CE : ℝ, 0 < cE ∧ 0 < CE ∧ ∀ y ∈ Metric.closedBall (extChartAt I p p) r,
+      ∀ s : ℝ, 0 < s → s < 1 → ∀ x ∈ Metric.closedBall (extChartAt I p p) (4 * r),
+        |chartHeatError I p y χ s ((extChartAt I p).symm x)| ≤
+          CE * s ^ (-(1 : ℝ) / 2) * s ^ (-(finrank ℝ E : ℝ) / 2) *
+            Real.exp (-cE * ‖x - y‖ ^ 2 / s) := by
+  set c := extChartAt I p p
+  have hKU : Metric.closedBall c r ⊆ Metric.closedBall c (4 * r) :=
+    Metric.closedBall_subset_closedBall (by linarith)
+  obtain ⟨b, hbc, hlap⟩ := exists_laplaceBeltrami_chart (I := I) (M := M) p
+  obtain ⟨cE, CE, hcE, hCE, hheat⟩ := exists_heat_error_le (e := finBasis ℝ E) (G := chartGram I p)
+    (b := b) (isCompact_closedBall c r) hKU (isCompact_closedBall _ _) (convex_closedBall _ _)
+    (fun y hy ↦ posDef_chartGram (hUt hy))
+    (fun i j ↦ ⟨_, isOpen_extChartAt_target p, hUt, contDiffOn_chartGram i j⟩) (hbc.mono hUt)
+    hχ.contDiff hχ.compactSupport
+  refine ⟨cE, CE, hcE, hCE, fun y hy s hs hs1 x hx ↦ ?_⟩
+  have hyc : ‖y - c‖ ≤ r := by rwa [← dist_eq_norm]
+  have hball : Metric.closedBall y (2 * r) ⊆ Metric.closedBall c (4 * r) :=
+    Metric.closedBall_subset_closedBall' (by rw [dist_eq_norm]; linarith)
+  exact abs_chartHeatError_le hχ (hball.trans hUt) hlap (hUt hx) (hheat y hy s hs hs1.le x hx)
 
 /-- The approximate heat kernels at the points near the centre of one chart, with uniform constants.
 -/
@@ -205,18 +246,13 @@ private lemma exists_approxHeatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C :
   set U := Metric.closedBall c (4 * r)
   have hKU : K ⊆ U := Metric.closedBall_subset_closedBall (by linarith)
   have hKc : IsCompact K := isCompact_closedBall _ _
-  obtain ⟨b, hbc, hlap⟩ := exists_laplaceBeltrami_chart (I := I) (M := M) p
   obtain ⟨χ, hχ⟩ := exists_isChartCutoff (E := E) hr
   -- uniform constants
   obtain ⟨c0, C0, hc0, hC0, hΓ⟩ := exists_gaussian_le (e := finBasis ℝ E) (G := chartGram I p) hKc
     (continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
       (contDiffOn_chartGram i j).continuousOn.mono (hKU.trans hUt))
     fun y hy ↦ posDef_chartGram (hUt (hKU hy))
-  obtain ⟨cE, CE, hcE, hCE, hheat⟩ := exists_heat_error_le (e := finBasis ℝ E) (G := chartGram I p)
-    (b := b) hKc hKU (isCompact_closedBall _ _) (convex_closedBall _ _)
-    (fun y hy ↦ posDef_chartGram (hUt hy))
-    (fun i j ↦ ⟨_, isOpen_extChartAt_target p, hUt, contDiffOn_chartGram i j⟩) (hbc.mono hUt)
-    hχ.contDiff hχ.compactSupport
+  obtain ⟨cE, CE, hcE, hCE, herr⟩ := exists_abs_chartHeatError_le p hr hUt hχ
   obtain ⟨R, m, L, hR0, hm0, hL0, hρR, hm, hρL⟩ := exists_chartDensity_bounds hr hUt
   obtain ⟨A1, hA10, hmom⟩ := exists_integral_norm_mul_le (E := E) hc0 hC0
   have hJ1 := gaussianMass_nonneg (E := E) cE
@@ -231,8 +267,7 @@ private lemma exists_approxHeatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C :
   have hC40 : 0 ≤ C4 := by positivity
   refine ⟨r, hr, C0 + C1 + C2 + C3 + C4, by linarith, fun y hy hyK C' hC' ↦ ?_⟩
   have h := approxHeatAt_chartGaussian (I := I) (p := p) (y := extChartAt I p y) (C' := C') hr hUt
-    hyK hχ
-    hlap hc0 hC0 (hΓ _ hyK) hcE hCE (hheat _ hyK) hR0 hρR hm0 (hm _ hyK) hL0 hρL hA10 hmom
+    hyK hχ hc0 hC0 (hΓ _ hyK) hcE hCE (herr _ hyK) hR0 hρR hm0 (hm _ hyK) hL0 hρL hA10 hmom
     (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
   rw [(extChartAt I p).left_inv hy] at h
   exact ⟨_, _, h⟩

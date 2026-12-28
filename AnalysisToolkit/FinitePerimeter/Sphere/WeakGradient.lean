@@ -41,13 +41,14 @@ local notation "Rot" d:max => unitary (Amb d →L[ℝ] Amb d)
 local notation "haarRot" d:max => TauCeti.haarProb (Rot d)
 
 variable {d : ℕ}
+
 /-- The tangent part `|z|² v - ⟨v, z⟩ z` of a vector. -/
 def sphereTangentPart (u : Amb d → Amb d) (z : Amb d) : Amb d :=
   ‖z‖ ^ 2 • u z - ⟪u z, z⟫_ℝ • z
 
-/-- The tangent part of a smooth field is smooth. -/
-theorem contDiff_sphereTangentPart {u : Amb d → Amb d} (hu : ContDiff ℝ ∞ u) :
-    ContDiff ℝ ∞ (sphereTangentPart u) :=
+/-- The tangent part of a field of class `C^n` is of class `C^n`. -/
+theorem contDiff_sphereTangentPart {n : ℕ∞ω} {u : Amb d → Amb d} (hu : ContDiff ℝ n u) :
+    ContDiff ℝ n (sphereTangentPart u) :=
   ((contDiff_norm_sq ℝ).smul hu).sub ((hu.inner ℝ contDiff_id).smul contDiff_id)
 
 /-- The tangent part at a point of the sphere. -/
@@ -161,41 +162,30 @@ theorem IsSphereWeakGradient.sphereGradEnergy_eq {f : Sph d → ℝ} {G : Sph d 
   rw [hx]
 
 /-- `-∫ ⟨G, φ⟩ ≤ ∫ |G|` if `|φ| ≤ 1` on the sphere. -/
-theorem ofReal_neg_integral_inner_le {G : Sph d → Amb d}
-    (hG : Integrable G (normSphereMeasure d)) {φ : Amb d → Amb d}
+theorem ofReal_neg_integral_inner_le (G : Sph d → Amb d) {φ : Amb d → Amb d}
     (h1 : ∀ x : Sph d, ‖φ x‖ ≤ 1) :
     ENNReal.ofReal (-∫ x, ⟪G x, φ x⟫_ℝ ∂normSphereMeasure d) ≤
       ∫⁻ x, ‖G x‖ₑ ∂normSphereMeasure d := by
-  refine (ENNReal.ofReal_le_ofReal ?_).trans_eq (ofReal_integral_norm_eq_lintegral_eNorm hG)
-  refine (neg_le_abs _).trans ?_
-  rw [← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le hG.norm (Eventually.of_forall fun x ↦ ?_)
-  exact (norm_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (h1 x))
+  refine (Real.ofReal_le_eNorm _).trans ?_
+  rw [eNorm_neg]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [← ofReal_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal
+    ((norm_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (h1 x)))
 
-/-- Smooth tangent fields of norm at most `1` approximate `-G/|G|` for an integrable tangent field
-`G`. -/
-private theorem exists_tendsto_integral_inner_neg_norm {G : Sph d → Amb d}
-    (hG : Integrable G (normSphereMeasure d)) (ht : ∀ x : Sph d, ⟪G x, (x : Amb d)⟫_ℝ = 0) :
-    ∃ φ : ℕ → Amb d → Amb d, (∀ k, ContDiff ℝ ∞ (φ k)) ∧ (∀ k, IsSphereTangent (φ k)) ∧
-      (∀ k (x : Sph d), ‖φ k x‖ ≤ 1) ∧
-      Tendsto (fun k ↦ ∫ x, ⟪G x, φ k x⟫_ℝ ∂normSphereMeasure d) atTop
-        (𝓝 (∫ x, -‖G x‖ ∂normSphereMeasure d)) := by
-  set u : Sph d → Amb d := fun x ↦ -(‖G x‖⁻¹ • G x) with hu
+/-- An integrable field on the sphere is the almost everywhere limit of smooth fields of the
+ambient space. -/
+private theorem exists_contDiff_ae_tendsto_coe {u : Sph d → Amb d}
+    (hu : Integrable u (normSphereMeasure d)) :
+    ∃ g : ℕ → Amb d → Amb d, (∀ k, ContDiff ℝ ∞ (g k)) ∧
+      ∀ᵐ x : Sph d ∂normSphereMeasure d, Tendsto (fun k ↦ g k x) atTop (𝓝 (u x)) := by
   set μ : Measure (Amb d) := (normSphereMeasure d).map Subtype.val with hμ
   set U : Amb d → Amb d := Function.extend Subtype.val u 0
   have hUu : ∀ x : Sph d, U x = u x := fun x ↦ Subtype.val_injective.extend_apply _ _ x
   have hUcomp : U ∘ Subtype.val = u := funext hUu
-  have hu1 : ∀ x, ‖u x‖ ≤ 1 := fun x ↦ by
-    rw [hu]
-    simp only [norm_neg, norm_smul, norm_inv, norm_norm]
-    exact inv_mul_le_one
-  have hum : AEStronglyMeasurable u (normSphereMeasure d) :=
-    (hG.aestronglyMeasurable.norm.aemeasurable.inv.aestronglyMeasurable.smul
-      hG.aestronglyMeasurable).neg
   have hUm : MemLp U 1 μ := by
     refine memLp_one_iff_integrable.2 ?_
-    rw [hμ, measurableEmbedding_coe_sph.integrable_map_iff, hUcomp]
-    exact (integrable_const (1 : ℝ)).mono' hum (Eventually.of_forall hu1)
+    rwa [hμ, measurableEmbedding_coe_sph.integrable_map_iff, hUcomp]
   have happ : ∀ n : ℕ, ∃ g : Amb d → Amb d, HasCompactSupport g ∧ ContDiff ℝ ∞ g ∧
       eLpNorm (U - g) 1 μ ≤ ENNReal.ofReal (1 / (n + 1)) := fun n ↦
     hUm.exist_eLpNorm_sub_le ENNReal.one_ne_top le_rfl (by positivity)
@@ -209,7 +199,29 @@ private theorem exists_tendsto_integral_inner_neg_norm {G : Sph d → Amb d}
   obtain ⟨ns, _, hae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero h0).exists_seq_tendsto_ae
   rw [hμ, measurableEmbedding_coe_sph.ae_map_iff] at hae
-  set φ : ℕ → Amb d → Amb d := fun k ↦ sphereTangentPart (ballRetraction ∘ g (ns k))
+  refine ⟨fun k ↦ g (ns k), fun k ↦ hgs _, ?_⟩
+  filter_upwards [hae] with x hx
+  rwa [hUu] at hx
+
+/-- Smooth tangent fields of norm at most `1` approximate `-G/|G|` for an integrable tangent field
+`G`. -/
+private theorem exists_tendsto_integral_inner_neg_norm {G : Sph d → Amb d}
+    (hG : Integrable G (normSphereMeasure d)) (ht : ∀ x : Sph d, ⟪G x, (x : Amb d)⟫_ℝ = 0) :
+    ∃ φ : ℕ → Amb d → Amb d, (∀ k, ContDiff ℝ ∞ (φ k)) ∧ (∀ k, IsSphereTangent (φ k)) ∧
+      (∀ k (x : Sph d), ‖φ k x‖ ≤ 1) ∧
+      Tendsto (fun k ↦ ∫ x, ⟪G x, φ k x⟫_ℝ ∂normSphereMeasure d) atTop
+        (𝓝 (∫ x, -‖G x‖ ∂normSphereMeasure d)) := by
+  set u : Sph d → Amb d := fun x ↦ -(‖G x‖⁻¹ • G x) with hu
+  have hu1 : ∀ x, ‖u x‖ ≤ 1 := fun x ↦ by
+    rw [hu]
+    simp only [norm_neg, norm_smul, norm_inv, norm_norm]
+    exact inv_mul_le_one
+  have hum : AEStronglyMeasurable u (normSphereMeasure d) :=
+    (hG.aestronglyMeasurable.norm.aemeasurable.inv.aestronglyMeasurable.smul
+      hG.aestronglyMeasurable).neg
+  obtain ⟨g, hgs, hae⟩ := exists_contDiff_ae_tendsto_coe
+    ((integrable_const (1 : ℝ)).mono' hum (Eventually.of_forall hu1))
+  set φ : ℕ → Amb d → Amb d := fun k ↦ sphereTangentPart (ballRetraction ∘ g k)
   have hφs : ∀ k, ContDiff ℝ ∞ (φ k) := fun k ↦
     contDiff_sphereTangentPart (contDiff_ballRetraction.comp (hgs _))
   have htan : ∀ k, IsSphereTangent (φ k) := fun k ↦ isSphereTangent_sphereTangentPart _
@@ -230,8 +242,8 @@ private theorem exists_tendsto_integral_inner_neg_norm {G : Sph d → Amb d}
       exact inv_mul_cancel₀ (norm_ne_zero_iff.2 hGx)
     rw [ballRetraction, this]
     norm_num
-  have hr' : Tendsto (fun k ↦ ballRetraction (g (ns k) x)) atTop (𝓝 (u x)) := by
-    rw [← hr, ← hUu x]
+  have hr' : Tendsto (fun k ↦ ballRetraction (g k x)) atTop (𝓝 (u x)) := by
+    rw [← hr]
     exact (contDiff_ballRetraction.continuous.tendsto _).comp hx
   have hval : -‖G x‖ = ⟪G x, u x⟫_ℝ := by
     rw [hu]
@@ -241,7 +253,7 @@ private theorem exists_tendsto_integral_inner_neg_norm {G : Sph d → Amb d}
     have : ‖G x‖ ≠ 0 := norm_ne_zero_iff.2 hGx
     field_simp
   rw [hval]
-  have : ∀ k, ⟪G x, φ k x⟫_ℝ = ⟪G x, ballRetraction (g (ns k) x)⟫_ℝ := fun k ↦
+  have : ∀ k, ⟪G x, φ k x⟫_ℝ = ⟪G x, ballRetraction (g k x)⟫_ℝ := fun k ↦
     inner_sphereTangentPart (ht x)
   simp only [this]
   exact tendsto_const_nhds.inner hr'
@@ -254,7 +266,7 @@ theorem IsSphereWeakGradient.sphereTotalVariation_eq {f : Sph d → ℝ} {G : Sp
   rw [AnalysisToolkit.sphereTotalVariation_eq]
   refine le_antisymm (iSup_le fun φ ↦ iSup_le fun hφ ↦ iSup_le fun ht ↦ iSup_le fun h1 ↦ ?_) ?_
   · rw [h.integral_mul_sphereDiv φ hφ ht]
-    exact ofReal_neg_integral_inner_le hG h1
+    exact ofReal_neg_integral_inner_le G h1
   obtain ⟨φ, hφs, htan, hφ1, hlim⟩ := exists_tendsto_integral_inner_neg_norm hG h.inner_eq_zero
   have hlim' : Tendsto (fun k ↦ ENNReal.ofReal
       (∫ x, f x * sphereDiv (φ k) x ∂normSphereMeasure d)) atTop
@@ -267,6 +279,5 @@ theorem IsSphereWeakGradient.sphereTotalVariation_eq {f : Sph d → ℝ} {G : Sp
   exact le_of_tendsto' hlim' fun k ↦
     le_iSup_of_le (φ k) <| le_iSup_of_le (hφs k) <| le_iSup_of_le (htan k) <|
       le_iSup_of_le (hφ1 k) le_rfl
-
 
 end AnalysisToolkit

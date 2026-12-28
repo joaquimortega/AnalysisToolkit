@@ -20,20 +20,17 @@ the double integrals `∫∫ |f x - f y|^p / |x - y|^p ϱ i |x - y|` tend to `K_
 
 ## Main results
 
-* `interaction_le_of_contDiff`, `interaction_le_gradEnergy`, `interaction_le_totalVariationOn`: the
-  upper bounds.
-* `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: the lower bound for a differentiable
-  function.
+* `interaction_le_gradEnergy`, `interaction_le_of_differentiable`,
+  `interaction_le_totalVariationOn`: the upper bounds.
+* `lintegral_eNorm_fderiv_rpow_le_liminf_interaction`: the lower bound with the pointwise
+  derivative.
 * `tendsto_lintegral_ofReal_abs_inner_sub_rpow`: truncated means on the sphere.
 * `tendsto_interaction_of_isRadialMollifier`, `tendsto_interaction_one_of_isRadialMollifier`.
 
 The upper bound is proved for smooth functions (Jensen's inequality, Fubini, polar coordinates) and
-passes to the mollifications; the lower bound for differentiable functions follows from Fatou's
-lemma.
-
-Fatou's lemma is the reason for the hypothesis that the filter of the mollifiers is countably
-generated in the lower bound and in the limit theorems. It is presumably not needed, but this is not
-proved here.
+passes to the mollifications; the lower bound at the points of differentiability passes to the
+integral by Fatou's lemma. The mollifiers are along any filter; for Fatou's lemma it is replaced by
+one that is countably generated.
 
 **Provenance.** MR4805837, `LinearStatistics/NormRepresentation.lean` (same author, Apache-2.0).
 -/
@@ -53,7 +50,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma eNorm_gradient_eq (F : E → ℝ) (x : E) : ‖gradient F x‖ₑ = ‖fderiv ℝ F x‖ₑ := by
-  rw [← ofReal_norm, ← ofReal_norm, gradient, LinearIsometryEquiv.norm_map]
+  rw [← ofReal_norm, norm_gradient_eq_norm_fderiv, ofReal_norm]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_gradient_of_contDiff {F : E → ℝ} (hF : ContDiff ℝ 1 F) :
@@ -76,11 +73,10 @@ private lemma lintegral_radial_mul_inner [Nontrivial E] {p : ℝ} (hp : 0 < p) {
       (∫⁻ h : E, g ‖h‖) *
         (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖v‖ₑ ^ p) := by
   rw [lintegral_comp_norm_mul_comp_direction hg (F := fun w : E ↦ ‖⟪v, w⟫_ℝ‖ₑ ^ p) (by fun_prop),
-    lintegral_eNorm_inner_rpow hp.le v]
+    lintegral_eNorm_inner_rpow (by linarith) v]
 
-/-- The upper bound for a `C¹` function, with its derivative in the place of the weak one:
-`∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`. -/
-theorem interaction_le_of_contDiff {F : E → ℝ} (hF : ContDiff ℝ 1 F) {p : ℝ} (hp : 1 ≤ p)
+/-- The upper bound for a `C¹` function. -/
+private lemma interaction_le_of_contDiff {F : E → ℝ} (hF : ContDiff ℝ 1 F) {p : ℝ} (hp : 1 ≤ p)
     {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     interaction p (fun x y ↦ g (dist x y)) F ≤
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * (∫⁻ x : E, g ‖x‖) *
@@ -140,29 +136,77 @@ private lemma interaction_of_subsingleton [Subsingleton E] {p : ℝ} (hp : 0 < p
   simp [interaction, h _ 0, ENNReal.zero_rpow_of_pos hp]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A sequence of smooth bumps with radii tending to zero and bounded eccentricity. -/
-private lemma exists_contDiffBump_seq : ∃ φ : ℕ → ContDiffBump (0 : E),
-    Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0) ∧ ∀ᶠ n in atTop, (φ n).rOut ≤ 2 * (φ n).rIn := by
+/-- A sequence of smooth bumps with radii tending to zero. -/
+private lemma exists_contDiffBump_seq :
+    ∃ φ : ℕ → ContDiffBump (0 : E), Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0) := by
   refine ⟨fun n ↦ ⟨1 / (2 * (n + 1)), 1 / (n + 1), by positivity, ?_⟩,
-    tendsto_one_div_add_atTop_nhds_zero_nat, .of_forall fun n ↦ le_of_eq (by field_simp)⟩
+    tendsto_one_div_add_atTop_nhds_zero_nat⟩
   exact one_div_lt_one_div_of_lt (by positivity) (by linarith [n.cast_nonneg (α := ℝ)])
 
-/-- The double integral of a locally integrable function with a radial weight is at most
-`K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`. -/
-theorem interaction_le_gradEnergy {f : E → ℝ} (hf : LocallyIntegrable f) {p : ℝ} (hp : 1 ≤ p)
-    {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+/-- The upper bound for a function of infinite energy: a radial weight of mass zero gives the double
+integral zero. -/
+private lemma interaction_le_mul_top [Nontrivial E] (f : E → ℝ) {p : ℝ} (hp : 1 ≤ p) {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g) :
+    interaction p (fun x y ↦ g (dist x y)) f ≤
+      ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * (∫⁻ x : E, g ‖x‖) * ⊤ := by
+  rcases eq_or_ne (∫⁻ x : E, g ‖x‖) 0 with h0 | h0
+  swap
+  · have hK := bbmConst_pos (Module.finrank_pos (R := ℝ) (M := E)) (by linarith : -1 < p)
+    rw [ENNReal.mul_top (mul_ne_zero (ENNReal.ofReal_pos.2 hK).ne' h0)]
+    exact le_top
+  have h : ∀ᵐ x : E, g ‖x‖ = 0 := (lintegral_eq_zero_iff (hg.comp measurable_norm)).1 h0
+  refine le_of_eq_of_le ?_ zero_le
+  rw [interaction_radial_eq]
+  refine lintegral_eq_zero_of_ae_eq_zero (.of_forall fun x ↦ lintegral_eq_zero_of_ae_eq_zero ?_)
+  filter_upwards [h] with y hy
+  simp [hy]
+
+/-- The double integral of a function with a radial weight is at most
+`K_{d,p} (∫ g ‖x‖ dx) ∫ ‖Df‖^p`. The energy is `∞` if `f` is not locally integrable. -/
+theorem interaction_le_gradEnergy (f : E → ℝ) {p : ℝ} (hp : 1 ≤ p) {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g) :
     interaction p (fun x y ↦ g (dist x y)) f ≤
       ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * (∫⁻ x : E, g ‖x‖) * gradEnergy p f := by
   rcases subsingleton_or_nontrivial E with _ | _
   · simp [interaction_of_subsingleton (zero_lt_one.trans_le hp)]
-  obtain ⟨φ, hφ, hκ⟩ := exists_contDiffBump_seq (E := E)
-  refine (interaction_le_liminf_normed_convolution hφ hκ hf p hg).trans
+  by_cases hf : LocallyIntegrable f
+  swap
+  · have htop : gradEnergy p f = ⊤ := by
+      refine iInf₂_eq_top.2 fun U hU ↦ (hf ?_).elim
+      exact locallyIntegrableOn_univ.1 (by simpa using hU.locallyIntegrableOn)
+    rw [htop]
+    exact interaction_le_mul_top f hp hg
+  obtain ⟨φ, hφ⟩ := exists_contDiffBump_seq (E := E)
+  refine (interaction_le_liminf_normed_convolution hφ hf p hg).trans
     (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_))
   have hF : ContDiff ℝ 1 ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f) :=
     (φ n).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (φ n).contDiff_normed hf
   refine (interaction_le_of_contDiff hF hp hg).trans ?_
   gcongr
   exact lintegral_eNorm_fderiv_normed_convolution_rpow_le (φ n) hp
+
+/-- The upper bound for a differentiable function, with its derivative in the place of the weak one:
+`∬ |F(x)-F(y)|^p / |x-y|^p g(|x-y|) ≤ K_{d,p} (∫ g(|x|) dx) ∫ |∇F|^p`. -/
+theorem interaction_le_of_differentiable {F : E → ℝ} (hF : Differentiable ℝ F) {p : ℝ}
+    (hp : 1 ≤ p) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    interaction p (fun x y ↦ g (dist x y)) F ≤
+      ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * (∫⁻ x : E, g ‖x‖) *
+        ∫⁻ x, ‖fderiv ℝ F x‖ₑ ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  rcases subsingleton_or_nontrivial E with _ | _
+  · simp [interaction_of_subsingleton hp0]
+  by_cases htop : ∫⁻ x, ‖fderiv ℝ F x‖ₑ ^ p = ⊤
+  · rw [htop]
+    exact interaction_le_mul_top F hp hg
+  have hD : MemLp (fderiv ℝ F) (ENNReal.ofReal p) := by
+    rw [memLp_iff_eLpNorm_of_ne_zero (by simpa using hp0),
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by simpa using hp0) ENNReal.ofReal_ne_top
+        (measurable_fderiv ℝ F).aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le]
+    exact lt_top_iff_ne_top.2 htop
+  have hw : HasWeakFDerivOn volume ⊤ F (fderiv ℝ F) := hasWeakFDerivOn_of_differentiableOn
+    ((hD.locallyIntegrable (ENNReal.one_le_ofReal.2 hp)).locallyIntegrableOn _) fun x _ ↦ hF x
+  rw [← hw.gradEnergy_eq]
+  exact interaction_le_gradEnergy F hp hg
 
 /-- The bound for `p = 1` with the total variation. -/
 theorem interaction_le_totalVariationOn {f : E → ℝ} (hf : LocallyIntegrable f) {g : ℝ → ℝ≥0∞}
@@ -172,8 +216,8 @@ theorem interaction_le_totalVariationOn {f : E → ℝ} (hf : LocallyIntegrable 
         totalVariationOn volume ⊤ f := by
   rcases subsingleton_or_nontrivial E with _ | _
   · simp [interaction_of_subsingleton one_pos]
-  obtain ⟨φ, hφ, hκ⟩ := exists_contDiffBump_seq (E := E)
-  refine (interaction_le_liminf_normed_convolution hφ hκ hf 1 hg).trans
+  obtain ⟨φ, hφ⟩ := exists_contDiffBump_seq (E := E)
+  refine (interaction_le_liminf_normed_convolution hφ hf 1 hg).trans
     (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_))
   have hF : ContDiff ℝ 1 ((φ n).normed volume ⋆[lsmul ℝ ℝ, volume] f) :=
     (φ n).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (φ n).contDiff_normed hf
@@ -206,7 +250,7 @@ theorem tendsto_lintegral_ofReal_abs_inner_sub_rpow {p : ℝ} (hp : 0 ≤ p) (v 
   · have : IsEmpty (Metric.sphere (0 : E) 1) :=
       ⟨fun x ↦ by have := x.property; simp [Subsingleton.elim (x : E) 0] at this⟩
     simp [Module.finrank_zero_of_subsingleton]
-  rw [← lintegral_eNorm_inner_rpow hp v]
+  rw [← lintegral_eNorm_inner_rpow (by linarith) v]
   refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ ‖v‖ₑ ^ p)
     (.of_forall fun η ↦ by fun_prop) ?_ ?_ (ae_of_all _ fun ξ ↦ ?_)
   · filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
@@ -280,31 +324,52 @@ private lemma ofReal_le_liminf_lintegral [Nontrivial E] {F : E → ℝ} {x v : E
   rw [one_mul] at hlim
   exact hlim.liminf_eq.ge.trans (liminf_le_liminf (.of_forall hle))
 
-/-- The lower bound for a differentiable function and `0 < p`:
-`K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`. -/
-theorem lintegral_eNorm_fderiv_rpow_le_liminf_interaction [l.IsCountablyGenerated] {F : E → ℝ}
-    (hF : Differentiable ℝ F) {p : ℝ} (hp : 0 < p) {ϱ : ι → ℝ → ℝ≥0∞}
+/-- Radial mollifiers along a filter are radial mollifiers along a coarser filter that is countably
+generated: the conditions are on the mass and on the masses outside the balls of radius
+`1 / (n + 1)`. -/
+private lemma exists_isCountablyGenerated {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsRadialMollifier E l ϱ) :
+    ∃ l' : Filter ι, l ≤ l' ∧ l'.IsCountablyGenerated ∧ IsRadialMollifier E l' ϱ := by
+  refine ⟨comap (fun i ↦ ∫⁻ x : E, ϱ i ‖x‖) (𝓝 1) ⊓ ⨅ n : ℕ,
+      comap (fun i ↦ ∫⁻ x in (Metric.ball (0 : E) (1 / (n + 1)))ᶜ, ϱ i ‖x‖) (𝓝 0),
+    le_inf hϱ.tendsto_lintegral.le_comap (le_iInf fun n ↦
+      (hϱ.tendsto_compl_ball _ (by positivity)).le_comap), inferInstance, hϱ.measurable,
+    tendsto_comap.mono_left inf_le_left, fun δ hδ ↦ ?_⟩
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_comap.mono_left (inf_le_right.trans (iInf_le _ n))) (fun _ ↦ zero_le) fun i ↦ ?_
+  exact lintegral_mono_set (compl_subset_compl.2 (Metric.ball_subset_ball hn.le))
+
+/-- The lower bound for a measurable function and `0 < p`:
+`K_{d,p} ∫ ‖DF‖^p ≤ liminf ∫∫ |F x - F y|^p / |x - y|^p ϱ i |x - y|`. Here `DF` is the pointwise
+derivative, which is `0` where `F` is not differentiable. -/
+theorem lintegral_eNorm_fderiv_rpow_le_liminf_interaction {F : E → ℝ}
+    (hF : Measurable F) {p : ℝ} (hp : 0 < p) {ϱ : ι → ℝ → ℝ≥0∞}
     (hϱ : IsRadialMollifier E l ϱ) :
     ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ∫⁻ x, ‖fderiv ℝ F x‖ₑ ^ p ≤
       liminf (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) F) l := by
   rcases subsingleton_or_nontrivial E with _ | _
   · simp [Module.finrank_zero_of_subsingleton]
+  -- Fatou's lemma needs a countably generated filter
+  obtain ⟨l', hl, _, hϱ'⟩ := exists_isCountablyGenerated hϱ
+  refine le_trans ?_ (liminf_le_liminf_of_le hl)
   simp only [← eNorm_gradient_eq]
   have hgr : Measurable (gradient F) :=
     (InnerProductSpace.toDual ℝ E).symm.continuous.measurable.comp (measurable_fderiv ℝ F)
-  have hFm : Measurable F := hF.continuous.measurable
   set I : ι → E → ℝ≥0∞ := fun i x ↦ ∫⁻ h : E, ‖F x - F (x + h)‖ₑ ^ p / ‖h‖ₑ ^ p * ϱ i ‖h‖
   have hIm (i : ι) : Measurable (I i) := by
     refine Measurable.lintegral_prod_right' (f := fun q : E × E ↦
       ‖F q.1 - F (q.1 + q.2)‖ₑ ^ p / ‖q.2‖ₑ ^ p * ϱ i ‖q.2‖) ?_
-    exact ((((hFm.comp measurable_fst).sub (hFm.comp
+    exact ((((hF.comp measurable_fst).sub (hF.comp
       (measurable_fst.add measurable_snd))).eNorm.pow_const p).div
       (measurable_snd.eNorm.pow_const p)).mul ((hϱ.measurable i).comp measurable_snd.norm)
   have key (x : E) : ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * ‖gradient F x‖ₑ ^ p ≤
-      liminf (fun i ↦ I i x) l := by
+      liminf (fun i ↦ I i x) l' := by
+    by_cases hx : DifferentiableAt ℝ F x
+    swap
+    · simp [gradient_eq_zero_of_not_differentiableAt hx, ENNReal.zero_rpow_of_pos hp]
     refine le_of_tendsto (tendsto_lintegral_ofReal_abs_inner_sub_rpow hp.le (gradient F x)) ?_
     filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-    exact ofReal_le_liminf_lintegral (hF x).hasGradientAt hp hϱ hη
+    exact ofReal_le_liminf_lintegral hx.hasGradientAt hp hϱ' hη
   simp only [interaction_radial_eq]
   rw [← lintegral_const_mul _ (hgr.eNorm.pow_const p)]
   exact (lintegral_mono key).trans (lintegral_liminf_le' fun i ↦ (hIm i).aemeasurable)
@@ -343,7 +408,7 @@ private lemma tendsto_interaction_of_approx [Nontrivial E] {p : ℝ} (hp : 1 ≤
 /-- **Theorem of Bourgain, Brezis and Mironescu** on a Euclidean space, `1 < p < ∞`: for radial
 mollifiers the double integrals tend to `K_{d,p} ∫ ‖Df‖^p`. The limit is `∞` if `f` has no weak
 derivative in `L^p`. -/
-theorem tendsto_interaction_of_isRadialMollifier [l.IsCountablyGenerated] {f : E → ℝ}
+theorem tendsto_interaction_of_isRadialMollifier {f : E → ℝ}
     (hf : LocallyIntegrable f) {p : ℝ} (hp : 1 < p) {ϱ : ι → ℝ → ℝ≥0∞}
     (hϱ : IsRadialMollifier E l ϱ) :
     Tendsto (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) f) l
@@ -352,30 +417,30 @@ theorem tendsto_interaction_of_isRadialMollifier [l.IsCountablyGenerated] {f : E
   · simp only [interaction_of_subsingleton (zero_lt_one.trans hp),
       Module.finrank_zero_of_subsingleton, bbmConst_zero_left, ENNReal.ofReal_zero, zero_mul]
     exact tendsto_const_nhds
-  obtain ⟨φ, hφ, -⟩ := exists_contDiffBump_seq (E := E)
+  obtain ⟨φ, hφ⟩ := exists_contDiffBump_seq (E := E)
   refine tendsto_interaction_of_approx hp.le hf hϱ
     (gradEnergy_le_liminf_normed_convolution hφ hf hp)
     (fun n ↦ lintegral_eNorm_fderiv_rpow_le_liminf_interaction ?_ (zero_lt_one.trans hp) hϱ)
-    fun i ↦ interaction_le_gradEnergy hf hp.le (hϱ.measurable i)
+    fun i ↦ interaction_le_gradEnergy f hp.le (hϱ.measurable i)
   exact ((φ n).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (n := 1)
-    (φ n).contDiff_normed hf).differentiable one_ne_zero
+    (φ n).contDiff_normed hf).continuous.measurable
 
 /-- **Theorem of Dávila** on a Euclidean space: for radial mollifiers and `p = 1` the double
 integrals of a locally integrable `f` tend to `K_{d,1}` times the total variation of `f`, which may
 be `∞`. -/
-theorem tendsto_interaction_one_of_isRadialMollifier [l.IsCountablyGenerated] {f : E → ℝ}
+theorem tendsto_interaction_one_of_isRadialMollifier {f : E → ℝ}
     (hf : LocallyIntegrable f) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsRadialMollifier E l ϱ) :
     Tendsto (fun i ↦ interaction 1 (fun x y ↦ ϱ i (dist x y)) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) := by
   rcases subsingleton_or_nontrivial E with _ | _
   · simp only [interaction_of_subsingleton one_pos, totalVariationOn_of_subsingleton, mul_zero]
     exact tendsto_const_nhds
-  obtain ⟨φ, hφ, -⟩ := exists_contDiffBump_seq (E := E)
+  obtain ⟨φ, hφ⟩ := exists_contDiffBump_seq (E := E)
   refine tendsto_interaction_of_approx (φ := φ) le_rfl hf hϱ
     (TauCeti.tendsto_lintegral_enorm_fderiv_normed_convolution hφ hf).liminf_eq.ge
     (fun n ↦ ?_) fun i ↦ interaction_le_totalVariationOn hf (hϱ.measurable i)
   simpa only [ENNReal.rpow_one] using lintegral_eNorm_fderiv_rpow_le_liminf_interaction
     (((φ n).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (n := 1)
-      (φ n).contDiff_normed hf).differentiable one_ne_zero) one_pos hϱ
+      (φ n).contDiff_normed hf).continuous.measurable) one_pos hϱ
 
 end AnalysisToolkit

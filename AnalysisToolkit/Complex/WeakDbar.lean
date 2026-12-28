@@ -140,25 +140,30 @@ private theorem integral_mul_dbar_cplx {hΩ : IsOpen Ω} (hu : LocallyIntegrable
   simp only [e, hl]
   rw [integral_const_mul, integral_add (hv 1) hI, integral_const_mul]
 
+/-- For a real test function the weak equation `∂̄u = g` in the form of this file is the one in
+the form of Tau Ceti. -/
+private theorem integral_mul_dbar_cplx_eq_iff {hΩ : IsOpen Ω} (hu : LocallyIntegrableOn u Ω)
+    (φ : 𝓓((⟨Ω, hΩ⟩ : Opens ℂ), ℝ)) :
+    (∫ z, u z * dbar (cplx φ) z = -∫ z, g z * cplx φ z) ↔
+      (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z) +
+          I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u z) =
+        -(2 : ℂ) • ∫ z, (φ : ℂ → ℝ) z • g z := by
+  have e : (fun z ↦ g z * cplx φ z) = fun z ↦ (φ : ℂ → ℝ) z • g z := by
+    ext z
+    rw [real_smul, mul_comm, cplx]
+  rw [integral_mul_dbar_cplx hu φ, e]
+  simp only [smul_eq_mul]
+  constructor <;> intro h
+  · linear_combination 2 * h
+  · linear_combination (1 / 2 : ℂ) * h
+
 /-- On an open set, `IsWeakDbarSol` is Tau Ceti's weak equation `HasWeakConjWirtingerDerivOn` for
 Lebesgue measure. -/
 theorem isWeakDbarSol_iff_hasWeakConjWirtingerDerivOn (hΩ : IsOpen Ω) :
     IsWeakDbarSol Ω u g ↔ TauCeti.HasWeakConjWirtingerDerivOn volume ⟨Ω, hΩ⟩ u g := by
   -- the two identities agree for every real test function
-  have real : LocallyIntegrableOn u Ω → ∀ φ : 𝓓((⟨Ω, hΩ⟩ : Opens ℂ), ℝ),
-      ((∫ z, u z * dbar (cplx φ) z = -∫ z, g z * cplx φ z) ↔
-        (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z) +
-            I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u z) =
-          -(2 : ℂ) • ∫ z, (φ : ℂ → ℝ) z • g z) := by
-    intro hu φ
-    have e : (fun z ↦ g z * cplx φ z) = fun z ↦ (φ : ℂ → ℝ) z • g z := by
-      ext z
-      rw [real_smul, mul_comm, cplx]
-    rw [integral_mul_dbar_cplx hu φ, e]
-    simp only [smul_eq_mul]
-    constructor <;> intro h
-    · linear_combination 2 * h
-    · linear_combination (1 / 2 : ℂ) * h
+  have real (hu : LocallyIntegrableOn u Ω) (φ : 𝓓((⟨Ω, hΩ⟩ : Opens ℂ), ℝ)) :=
+    integral_mul_dbar_cplx_eq_iff (g := g) hu φ
   rw [TauCeti.hasWeakConjWirtingerDerivOn_iff]
   constructor
   · intro h

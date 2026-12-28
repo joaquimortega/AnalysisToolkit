@@ -129,6 +129,43 @@ private lemma IsWeakRadialMollifier.isRadialMollifier {p : ℝ} (hp : 0 ≤ p) {
       simpa using ENNReal.div_le_div_left h1 (ϱ i ‖x‖)
     · exact zero_le
 
+/-- A double integral with a radial weight is the one with the weight truncated at distance one,
+plus the double integral with the rest of the weight. -/
+private lemma interaction_eq_truncation_add (p : ℝ) {f : E → ℝ} (hf : Measurable f) {ϱ : ℝ → ℝ≥0∞}
+    (hϱ : Measurable ϱ) :
+    interaction p (fun x y ↦ ϱ (dist x y)) f =
+      interaction p (fun x y ↦ (Iio 1).indicator ϱ (dist x y)) f +
+        ∫⁻ x, ∫⁻ y, ‖f x - f y‖ₑ ^ p *
+          (Metric.ball (0 : E) 1)ᶜ.indicator (fun h ↦ ϱ ‖h‖ / ‖h‖ₑ ^ p) (x - y) := by
+  have hm : Measurable (Function.uncurry fun x y : E ↦
+      ‖f x - f y‖ₑ ^ p / edist x y ^ p * (Iio 1).indicator ϱ (dist x y)) :=
+    ((((hf.comp measurable_fst).sub (hf.comp measurable_snd)).eNorm.pow_const p).div
+      ((measurable_fst.edist measurable_snd).pow_const p)).mul
+      ((hϱ.indicator measurableSet_Iio).comp (measurable_fst.dist measurable_snd))
+  have hmi : Measurable fun x : E ↦
+      ∫⁻ y, ‖f x - f y‖ₑ ^ p / edist x y ^ p * (Iio 1).indicator ϱ (dist x y) :=
+    hm.lintegral_prod_right'
+  unfold interaction
+  beta_reduce
+  rw [← lintegral_add_left hmi]
+  refine lintegral_congr fun x ↦ ?_
+  have hmx : Measurable fun y : E ↦
+      ‖f x - f y‖ₑ ^ p / edist x y ^ p * (Iio 1).indicator ϱ (dist x y) := hm.of_uncurry_left
+  rw [← lintegral_add_left hmx]
+  refine lintegral_congr fun y ↦ ?_
+  have hd : ‖x - y‖ₑ = edist x y := by
+    rw [edist_dist, dist_eq_norm, ofReal_norm]
+  have hmem : x - y ∈ Metric.ball (0 : E) 1 ↔ dist x y < 1 := by
+    rw [mem_ball_zero_iff, dist_eq_norm]
+  by_cases h : dist x y < 1
+  · have h' : x - y ∉ (Metric.ball (0 : E) 1)ᶜ := not_not_intro (hmem.2 h)
+    simp only [indicator_of_notMem h', indicator_of_mem (show dist x y ∈ Iio 1 from h),
+      mul_zero, add_zero]
+  · have h' : x - y ∈ (Metric.ball (0 : E) 1)ᶜ := mt hmem.1 h
+    simp only [indicator_of_mem h', indicator_of_notMem (show dist x y ∉ Iio 1 from h),
+      mul_zero, zero_add, ← dist_eq_norm, hd, div_eq_mul_inv]
+    ring
+
 /-- The norm representation for weak radial mollifiers, from the one for radial mollifiers. -/
 private lemma tendsto_interaction_of_weak_of_forall {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
     (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ)
@@ -166,44 +203,16 @@ private lemma tendsto_interaction_of_weak_of_forall {p : ℝ} (hp : 1 ≤ p) {f 
     simp only [hW, lintegral_indicator measurableSet_ball.compl]
     exact hϱ.tendsto_compl_ball 1 one_pos
   have hsplit (i : ι) : interaction p (fun x y ↦ ϱ i (dist x y)) f' =
-      interaction p (fun x y ↦ ψ i (dist x y)) f' + R i := by
-    have hm : Measurable (Function.uncurry fun x y : E ↦
-        ‖f' x - f' y‖ₑ ^ p / edist x y ^ p * ψ i (dist x y)) :=
-      ((((hfm.comp measurable_fst).sub (hfm.comp measurable_snd)).eNorm.pow_const p).div
-        ((measurable_fst.edist measurable_snd).pow_const p)).mul
-        ((hψ.measurable i).comp (measurable_fst.dist measurable_snd))
-    have hmi : Measurable fun x : E ↦
-        ∫⁻ y, ‖f' x - f' y‖ₑ ^ p / edist x y ^ p * ψ i (dist x y) := hm.lintegral_prod_right'
-    unfold interaction R
-    beta_reduce
-    rw [← lintegral_add_left hmi]
-    refine lintegral_congr fun x ↦ ?_
-    have hmx : Measurable fun y : E ↦
-        ‖f' x - f' y‖ₑ ^ p / edist x y ^ p * ψ i (dist x y) := hm.of_uncurry_left
-    rw [← lintegral_add_left hmx]
-    refine lintegral_congr fun y ↦ ?_
-    have hd : ‖x - y‖ₑ = edist x y := by
-      rw [edist_dist, dist_eq_norm, ofReal_norm]
-    have hmem : x - y ∈ Metric.ball (0 : E) 1 ↔ dist x y < 1 := by
-      rw [mem_ball_zero_iff, dist_eq_norm]
-    by_cases h : dist x y < 1
-    · have h' : x - y ∉ (Metric.ball (0 : E) 1)ᶜ := not_not_intro (hmem.2 h)
-      simp only [ψ, W, indicator_of_notMem h', indicator_of_mem (show dist x y ∈ Iio 1 from h),
-        mul_zero, add_zero]
-    · have h' : x - y ∈ (Metric.ball (0 : E) 1)ᶜ := mt hmem.1 h
-      simp only [ψ, W, indicator_of_mem h', indicator_of_notMem (show dist x y ∉ Iio 1 from h),
-        mul_zero, zero_add, ← dist_eq_norm, hd, div_eq_mul_inv]
-      ring
+      interaction p (fun x y ↦ ψ i (dist x y)) f' + R i :=
+    interaction_eq_truncation_add p hfm (hϱ.measurable i)
   have h := (hL ψ hψ).add hR
   rw [add_zero] at h
   exact h.congr fun i ↦ (hsplit i).symm
 
 /-- The theorem of Bourgain, Brezis and Mironescu for `f ∈ L^p`, `1 < p < ∞`, and weak radial
 mollifiers, which need not be integrable at infinity. -/
-theorem tendsto_interaction_of_isWeakRadialMollifier [l.IsCountablyGenerated]
-    {p : ℝ} (hp : 1 < p)
-    {f : E → ℝ} (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞}
-    (hϱ : IsWeakRadialMollifier E l p ϱ) :
+theorem tendsto_interaction_of_isWeakRadialMollifier {p : ℝ} (hp : 1 < p) {f : E → ℝ}
+    (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ) :
     Tendsto (fun i ↦ interaction p (fun x y ↦ ϱ i (dist x y)) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) p) * gradEnergy p f)) :=
   tendsto_interaction_of_weak_of_forall hp.le hf hϱ fun _ hψ ↦
@@ -212,9 +221,8 @@ theorem tendsto_interaction_of_isWeakRadialMollifier [l.IsCountablyGenerated]
 
 /-- The theorem of Dávila for `f ∈ L¹` and weak radial mollifiers, which need not be integrable at
 infinity. -/
-theorem tendsto_interaction_one_of_isWeakRadialMollifier
-    [l.IsCountablyGenerated] {f : E → ℝ}
-    (hf : Integrable f) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l 1 ϱ) :
+theorem tendsto_interaction_one_of_isWeakRadialMollifier {f : E → ℝ} (hf : Integrable f)
+    {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l 1 ϱ) :
     Tendsto (fun i ↦ interaction 1 (fun x y ↦ ϱ i (dist x y)) f) l
       (𝓝 (ENNReal.ofReal (bbmConst (Module.finrank ℝ E) 1) * totalVariationOn volume ⊤ f)) :=
   tendsto_interaction_of_weak_of_forall le_rfl

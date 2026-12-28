@@ -84,9 +84,9 @@ theorem measure_ball_le_pow_dist_of_doubling (h : IsDoubling μ D) {m : ℕ} (hm
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two,
     ENNReal.ofReal_ofNat] at this
 
-/-- **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against an s-finite
+/-- **The integral of the polynomial kernel** `(1 + dist u v / s) ^ (-m)` against a
 doubling measure with constant `D` is at most `(1 + 2 D) μ (ball v s)`, if `2 D ≤ 2 ^ m`. -/
-theorem lintegral_one_add_dist_div_pow_le [SFinite μ] [OpensMeasurableSpace X]
+theorem lintegral_one_add_dist_div_pow_le [OpensMeasurableSpace X]
     (h : IsDoubling μ D) {m : ℕ} (hm : 2 * D ≤ 2 ^ m) (v : X) {s : ℝ} (hs : 0 < s) :
     ∫⁻ u, ENNReal.ofReal (((1 + dist u v / s) ^ m)⁻¹) ∂μ ≤ (1 + 2 * D) * μ (ball v s) := by
   have hq : 2 * (D : ℝ≥0∞) ≤ 2 ^ (m : ℝ) := by

@@ -112,6 +112,67 @@ theorem integrable_norm_sub_sq [SFinite μ] (hK : IsProjectionKernel μ K)
         mul_le_mul_of_nonneg_right h (sq_nonneg _)
     _ = 2 * (‖f p.1‖ ^ 2 * ‖K p.1 p.2‖ ^ 2 + ‖f p.2‖ ^ 2 * ‖K p.1 p.2‖ ^ 2) := by ring
 
+/-- If `∬ |f(x) - f(y)|² |K(x, y)|² < ∞`, then `∫ |f(x)|² |K(x, y)|² dμ(x) < ∞` for almost every
+`y`. -/
+private theorem ae_integrable_norm_sq_mul_norm_sq [SFinite μ] (hK : IsProjectionKernel μ K)
+    (hf : AEStronglyMeasurable f μ)
+    (hi : Integrable (fun p : X × X ↦ ‖f p.1 - f p.2‖ ^ 2 * ‖K p.1 p.2‖ ^ 2) (μ.prod μ)) :
+    ∀ᵐ y ∂μ, Integrable (fun x ↦ ‖f x‖ ^ 2 * ‖K x y‖ ^ 2) μ := by
+  have hKm : Measurable fun p : X × X ↦ K p.1 p.2 := hK.measurable
+  filter_upwards [hi.prod_left_ae] with y hy
+  have hKy : AEStronglyMeasurable (fun x ↦ ‖K x y‖ ^ 2) μ :=
+    ((hKm.comp (measurable_id.prodMk measurable_const)).norm.pow_const 2).aestronglyMeasurable
+  have h0 : Integrable (fun x ↦ ‖K x y‖ ^ 2) μ :=
+    (hK.memLp_left y).integrable_norm_pow two_ne_zero
+  refine ((hy.add (h0.const_mul (‖f y‖ ^ 2))).const_mul 2).mono' ((hf.norm.pow 2).mul hKy)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  have h1 : ‖f x‖ ≤ ‖f x - f y‖ + ‖f y‖ := by
+    simpa using norm_add_le (f x - f y) (f y)
+  have h2 : ‖f x‖ ^ 2 ≤ 2 * (‖f x - f y‖ ^ 2 + ‖f y‖ ^ 2) :=
+    (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans add_sq_le
+  calc ‖f x‖ ^ 2 * ‖K x y‖ ^ 2
+      ≤ 2 * (‖f x - f y‖ ^ 2 + ‖f y‖ ^ 2) * ‖K x y‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right h2 (sq_nonneg _)
+    _ = 2 * (‖f x - f y‖ ^ 2 * ‖K x y‖ ^ 2 + ‖f y‖ ^ 2 * ‖K x y‖ ^ 2) := by ring
+
+/-- A subspace of coefficient vectors which contains `(conj φᵢ(y))ᵢ` for almost every `y`, where
+the `φᵢ` are orthonormal in `L²`, is the whole space. -/
+private theorem eq_top_of_ae_star_mem {ι : Type*} [Finite ι] [DecidableEq ι] {φ : ι → X → ℂ}
+    (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (ho : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    (W : Submodule ℂ (ι → ℂ)) (hW : ∀ᵐ y ∂μ, (fun i ↦ star (φ i y)) ∈ W) : W = ⊤ := by
+  have := Fintype.ofFinite ι
+  by_contra hne
+  obtain ⟨ψ, hψ, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
+  set c : ι → ℂ := fun i ↦ ψ (Pi.single i 1) with hc
+  have hψc (w : ι → ℂ) : ψ w = ∑ i, w i * c i := by
+    conv_lhs => rw [pi_eq_sum_univ' w]
+    simp only [map_sum, map_smul, smul_eq_mul, hc]
+  have h0 : ∀ᵐ y ∂μ, ∑ i, φ i y * star (c i) = 0 := by
+    filter_upwards [hW] with y hy
+    have h : ψ (fun i ↦ star (φ i y)) = 0 := hker hy
+    have h' := congrArg star h
+    rw [hψc, star_sum, star_zero] at h'
+    simpa only [star_mul', star_star] using h'
+  refine hψ (LinearMap.ext fun w ↦ ?_)
+  have hcj (j : ι) : star (c j) = 0 := by
+    have hint (i : ι) : Integrable (fun x ↦ star (c i) * (φ i x * star (φ j x))) μ :=
+      ((hφ i).integrable_mul (hφ j).star).const_mul _
+    have h : ∫ x, ∑ i, star (c i) * (φ i x * star (φ j x)) ∂μ = 0 := by
+      refine integral_eq_zero_of_ae ?_
+      filter_upwards [h0] with x hx
+      calc ∑ i, star (c i) * (φ i x * star (φ j x))
+          = (∑ i, φ i x * star (c i)) * star (φ j x) := by
+            rw [Finset.sum_mul]
+            exact Finset.sum_congr rfl fun i _ ↦ by ring
+        _ = 0 := by rw [hx, zero_mul]
+    rw [integral_finsetSum _ fun i _ ↦ hint i] at h
+    simpa only [integral_const_mul, ho, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true] using h
+  rw [hψc, LinearMap.zero_apply]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [star_eq_zero.1 (hcj i), mul_zero]
+
 /-- For a projection kernel of finite trace, `∬ |f(x) - f(y)|² |K(x, y)|² < ∞` implies
 `∫ K(x, x) |f(x)|² < ∞`. -/
 theorem integrable_re_apply_self_mul_norm_sq [SFinite μ] (hK : IsProjectionKernel μ K)
@@ -119,7 +180,6 @@ theorem integrable_re_apply_self_mul_norm_sq [SFinite μ] (hK : IsProjectionKern
     (hi : Integrable (fun p : X × X ↦ ‖f p.1 - f p.2‖ ^ 2 * ‖K p.1 p.2‖ ^ 2) (μ.prod μ)) :
     Integrable (fun x ↦ (K x x).re * ‖f x‖ ^ 2) μ := by
   obtain ⟨φ, hm, hφ, ho, hKφ⟩ := hK.exists_finiteRankKernel hn
-  have hKm : Measurable fun p : X × X ↦ K p.1 p.2 := hK.measurable
   have hg : AEStronglyMeasurable (fun x ↦ (‖f x‖ : ℂ)) μ :=
     Complex.continuous_ofReal.comp_aestronglyMeasurable hf.norm
   have hgm (w : Fin n → ℂ) :
@@ -137,58 +197,13 @@ theorem integrable_re_apply_self_mul_norm_sq [SFinite μ] (hK : IsProjectionKern
           simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, ← Finset.mul_sum] }
   -- `W` contains the coefficients of `K(·, y)` for almost every `y`.
   have hW : ∀ᵐ y ∂μ, (fun i ↦ star (φ i y)) ∈ W := by
-    filter_upwards [hi.prod_left_ae] with y hy
-    have hKy : AEStronglyMeasurable (fun x ↦ ‖K x y‖ ^ 2) μ :=
-      ((hKm.comp (measurable_id.prodMk measurable_const)).norm.pow_const 2).aestronglyMeasurable
-    have h0 : Integrable (fun x ↦ ‖K x y‖ ^ 2) μ :=
-      (hK.memLp_left y).integrable_norm_pow two_ne_zero
-    have h : Integrable (fun x ↦ ‖f x‖ ^ 2 * ‖K x y‖ ^ 2) μ := by
-      refine ((hy.add (h0.const_mul (‖f y‖ ^ 2))).const_mul 2).mono' ((hf.norm.pow 2).mul hKy)
-        (.of_forall fun x ↦ ?_)
-      rw [Real.norm_of_nonneg (by positivity)]
-      have h1 : ‖f x‖ ≤ ‖f x - f y‖ + ‖f y‖ := by
-        simpa using norm_add_le (f x - f y) (f y)
-      have h2 : ‖f x‖ ^ 2 ≤ 2 * (‖f x - f y‖ ^ 2 + ‖f y‖ ^ 2) :=
-        (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans add_sq_le
-      calc ‖f x‖ ^ 2 * ‖K x y‖ ^ 2
-          ≤ 2 * (‖f x - f y‖ ^ 2 + ‖f y‖ ^ 2) * ‖K x y‖ ^ 2 :=
-            mul_le_mul_of_nonneg_right h2 (sq_nonneg _)
-        _ = 2 * (‖f x - f y‖ ^ 2 * ‖K x y‖ ^ 2 + ‖f y‖ ^ 2 * ‖K x y‖ ^ 2) := by ring
+    filter_upwards [hK.ae_integrable_norm_sq_mul_norm_sq hf hi] with y h
     refine (memLp_two_iff_integrable_sq_norm (hgm _)).2 (h.congr (.of_forall fun x ↦ ?_))
     simp only [hKφ, finiteRankKernel_def, norm_mul, Complex.norm_real, norm_norm, mul_pow]
   -- Hence `W` is everything, by orthonormality.
-  have hspan : Submodule.span ℂ {w | w ∈ W ∧ ∃ y, w = fun i ↦ star (φ i y)} = ⊤ := by
-    by_contra hne
-    obtain ⟨ψ, hψ, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-    set c : Fin n → ℂ := fun i ↦ ψ (Pi.single i 1) with hc
-    have hψc (w : Fin n → ℂ) : ψ w = ∑ i, w i * c i := by
-      conv_lhs => rw [pi_eq_sum_univ' w]
-      simp only [map_sum, map_smul, smul_eq_mul, hc]
-    have h0 : ∀ᵐ y ∂μ, ∑ i, φ i y * star (c i) = 0 := by
-      filter_upwards [hW] with y hy
-      have h : ψ (fun i ↦ star (φ i y)) = 0 := hker (Submodule.subset_span ⟨hy, y, rfl⟩)
-      have h' := congrArg star h
-      rw [hψc, star_sum, star_zero] at h'
-      simpa only [star_mul', star_star] using h'
-    refine hψ (LinearMap.ext fun w ↦ ?_)
-    have hcj (j : Fin n) : star (c j) = 0 := by
-      have hint (i : Fin n) : Integrable (fun x ↦ star (c i) * (φ i x * star (φ j x))) μ :=
-        ((hφ i).integrable_mul (hφ j).star).const_mul _
-      have h : ∫ x, ∑ i, star (c i) * (φ i x * star (φ j x)) ∂μ = 0 := by
-        refine integral_eq_zero_of_ae ?_
-        filter_upwards [h0] with x hx
-        calc ∑ i, star (c i) * (φ i x * star (φ j x))
-            = (∑ i, φ i x * star (c i)) * star (φ j x) := by
-              rw [Finset.sum_mul]
-              exact Finset.sum_congr rfl fun i _ ↦ by ring
-          _ = 0 := by rw [hx, zero_mul]
-      rw [integral_finsetSum _ fun i _ ↦ hint i] at h
-      simpa only [integral_const_mul, ho, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true] using h
-    rw [hψc, LinearMap.zero_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [star_eq_zero.1 (hcj i), mul_zero]
-  have htop (w : Fin n → ℂ) : w ∈ W :=
-    (Submodule.span_le.2 fun _ h ↦ And.left h : Submodule.span ℂ _ ≤ W) (hspan ▸ Submodule.mem_top)
+  have htop (w : Fin n → ℂ) : w ∈ W := by
+    rw [eq_top_of_ae_star_mem hφ ho W hW]
+    exact Submodule.mem_top
   have hφi (i : Fin n) : Integrable (fun x ↦ ‖f x‖ ^ 2 * ‖φ i x‖ ^ 2) μ := by
     have h : MemLp (fun x ↦ (‖f x‖ : ℂ) * φ i x) 2 μ :=
       (htop (Pi.single i 1)).ae_eq <| .of_forall fun x ↦ by
@@ -199,6 +214,7 @@ theorem integrable_re_apply_self_mul_norm_sq [SFinite μ] (hK : IsProjectionKern
   refine (integrable_finsetSum Finset.univ fun i _ ↦ hφi i).congr (.of_forall fun x ↦ ?_)
   have h : (K x x).re = ∑ i, ‖φ i x‖ ^ 2 := by
     rw [hKφ, ← RCLike.re_to_complex, re_finiteRankKernel_self]
+  -- Evaluate at `x` the two functions compared by `Integrable.congr`.
   change ∑ i, ‖f x‖ ^ 2 * ‖φ i x‖ ^ 2 = (K x x).re * ‖f x‖ ^ 2
   rw [h, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _

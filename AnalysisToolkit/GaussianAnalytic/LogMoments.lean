@@ -56,13 +56,14 @@ theorem integral_log_norm_properComplexGaussianScalar :
   simp only [Real.log_pow, Nat.cast_ofNat, integral_const_mul] at h
   linarith
 
-/-- `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and `v ≥ 0`. -/
+/-- `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and real `v` with `1 + v s² > 0`.
+In particular `v` may be negative: these are the exponential moments of `‖w + s ζ‖²`. -/
 theorem integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar (w : ℂ)
-    (s : ℝ) {v : ℝ} (hv : 0 ≤ v) :
+    (s : ℝ) {v : ℝ} (hv : 0 < 1 + v * s ^ 2) :
     ∫ z, Real.exp (-(v * ‖w + (s : ℂ) * z‖ ^ 2)) ∂properComplexGaussianScalar =
       (1 + v * s ^ 2)⁻¹ * Real.exp (-(v * ‖w‖ ^ 2 / (1 + v * s ^ 2))) := by
   set b : ℝ := 1 + v * s ^ 2 with hb
-  have hb0 : 0 < b := by positivity
+  have hb0 : 0 < b := hv
   have hpt (z : ℂ) : Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2) *
       Real.exp (-(v * ‖w + (s : ℂ) * z‖ ^ 2)) =
       Real.pi⁻¹ * Real.exp (-(v * ‖w‖ ^ 2)) *
@@ -93,6 +94,7 @@ theorem integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar (w : ℂ)
     rw [← Real.exp_add]
     congr 1
     rw [hb]
+    have hb1 : 1 + v * s ^ 2 ≠ 0 := hb ▸ hb0.ne'
     field_simp
     ring
   rw [he]
@@ -125,12 +127,14 @@ theorem integral_exp_neg_pair_properComplexGaussianScalar {θ : ℂ}
   have hin (x : ℂ) : ∫ z, Real.exp (-(u * ‖x‖ ^ 2)) *
       Real.exp (-(v * ‖conj θ * x + (√(1 - ‖θ‖ ^ 2) : ℂ) * z‖ ^ 2)) ∂properComplexGaussianScalar
       = b⁻¹ * Real.exp (-(c * ‖(0 : ℂ) + ((1 : ℝ) : ℂ) * x‖ ^ 2)) := by
-    rw [integral_const_mul, integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar _ _ hv,
-      hs, ← hb, mul_left_comm, ← Real.exp_add, norm_mul, RCLike.norm_conj, Complex.ofReal_one,
-      one_mul, zero_add, hc]
+    rw [integral_const_mul,
+      integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar _ _ (by positivity), hs, ← hb,
+      mul_left_comm, ← Real.exp_add, norm_mul, RCLike.norm_conj, Complex.ofReal_one, one_mul,
+      zero_add, hc]
     ring_nf
   simp only [hin]
-  rw [integral_const_mul, integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar _ _ hc0]
+  rw [integral_const_mul,
+    integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar _ _ (by positivity)]
   simp only [norm_zero, one_pow, mul_one, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
     zero_pow, mul_zero, zero_div, neg_zero, Real.exp_zero]
   rw [← mul_inv]

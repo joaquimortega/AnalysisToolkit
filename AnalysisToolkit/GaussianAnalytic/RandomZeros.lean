@@ -21,6 +21,7 @@ normalized function.
 ## Main results
 
 * `AnalysisToolkit.aemeasurable_zeroMeasure`, `AnalysisToolkit.exists_measurable_zeroPointMeasure`.
+* `AnalysisToolkit.aemeasurable_integral_zeroMeasure`: the linear statistics are random variables.
 * `AnalysisToolkit.ae_integral_zeroMeasure_gaf`: the linear statistics in terms of the normalized
   function.
 * `AnalysisToolkit.IsGAFSystem.ae_covKernel_self_pos`,
@@ -45,10 +46,11 @@ namespace AnalysisToolkit
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {a : ℕ → Ω → ℂ} {u : ℕ → ℂ → ℂ}
 
-/-- If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`. -/
-theorem ae_gaf_ne_zero (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) {z : ℂ}
+/-- If `K(z, z) > 0` then almost surely `∑ aₙ uₙ` does not vanish at `z`; the `uₙ` are functions
+on any type. -/
+theorem ae_gaf_ne_zero {X : Type*} {u : ℕ → X → ℂ} (ha : IsStdComplexGaussianSeq a P) {z : X}
     (hz : 0 < (covKernel u z z).re) : ∀ᵐ ω ∂P, gaf u a ω z ≠ 0 := by
-  have h := hasLaw_normGaf_apply hu ha hz
+  have h := hasLaw_normGaf_apply ha hz
   have h0 := ae_ne_zero_properComplexGaussianScalar
   rw [← h.map_eq] at h0
   filter_upwards [ae_of_ae_map h.aemeasurable h0] with ω hω hg
@@ -114,7 +116,7 @@ theorem ae_integral_zeroMeasure_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGauss
   push Not at hu0
   obtain ⟨n, hn⟩ := hu0
   obtain ⟨z₀, hz₀⟩ := (hu.ae_covKernel_self_pos hn).exists
-  filter_upwards [ae_differentiable_gaf hu ha, ae_gaf_ne_zero hu ha hz₀] with ω hd h1
+  filter_upwards [ae_differentiable_gaf hu ha, ae_gaf_ne_zero ha hz₀] with ω hd h1
   have h0 : gaf u a ω ≠ 0 := fun h ↦ h1 (by rw [h, Pi.zero_apply])
   have hΔ : Continuous (Δ ψ) := hψ.continuous_laplacian
   have hi1 : Integrable fun z ↦ Δ ψ z * Real.log ‖gaf u a ω z‖ :=
@@ -136,10 +138,12 @@ theorem ae_integral_zeroMeasure_gaf (hu : IsGAFSystem u) (ha : IsStdComplexGauss
 
 /-- The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are
 random variables. -/
-theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
-    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) :
+private theorem aemeasurable_integral_zeroMeasure_of_contDiff (hu : IsGAFSystem u)
+    (ha : IsStdComplexGaussianSeq a P) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
+    (hψc : HasCompactSupport ψ) :
     AEMeasurable (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) P := by
-  obtain ⟨F, hF, hFae⟩ := exists_measurable_gaf hu ha
+  obtain ⟨F, hF, hFae⟩ := exists_measurable_gaf
+    (fun n ↦ (hu.differentiable n).continuous.measurable) fun n ↦ (ha.hasLaw n).aemeasurable
   have hΔ : Continuous (Δ ψ) := hψ.continuous_laplacian
   have hm : StronglyMeasurable
       (Function.uncurry fun ω z ↦ Δ ψ z * Real.log ‖F ω z‖) :=
@@ -177,7 +181,7 @@ private theorem aemeasurable_zeroMeasure_apply (hu : IsGAFSystem u)
     · simp [hψ0 _ z hz, hz]
   refine aemeasurable_of_tendsto_metrizable_ae'
     (f := fun k ω ↦ ENNReal.ofReal (∫ z, ψ k z ∂zeroMeasure (gaf u a ω)))
-    (fun k ↦ (aemeasurable_integral_zeroMeasure hu ha
+    (fun k ↦ (aemeasurable_integral_zeroMeasure_of_contDiff hu ha
       ((hψd k).of_le (WithTop.coe_le_coe.2 le_top)) (hψc k)).ennreal_ofReal) ?_
   filter_upwards [ae_differentiable_gaf hu ha] with ω hd
   rcases eq_or_ne (gaf u a ω) 0 with h0 | h0
@@ -226,43 +230,41 @@ private theorem exists_piSystem : ∃ C : Set (Set ℂ), C.Countable ∧ IsPiSys
       exact MeasurableSpace.measurableSet_generateFrom
         (hF.isOpen_sInter fun s hs ↦ hB.isOpen (hFB hs))
 
-/-- **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.  In
-particular the number of zeros in any measurable set is a random variable. -/
-theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
-    AEMeasurable (fun ω ↦ zeroMeasure (gaf u a ω)) P := by
-  obtain ⟨C, hCc, hCpi, hCu, hCo, hCg⟩ := exists_piSystem
+/-- A random measure is a.e. measurable if the balls have a.s. finite mass and the masses of the
+sets `A ∩ ball 0 k`, for `A` in a countable π-system generating the plane, are a.e. measurable. -/
+private theorem aemeasurable_measure_of_isPiSystem {μ : Ω → Measure ℂ} {C : Set (Set ℂ)}
+    (hCc : C.Countable) (hCpi : IsPiSystem C) (hCu : univ ∈ C) (hCm : ∀ A ∈ C, MeasurableSet A)
+    (hCg : borel ℂ = MeasurableSpace.generateFrom C)
+    (hfinμ : ∀ᵐ ω ∂P, ∀ k : ℕ, μ ω (ball 0 k) < ∞)
+    (hμ : ∀ (k : ℕ), ∀ A ∈ C, AEMeasurable (fun ω ↦ μ ω (A ∩ ball 0 k)) P) :
+    AEMeasurable μ P := by
   have : Countable C := hCc.to_subtype
-  have hb (k : ℕ) (A : C) : AEMeasurable
-      (fun ω ↦ zeroMeasure (gaf u a ω) (A.val ∩ ball 0 k)) P :=
-    aemeasurable_zeroMeasure_apply hu ha ((hCo A A.property).inter isOpen_ball)
-      (isBounded_ball.subset inter_subset_right)
-  have hgood : ∀ᵐ ω ∂P, Differentiable ℂ (gaf u a ω) ∧ ∀ (k : ℕ) (A : C),
-      zeroMeasure (gaf u a ω) (A.val ∩ ball 0 k) = (hb k A).mk _ ω :=
-    (ae_differentiable_gaf hu ha).and
-      (ae_all_iff.2 fun k ↦ ae_all_iff.2 fun A ↦ (hb k A).ae_eq_mk)
+  have hb (k : ℕ) (A : C) : AEMeasurable (fun ω ↦ μ ω (A.val ∩ ball 0 k)) P := hμ k A A.property
+  have hgood : ∀ᵐ ω ∂P, (∀ k : ℕ, μ ω (ball 0 k) < ∞) ∧ ∀ (k : ℕ) (A : C),
+      μ ω (A.val ∩ ball 0 k) = (hb k A).mk _ ω :=
+    hfinμ.and (ae_all_iff.2 fun k ↦ ae_all_iff.2 fun A ↦ (hb k A).ae_eq_mk)
   obtain ⟨N, hN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hgood)
-  have hNg : ∀ ω ∉ N, Differentiable ℂ (gaf u a ω) ∧ ∀ (k : ℕ) (A : C),
-      zeroMeasure (gaf u a ω) (A.val ∩ ball 0 k) = (hb k A).mk _ ω := fun ω hω ↦ by
+  have hNg : ∀ ω ∉ N, (∀ k : ℕ, μ ω (ball 0 k) < ∞) ∧ ∀ (k : ℕ) (A : C),
+      μ ω (A.val ∩ ball 0 k) = (hb k A).mk _ ω := fun ω hω ↦ by
     by_contra h
     exact hω (hN h)
   classical
   -- the truncated measures
-  set ν : ℕ → Ω → Measure ℂ := fun k ω ↦
-    if ω ∈ N then 0 else (zeroMeasure (gaf u a ω)).restrict (ball 0 k) with hν
+  set ν : ℕ → Ω → Measure ℂ := fun k ω ↦ if ω ∈ N then 0 else (μ ω).restrict (ball 0 k) with hν
   have hfin (k : ℕ) (ω : Ω) : IsFiniteMeasure (ν k ω) := by
     by_cases hω : ω ∈ N
     · simp only [hν, hω, ite_true]; infer_instance
     · simp only [hν, hω, ite_false]
       refine ⟨?_⟩
       rw [Measure.restrict_apply_univ]
-      exact zeroMeasure_lt_top (hNg ω hω).1 isBounded_ball
+      exact (hNg ω hω).1 k
   have hνA (k : ℕ) (A : Set ℂ) (hA : A ∈ C) : Measurable fun ω ↦ ν k ω A := by
     have h : (fun ω ↦ ν k ω A) = fun ω ↦ if ω ∈ N then 0 else (hb k ⟨A, hA⟩).mk _ ω := by
       funext ω
       by_cases hω : ω ∈ N
       · simp [hν, hω]
       · simp only [hν, hω, ite_false]
-        rw [Measure.restrict_apply (hCo A hA).measurableSet]
+        rw [Measure.restrict_apply (hCm A hA)]
         exact (hNg ω hω).2 k ⟨A, hA⟩
     rw [h]
     exact Measurable.ite hNm measurable_const (hb k ⟨A, hA⟩).measurable_mk
@@ -270,10 +272,9 @@ theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussian
     have := hfin k
     exact Measurable.measure_of_isPiSystem (S := C)
       ((BorelSpace.measurable_eq (α := ℂ)).trans hCg) hCpi (fun A hA ↦ hνA k A hA) (hνA k univ hCu)
-  refine ⟨fun ω ↦ if ω ∈ N then 0 else zeroMeasure (gaf u a ω), ?_, ?_⟩
+  refine ⟨fun ω ↦ if ω ∈ N then 0 else μ ω, ?_, ?_⟩
   · refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
-    have h : (fun ω ↦ (if ω ∈ N then (0 : Measure ℂ) else zeroMeasure (gaf u a ω)) s) =
-        fun ω ↦ ⨆ k : ℕ, ν k ω s := by
+    have h : (fun ω ↦ (if ω ∈ N then (0 : Measure ℂ) else μ ω) s) = fun ω ↦ ⨆ k : ℕ, ν k ω s := by
       funext ω
       by_cases hω : ω ∈ N
       · simp [hν, hω]
@@ -286,6 +287,35 @@ theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussian
     exact Measurable.iSup fun k ↦ (Measure.measurable_coe hs).comp (hνm k)
   · filter_upwards [compl_mem_ae_iff.2 hN0] with ω hω
     simp only [show ω ∉ N from hω, ite_false]
+
+/-- **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.  In
+particular the number of zeros in any measurable set is a random variable. -/
+theorem aemeasurable_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P) :
+    AEMeasurable (fun ω ↦ zeroMeasure (gaf u a ω)) P := by
+  obtain ⟨C, hCc, hCpi, hCu, hCo, hCg⟩ := exists_piSystem
+  refine aemeasurable_measure_of_isPiSystem hCc hCpi hCu (fun A hA ↦ (hCo A hA).measurableSet)
+    hCg ?_ fun k A hA ↦ aemeasurable_zeroMeasure_apply hu ha ((hCo A hA).inter isOpen_ball)
+      (isBounded_ball.subset inter_subset_right)
+  exact (ae_differentiable_gaf hu ha).mono fun ω hω k ↦ zeroMeasure_lt_top hω isBounded_ball
+
+/-- The linear statistics `∫ ψ dn` of the zeros are random variables, for every measurable `ψ`. -/
+theorem aemeasurable_integral_zeroMeasure (hu : IsGAFSystem u) (ha : IsStdComplexGaussianSeq a P)
+    {ψ : ℂ → ℝ} (hψ : Measurable ψ) :
+    AEMeasurable (fun ω ↦ ∫ z, ψ z ∂zeroMeasure (gaf u a ω)) P := by
+  obtain ⟨M, hM, hMe⟩ := aemeasurable_zeroMeasure hu ha
+  refine ⟨fun ω ↦ ∫ z, ψ z ∂M ω, ?_, hMe.mono fun ω hω ↦ by simp only [hω]⟩
+  have h {f : ℂ → ℝ≥0∞} (hf : Measurable f) : Measurable fun ω ↦ ∫⁻ z, f z ∂M ω :=
+    (Measure.measurable_lintegral hf).comp hM
+  have he (ω : Ω) : ∫ z, ψ z ∂M ω = if ∫⁻ z, ‖ψ z‖ₑ ∂M ω < ∞ then
+      (∫⁻ z, ENNReal.ofReal (ψ z) ∂M ω).toReal - (∫⁻ z, ENNReal.ofReal (-ψ z) ∂M ω).toReal
+      else 0 := by
+    split_ifs with hi
+    · exact integral_eq_lintegral_pos_part_sub_lintegral_neg_part ⟨hψ.aestronglyMeasurable, hi⟩
+    · exact integral_undef fun hi' ↦ hi hi'.2
+  simp_rw [he]
+  exact Measurable.ite (measurableSet_lt (h hψ.eNorm) measurable_const)
+    ((h hψ.ennreal_ofReal).ennreal_toReal.sub (h hψ.neg.ennreal_ofReal).ennreal_toReal)
+    measurable_const
 
 /-- **The zeros as a point process**: there is a random element of `TauCeti.PointMeasure ℂ` which is
 almost surely the counting measure of the zeros. -/

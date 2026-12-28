@@ -22,7 +22,13 @@ form in `L²` whose adjoint and whose `∂̄`, in the sense of distributions, ar
 
 ## Main results
 
-* `AnalysisToolkit.mul_integral_norm_sq_le_of_hasCompactSupport`: this estimate.
+* `AnalysisToolkit.integral_sum_conjWirtingerDeriv_mul_eq_of_forall_contDiff`: a weak `∂̄`
+  equation that holds against smooth test functions holds against `C¹` ones.
+
+The basic estimate for compactly supported weak forms is private: it is a step of the proof of
+`AnalysisToolkit.mul_integral_norm_sq_le_integral_norm_sq_of_weak_dbarAdj`, and the following
+modules of this folder read the private lemmas of this one with `import all`, as this one reads
+those of `BasicEstimate` and `WeaklyHolomorphic`.
 
 The equation is mollified without the weight: one mollifies `-∑ ∂ⱼβⱼ = b - ∑ (∂ⱼφ) βⱼ`, whose
 right hand side is in `L²`, so that no commutator estimate occurs.
@@ -31,7 +37,7 @@ right hand side is in `L²`, so that no commutator estimate occurs.
 author, Apache-2.0).
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open MeasureTheory Metric Set Complex Filter Topology TauCeti
 open scoped ENNReal NNReal ContDiff ComplexConjugate Convolution
@@ -40,145 +46,8 @@ namespace AnalysisToolkit
 
 variable {ι : Type*} [Fintype ι]
 
-/-- `L²(dV)` convergence of a sequence of functions. -/
-private def TendstoL2 {E : Type*} [NormedAddCommGroup E] (f : ℕ → EuclideanSpace ℂ ι → E)
-    (g : EuclideanSpace ℂ ι → E) : Prop :=
-  Tendsto (fun k ↦ eLpNorm (f k - g) 2 volume) atTop (𝓝 0)
-
-/-- Weighted `L²` norms converge along `L²` convergent sequences with a common compact support. -/
-private theorem tendsto_integral_sq_weight {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℕ → EuclideanSpace ℂ ι → E} {g : EuclideanSpace ℂ ι → E}
-    {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K) {w : EuclideanSpace ℂ ι → ℝ}
-    (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z) (hf : ∀ k, MemLp (f k) 2 volume)
-    (hg : MemLp g 2 volume) (hfs : ∀ k, ∀ z ∉ K, f k z = 0) (hgs : ∀ z ∉ K, g z = 0)
-    (h : TendstoL2 f g) :
-    Tendsto (fun k ↦ ∫ z, ‖f k z‖ ^ 2 * w z) atTop (𝓝 (∫ z, ‖g z‖ ^ 2 * w z)) := by
-  set s : EuclideanSpace ℂ ι → ℝ := K.indicator fun z ↦ Real.sqrt (w z) with hs
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hw.sqrt).continuousOn
-  have hsm : AEStronglyMeasurable s volume :=
-    (hw.sqrt).aestronglyMeasurable.indicator hK.measurableSet
-  have hsC : ∀ z, ‖s z‖ ≤ max C 0 := by
-    intro z
-    by_cases hz : z ∈ K
-    · rw [hs, indicator_of_mem hz]; exact (hC z hz).trans (le_max_left _ _)
-    · rw [hs, indicator_of_notMem hz, norm_zero]; exact le_max_right _ _
-  have hsL : MemLp s ∞ volume := memLp_top_of_bound hsm _ (.of_forall hsC)
-  have hmem : ∀ u : EuclideanSpace ℂ ι → E, MemLp u 2 volume → MemLp (fun z ↦ s z • u z) 2 volume :=
-    fun u hu ↦ MemLp.smul hsL hu
-  have hnorm : ∀ u : EuclideanSpace ℂ ι → E, (∀ z ∉ K, u z = 0) → ∀ hu : MemLp u 2 volume,
-      ∫ z, ‖u z‖ ^ 2 * w z = ‖(hmem u hu).toLp _‖ ^ 2 := by
-    intro u hus hu
-    have h2 : ∫ z, ‖u z‖ ^ 2 * w z = ∫ z, ‖s z • u z‖ ^ 2 := by
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      by_cases hz : z ∈ K
-      · dsimp only
-        rw [hs, indicator_of_mem hz, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-          Real.sq_sqrt (hw0 z), mul_comm]
-      · simp [hus z hz]
-    rw [h2, MemLp.norm_toLp_sq]
-  have hlim : Tendsto (fun k ↦ (hmem _ (hf k)).toLp _) atTop (𝓝 ((hmem g hg).toLp _)) := by
-    rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'']
-    have hb : Tendsto (fun k ↦ ENNReal.ofReal (max C 0) * eLpNorm (f k - g) 2 volume) atTop
-        (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ ↦ zero_le)
-      fun k ↦ ?_
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-      ((hmem _ (hf k)).sub (hmem g hg)).aestronglyMeasurable (.of_forall fun z ↦ ?_) 2
-    simp only [Pi.sub_apply, ← smul_sub, norm_smul]
-    exact mul_le_mul_of_nonneg_right (hsC z) (norm_nonneg _)
-  rw [hnorm g hgs hg]
-  simp only [fun k ↦ hnorm (f k) (hfs k) (hf k)]
-  exact hlim.norm.pow 2
-
-/-- `L²` convergence is additive. -/
-private theorem TendstoL2.add {f₁ f₂ : ℕ → EuclideanSpace ℂ ι → ℂ} {g₁ g₂ : EuclideanSpace ℂ ι → ℂ}
-    (h₁ : TendstoL2 f₁ g₁) (h₂ : TendstoL2 f₂ g₂) :
-    TendstoL2 (fun k z ↦ f₁ k z + f₂ k z) fun z ↦ g₁ z + g₂ z := by
-  have h := Filter.Tendsto.add h₁ h₂
-  rw [add_zero] at h
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
-    fun k ↦ ?_
-  have he : ((fun z ↦ f₁ k z + f₂ k z) - fun z ↦ g₁ z + g₂ z) = (f₁ k - g₁) + (f₂ k - g₂) := by
-    ext z; simp only [Pi.sub_apply, Pi.add_apply]; ring
-  rw [he]
-  exact eLpNorm_add_le one_le_two
-
-/-- `L²` convergence passes to finite sums. -/
-private theorem TendstoL2.sum {κ : Type*} (s : Finset κ) {f : κ → ℕ → EuclideanSpace ℂ ι → ℂ}
-    {g : κ → EuclideanSpace ℂ ι → ℂ} (h : ∀ i, TendstoL2 (f i) (g i)) :
-    TendstoL2 (fun k z ↦ ∑ i ∈ s, f i k z) fun z ↦ ∑ i ∈ s, g i z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    have h (_ : ℕ) : ((fun _ : EuclideanSpace ℂ ι ↦ (0 : ℂ)) - fun _ ↦ 0) = 0 := sub_self _
-    simp only [Finset.sum_empty]
-    refine tendsto_const_nhds.congr fun k ↦ ?_
-    rw [h k, eLpNorm_zero]
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (h a).add ih
-
-/-- Multiplication by a continuous function of functions supported in a compact set. -/
-private theorem memLp_continuous_mul {a u : EuclideanSpace ℂ ι → ℂ}
-    {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K) (ha : Continuous a) (hu : MemLp u 2 volume)
-    (hus : ∀ z ∉ K, u z = 0) : MemLp (fun z ↦ a z * u z) 2 volume := by
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
-  refine hu.of_le_mul (c := C) (ha.aestronglyMeasurable.mul hu.aestronglyMeasurable)
-    (.of_forall fun z ↦ ?_)
-  by_cases hz : z ∈ K
-  · rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hC z hz) (norm_nonneg _)
-  · simp [hus z hz]
-
-/-- `L²` convergence with a common compact support is preserved by a continuous factor. -/
-private theorem TendstoL2.continuous_mul {a g : EuclideanSpace ℂ ι → ℂ}
-    {f : ℕ → EuclideanSpace ℂ ι → ℂ} {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K)
-    (ha : Continuous a) (hf : ∀ k, MemLp (f k) 2 volume) (hg : MemLp g 2 volume)
-    (hfs : ∀ k, ∀ z ∉ K, f k z = 0) (hgs : ∀ z ∉ K, g z = 0) (h : TendstoL2 f g) :
-    TendstoL2 (fun k z ↦ a z * f k z) fun z ↦ a z * g z := by
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
-  have hb : Tendsto (fun k ↦ ENNReal.ofReal C * eLpNorm (f k - g) 2 volume) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ ↦ zero_le)
-    fun k ↦ ?_
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ((memLp_continuous_mul hK ha (hf k) (hfs k)).sub
-    (memLp_continuous_mul hK ha hg hgs)).aestronglyMeasurable (.of_forall fun z ↦ ?_) 2
-  simp only [Pi.sub_apply, ← mul_sub, norm_mul]
-  by_cases hz : z ∈ K
-  · exact mul_le_mul_of_nonneg_right (hC z hz) (norm_nonneg _)
-  · simp [hfs k z hz, hgs z hz]
-
-/-- A compactly supported `L²` function is square integrable for any continuous weight. -/
-private theorem integrable_sq_mul_weight {u : EuclideanSpace ℂ ι → ℂ}
-    {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K) {w : EuclideanSpace ℂ ι → ℝ}
-    (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z) (hu : MemLp u 2 volume)
-    (hus : ∀ z ∉ K, u z = 0) : Integrable fun z ↦ ‖u z‖ ^ 2 * w z := by
-  have h := memLp_continuous_mul hK
-    (show Continuous fun z ↦ (Real.sqrt (w z) : ℂ) by fun_prop) hu hus
-  rw [memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable] at h
-  refine h.congr (.of_forall fun z ↦ ?_)
-  dsimp only
-  rw [norm_mul, mul_pow, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    Real.sq_sqrt (hw0 z), mul_comm]
-
-/-- Weighted norms of finite families converge along `L²` convergent sequences. -/
-private theorem tendsto_integral_sum_sq_weight {κ : Type*} [Fintype κ]
-    {u : κ → ℕ → EuclideanSpace ℂ ι → ℂ} {g : κ → EuclideanSpace ℂ ι → ℂ}
-    {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K) {w : EuclideanSpace ℂ ι → ℝ}
-    (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z) (hu : ∀ i k, MemLp (u i k) 2 volume)
-    (hg : ∀ i, MemLp (g i) 2 volume) (hus : ∀ i k, ∀ z ∉ K, u i k z = 0)
-    (hgs : ∀ i, ∀ z ∉ K, g i z = 0) (h : ∀ i, TendstoL2 (u i) (g i)) :
-    Tendsto (fun k ↦ ∫ z, (∑ i, ‖u i k z‖ ^ 2) * w z) atTop
-      (𝓝 (∫ z, (∑ i, ‖g i z‖ ^ 2) * w z)) := by
-  simp only [Finset.sum_mul]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_sq_mul_weight hK hw hw0 (hg i) (hgs i)]
-  simp only [fun k ↦ integral_finsetSum Finset.univ fun i _ ↦
-    integrable_sq_mul_weight hK hw hw0 (hu i k) (hus i k)]
-  exact tendsto_finsetSum _ fun i _ ↦
-    tendsto_integral_sq_weight hK hw hw0 (hu i) (hg i) (hus i) (hgs i) (h i)
-
 /-- Mollifiers with radius `1 / (k + 1)`. -/
-private def molBump (ι : Type*) [Fintype ι] (k : ℕ) : ContDiffBump (0 : EuclideanSpace ℂ ι) :=
+private def molBump (ι : Type*) (k : ℕ) : ContDiffBump (0 : EuclideanSpace ℂ ι) :=
   ⟨1 / (k + 2), 1 / (k + 1), by positivity, by
     apply one_div_lt_one_div_of_lt <;> first | positivity | linarith⟩
 
@@ -191,7 +60,7 @@ private def molTest (k : ℕ) (x t : EuclideanSpace ℂ ι) : ℂ :=
   ((molBump ι k).normed volume (x - t) : ℝ)
 
 /-- The test function `molTest` is smooth. -/
-private theorem contDiff_molTest (k : ℕ) (x : EuclideanSpace ℂ ι) : ContDiff ℝ ∞ (molTest k x) :=
+private theorem contDiff_molTest (k : ℕ) (x : EuclideanSpace ℂ ι) : ContDiff ℝ 2 (molTest k x) :=
   ofRealCLM.contDiff.comp ((molBump ι k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
 
 /-- The test function `molTest` has compact support. -/
@@ -304,10 +173,10 @@ private theorem conjWirtingerDeriv_mol (k : ℕ) {f : EuclideanSpace ℂ ι → 
   ring
 
 /-- The derivative `∂_w φ` of a smooth real function is continuous. -/
-private theorem continuous_wirtingerDeriv_ofReal {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
+private theorem continuous_wirtingerDeriv_ofReal {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
     (w : EuclideanSpace ℂ ι) :
     Continuous fun z ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) z w :=
-  (contDiff_infty.1 (ofRealCLM.contDiff.comp hφ) 1).continuous_wirtingerDeriv_apply w
+  ((ofRealCLM.contDiff.comp hφ).of_le one_le_two).continuous_wirtingerDeriv_apply w
 
 /-- Mollification of `r + ∑ aⱼβⱼ`, with the factors `aⱼ` left outside, converges in `L²`. -/
 private theorem tendstoL2_mol_add_sum {κ : Type*} [Fintype κ] {K : Set (EuclideanSpace ℂ ι)}
@@ -346,7 +215,7 @@ variable [DecidableEq ι]
 private theorem dbarAdj_mol (k : ℕ) {φ : EuclideanSpace ℂ ι → ℝ}
     {β : ι → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
     (hβ : ∀ j, LocallyIntegrable (β j) volume)
-    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, ∑ j, wirtingerDeriv v z (EuclideanSpace.single j 1) * β j z =
         ∫ z, v z * (b z - ∑ j,
           wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z))
@@ -358,7 +227,7 @@ private theorem dbarAdj_mol (k : ℕ) {φ : EuclideanSpace ℂ ι → ℝ}
           mol k (β j) z := by
   have hint (j : ι) : Integrable fun t ↦
       wirtingerDeriv (molTest k z) t (EuclideanSpace.single j 1) * β j t := by
-    have h := contDiff_infty.1 (contDiff_molTest (ι := ι) k z) 1
+    have h := (contDiff_molTest (ι := ι) k z).of_le one_le_two
     simpa only [smul_eq_mul] using (hβ j).integrable_smul_left_of_hasCompactSupport
       (h.continuous_wirtingerDeriv_apply (EuclideanSpace.single j 1))
       (hasCompactSupport_wirtingerDeriv_apply (hasCompactSupport_molTest k z) _)
@@ -375,7 +244,7 @@ private theorem dbarAdj_mol (k : ℕ) {φ : EuclideanSpace ℂ ι → ℝ}
 private theorem conjWirtingerDeriv_mol_sub (k : ℕ) {β : ι → EuclideanSpace ℂ ι → ℂ}
     {θ : EuclideanSpace ℂ ι → ℂ} {i j : ι}
     (hβ : ∀ j, LocallyIntegrable (β j) volume)
-    (hcurl : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hcurl : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, (β j z * conjWirtingerDeriv v z (EuclideanSpace.single i 1) -
         β i z * conjWirtingerDeriv v z (EuclideanSpace.single j 1)) = -∫ z, v z * θ z)
     (z : EuclideanSpace ℂ ι) :
@@ -397,16 +266,16 @@ private theorem conjWirtingerDeriv_mol_sub (k : ℕ) {β : ι → EuclideanSpace
   linear_combination -h
 
 /-- The basic estimate for the mollification of a weak form. -/
-private theorem mul_integral_norm_sq_mol_le {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ ∞ φ)
+private theorem mul_integral_norm_sq_mol_le {φ : EuclideanSpace ℂ ι → ℝ} (hφ : ContDiff ℝ 2 φ)
     {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
     {β : ι → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
     {θ : ι → ι → EuclideanSpace ℂ ι → ℂ} (hβ : ∀ j, LocallyIntegrable (β j) volume)
     (hβc : ∀ j, HasCompactSupport (β j))
-    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, ∑ j, wirtingerDeriv v z (EuclideanSpace.single j 1) * β j z =
         ∫ z, v z * (b z - ∑ j,
           wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z))
-    (hcurl : ∀ i j, ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hcurl : ∀ i j, ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, (β j z * conjWirtingerDeriv v z (EuclideanSpace.single i 1) -
         β i z * conjWirtingerDeriv v z (EuclideanSpace.single j 1)) = -∫ z, v z * θ i j z)
     (k : ℕ) :
@@ -416,8 +285,8 @@ private theorem mul_integral_norm_sq_mol_le {φ : EuclideanSpace ℂ ι → ℝ}
           ∑ j, wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) *
             mol k (β j) z‖ ^ 2 * Real.exp (-φ z)) +
         (∫ z, (∑ i, ∑ j, ‖mol k (θ i j) z‖ ^ 2) * Real.exp (-φ z)) / 2 := by
-  have h := mul_integral_norm_sq_le_integral_norm_sq_dbarAdj hφ hc
-    (α := fun j ↦ mol k (β j)) (fun j ↦ contDiff_mol k (hβ j))
+  have h := mul_integral_norm_sq_le_integral_norm_sq_dbarAdj_add hφ hc
+    (α := fun j ↦ mol k (β j)) (fun j ↦ contDiff_infty.1 (contDiff_mol k (hβ j)) 2)
     fun j ↦ (molBump ι k).hasCompactSupport_normed.convolution _ (hβc j)
   simpa only [dbarAdj_mol k hβ hδ, conjWirtingerDeriv_mol_sub k hβ (hcurl _ _)] using h
 
@@ -425,17 +294,17 @@ private theorem mul_integral_norm_sq_mol_le {φ : EuclideanSpace ℂ ι → ℝ}
 `c ‖v‖²`, and `β` a `(0,1)`-form with compactly supported coefficients in `L²`, such that, in the
 sense of distributions, `-∑ⱼ ∂ⱼβⱼ = b - ∑ⱼ (∂ⱼφ) βⱼ` and `∂̄ᵢβⱼ - ∂̄ⱼβᵢ = θᵢⱼ`, with `b` and `θᵢⱼ`
 compactly supported in `L²`. Then `c ∫ |β|² e^{-φ} ≤ ∫ |b|² e^{-φ} + ½ ∫ ∑ᵢⱼ |θᵢⱼ|² e^{-φ}`. -/
-theorem mul_integral_norm_sq_le_of_hasCompactSupport {φ : EuclideanSpace ℂ ι → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
+private theorem mul_integral_norm_sq_le_of_hasCompactSupport {φ : EuclideanSpace ℂ ι → ℝ}
+    (hφ : ContDiff ℝ 2 φ) {c : ℝ} (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ (leviForm φ z v v).re)
     {β : ι → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
     {θ : ι → ι → EuclideanSpace ℂ ι → ℂ} (hβ : ∀ j, MemLp (β j) 2 volume)
     (hβc : ∀ j, HasCompactSupport (β j)) (hb : MemLp b 2 volume) (hbc : HasCompactSupport b)
     (hθ : ∀ i j, MemLp (θ i j) 2 volume) (hθc : ∀ i j, HasCompactSupport (θ i j))
-    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hδ : ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, ∑ j, wirtingerDeriv v z (EuclideanSpace.single j 1) * β j z =
         ∫ z, v z * (b z - ∑ j,
           wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (EuclideanSpace.single j 1) * β j z))
-    (hcurl : ∀ i j, ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ v → HasCompactSupport v →
+    (hcurl : ∀ i j, ∀ v : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ 2 v → HasCompactSupport v →
       ∫ z, (β j z * conjWirtingerDeriv v z (EuclideanSpace.single i 1) -
         β i z * conjWirtingerDeriv v z (EuclideanSpace.single j 1)) = -∫ z, v z * θ i j z) :
     c * ∫ z, (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) ≤
@@ -487,5 +356,150 @@ theorem mul_integral_norm_sq_le_of_hasCompactSupport {φ : EuclideanSpace ℂ ι
     mul_integral_norm_sq_mol_le hφ hc (fun j ↦ (hβ j).locallyIntegrable one_le_two) hβc hδ hcurl k
 
 end
+
+/-! ### From smooth test functions to `C²` test functions -/
+
+/-- The mollifications of a bounded continuous function are bounded by three times its bound. -/
+private theorem norm_normed_convolution_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (k : ℕ) {g : EuclideanSpace ℂ ι → E} (hg : Continuous g) {C : ℝ}
+    (hC : ∀ z, ‖g z‖ ≤ C) (z : EuclideanSpace ℂ ι) :
+    ‖((molBump ι k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) z‖ ≤
+      2 * C + C := by
+  have h := (molBump ι k).dist_normed_convolution_le (μ := volume) (g := g) (x₀ := z)
+    (ε := 2 * C) hg.aestronglyMeasurable fun x _ ↦ by
+      rw [dist_eq_norm]
+      exact (norm_sub_le _ _).trans (by linarith [hC x, hC z])
+  rw [dist_eq_norm] at h
+  exact (norm_le_norm_sub_add _ (g z)).trans (add_le_add h (hC z))
+
+/-- A compactly supported `C¹` function is approximated, with its derivative, boundedly and with
+supports in a fixed compact set, by its mollifications. -/
+private theorem exists_radius_mol {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) :
+    ∃ R C : ℝ, (∀ k : ℕ, ∀ z ∉ closedBall (0 : EuclideanSpace ℂ ι) R,
+        mol k χ z = 0 ∧ fderiv ℝ (mol k χ) z = 0) ∧
+      (∀ (k : ℕ) z, ‖mol k χ z‖ ≤ C ∧ ‖fderiv ℝ (mol k χ) z‖ ≤ C) ∧
+      ∀ z, Tendsto (fun k ↦ mol k χ z) atTop (𝓝 (χ z)) ∧
+        Tendsto (fun k ↦ fderiv ℝ (mol k χ) z) atTop (𝓝 (fderiv ℝ χ z)) := by
+  have hr : Tendsto (fun k ↦ (molBump ι k).rOut) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have hdc : Continuous (fderiv ℝ χ) := hχ.continuous_fderiv one_ne_zero
+  have hD (k : ℕ) : fderiv ℝ (mol k χ) =
+      (molBump ι k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fderiv ℝ χ := by
+    funext z
+    exact (hc.hasFDerivAt_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ)
+      (molBump ι k).integrable_normed.locallyIntegrable hχ z).fderiv
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.exists_norm_le
+  obtain ⟨C₀, hC₀⟩ := hc.exists_bound_of_continuous hχ.continuous
+  obtain ⟨C₁, hC₁⟩ := (hc.fderiv ℝ).exists_bound_of_continuous hdc
+  have h0 (k : ℕ) (z) (hz : z ∉ closedBall (0 : EuclideanSpace ℂ ι) (R + 1)) : mol k χ z = 0 :=
+    mol_eq_zero k (fun t ht ↦ image_eq_zero_of_notMem_tsupport fun h ↦ (hR t h).not_gt ht) hz
+  refine ⟨R + 1, max (2 * C₀ + C₀) (2 * C₁ + C₁), fun k z hz ↦ ⟨h0 k z hz, ?_⟩,
+    fun k z ↦ ⟨(norm_normed_convolution_le k hχ.continuous hC₀ z).trans
+      (le_max_left _ _), ?_⟩, fun z ↦ ⟨?_, ?_⟩⟩
+  · have h : mol k χ =ᶠ[𝓝 z] fun _ ↦ 0 := by
+      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy using h0 k y hy
+    rw [h.fderiv_eq]
+    exact fderiv_const_apply 0
+  · rw [hD]
+    exact (norm_normed_convolution_le k hdc hC₁ z).trans (le_max_right _ _)
+  · exact ContDiffBump.convolution_tendsto_right_of_continuous hr hχ.continuous z
+  · simp only [hD]
+    exact ContDiffBump.convolution_tendsto_right_of_continuous hr hdc z
+
+/-- Dominated convergence against a locally integrable function. -/
+private theorem tendsto_integral_mul_of_bounded {K : Set (EuclideanSpace ℂ ι)} (hK : IsCompact K)
+    {C : ℝ} {F : ℕ → EuclideanSpace ℂ ι → ℂ} {f a : EuclideanSpace ℂ ι → ℂ}
+    (ha : LocallyIntegrable a volume) (hF : ∀ k, Continuous (F k)) (h0 : ∀ k, ∀ z ∉ K, F k z = 0)
+    (hC : ∀ k z, ‖F k z‖ ≤ C) (h : ∀ z, Tendsto (fun k ↦ F k z) atTop (𝓝 (f z))) :
+    Tendsto (fun k ↦ ∫ z, F k z * a z) atTop (𝓝 (∫ z, f z * a z)) := by
+  refine tendsto_integral_of_dominated_convergence (K.indicator fun z ↦ C * ‖a z‖)
+    (fun k ↦ (hF k).aestronglyMeasurable.mul ha.aestronglyMeasurable) ?_
+    (fun k ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ (h z).mul_const _)
+  · exact (integrable_indicator_iff hK.measurableSet).2
+      ((ha.integrableOn_isCompact hK).norm.const_mul C)
+  · by_cases hz : z ∈ K
+    · rw [indicator_of_mem hz, norm_mul]
+      exact mul_le_mul_of_nonneg_right (hC k z) (norm_nonneg _)
+    · simp [indicator_of_notMem hz, h0 k z hz]
+
+/-- Both `∫ χ a` and `∫ (∂̄_v χ) a`, `a` locally integrable, pass to the limit along the
+mollifications of a compactly supported `C¹` function `χ`. -/
+private theorem tendsto_integral_mol_mul {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) {a : EuclideanSpace ℂ ι → ℂ} (ha : LocallyIntegrable a volume) :
+    Tendsto (fun k ↦ ∫ z, mol k χ z * a z) atTop (𝓝 (∫ z, χ z * a z)) ∧
+      ∀ v, Tendsto (fun k ↦ ∫ z, conjWirtingerDeriv (mol k χ) z v * a z) atTop
+        (𝓝 (∫ z, conjWirtingerDeriv χ z v * a z)) := by
+  obtain ⟨R, C, h0, hC, hlim⟩ := exists_radius_mol hχ hc
+  have hs (k : ℕ) : ContDiff ℝ 1 (mol k χ) :=
+    contDiff_infty.1 (contDiff_mol k hχ.continuous.locallyIntegrable) 1
+  refine ⟨tendsto_integral_mul_of_bounded (isCompact_closedBall 0 R) ha
+    (fun k ↦ (hs k).continuous) (fun k z hz ↦ (h0 k z hz).1) (fun k z ↦ (hC k z).1)
+    fun z ↦ (hlim z).1, fun v ↦ ?_⟩
+  refine tendsto_integral_mul_of_bounded (isCompact_closedBall 0 R) ha
+    (C := ‖(2 : ℂ)⁻¹‖ * (C * ‖v‖ + C * ‖I • v‖))
+    (fun k ↦ (hs k).continuous_conjWirtingerDeriv_apply v)
+    (fun k z hz ↦ by simp [conjWirtingerDeriv_apply, (h0 k z hz).2]) (fun k z ↦ ?_) fun z ↦ ?_
+  · have hb (w : EuclideanSpace ℂ ι) : ‖fderiv ℝ (mol k χ) z w‖ ≤ C * ‖w‖ :=
+      (fderiv ℝ (mol k χ) z).le_of_opNorm_le (hC k z).2 w
+    rw [conjWirtingerDeriv_apply, norm_smul]
+    refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add (hb v) ?_))
+      (norm_nonneg _)
+    rw [norm_smul, norm_I, one_mul]
+    exact hb _
+  · simp only [conjWirtingerDeriv_apply]
+    have h (w : EuclideanSpace ℂ ι) :
+        Tendsto (fun k ↦ fderiv ℝ (mol k χ) z w) atTop (𝓝 (fderiv ℝ χ z w)) :=
+      ((ContinuousLinearMap.apply ℝ ℂ w).continuous.tendsto _).comp (hlim z).2
+    exact ((h v).add ((h _).const_smul I)).const_smul _
+
+/-- **A weak `∂̄` equation holds against `C¹` test functions** as soon as it holds against smooth
+ones: let `aⱼ` and `b` be locally integrable on `ℂⁿ` and `vⱼ` vectors such that
+`∫ ∑ⱼ (∂̄_{vⱼ}χ) aⱼ = ∫ χ b` for every smooth `χ` with compact support. Then the same holds for
+every `C¹` function `χ` with compact support. -/
+theorem integral_sum_conjWirtingerDeriv_mul_eq_of_forall_contDiff {κ : Type*} [Fintype κ]
+    {v : κ → EuclideanSpace ℂ ι} {a : κ → EuclideanSpace ℂ ι → ℂ} {b : EuclideanSpace ℂ ι → ℂ}
+    (ha : ∀ j, LocallyIntegrable (a j) volume) (hb : LocallyIntegrable b volume)
+    (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      ∫ z, ∑ j, conjWirtingerDeriv χ z (v j) * a j z = ∫ z, χ z * b z)
+    {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ) :
+    ∫ z, ∑ j, conjWirtingerDeriv χ z (v j) * a j z = ∫ z, χ z * b z := by
+  have key {ψ : EuclideanSpace ℂ ι → ℂ} (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
+      ∫ z, ∑ j, conjWirtingerDeriv ψ z (v j) * a j z =
+        ∑ j, ∫ z, conjWirtingerDeriv ψ z (v j) * a j z := by
+    refine integral_finsetSum _ fun j _ ↦ ?_
+    simpa only [mul_comm, smul_eq_mul] using (ha j).integrable_smul_right_of_hasCompactSupport
+      (hψ.continuous_conjWirtingerDeriv_apply (v j))
+      (hasCompactSupport_conjWirtingerDeriv_apply hψc (v j))
+  have h₁ := tendsto_finsetSum Finset.univ fun j _ ↦
+    (tendsto_integral_mol_mul hχ hc (ha j)).2 (v j)
+  rw [← key hχ hc] at h₁
+  refine tendsto_nhds_unique h₁ ((tendsto_integral_mol_mul hχ hc hb).1.congr fun k ↦ ?_)
+  have hs : ContDiff ℝ ∞ (mol k χ) := contDiff_mol k hχ.continuous.locallyIntegrable
+  have hsc : HasCompactSupport (mol k χ) :=
+    (molBump ι k).hasCompactSupport_normed.convolution _ hc
+  rw [← key (contDiff_infty.1 hs 1) hsc, h _ hs hsc]
+
+/-- The weak equation `∂̄ᵢβⱼ = ∂̄ⱼβᵢ` against smooth test functions holds against `C¹` ones. -/
+private theorem weak_curl_contDiff_one {a b : EuclideanSpace ℂ ι → ℂ}
+    (ha : LocallyIntegrable a volume) (hb : LocallyIntegrable b volume)
+    {v w : EuclideanSpace ℂ ι}
+    (h : ∀ χ : EuclideanSpace ℂ ι → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      ∫ z, (a z * conjWirtingerDeriv χ z v - b z * conjWirtingerDeriv χ z w) = 0)
+    {χ : EuclideanSpace ℂ ι → ℂ} (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ) :
+    ∫ z, (a z * conjWirtingerDeriv χ z v - b z * conjWirtingerDeriv χ z w) = 0 := by
+  have e (ψ : EuclideanSpace ℂ ι → ℂ) :
+      (fun z ↦ a z * conjWirtingerDeriv ψ z v - b z * conjWirtingerDeriv ψ z w) =
+        fun z ↦ ∑ j, conjWirtingerDeriv ψ z (![v, w] j) * ![a, fun y ↦ -b y] j z := by
+    funext z
+    simp [Fin.sum_univ_two]
+    ring
+  have h0 := integral_sum_conjWirtingerDeriv_mul_eq_of_forall_contDiff (v := ![v, w])
+    (a := ![a, fun y ↦ -b y]) (b := 0) (Fin.forall_fin_two.2 ⟨ha, hb.neg⟩)
+    (locallyIntegrable_zero) (fun ψ hψ hψc ↦ by
+      rw [← e, h ψ hψ hψc]
+      simp) hχ hc
+  rw [e, h0]
+  simp
 
 end AnalysisToolkit

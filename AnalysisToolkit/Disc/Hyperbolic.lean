@@ -7,6 +7,7 @@ module
 
 public import AnalysisToolkit.Disc.PseudoHyperbolic
 public import TauCeti.Analysis.Complex.Conformal.Poincare.Ball
+public import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Hyperbolic discs
@@ -50,16 +51,6 @@ theorem hyperbolicDist_discInvolution (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) (hw 
     hyperbolicDist (discInvolution a z) (discInvolution a w) = hyperbolicDist z w := by
   simp only [TauCeti.hyperbolicDist_def, pseudoHyperbolicExpr_discInvolution ha hz hw]
 
-private theorem artanh_sub {s t : ℝ} (hs : s ∈ Ioo (-1 : ℝ) 1) (ht : t ∈ Ioo (-1 : ℝ) 1) :
-    Real.artanh t - Real.artanh s = Real.artanh ((t - s) / (1 - s * t)) := by
-  have h : Real.tanh (Real.artanh t - Real.artanh s) = (t - s) / (1 - s * t) := by
-    have hc := (Real.cosh_pos (Real.artanh t)).ne'
-    have hc' := (Real.cosh_pos (Real.artanh s)).ne'
-    conv_rhs => rw [← Real.tanh_artanh hs, ← Real.tanh_artanh ht]
-    simp only [Real.tanh_eq_sinh_div_cosh, Real.sinh_sub, Real.cosh_sub]
-    field_simp
-  rw [← h, Real.artanh_tanh]
-
 /-- Hyperbolic distances add up along a radius: `β(s u, t u) = artanh t - artanh s` for `|u| = 1`
 and `0 ≤ s ≤ t < 1`. Tau Ceti has the general form,
 `TauCeti.hyperbolicDist_mul_ofReal_of_norm_eq_one`
@@ -80,17 +71,14 @@ theorem hyperbolicDist_radial (hs : 0 ≤ s) (hst : s ≤ t) (ht : t < 1) {u : �
       Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_nonpos (by linarith), abs_of_pos hst1, neg_sub]
   rw [TauCeti.hyperbolicDist_def, hρ,
-    artanh_sub ⟨by linarith, hs1⟩ ⟨by linarith, ht⟩]
+    mul_comm s t, ← Real.artanh_sub ⟨by linarith, ht⟩ ⟨by linarith, hs1⟩]
 
 /-- The hyperbolic distance is continuous on the product of the disc with itself. -/
 theorem continuousOn_hyperbolicDist :
     ContinuousOn (fun p : ℂ × ℂ ↦ hyperbolicDist p.1 p.2)
       (ball (0 : ℂ) 1 ×ˢ ball (0 : ℂ) 1) := by
-  have h : ContinuousOn Real.artanh (Ioo (-1 : ℝ) 1) := by
-    have h1 : ContinuousOn (fun x : ℝ ↦ (1 + x) / (1 - x)) (Ioo (-1 : ℝ) 1) :=
-      ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx ↦ (sub_pos.2 hx.2).ne'
-    exact h1.sqrt.log fun x hx ↦
-      (Real.sqrt_pos.2 (div_pos (by linarith [hx.1]) (sub_pos.2 hx.2))).ne'
+  have h : ContinuousOn Real.artanh (Ioo (-1 : ℝ) 1) := fun _ hx ↦
+    (Real.continuousAt_artanh hx).continuousWithinAt
   exact (h.comp TauCeti.continuousOn_pseudoHyperbolicExpr fun p hp ↦
     TauCeti.pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one (mem_ball_zero_iff.1 hp.1)
       (mem_ball_zero_iff.1 hp.2)).congr fun _ _ ↦ TauCeti.hyperbolicDist_def _ _

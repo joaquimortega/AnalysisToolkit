@@ -87,7 +87,7 @@ theorem intensityTwo_self (hK : IsProjectionKernel μ K) (x : X) : intensityTwo 
   simp [intensityTwo, h, sq]
 
 /-- The second joint intensity of a projection kernel of finite trace is integrable. -/
-theorem integrable_intensityTwo [SFinite μ] (hK : IsProjectionKernel μ K) (hn : HasTrace μ K n) :
+theorem integrable_intensityTwo (hK : IsProjectionKernel μ K) (hn : HasTrace μ K n) :
     Integrable (intensityTwo K) (μ.prod μ) :=
   have hd : Integrable (fun x ↦ (K x x).re) μ := hn.1.re
   (hd.mul_prod hd).sub (hK.integrable_norm_sq hn)

@@ -205,6 +205,30 @@ private theorem two_pi_mul_le_integral_comp_eval {G : ℂ → ℝ} (hG : ContDif
   rw [Real.circleAverage_def, e, smul_eq_mul, le_inv_mul_iff₀ Real.two_pi_pos] at this
   exact this
 
+/-- The regularized integral of the real part exceeds the integral itself by at most
+`2π ε ^ (p / 2)`. -/
+private theorem integral_re_sq_add_rpow_le (hp : 0 < p) (hp2 : p ≤ 2) (F : ℂ[X]) {ε : ℝ}
+    (hε : 0 ≤ ε) :
+    ∫ θ in (0 : ℝ)..2 * π, ((F.eval (Circle.exp θ : ℂ)).re ^ 2 + ε) ^ (p / 2) ≤
+      circlePow p (fun z ↦ ((F.eval z).re : ℂ)) + 2 * π * ε ^ (p / 2) := by
+  have hp0 : 0 ≤ p / 2 := by linarith
+  have hpow (a : ℝ) (ha : 0 ≤ a) : (a ^ 2) ^ (p / 2) = a ^ p := by
+    rw [← Real.rpow_natCast_mul ha]; congr 1; push_cast; ring
+  have hF' := continuous_eval_circleExp F
+  have i1 : Continuous fun θ : ℝ ↦ ((F.eval (Circle.exp θ : ℂ)).re ^ 2 + ε) ^ (p / 2) :=
+    (((Complex.continuous_re.comp hF').pow 2).add continuous_const).rpow_const
+      fun _ ↦ Or.inr hp0
+  have ire : Continuous fun θ : ℝ ↦ ‖(((F.eval (Circle.exp θ : ℂ)).re : ℝ) : ℂ)‖ ^ p :=
+    (Complex.continuous_ofReal.comp (Complex.continuous_re.comp hF')).norm.rpow_const
+      fun _ ↦ Or.inr hp.le
+  have : 2 * π * ε ^ (p / 2) = ∫ _ in (0 : ℝ)..2 * π, ε ^ (p / 2) := by simp
+  rw [this, circlePow, ← intervalIntegral.integral_add (ire.intervalIntegrable _ _)
+    intervalIntegrable_const]
+  refine intervalIntegral.integral_mono_on Real.two_pi_pos.le (i1.intervalIntegrable _ _)
+    ((ire.add continuous_const).intervalIntegrable _ _) fun θ _ ↦ ?_
+  rw [Complex.norm_real, Real.norm_eq_abs, ← hpow _ (abs_nonneg _), sq_abs]
+  exact Real.rpow_add_le_add_rpow (sq_nonneg _) hε hp0 (by linarith)
+
 private theorem circlePow_le_circlePow_re (hp : 1 < p) (hp2 : p ≤ 2) (F : ℂ[X])
     (hF : (F.eval 0).im = 0) :
     circlePow p (F.eval ·) ≤
@@ -240,18 +264,7 @@ private theorem circlePow_le_circlePow_re (hp : 1 < p) (hp2 : p ≤ 2) (F : ℂ[
         fun θ _ ↦ ?_
       rw [← hpow _ (norm_nonneg _)]
       exact Real.rpow_le_rpow (by positivity) (by linarith) hp0
-    have ire : Continuous fun θ : ℝ ↦ ‖(((F.eval (Circle.exp θ : ℂ)).re : ℝ) : ℂ)‖ ^ p :=
-      (Complex.continuous_ofReal.comp (Complex.continuous_re.comp hF')).norm.rpow_const
-        fun _ ↦ Or.inr (by linarith)
-    have l2 : ∫ θ in (0 : ℝ)..2 * π, ((F.eval (Circle.exp θ : ℂ)).re ^ 2 + ε) ^ (p / 2) ≤
-        circlePow p (fun z ↦ ((F.eval z).re : ℂ)) + 2 * π * ε ^ (p / 2) := by
-      have : 2 * π * ε ^ (p / 2) = ∫ _ in (0 : ℝ)..2 * π, ε ^ (p / 2) := by simp
-      rw [this, circlePow, ← intervalIntegral.integral_add (ire.intervalIntegrable _ _)
-        intervalIntegrable_const]
-      refine intervalIntegral.integral_mono_on Real.two_pi_pos.le (i1.intervalIntegrable _ _)
-        ((ire.add continuous_const).intervalIntegrable _ _) fun θ _ ↦ ?_
-      rw [Complex.norm_real, Real.norm_eq_abs, ← hpow _ (abs_nonneg _), sq_abs]
-      exact Real.rpow_add_le_add_rpow (sq_nonneg _) hε.le hp0 (by linarith)
+    have l2 := integral_re_sq_add_rpow_le (by linarith : 0 < p) hp2 F hε.le
     exact (mul_le_mul_of_nonneg_left l1 hc.le).trans (h'.trans l2)
   have lim : Tendsto (fun ε : ℝ ↦ circlePow p (fun z ↦ ((F.eval z).re : ℂ)) +
       2 * π * ε ^ (p / 2)) (𝓝[>] 0) (𝓝 (circlePow p (fun z ↦ ((F.eval z).re : ℂ)))) := by

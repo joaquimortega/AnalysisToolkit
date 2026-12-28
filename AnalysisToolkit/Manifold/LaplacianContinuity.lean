@@ -44,6 +44,20 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
 /-! ### The estimate on a compact set -/
 
+/-- A second directional derivative is bounded by the norm of the second derivative. -/
+private theorem abs_fderiv_fderiv_apply_le {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {F : X → ℝ} {z : X} (hF : ContDiffAt ℝ 2 F z) {r : ℝ} (hr : ‖iteratedFDeriv ℝ 2 F z‖ ≤ r)
+    (v w : X) : |fderiv ℝ (fun y ↦ fderiv ℝ F y w) z v| ≤ r * (‖v‖ * ‖w‖) := by
+  have hD : DifferentiableAt ℝ (fderiv ℝ F) z :=
+    (hF.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero
+  have h : fderiv ℝ (fun y ↦ fderiv ℝ F y w) z v = iteratedFDeriv ℝ 2 F z ![v, w] := by
+    rw [fderiv_clm_apply hD (differentiableAt_const _), iteratedFDeriv_two_apply]
+    simp
+  rw [h, ← Real.norm_eq_abs]
+  refine (ContinuousMultilinearMap.le_opNorm _ _).trans ?_
+  rw [Fin.prod_univ_two]
+  exact mul_le_mul_of_nonneg_right hr (by positivity)
+
 /-- In the chart at `p`, on a compact set of the chart, the Laplacian is bounded by the first and
 second derivatives of the function in the chart. -/
 private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompact K)
@@ -60,7 +74,7 @@ private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompac
     Riemannian.Tensor.chartInvGramMatrix (I := I) p ((extChartAt I p).symm z) i j
   have hbase : MapsTo (extChartAt I p).symm (extChartAt I p).target
       (trivializationAt E (TangentSpace I) p).baseSet :=
-    fun _ hz ↦ extChartAt_symm_mem_baseSet p hz
+    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   have hgc : ContinuousOn g K := by
     refine continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_
     exact ((Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p i j
@@ -73,23 +87,13 @@ private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompac
   have : 0 ≤ r := (norm_nonneg _).trans h1
   have hF2 : ContDiffAt ℝ 2 F z :=
     ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target hf (hKp hz)
-  have hD : DifferentiableAt ℝ (fderiv ℝ F) z :=
-    (hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero
   have hfst (j) : |fderiv ℝ F z (bs j)| ≤ r * ‖bs j‖ := by
     rw [← Real.norm_eq_abs]
     refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
     gcongr
     rwa [← norm_iteratedFDeriv_one]
   have hsnd (i j) : |fderiv ℝ (fun y ↦ fderiv ℝ F y (bs j)) z (bs i)| ≤
-      r * (‖bs i‖ * ‖bs j‖) := by
-    have h : fderiv ℝ (fun y ↦ fderiv ℝ F y (bs j)) z (bs i) =
-        iteratedFDeriv ℝ 2 F z ![bs i, bs j] := by
-      rw [fderiv_clm_apply hD (differentiableAt_const _), iteratedFDeriv_two_apply]
-      simp
-    rw [h, ← Real.norm_eq_abs]
-    refine (ContinuousMultilinearMap.le_opNorm _ _).trans ?_
-    rw [Fin.prod_univ_two]
-    exact mul_le_mul_of_nonneg_right h2 (by positivity)
+      r * (‖bs i‖ * ‖bs j‖) := abs_fderiv_fderiv_apply_le hF2 h2 _ _
   have hgb (i j) : |g z i j| ≤ max Cg 0 := by
     rw [← Real.norm_eq_abs]
     exact ((norm_le_pi_norm (g z i) j).trans (norm_le_pi_norm (g z) i)).trans

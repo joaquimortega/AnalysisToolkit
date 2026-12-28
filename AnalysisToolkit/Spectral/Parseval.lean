@@ -28,7 +28,8 @@ multipliers follows, and proves the consequences of completeness.
 * `SpectralSystem.HasSupBound.diag_le`: `reproducingKernel L z z ≤ C L^m`.
 
 **Provenance.** MR2956935, `BeurlingLandau/Kernel.lean`, in the version of MR3010851 (same author,
-Apache-2.0). Changes: names of the library, pseudometric space instead of metric space.
+Apache-2.0). Changes: names of the library, no assumption on the measure, a topological space or a
+pseudometric space instead of a compact metric space.
 -/
 
 @[expose] public section
@@ -40,12 +41,10 @@ namespace AnalysisToolkit.Spectral
 
 namespace SpectralSystem
 
+section Metric
+
 variable {M : Type*} [PseudoMetricSpace M] [MeasurableSpace M] {μ : Measure M}
   (S : SpectralSystem M μ)
-
-/-- The functions `φ i` are a basis of `L²(μ)`: Parseval's identity holds. -/
-def IsComplete : Prop := ∀ f : M → ℝ, MemLp f 2 μ →
-    HasSum (fun i ↦ S.coef f i ^ 2) (∫ x, f x ^ 2 ∂μ)
 
 /-- The operators `cos (t √(-Δ))` have propagation speed at most `c`: if the supports of `f` and `v`
 are at distance at least `r > c |t|`, then `∑ cos (t freq_i) ⟨f, φ_i⟩ ⟨v, φ_i⟩ = 0`. -/
@@ -54,31 +53,39 @@ def HasPropagation (c : ℝ) : Prop :=
     (∀ x y, f x ≠ 0 → v y ≠ 0 → r ≤ dist x y) →
       ∑' i, Real.cos (t * S.freq i) * S.coef f i * S.coef v i = 0
 
-/-- `f(x)² ≤ C L^m ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`. -/
-def HasSupBound (m : ℕ) : Prop :=
-  ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.bandlimited L, ∀ x,
-    f x ^ 2 ≤ C * L ^ m * ∫ y, f y ^ 2 ∂μ
-
 /-- `(f x - f y)² ≤ C L^{m+2} d(x, y)² ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`. -/
 def HasLipschitzBound (m : ℕ) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.bandlimited L, ∀ x y,
     (f x - f y) ^ 2 ≤ C * L ^ (m + 2) * dist x y ^ 2 * ∫ z, f z ^ 2 ∂μ
 
-variable {S} [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasure μ]
+variable {S}
 
-/-- The functions `φ i` are in `L²(μ)`. -/
-theorem memLp_φ (i : S.ι) : MemLp (S.φ i) 2 μ :=
-  (S.continuous_φ i).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+/-- A bound of the propagation speed can be increased. -/
+theorem HasPropagation.mono {c c' : ℝ} (h : S.HasPropagation c) (hc : c ≤ c') :
+    S.HasPropagation c' := fun f v hf hv t r ht ↦
+  h f v hf hv t r ((mul_le_mul_of_nonneg_right hc (abs_nonneg t)).trans_lt ht)
 
-/-- The product of an `L²` function with `φ i` is integrable. -/
-theorem integrable_mul_φ {f : M → ℝ} (hf : MemLp f 2 μ) (i : S.ι) :
-    Integrable (fun x ↦ f x * S.φ i x) μ :=
-  hf.integrable_mul (memLp_φ i)
+end Metric
 
-omit [CompactSpace M] [OpensMeasurableSpace M] [IsFiniteMeasure μ] in
+variable {M : Type*} [TopologicalSpace M] [MeasurableSpace M] {μ : Measure M}
+  (S : SpectralSystem M μ)
+
+/-- The functions `φ i` are a basis of `L²(μ)`: Parseval's identity holds. -/
+def IsComplete : Prop := ∀ f : M → ℝ, MemLp f 2 μ →
+    HasSum (fun i ↦ S.coef f i ^ 2) (∫ x, f x ^ 2 ∂μ)
+
+/-- `f(x)² ≤ C L^m ‖f‖₂²` for `f ∈ bandlimited L` and `1 ≤ L`. -/
+def HasSupBound (m : ℕ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.bandlimited L, ∀ x,
+    f x ^ 2 ≤ C * L ^ m * ∫ y, f y ^ 2 ∂μ
+
+variable {S}
+
 /-- The coefficients of almost everywhere equal functions agree. -/
 theorem coef_congr {f g : M → ℝ} (h : f =ᵐ[μ] g) (i : S.ι) : S.coef f i = S.coef g i :=
   integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+
+variable [OpensMeasurableSpace M]
 
 /-- The coefficient of a difference of two functions of `L²` is the difference. -/
 theorem coef_sub {f g : M → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (i : S.ι) :

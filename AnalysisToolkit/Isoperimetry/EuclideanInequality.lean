@@ -25,7 +25,6 @@ inequality), and the inequality follows from the growth of the volume of a ball.
 * `isoperimetricInequality_complex`: the inequality of the plane.
 * `isRegularProfile_euclidean`, `isRegularProfile_complex`: the profiles are regular on `(0, ∞)`,
   the total volume being infinite.
-* `isContinuousRiemannianBundle_vectorSpace`: the standard metric is continuous.
 
 ## Relation with Tau Ceti
 
@@ -56,24 +55,16 @@ namespace AnalysisToolkit.Isoperimetry
 
 open RiemannianManifold
 
-/-- The standard metric of a real inner product space is continuous. -/
-theorem isContinuousRiemannianBundle_vectorSpace (F : Type*) [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] :
-    IsContinuousRiemannianBundle F (fun z : F ↦ TangentSpace 𝓘(ℝ, F) z) :=
-  instIsContinuousRiemannianBundle (riemannianMetricVectorSpace F).toContinuousRiemannianMetric
-
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
-attribute [local instance] isContinuousRiemannianBundle_vectorSpace
 
 section
 
 variable (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
+  [MeasurableSpace F] [BorelSpace F]
 
 /-- `n² ω^(2/n) x^(2 - 2/n)` is a regular profile on `(0, ∞)`, where `n` is the dimension of the
 space and `ω` the volume of its unit ball. The total volume of the space is infinite. -/
-theorem isRegularProfile_euclidean :
+theorem isRegularProfile_euclidean [Nontrivial F] :
     IsRegularProfile ⊤ fun x ↦ (finrank ℝ F : ℝ) ^ 2 *
       (volume (Metric.ball (0 : F) 1)).toReal ^ (2 / (finrank ℝ F : ℝ)) *
         x ^ (2 - 2 / (finrank ℝ F : ℝ)) := by
@@ -85,12 +76,15 @@ theorem isRegularProfile_euclidean :
   · have := hx.1
     positivity
 
-/-- **The isoperimetric inequality of the Euclidean space** of dimension `n ≥ 1`:
+/-- **The isoperimetric inequality of the Euclidean space** of dimension `n`:
 `|∂A|² ≥ n² ω^(2/n) |A|^(2 - 2/n)`, where `ω` is the volume of the unit ball. -/
 theorem isoperimetricInequality_euclidean :
     IsoperimetricInequality 𝓘(ℝ, F) (volume : Measure F) fun x ↦ (finrank ℝ F : ℝ) ^ 2 *
       (volume (Metric.ball (0 : F) 1)).toReal ^ (2 / (finrank ℝ F : ℝ)) *
         x ^ (2 - 2 / (finrank ℝ F : ℝ)) := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · intro A _ _ _ _ _
+    simp [finrank_zero_of_subsingleton]
   have hn0 : finrank ℝ F ≠ 0 := finrank_pos.ne'
   have hn : (finrank ℝ F : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn0
   set n := finrank ℝ F

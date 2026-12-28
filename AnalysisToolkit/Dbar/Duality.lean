@@ -145,6 +145,31 @@ private theorem exists_solution_of_norm_le (ha : ContinuousOn a Ω) (hb : Contin
   congr 1 with z
   ring
 
+/-- The squared norm of `x / √v`. -/
+private theorem enorm_inv_sqrt_mul_sq {v : ℝ} (hv : 0 < v) (x : ℂ) :
+    ‖(((√v)⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
+    mul_pow, sq_abs, inv_pow, Real.sq_sqrt hv.le, div_eq_inv_mul]
+
+/-- A measurable function with finite integral of its squared norm is in `L²`. -/
+private theorem memLp_two_of_lintegral_enorm_sq_lt_top {f : ℂ → ℂ} {ν : Measure ℂ}
+    (hf : AEStronglyMeasurable f ν) (h : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂ν < ∞) : MemLp f 2 ν := by
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two]
+  rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf] at h
+  exact (ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero
+
+/-- A weak equation tested on `Ω` with functions supported in `Ω` is one on the whole plane. -/
+private theorem integral_mul_dbar_eq_neg_of_setIntegral {Ω : Set ℂ} {U g α : ℂ → ℂ}
+    (hs : tsupport α ⊆ Ω)
+    (h : ∫ z in Ω, U z * dbar α z = -∫ z in Ω, g z * α z) :
+    ∫ z, U z * dbar α z = -∫ z, g z * α z := by
+  have hα0 {z : ℂ} (hz : z ∉ Ω) : z ∉ tsupport α := fun h ↦ hz (hs h)
+  rwa [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω) fun z hz ↦ by
+      simp [image_eq_zero_of_notMem_tsupport fun h ↦ hα0 hz (tsupport_dbar_subset α h)],
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω)
+      (f := fun z ↦ g z * α z) fun z hz ↦ by
+        simp [image_eq_zero_of_notMem_tsupport (hα0 hz)]]
+
 /-- **Duality for `∂̄` with weights.** Let `w`, `K` be continuous and positive on the open set `Ω`
 and suppose that the a priori inequality `∫_Ω |γ|² / K ≤ ∫_Ω |∂̄γ|² / w` holds for every smooth
 `γ` with compact support in `Ω`. Then for `g` with `∫_Ω |g|² K < ∞` the equation `∂̄U = g` has a
@@ -174,10 +199,6 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
   have hb : ContinuousOn b Ω := hcont hK hK0
   have hb0 : ∀ z ∈ Ω, b z ≠ 0 := fun z hz ↦
     ofReal_ne_zero.2 (inv_ne_zero (Real.sqrt_pos.2 (hK0 z hz)).ne')
-  have hsq (v : ℂ → ℝ) {z : ℂ} (hz : 0 < v z) (x : ℂ) :
-      ‖(((√(v z))⁻¹ : ℝ) : ℂ) * x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2 / v z) := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_mul, norm_real, Real.norm_eq_abs,
-      mul_pow, sq_abs, inv_pow, Real.sq_sqrt hz.le, div_eq_inv_mul]
   set f : ℂ → ℂ := fun z ↦ (b z)⁻¹ * g z
   have hfm : AEStronglyMeasurable f (volume.restrict Ω) :=
     ((hb.inv₀ hb0).aestronglyMeasurable hm).mul hg
@@ -186,17 +207,14 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
     rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     simp only [f, b, ofReal_inv, inv_inv, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
       Real.sq_sqrt (hK0 z hz).le, mul_comm (K z)]
-  have hf : MemLp f 2 (volume.restrict Ω) := by
-    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two]
-    rw [← hf2, ← TauCeti.eLpNorm_two_sq_eq_lintegral hfm] at hgK
-    exact (ENNReal.pow_lt_top_iff.1 hgK).resolve_right two_ne_zero
+  have hf : MemLp f 2 (volume.restrict Ω) := memLp_two_of_lintegral_enorm_sq_lt_top hfm (hf2 ▸ hgK)
   obtain ⟨u, hu, huf, hsol⟩ := exists_solution_of_norm_le ha hb (fun γ ↦ by
     have h₁ := memLp_two_mul_dbar_test ha γ
     have h₂ := memLp_two_mul_test hb γ
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, TauCeti.eLpNorm_two_sq_eq_lintegral
       h₂.aestronglyMeasurable, TauCeti.eLpNorm_two_sq_eq_lintegral h₁.aestronglyMeasurable,
-      setLIntegral_congr_fun hm fun z hz ↦ hsq K (hK0 z hz) (γ z),
-      setLIntegral_congr_fun hm fun z hz ↦ hsq w (hw0 z hz) (dbar γ z)]
+      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hK0 z hz) (γ z),
+      setLIntegral_congr_fun hm fun z hz ↦ enorm_inv_sqrt_mul_sq (hw0 z hz) (dbar γ z)]
     exact hAP γ γ.contDiff γ.hasCompactSupport γ.tsupport_subset) hf
   have hloc {c v : ℂ → ℂ} (hc : ContinuousOn c Ω) (hv : MemLp v 2 (volume.restrict Ω)) :
       LocallyIntegrableOn (fun z ↦ c z * v z) Ω :=
@@ -204,13 +222,9 @@ theorem exists_isWeakDbarSol_of_forall_setLIntegral_le {Ω : Set ℂ} (hΩ : IsO
   have hbf : ∀ z ∈ Ω, b z * f z = g z := fun z hz ↦ mul_inv_cancel_left₀ (hb0 z hz) _
   refine ⟨fun z ↦ a z * u z, ⟨hloc ha hu,
     (hloc hb hf).congr ((ae_restrict_mem hm).mono hbf), fun α hα hc hs ↦ ?_⟩, ?_⟩
-  · have hα0 {z : ℂ} (hz : z ∉ (Ω : Set ℂ)) : z ∉ tsupport α := fun h ↦ hz (hs h)
-    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ)) fun z hz ↦ by
-        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hα0 hz (tsupport_dbar_subset α h)],
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set ℂ))
-        (f := fun z ↦ g z * α z) fun z hz ↦ by
-          simp [image_eq_zero_of_notMem_tsupport (hα0 hz)]]
+  · refine integral_mul_dbar_eq_neg_of_setIntegral hs ?_
     refine (hsol ⟨α, hα, hc, hs⟩).trans (congr_arg Neg.neg (setIntegral_congr_fun hm fun z hz ↦ ?_))
+    -- the right side is `b f` paired with the test function
     change b z * f z * α z = g z * α z
     rw [hbf z hz]
   · have hU : ∫⁻ z in Ω, ENNReal.ofReal (‖a z * u z‖ ^ 2 * w z) = ∫⁻ z in Ω, ‖u z‖ₑ ^ 2 := by

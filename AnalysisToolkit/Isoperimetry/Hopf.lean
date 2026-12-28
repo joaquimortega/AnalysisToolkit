@@ -31,6 +31,10 @@ import TauCeti.Probability.Distributions.Uniform.Sphere.Rotation
   `2 √(a (1 - a))`.
   The subsets of the complex projective line are the circle invariant subsets of the sphere.
 
+Tau Ceti has the same map, `TauCeti.hopfMap`, with its fibres and that it is onto
+(`TauCeti.Geometry.Manifold.Instances.Sphere.Hopf`, not compiled in the package store); the results
+on the measure and the perimeter are not there.
+
 The factor `2` appears because the Hopf map doubles the length of the vectors orthogonal to the
 fibres. A tangent field `φ` of `𝕊²` is lifted to `ζ ↦ (∑ φ_j(π(ζ)) σ_j) ζ`, with the Pauli matrices
 `σ_j`; the lift is tangent, has the same norm, and its divergence is `2 (div φ) ∘ π`.
@@ -256,7 +260,8 @@ private lemma contDiff_hopfQuadMap : ContDiff ℝ ∞ hopfQuadMap := by
   rw [h]
   exact hopfLin.toContinuousBilinearMap.contDiff.clm_apply contDiff_id
 
-/-- **The fibres of the Hopf map** are the circles `{c ζ : |c| = 1}`. -/
+/-- **The fibres of the Hopf map** are the circles `{c ζ : |c| = 1}`. Tau Ceti has
+`TauCeti.hopfMap_eq_hopfMap_iff`. -/
 theorem hopfSphere_eq_hopfSphere_iff {ζ η : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1} :
     hopfSphere ζ = hopfSphere η ↔ ∃ c : ℂ, ‖c‖ = 1 ∧
       (η : EuclideanSpace ℂ (Fin 2)) = c • (ζ : EuclideanSpace ℂ (Fin 2)) := by
@@ -289,6 +294,41 @@ private lemma hopfQuadMap_liftReflection (v : Sph 2) (ζ : EuclideanSpace ℂ (F
   simp only [inner_neg_right, one_pow, one_smul, RCLike.ofReal_real_eq_id, id, div_one]
   module
 
+/-- The image of the uniform measure of `𝕊³` under the Hopf map is invariant under the
+reflections. -/
+private lemma map_reflection_map_hopfSphere (v : EuclideanSpace ℝ (Fin 3)) :
+    ((uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere).map
+        (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) =
+      (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere := by
+  have hπ : Measurable hopfSphere := continuous_hopfSphere.measurable
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h : (fun x : Sph 2 ↦ (ℝ ∙ (0 : EuclideanSpace ℝ (Fin 3)))ᗮ.reflection • x) = id := by
+      ext1 x
+      refine Subtype.ext ?_
+      rw [LinearIsometryEquiv.coe_smul_unitSphere]
+      exact Submodule.reflection_mem_subspace_eq_self (by simp)
+    rw [h, Measure.map_id]
+  set u : Sph 2 := ⟨‖v‖⁻¹ • v, by simp [norm_smul, hv]⟩
+  have hspan : (ℝ ∙ v) = ℝ ∙ (u : EuclideanSpace ℝ (Fin 3)) :=
+    (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (by simpa using hv)) v).symm
+  have hcomm : (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) ∘ hopfSphere =
+      hopfSphere ∘ Subtype.map (liftReflection u) fun x hx ↦ by simpa using hx := by
+    ext1 ζ
+    refine Subtype.ext ?_
+    -- both sides as points of `ℝ³`
+    change (((ℝ ∙ v)ᗮ.reflection • hopfSphere ζ : Sph 2) : EuclideanSpace ℝ (Fin 3)) =
+      hopfQuadMap (liftReflection u ζ)
+    rw [LinearIsometryEquiv.coe_smul_unitSphere]
+    -- the point of the sphere `hopfSphere ζ` is `hopfQuadMap ζ`
+    change (ℝ ∙ v)ᗮ.reflection (hopfQuadMap ζ) = hopfQuadMap (liftReflection u ζ)
+    rw [hopfQuadMap_liftReflection]
+    simp only [hspan]
+  have hs : Measurable fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x :=
+    (continuous_const_smul _).measurable
+  rw [Measure.map_map hs hπ, hcomm, ← Measure.map_map hπ
+    ((liftReflection u).continuous.measurable.subtype_map _),
+    LinearIsometryEquiv.map_uniformSphereMeasure]
+
 /-- The Hopf map sends the uniform measure of `𝕊³` to the one of `𝕊²`. -/
 theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map hopfSphere =
     normSphereMeasure 2 := by
@@ -299,32 +339,8 @@ theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map
     rw [hν, Measure.map_apply hπ .univ, preimage_univ, measure_univ]⟩
   -- invariance under reflections
   have hrefl (v : EuclideanSpace ℝ (Fin 3)) :
-      ν.map (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) = ν := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · have h : (fun x : Sph 2 ↦ (ℝ ∙ (0 : EuclideanSpace ℝ (Fin 3)))ᗮ.reflection • x) = id := by
-        ext1 x
-        refine Subtype.ext ?_
-        rw [LinearIsometryEquiv.coe_smul_unitSphere]
-        exact Submodule.reflection_mem_subspace_eq_self (by simp)
-      rw [h, Measure.map_id]
-    set u : Sph 2 := ⟨‖v‖⁻¹ • v, by simp [norm_smul, hv]⟩
-    have hspan : (ℝ ∙ v) = ℝ ∙ (u : EuclideanSpace ℝ (Fin 3)) :=
-      (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (by simpa using hv)) v).symm
-    have hcomm : (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) ∘ hopfSphere =
-        hopfSphere ∘ Subtype.map (liftReflection u) fun x hx ↦ by simpa using hx := by
-      ext1 ζ
-      refine Subtype.ext ?_
-      change (((ℝ ∙ v)ᗮ.reflection • hopfSphere ζ : Sph 2) : EuclideanSpace ℝ (Fin 3)) =
-        hopfQuadMap (liftReflection u ζ)
-      rw [LinearIsometryEquiv.coe_smul_unitSphere]
-      change (ℝ ∙ v)ᗮ.reflection (hopfQuadMap ζ) = hopfQuadMap (liftReflection u ζ)
-      rw [hopfQuadMap_liftReflection]
-      simp only [hspan]
-    have hs : Measurable fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x :=
-      (continuous_const_smul _).measurable
-    rw [hν, Measure.map_map hs hπ, hcomm, ← Measure.map_map hπ
-      ((liftReflection u).continuous.measurable.subtype_map _),
-      LinearIsometryEquiv.map_uniformSphereMeasure]
+      ν.map (fun x : Sph 2 ↦ (ℝ ∙ v)ᗮ.reflection • x) = ν :=
+    map_reflection_map_hopfSphere v
   -- invariance under all isometries
   have hall (A : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3)) :
       ν.map (fun x : Sph 2 ↦ A • x) = ν := by
@@ -347,10 +363,9 @@ theorem map_hopfSphere : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).map
     rw [hU, ← Measure.map_apply (continuous_const_smul _).measurable hs, hall]
   have h := eq_measure_univ_smul_uniformSphereMeasure ν
   rw [measure_univ, one_smul] at h
-  rw [h, uniformSphereMeasure_def]
-  rfl
+  rw [h, normSphereMeasure_eq_uniformSphereMeasure]
 
-/-- The Hopf map is onto. -/
+/-- The Hopf map is onto. Tau Ceti has `TauCeti.hopfMap_surjective`. -/
 theorem hopfSphere_surjective : Function.Surjective hopfSphere := by
   have hK : IsClosed (range hopfSphere) := (isCompact_range continuous_hopfSphere).isClosed
   have h0 : normSphereMeasure 2 (range hopfSphere)ᶜ = 0 := by
@@ -436,19 +451,22 @@ private lemma sphereDiv_hopfLift {φ : EuclideanSpace ℝ (Fin 3) → EuclideanS
 /-! ### The inequality on the projective line -/
 
 /-- The perimeter of the preimage of `B ⊆ 𝕊²` by the Hopf map is at least twice the one of `B`.
-The two are in fact equal, which is not proved here. -/
-theorem two_mul_spherePerimeter_le_preimage_hopfSphere {B : Set (Sph 2)} (hB : MeasurableSet B) :
+The two are in fact equal for measurable `B`, which is not proved here. -/
+theorem two_mul_spherePerimeter_le_preimage_hopfSphere (B : Set (Sph 2)) :
     2 * spherePerimeter B ≤ spherePerimeter (hopfSphere ⁻¹' B) := by
   rw [spherePerimeter, sphereTotalVariation_eq]
   simp only [ENNReal.mul_iSup]
   refine iSup₂_le fun φ hφ ↦ iSup₂_le fun ht h1 ↦ ?_
+  -- an integrand that is not measurable has integral zero
+  by_cases hm : AEStronglyMeasurable (fun x : Sph 2 ↦ B.indicator (1 : Sph 2 → ℝ) x * sphereDiv φ x)
+    (normSphereMeasure 2)
+  swap
+  · simp [integral_non_aestronglyMeasurable hm]
   have key : ∫ ζ, (hopfSphere ⁻¹' B).indicator 1 ζ * sphereDiv (hopfLift φ) ζ
       ∂uniformSphereMeasure (EuclideanSpace ℂ (Fin 2)) =
         2 * ∫ x, B.indicator 1 x * sphereDiv φ x ∂normSphereMeasure 2 := by
-    have hm : Measurable fun x : Sph 2 ↦ B.indicator (1 : Sph 2 → ℝ) x * sphereDiv φ x :=
-      (measurable_one.indicator hB).mul (continuous_sphereDiv (hφ.of_le (by simp))).measurable
     have h3 := integral_map (μ := uniformSphereMeasure (EuclideanSpace ℂ (Fin 2)))
-      continuous_hopfSphere.measurable.aemeasurable hm.aestronglyMeasurable
+      continuous_hopfSphere.measurable.aemeasurable (by rwa [map_hopfSphere])
     rw [map_hopfSphere] at h3
     rw [h3, ← integral_const_mul]
     refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
@@ -467,11 +485,58 @@ theorem two_mul_spherePerimeter_le_preimage_hopfSphere {B : Set (Sph 2)} (hB : M
     rw [hopfLift_apply, norm_pauliLin, norm_eq_of_mem_sphere, mul_one]
     exact h1 (hopfSphere ζ)
 
+/-- The image under the Hopf map of a set that is a union of fibres has at most the measure of the
+set, which need not be measurable. -/
+private lemma measure_image_hopfSphere_le {A : Set (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)}
+    (hA : hopfSphere ⁻¹' (hopfSphere '' A) = A) :
+    normSphereMeasure 2 (hopfSphere '' A) ≤ uniformSphereMeasure (EuclideanSpace ℂ (Fin 2)) A := by
+  rw [A.measure_eq_iInf_isOpen]
+  refine le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ ?_
+  -- the points whose whole fibre lies in `U`
+  have hK : IsClosed (hopfSphere '' Uᶜ) :=
+    (hU.isClosed_compl.isCompact.image continuous_hopfSphere).isClosed
+  have hsub : hopfSphere '' A ⊆ (hopfSphere '' Uᶜ)ᶜ := by
+    rintro _ hx ⟨ζ, hζ, rfl⟩
+    exact hζ (hAU (hA ▸ hx : ζ ∈ A))
+  refine (measure_mono hsub).trans ?_
+  rw [← map_hopfSphere, Measure.map_apply continuous_hopfSphere.measurable hK.measurableSet.compl]
+  exact measure_mono fun ζ hζ ↦ by_contra fun h ↦ hζ ⟨ζ, h, rfl⟩
+
+/-- The image under the Hopf map of a null measurable union of fibres is null measurable. -/
+private lemma nullMeasurableSet_image_hopfSphere
+    {A : Set (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)}
+    (hA : NullMeasurableSet A (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))))
+    (hsat : hopfSphere ⁻¹' (hopfSphere '' A) = A) :
+    NullMeasurableSet (hopfSphere '' A) (normSphereMeasure 2) := by
+  set B := hopfSphere '' A
+  have hB' : hopfSphere '' Aᶜ = Bᶜ := by
+    rw [← hsat, ← preimage_compl, image_preimage_eq _ hopfSphere_surjective]
+  have h1 := measure_image_hopfSphere_le hsat
+  have h2 := measure_image_hopfSphere_le (A := Aᶜ) (by rw [hB', preimage_compl, hsat])
+  rw [hB'] at h2
+  -- the measurable hulls of `B` and `Bᶜ` meet in a null set
+  set t := toMeasurable (normSphereMeasure 2) B
+  set u := toMeasurable (normSphereMeasure 2) Bᶜ
+  have hu : MeasurableSet u := measurableSet_toMeasurable _ _
+  have htu : t ∪ u = univ := eq_univ_of_forall fun x ↦ (em (x ∈ B)).imp
+    (fun h ↦ subset_toMeasurable _ _ h) fun h ↦ subset_toMeasurable _ _ h
+  have h3 := measure_union_add_inter (μ := normSphereMeasure 2) t hu
+  rw [htu, measure_univ, measure_toMeasurable, measure_toMeasurable] at h3
+  have h4 : normSphereMeasure 2 (t ∩ u) = 0 := by
+    have h5 := h3.le.trans (add_le_add h1 h2)
+    rw [measure_add_measure_compl₀ hA, measure_univ] at h5
+    simpa using ENNReal.le_of_add_le_add_left ENNReal.one_ne_top (h5.trans (add_zero 1).ge)
+  have hsub : t \ B ⊆ t ∩ u := fun _ hx ↦ ⟨hx.1, subset_toMeasurable _ _ hx.2⟩
+  have h5 : normSphereMeasure 2 (t \ B) = 0 := measure_mono_null hsub h4
+  exact (measurableSet_toMeasurable _ _).nullMeasurableSet.congr
+    ((ae_subset.2 h5).antisymm (.of_forall fun _ hx ↦ subset_toMeasurable _ _ hx))
+
 /-- **The isoperimetric inequality of the complex projective line**: if `A ⊆ 𝕊³ ⊆ ℂ²` is measurable
 and invariant under the multiplication by complex numbers of modulus one, and `a` is its normalized
 measure, then its perimeter is at least `2 √(a (1 - a))`. -/
 theorem two_mul_sqrt_le_spherePerimeter_of_circle
-    {A : Set (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)} (hA : MeasurableSet A)
+    {A : Set (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)}
+    (hA : NullMeasurableSet A (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))))
     (hinv : ∀ (c : ℂ) (x y : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1), ‖c‖ = 1 →
       (y : EuclideanSpace ℂ (Fin 2)) = c • (x : EuclideanSpace ℂ (Fin 2)) → x ∈ A → y ∈ A) :
     ENNReal.ofReal (2 * √((uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).real A *
@@ -481,21 +546,20 @@ theorem two_mul_sqrt_le_spherePerimeter_of_circle
     obtain ⟨ζ, hζ, h⟩ := hη
     obtain ⟨c, hc, h'⟩ := hopfSphere_eq_hopfSphere_iff.1 h
     exact hinv c ζ η hc h' hζ
-  have hB : MeasurableSet (hopfSphere '' A) := by
-    rw [← continuous_hopfSphere.measurable.measurableSet_preimage_iff_of_surjective
-      hopfSphere_surjective, hsat]
-    exact hA
+  have hB := nullMeasurableSet_image_hopfSphere hA hsat
   have hm : (uniformSphereMeasure (EuclideanSpace ℂ (Fin 2))).real A =
       (normSphereMeasure 2).real (hopfSphere '' A) := by
-    rw [← map_hopfSphere, map_measureReal_apply continuous_hopfSphere.measurable hB, hsat]
+    rw [measureReal_def, measureReal_def, ← map_hopfSphere,
+      Measure.map_apply₀ continuous_hopfSphere.measurable.aemeasurable (by rwa [map_hopfSphere]),
+      hsat]
   calc _ = 2 * ENNReal.ofReal √((normSphereMeasure 2).real (hopfSphere '' A) *
         (1 - (normSphereMeasure 2).real (hopfSphere '' A))) := by
         rw [hm, ENNReal.ofReal_mul two_pos.le, ENNReal.ofReal_ofNat]
     _ ≤ 2 * spherePerimeter (hopfSphere '' A) := by
         gcongr
-        exact sqrt_le_spherePerimeter hB.nullMeasurableSet
+        exact sqrt_le_spherePerimeter hB
     _ ≤ spherePerimeter (hopfSphere ⁻¹' (hopfSphere '' A)) :=
-        two_mul_spherePerimeter_le_preimage_hopfSphere hB
+        two_mul_spherePerimeter_le_preimage_hopfSphere _
     _ = _ := by rw [hsat]
 
 end AnalysisToolkit

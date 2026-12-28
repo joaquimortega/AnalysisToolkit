@@ -136,7 +136,7 @@ theorem measurable_re_apply_self (hK : IsProjectionKernel μ K) :
   Complex.measurable_re.comp (hK.measurable.comp (measurable_id.prodMk measurable_id))
 
 /-- For a projection kernel with a trace, `|K(x, y)|²` is integrable on the product. -/
-theorem integrable_norm_sq [SFinite μ] (hK : IsProjectionKernel μ K) (hn : HasTrace μ K n) :
+theorem integrable_norm_sq (hK : IsProjectionKernel μ K) (hn : HasTrace μ K n) :
     Integrable (fun p : X × X ↦ ‖K p.1 p.2‖ ^ 2) (μ.prod μ) := by
   have hd : Integrable (fun x ↦ (K x x).re) μ := hn.1.re
   have h : Measurable fun p : X × X ↦ K p.1 p.2 := hK.measurable

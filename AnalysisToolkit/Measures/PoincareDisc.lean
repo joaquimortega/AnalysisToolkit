@@ -48,13 +48,44 @@ private theorem dist_zero_left (w : PoincareDisc) :
     dist (UnitDisc.toPoincare 0) w = Real.artanh ‖(PoincareDisc.toUnitDisc w : ℂ)‖ := by
   rw [dist_comm, PoincareDisc.dist_toPoincare_zero_right]
 
+/-- The Möbius transformation which moves a point of the radius of `w` to `0`. -/
+private theorem norm_moveToZero_of_eq_mul {w m' : PoincareDisc} {t : ℝ}
+    (h0 : 0 < ‖(PoincareDisc.toUnitDisc w : ℂ)‖) (htr : t ≤ ‖(PoincareDisc.toUnitDisc w : ℂ)‖)
+    (hm' : (PoincareDisc.toUnitDisc m' : ℂ) =
+      ((t / ‖(PoincareDisc.toUnitDisc w : ℂ)‖ : ℝ) : ℂ) * (PoincareDisc.toUnitDisc w : ℂ))
+    (htr1 : 0 < 1 - t * ‖(PoincareDisc.toUnitDisc w : ℂ)‖) :
+    ‖(moveToZero m' w |>.toUnitDisc : ℂ)‖ =
+      (‖(PoincareDisc.toUnitDisc w : ℂ)‖ - t) / (1 - t * ‖(PoincareDisc.toUnitDisc w : ℂ)‖) := by
+  set z : ℂ := (PoincareDisc.toUnitDisc w : ℂ) with hz
+  set r := ‖z‖ with hr
+  have hr0 : 0 ≤ r := norm_nonneg _
+  set m : ℂ := ((t / r : ℝ) : ℂ) * z
+  have hconj : (starRingEnd ℂ) m * z = ((t * r : ℝ) : ℂ) := by
+    have hzz : (starRingEnd ℂ) z * z = (r : ℂ) ^ 2 := by rw [_root_.Complex.conj_mul', ← hr]
+    have hr' : (r : ℂ) ≠ 0 := _root_.Complex.ofReal_ne_zero.2 h0.ne'
+    simp only [m, map_mul, _root_.Complex.conj_ofReal]
+    rw [mul_assoc, hzz]
+    push_cast
+    field_simp
+  have hsub : z - m = (((r - t) / r : ℝ) : ℂ) * z := by
+    have hr' : (r : ℂ) ≠ 0 := _root_.Complex.ofReal_ne_zero.2 h0.ne'
+    simp only [m]
+    push_cast
+    field_simp
+  -- the value of `moveToZero m'` at `w` is the Möbius transform
+  change ‖(unitDiscMoebius (PoincareDisc.toUnitDisc m') (PoincareDisc.toUnitDisc w) : ℂ)‖ = _
+  rw [coe_unitDiscMoebius, hm', ← hz, hconj, hsub, norm_div, norm_mul,
+    ← _root_.Complex.ofReal_one, ← _root_.Complex.ofReal_sub, _root_.Complex.norm_real,
+    _root_.Complex.norm_real, Real.norm_of_nonneg htr1.le,
+    Real.norm_of_nonneg (div_nonneg (by linarith) hr0), ← hr, div_mul_cancel₀ _ h0.ne']
+
 /-- Points between `0` and `w` on the radius. -/
 private theorem exists_between_zero (w : PoincareDisc) {s : ℝ} (hs : 0 ≤ s)
     (hsw : s ≤ dist (UnitDisc.toPoincare 0) w) :
     ∃ m, dist (UnitDisc.toPoincare 0) m ≤ s ∧
       dist m w ≤ dist (UnitDisc.toPoincare 0) w - s := by
   rw [dist_zero_left] at hsw ⊢
-  set z : ℂ := (PoincareDisc.toUnitDisc w : ℂ) with hz
+  set z : ℂ := (PoincareDisc.toUnitDisc w : ℂ)
   set r := ‖z‖ with hr
   have hr1 : r < 1 := (PoincareDisc.toUnitDisc w).norm_lt_one
   have hr0 : 0 ≤ r := norm_nonneg _
@@ -78,45 +109,12 @@ private theorem exists_between_zero (w : PoincareDisc) {s : ℝ} (hs : 0 ≤ s)
   refine ⟨m', ?_, ?_⟩
   · rw [dist_zero_left, hm', hm, Real.artanh_tanh]
   have htr1 : 0 < 1 - t * r := by nlinarith
-  have hq : ‖(moveToZero m' w |>.toUnitDisc : ℂ)‖ = (r - t) / (1 - t * r) := by
-    have hconj : (starRingEnd ℂ) m * z = ((t * r : ℝ) : ℂ) := by
-      have hzz : (starRingEnd ℂ) z * z = (r : ℂ) ^ 2 := by rw [_root_.Complex.conj_mul', ← hr]
-      have hr' : (r : ℂ) ≠ 0 := _root_.Complex.ofReal_ne_zero.2 h0.ne'
-      simp only [m, map_mul, _root_.Complex.conj_ofReal]
-      rw [mul_assoc, hzz]
-      push_cast
-      field_simp
-    have hsub : z - m = (((r - t) / r : ℝ) : ℂ) * z := by
-      have hr' : (r : ℂ) ≠ 0 := _root_.Complex.ofReal_ne_zero.2 h0.ne'
-      simp only [m]
-      push_cast
-      field_simp
-    change ‖(unitDiscMoebius (PoincareDisc.toUnitDisc m') (PoincareDisc.toUnitDisc w) : ℂ)‖ = _
-    rw [coe_unitDiscMoebius, hm', ← hz, hconj, hsub, norm_div, norm_mul,
-      ← _root_.Complex.ofReal_one, ← _root_.Complex.ofReal_sub, _root_.Complex.norm_real,
-      _root_.Complex.norm_real, Real.norm_of_nonneg htr1.le,
-      Real.norm_of_nonneg (div_nonneg (by linarith) hr0), ← hr, div_mul_cancel₀ _ h0.ne']
+  have hq : ‖(moveToZero m' w |>.toUnitDisc : ℂ)‖ = (r - t) / (1 - t * r) :=
+    norm_moveToZero_of_eq_mul h0 htr hm' htr1
   have hdist : dist m' w = Real.artanh ((r - t) / (1 - t * r)) := by
     rw [← (moveToZero m').dist_eq, moveToZero_self, dist_zero_left, hq]
-  have hqI : (r - t) / (1 - t * r) ∈ Icc (-1 : ℝ) 1 := by
-    refine ⟨le_trans (by norm_num) (div_nonneg (by linarith) htr1.le), ?_⟩
-    rw [div_le_one htr1]
-    nlinarith
-  rw [hdist, show s = Real.artanh t from (Real.artanh_tanh s).symm,
-    Real.artanh_eq_half_log hqI, Real.artanh_eq_half_log (Ioo_subset_Icc_self hrI),
-    Real.artanh_eq_half_log ⟨by linarith, ht1.le⟩, ← mul_sub, ← Real.log_div]
-  · refine le_of_eq (congrArg (fun a ↦ 1 / 2 * Real.log a) ?_)
-    have h1 : (1 : ℝ) - r ≠ 0 := by linarith
-    have h2 : (1 : ℝ) - t ≠ 0 := by linarith
-    have h3 : (1 : ℝ) + t ≠ 0 := by linarith
-    have h4 : 1 - t * r - (r - t) = (1 - r) * (1 + t) := by ring
-    have h5 : 1 - t * r + (r - t) = (1 + r) * (1 - t) := by ring
-    have h6 := htr1.ne'
-    rw [one_add_div h6, one_sub_div h6, h4, h5]
-    field_simp
-    exact div_self (by rwa [mul_comm] at h6)
-  · exact (div_pos (by linarith) (by linarith)).ne'
-  · exact (div_pos (by linarith) (by linarith)).ne'
+  rw [hdist, show s = Real.artanh t from (Real.artanh_tanh s).symm]
+  rw [mul_comm t r, ← Real.artanh_sub hrI ⟨by linarith, ht1⟩]
 
 /-- Compact Euclidean discs are compact for the hyperbolic distance. -/
 private theorem totallyBounded_ball_zero (R ε : ℝ) (hε : 0 < ε) :

@@ -176,6 +176,74 @@ private lemma abs_mulVec_repr_le [FiniteDimensional ℝ E] {A : Matrix (Fin n) (
   exact mul_le_mul (hA k) ((LinearMap.toContinuousLinearMap (e.coord k)).le_opNorm v)
     (abs_nonneg _) hM
 
+/-- The bound of one second order term of the error in `exists_heat_error_le`. -/
+private lemma abs_secondOrder_term_le {M w q Γ χ δ a H D2 Ni Nj D1i D1j : ℝ}
+    (hM : 1 ≤ M) (hw : 1 ≤ w) (hq : 1 ≤ q) (hΓ : 0 ≤ Γ) (hχ : |χ| ≤ M) (hδ : |δ| ≤ M * (w / q))
+    (ha : |a| ≤ M) (hNi : |Ni| ≤ M ^ 2 * (w * q) * Γ) (hNj : |Nj| ≤ M ^ 2 * (w * q) * Γ)
+    (hH : |H| ≤ 2 * M ^ 4 * (w * q) ^ 2 * Γ) (hD1i : |D1i| ≤ M) (hD1j : |D1j| ≤ M)
+    (hD2 : |D2| ≤ M * (w * q)) :
+    |δ * (χ * H) + a * (Nj * D1i + (Γ * D2 + D1j * Ni))| ≤ 5 * M ^ 6 * (w ^ 3 * q * Γ) := by
+  have hM0 : 0 ≤ M := zero_le_one.trans hM
+  have : 0 ≤ w := zero_le_one.trans hw
+  have : 0 ≤ q := zero_le_one.trans hq
+  have : 0 ≤ w ^ 3 * q * Γ := by positivity
+  have hwqT : w * q * Γ ≤ w ^ 3 * q * Γ := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (le_self_pow₀ hw three_ne_zero) (by positivity)) hΓ
+  have hND : ∀ N D : ℝ, |N| ≤ M ^ 2 * (w * q) * Γ → |D| ≤ M →
+      |N * D| ≤ M ^ 3 * (w * q * Γ) := by
+    intro N D hN hD
+    rw [abs_mul]
+    refine (mul_le_mul hN hD (abs_nonneg _) (by positivity)).trans_eq ?_
+    ring
+  have h1 : |δ * (χ * H)| ≤ 2 * M ^ 6 * (w ^ 3 * q * Γ) := by
+    rw [abs_mul, abs_mul]
+    refine (mul_le_mul hδ (mul_le_mul hχ hH (abs_nonneg _) hM0)
+      (by positivity) (by positivity)).trans_eq ?_
+    have hq' : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+    field_simp
+  have h2 : |Γ * D2| ≤ M ^ 3 * (w * q * Γ) := by
+    rw [abs_mul, abs_of_nonneg hΓ]
+    refine (mul_le_mul_of_nonneg_left hD2 hΓ).trans ?_
+    rw [mul_comm, mul_assoc]
+    exact mul_le_mul_of_nonneg_right (le_self_pow₀ hM three_ne_zero) (by positivity)
+  have h3 : |Nj * D1i + (Γ * D2 + D1j * Ni)| ≤ 3 * (M ^ 3 * (w * q * Γ)) := by
+    have h4 := hND Ni D1j hNi hD1j
+    rw [mul_comm Ni] at h4
+    refine (abs_add_le _ _).trans ((add_le_add le_rfl (abs_add_le _ _)).trans ?_)
+    linarith only [hND Nj D1i hNj hD1i, h2, h4]
+  have h5 : |a * (Nj * D1i + (Γ * D2 + D1j * Ni))| ≤ 3 * M ^ 6 * (w ^ 3 * q * Γ) := by
+    rw [abs_mul]
+    refine (mul_le_mul ha h3 (abs_nonneg _) hM0).trans ?_
+    have h6 : M ^ 4 * (w * q * Γ) ≤ M ^ 6 * (w ^ 3 * q * Γ) :=
+      mul_le_mul (pow_le_pow_right₀ hM (by norm_num)) hwqT (by positivity) (by positivity)
+    linear_combination 3 * h6
+  refine (abs_add_le _ _).trans ?_
+  linarith only [h1, h5]
+
+/-- The bound of one first order term of the error in `exists_heat_error_le`. -/
+private lemma abs_firstOrder_term_le {M w q Γ χ b N D1 : ℝ}
+    (hM : 1 ≤ M) (hw : 1 ≤ w) (hq : 1 ≤ q) (hΓ : 0 ≤ Γ) (hχ : |χ| ≤ M) (hb : |b| ≤ M)
+    (hN : |N| ≤ M ^ 2 * (w * q) * Γ) (hD1 : |D1| ≤ M) :
+    |b * (χ * N + Γ * D1)| ≤ 2 * M ^ 6 * (w ^ 3 * q * Γ) := by
+  have hM0 : 0 ≤ M := zero_le_one.trans hM
+  have : 0 ≤ w := zero_le_one.trans hw
+  have : 0 ≤ q := zero_le_one.trans hq
+  have hwqT : w * q * Γ ≤ w ^ 3 * q * Γ := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (le_self_pow₀ hw three_ne_zero) (by positivity)) hΓ
+  have h1 : |χ * N| ≤ M ^ 3 * (w * q * Γ) := by
+    rw [abs_mul]
+    refine (mul_le_mul hχ hN (abs_nonneg _) hM0).trans_eq ?_
+    ring
+  have h2 : |Γ * D1| ≤ M ^ 3 * (w * q * Γ) := by
+    rw [abs_mul, abs_of_nonneg hΓ, mul_comm]
+    refine mul_le_mul (hD1.trans (le_self_pow₀ hM three_ne_zero)) ?_ hΓ (by positivity)
+    exact le_mul_of_one_le_left hΓ (one_le_mul_of_one_le_of_one_le hw hq)
+  rw [abs_mul]
+  refine (mul_le_mul hb ((abs_add_le _ _).trans (add_le_add h1 h2)) (abs_nonneg _) hM0).trans ?_
+  have h3 : M ^ 4 * (w * q * Γ) ≤ M ^ 6 * (w ^ 3 * q * Γ) :=
+    mul_le_mul (pow_le_pow_right₀ hM (by norm_num)) hwqT (by positivity) (by positivity)
+  linear_combination 2 * h3
+
 /-- The bookkeeping of the error terms in `exists_heat_error_le`. -/
 private lemma abs_error_le {M w q Γ χ : ℝ} {N D1 b : Fin n → ℝ} {δ a H D2 : Fin n → Fin n → ℝ}
     (hM : 1 ≤ M) (hw : 1 ≤ w) (hq : 1 ≤ q) (hΓ : 0 ≤ Γ) (hχ : |χ| ≤ M)
@@ -185,61 +253,12 @@ private lemma abs_error_le {M w q Γ χ : ℝ} {N D1 b : Fin n → ℝ} {δ a H 
     |-(∑ i, ∑ j, (δ i j * (χ * H i j) + a i j * (N j * D1 i + (Γ * D2 i j + D1 j * N i)))) -
         ∑ j, b j * (χ * N j + Γ * D1 j)| ≤
       (5 * (n : ℝ) ^ 2 + 2 * n + 1) * M ^ 6 * (w ^ 3 * q * Γ) := by
-  have hM0 : 0 ≤ M := zero_le_one.trans hM
+  have : 0 ≤ M := zero_le_one.trans hM
   have : 0 ≤ w := zero_le_one.trans hw
-  have hq0 : 0 ≤ q := zero_le_one.trans hq
-  have : 0 ≤ w ^ 3 * q * Γ := by positivity
-  have hwqT : w * q * Γ ≤ w ^ 3 * q * Γ := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (le_self_pow₀ hw three_ne_zero) hq0) hΓ
-  have hsmall : ∀ k : ℕ, k ≤ 6 → M ^ k * (w * q * Γ) ≤ M ^ 6 * (w ^ 3 * q * Γ) := fun k hk ↦
-    mul_le_mul (pow_le_pow_right₀ hM hk) hwqT (by positivity) (by positivity)
-  have hND : ∀ k l, |N k * D1 l| ≤ M ^ 3 * (w * q * Γ) := by
-    intro k l
-    rw [abs_mul]
-    refine (mul_le_mul (hN k) (hD1 l) (abs_nonneg _) (by positivity)).trans_eq ?_
-    ring
-  have hterm : ∀ i j, |δ i j * (χ * H i j) +
-      a i j * (N j * D1 i + (Γ * D2 i j + D1 j * N i))| ≤ 5 * M ^ 6 * (w ^ 3 * q * Γ) := by
-    intro i j
-    have h1 : |δ i j * (χ * H i j)| ≤ 2 * M ^ 6 * (w ^ 3 * q * Γ) := by
-      rw [abs_mul, abs_mul]
-      refine (mul_le_mul (hδ i j) (mul_le_mul hχ (hH i j) (abs_nonneg _) hM0)
-        (by positivity) (by positivity)).trans_eq ?_
-      have hq' : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
-      field_simp
-    have h2 : |Γ * D2 i j| ≤ M ^ 3 * (w * q * Γ) := by
-      rw [abs_mul, abs_of_nonneg hΓ]
-      refine (mul_le_mul_of_nonneg_left (hD2 i j) hΓ).trans ?_
-      rw [mul_comm, mul_assoc]
-      exact mul_le_mul_of_nonneg_right (le_self_pow₀ hM three_ne_zero) (by positivity)
-    have h3 : |N j * D1 i + (Γ * D2 i j + D1 j * N i)| ≤ 3 * (M ^ 3 * (w * q * Γ)) := by
-      have h4 := hND i j
-      rw [mul_comm (N i)] at h4
-      refine (abs_add_le _ _).trans ((add_le_add le_rfl (abs_add_le _ _)).trans ?_)
-      linarith only [hND j i, h2, h4]
-    have h5 : |a i j * (N j * D1 i + (Γ * D2 i j + D1 j * N i))| ≤
-        3 * M ^ 6 * (w ^ 3 * q * Γ) := by
-      rw [abs_mul]
-      refine (mul_le_mul (ha i j) h3 (abs_nonneg _) hM0).trans ?_
-      have h6 := hsmall 4 (by norm_num)
-      linear_combination 3 * h6
-    refine (abs_add_le _ _).trans ?_
-    linarith only [h1, h5]
-  have hterm' : ∀ j, |b j * (χ * N j + Γ * D1 j)| ≤ 2 * M ^ 6 * (w ^ 3 * q * Γ) := by
-    intro j
-    have h1 : |χ * N j| ≤ M ^ 3 * (w * q * Γ) := by
-      rw [abs_mul]
-      refine (mul_le_mul hχ (hN j) (abs_nonneg _) hM0).trans_eq ?_
-      ring
-    have h2 : |Γ * D1 j| ≤ M ^ 3 * (w * q * Γ) := by
-      rw [abs_mul, abs_of_nonneg hΓ, mul_comm]
-      refine mul_le_mul ((hD1 j).trans (le_self_pow₀ hM three_ne_zero)) ?_ hΓ (by positivity)
-      exact le_mul_of_one_le_left hΓ (one_le_mul_of_one_le_of_one_le hw hq)
-    rw [abs_mul]
-    refine (mul_le_mul (hb j) ((abs_add_le _ _).trans (add_le_add h1 h2)) (abs_nonneg _) hM0).trans
-      ?_
-    have h3 := hsmall 4 (by norm_num)
-    linear_combination 2 * h3
+  have : 0 ≤ q := zero_le_one.trans hq
+  have hterm := fun i j ↦ abs_secondOrder_term_le hM hw hq hΓ hχ (hδ i j) (ha i j) (hN i) (hN j)
+    (hH i j) (hD1 i) (hD1 j) (hD2 i j)
+  have hterm' := fun j ↦ abs_firstOrder_term_le hM hw hq hΓ hχ (hb j) (hN j) (hD1 j)
   refine (abs_sub _ _).trans ?_
   rw [abs_neg]
   have h1 := (Finset.abs_sum_le_sum_abs _ Finset.univ).trans

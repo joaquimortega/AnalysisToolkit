@@ -67,6 +67,12 @@ name = "NotationChallenge"
 name = "NotationSolution"
 
 [[lean_lib]]
+name = "NotationVariableChallenge"
+
+[[lean_lib]]
+name = "NotationVariableSolution"
+
+[[lean_lib]]
 name = "ByInStatementChallenge"
 
 [[lean_lib]]

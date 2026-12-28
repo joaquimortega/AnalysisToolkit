@@ -91,6 +91,65 @@ theorem discPotentialKernel_eq {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (hζ :
   field_simp
   ring
 
+/-- `|log (1 - u) + u| ≤ u² / (1 - u)` for `0 ≤ u < 1`. -/
+private theorem abs_log_one_sub_add_self_le {u : ℝ} (h0 : 0 ≤ u) (h1 : u < 1) :
+    |Real.log (1 - u) + u| ≤ u ^ 2 / (1 - u) := by
+  have h := Real.abs_log_sub_add_sum_range_le (abs_lt.2 ⟨by linarith, h1⟩) 1
+  simp only [Finset.range_one, Finset.sum_singleton, zero_add, pow_one, Nat.cast_zero,
+    div_one, one_add_one_eq_two, abs_of_nonneg h0] at h
+  rwa [add_comm]
+
+/-- The real inequality behind the Andersson–Pascuas estimate: `ρ` is the pseudo-hyperbolic
+distance, `A` the decay factor and `R` the harmonic remainder. -/
+private theorem abs_log_sq_add_one_sub_sq_add_le {ρ A R : ℝ} (hρ0 : 0 < ρ)
+    (hu0 : 0 ≤ 1 - ρ ^ 2) (hu2A : 1 - ρ ^ 2 ≤ 2 * A) (hR0 : 0 ≤ R) (hRle : R ≤ A ^ 2) :
+    |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + R| ≤ 16 * A ^ 2 * (1 + Real.log (1 / ρ)) := by
+  set L := Real.log (1 / ρ) with hLdef
+  have hρ1 : ρ ≤ 1 := (sq_le_one_iff₀ hρ0.le).1 (by linarith)
+  have hL : 0 ≤ L := Real.log_nonneg (by rwa [le_div_iff₀ hρ0, one_mul])
+  have hlog : Real.log (ρ ^ 2) = -2 * L := by
+    rw [hLdef, one_div, Real.log_inv, Real.log_pow]
+    push_cast
+    ring
+  have hρsq0 : 0 < ρ ^ 2 := by positivity
+  rcases le_or_gt (7 / 25) (ρ ^ 2) with hρ7 | hρ7
+  · -- `ρ` not small: `|log(1 - u) + u| ≤ u² / (1 - u)`
+    set u := 1 - ρ ^ 2 with hudef
+    have hser := abs_log_one_sub_add_self_le hu0 (show u < 1 by linarith)
+    rw [show 1 - u = ρ ^ 2 by rw [hudef]; ring] at hser
+    have hu2 : u ^ 2 ≤ 4 * A ^ 2 := by
+      have := pow_le_pow_left₀ hu0 hu2A 2
+      rw [mul_pow] at this
+      linarith
+    have hdiv : u ^ 2 / ρ ^ 2 ≤ 100 / 7 * A ^ 2 := by
+      rw [div_le_iff₀ hρsq0]
+      have := mul_le_mul_of_nonneg_left hρ7 (by positivity : (0 : ℝ) ≤ 100 / 7 * A ^ 2)
+      linarith
+    calc |Real.log (ρ ^ 2) + u + R|
+        ≤ |Real.log (ρ ^ 2) + u| + |R| := abs_add_le _ _
+      _ ≤ 100 / 7 * A ^ 2 + A ^ 2 := by
+          rw [abs_of_nonneg hR0]
+          linarith
+      _ ≤ 16 * A ^ 2 * (1 + L) := by
+          have e : 16 * A ^ 2 * (1 + L) = 16 * A ^ 2 + 16 * (A ^ 2 * L) := by ring
+          rw [e]
+          linarith [sq_nonneg A, mul_nonneg (sq_nonneg A) hL]
+  · -- `ρ` small: then `A` is bounded below
+    have hA : 9 / 25 < A := by linarith
+    have hA2 : 81 / 625 < A ^ 2 := by
+      have := pow_lt_pow_left₀ hA (by norm_num) two_ne_zero
+      linarith
+    calc |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + R|
+        ≤ |Real.log (ρ ^ 2)| + |1 - ρ ^ 2| + |R| := abs_add_three _ _ _
+      _ ≤ 2 * L + 1 + A ^ 2 := by
+          rw [hlog, abs_of_nonneg hu0, abs_of_nonneg hR0, abs_of_nonpos (by linarith)]
+          linarith
+      _ ≤ 16 * A ^ 2 * (1 + L) := by
+          have h1 : 2 * L ≤ 16 * A ^ 2 * L := mul_le_mul_of_nonneg_right (by linarith) hL
+          have e : 16 * A ^ 2 * (1 + L) = 16 * A ^ 2 + 16 * A ^ 2 * L := by ring
+          rw [e]
+          linarith
+
 /-- The Andersson–Pascuas estimate off the diagonal. -/
 private theorem abs_discPotentialKernel_le_of_ne {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
     (hζ : ζ ∈ ball (0 : ℂ) 1) (hne : z ≠ ζ) :
@@ -105,7 +164,7 @@ private theorem abs_discPotentialKernel_le_of_ne {z ζ : ℂ} (hz : z ∈ ball (
   set ρ := pseudoHyperbolicExpr ζ z with hρdef
   set D := ‖1 - conj ζ * z‖ with hDdef
   set A := (1 - ‖ζ‖ ^ 2) / D with hAdef
-  set L := Real.log (1 / ρ) with hLdef
+  set L := Real.log (1 / ρ)
   have hD : 0 < D := norm_pos_iff.2 hDne
   have hρ0 : 0 < ρ := by
     refine lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg _ _) fun h ↦ hne ?_
@@ -118,12 +177,6 @@ private theorem abs_discPotentialKernel_le_of_ne {z ζ : ℂ} (hz : z ∈ ball (
   have hA0 : 0 ≤ A := div_nonneg (by nlinarith) hD.le
   have hB0 : 0 ≤ (1 - ‖z‖ ^ 2) / D := div_nonneg (by nlinarith) hD.le
   have hu0 : 0 ≤ 1 - ρ ^ 2 := hu ▸ mul_nonneg hA0 hB0
-  have hρ1 : ρ ≤ 1 := (sq_le_one_iff₀ hρ0.le).1 (by linarith)
-  have hL : 0 ≤ L := Real.log_nonneg (by rwa [le_div_iff₀ hρ0, one_mul])
-  have hlog : Real.log (ρ ^ 2) = -2 * L := by
-    rw [hLdef, one_div, Real.log_inv, Real.log_pow]
-    push_cast
-    ring
   have hB : (1 - ‖z‖ ^ 2) / D ≤ 2 := by
     have h1 : 1 - ‖ζ‖ * ‖z‖ ≤ D := by
       have := norm_sub_norm_le (1 : ℂ) (conj ζ * z)
@@ -135,55 +188,10 @@ private theorem abs_discPotentialKernel_le_of_ne {z ζ : ℂ} (hz : z ∈ ball (
   have hu2A : 1 - ρ ^ 2 ≤ 2 * A := by
     rw [hu, mul_comm 2]
     exact mul_le_mul_of_nonneg_left hB hA0
-  have hρsq0 : 0 < ρ ^ 2 := by positivity
   have hRle : ‖z‖ ^ 2 * A ^ 2 ≤ A ^ 2 :=
     mul_le_of_le_one_left (sq_nonneg A) (pow_le_one₀ hz0 hz1.le)
-  have hR0 : 0 ≤ ‖z‖ ^ 2 * A ^ 2 := by positivity
-  -- the main estimate `|E| ≤ 16 A² (1 + L)`
-  have hE : |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + ‖z‖ ^ 2 * A ^ 2| ≤ 16 * A ^ 2 * (1 + L) := by
-    rcases le_or_gt (7 / 25) (ρ ^ 2) with hρ7 | hρ7
-    · -- `ρ` not small: `|log(1 - u) + u| ≤ u² / (1 - u)`
-      set u := 1 - ρ ^ 2 with hudef
-      have hu1 : |u| < 1 := by
-        rw [abs_of_nonneg hu0]
-        linarith
-      have hser := Real.abs_log_sub_add_sum_range_le hu1 1
-      simp only [Finset.range_one, Finset.sum_singleton, zero_add, pow_one, Nat.cast_zero,
-        div_one] at hser
-      rw [abs_of_nonneg hu0, show 1 - u = ρ ^ 2 by rw [hudef]; ring, one_add_one_eq_two,
-        add_comm] at hser
-      have hu2 : u ^ 2 ≤ 4 * A ^ 2 := by
-        have := pow_le_pow_left₀ hu0 hu2A 2
-        rw [mul_pow] at this
-        linarith
-      have hdiv : u ^ 2 / ρ ^ 2 ≤ 100 / 7 * A ^ 2 := by
-        rw [div_le_iff₀ hρsq0]
-        have := mul_le_mul_of_nonneg_left hρ7 (by positivity : (0 : ℝ) ≤ 100 / 7 * A ^ 2)
-        linarith
-      calc |Real.log (ρ ^ 2) + u + ‖z‖ ^ 2 * A ^ 2|
-          ≤ |Real.log (ρ ^ 2) + u| + |‖z‖ ^ 2 * A ^ 2| := abs_add_le _ _
-        _ ≤ 100 / 7 * A ^ 2 + A ^ 2 := by
-            rw [abs_of_nonneg hR0]
-            linarith
-        _ ≤ 16 * A ^ 2 * (1 + L) := by
-            have e : 16 * A ^ 2 * (1 + L) = 16 * A ^ 2 + 16 * (A ^ 2 * L) := by ring
-            rw [e]
-            linarith [sq_nonneg A, mul_nonneg (sq_nonneg A) hL]
-    · -- `ρ` small: then `A` is bounded below
-      have hA : 9 / 25 < A := by linarith
-      have hA2 : 81 / 625 < A ^ 2 := by
-        have := pow_lt_pow_left₀ hA (by norm_num) two_ne_zero
-        linarith
-      calc |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + ‖z‖ ^ 2 * A ^ 2|
-          ≤ |Real.log (ρ ^ 2)| + |1 - ρ ^ 2| + |‖z‖ ^ 2 * A ^ 2| := abs_add_three _ _ _
-        _ ≤ 2 * L + 1 + A ^ 2 := by
-            rw [hlog, abs_of_nonneg hu0, abs_of_nonneg hR0, abs_of_nonpos (by linarith)]
-            linarith
-        _ ≤ 16 * A ^ 2 * (1 + L) := by
-            have h1 : 2 * L ≤ 16 * A ^ 2 * L := mul_le_mul_of_nonneg_right (by linarith) hL
-            have e : 16 * A ^ 2 * (1 + L) = 16 * A ^ 2 + 16 * A ^ 2 * L := by ring
-            rw [e]
-            linarith
+  have hE : |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + ‖z‖ ^ 2 * A ^ 2| ≤ 16 * A ^ 2 * (1 + L) :=
+    abs_log_sq_add_one_sub_sq_add_le hρ0 hu0 hu2A (by positivity) hRle
   rw [abs_mul, abs_of_pos (by positivity)]
   calc (4 * π)⁻¹ * |Real.log (ρ ^ 2) + (1 - ρ ^ 2) + ‖z‖ ^ 2 * A ^ 2|
       ≤ (4 * π)⁻¹ * (16 * A ^ 2 * (1 + L)) := by gcongr
@@ -216,6 +224,33 @@ theorem abs_discPotentialKernel_le {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
     _ ≤ π⁻¹ * 4 := h5
     _ = 4 / π := by ring
 
+/-- `log ρ(ζ, ·) Δχ` is integrable for a test function `χ` supported in the disc. -/
+private theorem integrable_log_pseudoHyperbolicExpr_mul_laplacian (hχ : ContDiff ℝ 2 χ)
+    (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ ball 0 1) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
+    Integrable fun z ↦ Real.log (pseudoHyperbolicExpr ζ z) * Δ χ z := by
+  have h1 : LocallyIntegrable fun z : ℂ ↦ Real.log ‖ζ - z‖ :=
+    TauCeti.locallyIntegrable_log_norm_sub ζ
+  have h2 : Integrable fun z ↦ Real.log ‖ζ - z‖ * Δ χ z := by
+    simpa only [smul_eq_mul] using
+      h1.integrable_smul_right_of_hasCompactSupport hχ.continuous_laplacian hc.laplacian
+  have h3 : Integrable fun z ↦ Real.log ‖1 - conj z * ζ‖ * Δ χ z := by
+    have hcont : ContinuousOn (fun z ↦ Real.log ‖1 - conj z * ζ‖) (ball 0 1) := by
+      refine ContinuousOn.log (by fun_prop) fun z hz ↦ ?_
+      exact norm_ne_zero_iff.2 (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hζ hz)
+    exact (ContinuousOn.continuous_of_tsupport_subset
+      (hcont.mul hχ.continuous_laplacian.continuousOn) isOpen_ball
+      ((tsupport_mul_subset_right (f := fun z ↦ Real.log ‖1 - conj z * ζ‖)).trans
+        ((TauCeti.tsupport_laplacian_subset χ).trans hs))).integrable_of_hasCompactSupport
+      (hc.laplacian.mul_left (f := fun z ↦ Real.log ‖1 - conj z * ζ‖))
+  refine (h2.sub h3).congr ?_
+  filter_upwards [Measure.ae_ne volume ζ] with z hz
+  by_cases hzs : z ∈ tsupport χ
+  · rw [Pi.sub_apply, TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
+      Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 hz.symm))
+        (norm_ne_zero_iff.2 (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hζ (hs hzs))),
+      sub_mul]
+  · simp [TauCeti.laplacian_of_notMem_tsupport hzs]
+
 /-- `Δ_z K(·, ζ) = δ_ζ` on the disc for the potential kernel of the disc. -/
 theorem integral_discPotentialKernel_mul_laplacian (hχ : ContDiff ℝ 2 χ)
     (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ ball 0 1) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
@@ -237,29 +272,7 @@ theorem integral_discPotentialKernel_mul_laplacian (hχ : ContDiff ℝ 2 χ)
   have h0 : ∫ z, H z * Δ χ z = 0 := by
     simpa only [smul_eq_mul, mul_comm (Δ χ _)] using
       integral_laplacian_smul_eq_zero_of_harmonicOnNhd (μ := volume) hΩ hharm hχ hc (hs.trans hdΩ)
-  have hρi : Integrable fun z ↦ Real.log (pseudoHyperbolicExpr ζ z) * Δ χ z := by
-    have h1 : LocallyIntegrable fun z : ℂ ↦ Real.log ‖ζ - z‖ :=
-      TauCeti.locallyIntegrable_log_norm_sub ζ
-    have h2 : Integrable fun z ↦ Real.log ‖ζ - z‖ * Δ χ z := by
-      simpa only [smul_eq_mul] using
-        h1.integrable_smul_right_of_hasCompactSupport hχ.continuous_laplacian hc.laplacian
-    have h3 : Integrable fun z ↦ Real.log ‖1 - conj z * ζ‖ * Δ χ z := by
-      have hcont : ContinuousOn (fun z ↦ Real.log ‖1 - conj z * ζ‖) (ball 0 1) := by
-        refine ContinuousOn.log (by fun_prop) fun z hz ↦ ?_
-        exact norm_ne_zero_iff.2 (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hζ hz)
-      exact (ContinuousOn.continuous_of_tsupport_subset
-        (hcont.mul hχ.continuous_laplacian.continuousOn) isOpen_ball
-        ((tsupport_mul_subset_right (f := fun z ↦ Real.log ‖1 - conj z * ζ‖)).trans
-          ((TauCeti.tsupport_laplacian_subset χ).trans hs))).integrable_of_hasCompactSupport
-        (hc.laplacian.mul_left (f := fun z ↦ Real.log ‖1 - conj z * ζ‖))
-    refine (h2.sub h3).congr ?_
-    filter_upwards [Measure.ae_ne volume ζ] with z hz
-    by_cases hzs : z ∈ tsupport χ
-    · rw [Pi.sub_apply, TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
-        Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 hz.symm))
-          (norm_ne_zero_iff.2 (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hζ (hs hzs))),
-        sub_mul]
-    · simp [TauCeti.laplacian_of_notMem_tsupport hzs]
+  have hρi := integrable_log_pseudoHyperbolicExpr_mul_laplacian hχ hc hs hζ
   have e : (fun z ↦ discPotentialKernel z ζ * Δ χ z) = fun z ↦
       (2 * π)⁻¹ * (Real.log (pseudoHyperbolicExpr ζ z) * Δ χ z) +
         (4 * π)⁻¹ * (1 - ‖ζ‖ ^ 2) * (H z * Δ χ z) := by

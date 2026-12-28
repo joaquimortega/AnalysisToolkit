@@ -41,9 +41,13 @@ variable {X : Type*} [MeasurableSpace X] {m : Measure X} {u : X → ℝ}
 
 /-- A measure for which all the superlevel sets of one function are finite is σ-finite. The
 function need not be measurable. -/
-theorem sigmaFinite_of_measure_superlevel_lt_top {β : Type*} [Preorder β] [Nonempty β]
+theorem sigmaFinite_of_measure_superlevel_lt_top {β : Type*} [Preorder β]
     [IsCodirectedOrder β] [(atBot : Filter β).IsCountablyGenerated] {u : X → β}
     (h : ∀ t, m {x | t ≤ u x} < ⊤) : SigmaFinite m := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · rw [Measure.eq_zero_of_isEmpty m]
+    infer_instance
+  have : Nonempty β := ⟨u x₀⟩
   obtain ⟨t, ht⟩ := exists_seq_tendsto (atBot : Filter β)
   refine Measure.sigmaFinite_of_countable (S := range fun n ↦ {x | t n ≤ u x})
     (countable_range _) (forall_mem_range.2 fun n ↦ h _) ?_
@@ -99,6 +103,43 @@ private theorem exists_countable_subset_forall_le {A : Set ℝ} (hA : IsUpperSet
   obtain ⟨q, haq, hqt⟩ := exists_rat_btwn hat
   exact ⟨q, .inl ⟨hA haq.le ha, mem_range_self q⟩, hqt.le⟩
 
+/-- If `k` has a nonzero integral up to a level whose superlevel set has infinite measure, both
+sides of the layer-cake formula are infinite. -/
+private theorem lintegral_setLIntegral_Iic_eq_of_measure_eq_top {ν : Measure ℝ} {v : X → ℝ}
+    (hv : Measurable v) {k : ℝ → ℝ≥0∞} (hk : AEMeasurable k ν) {t : ℝ}
+    (hFt : ∫⁻ s in Iic t, k s ∂ν ≠ 0) (ht : m {x | t ≤ v x} = ⊤) :
+    ∫⁻ x, (∫⁻ s in Iic (v x), k s ∂ν) ∂m = ∫⁻ s, k s * m {x | s ≤ v x} ∂ν := by
+  set F : ℝ → ℝ≥0∞ := fun y ↦ ∫⁻ t in Iic y, k t ∂ν
+  have hFm : Monotone F := fun a b hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
+  have hL : ⊤ ≤ ∫⁻ x, F (v x) ∂m :=
+    calc ⊤ = ∫⁻ _ in {x | t ≤ v x}, F t ∂m := by
+          rw [setLIntegral_const, ht, ENNReal.mul_top hFt]
+      _ ≤ ∫⁻ x in {x | t ≤ v x}, F (v x) ∂m :=
+          setLIntegral_mono (hFm.measurable.comp hv) fun x hx ↦ hFm hx
+      _ ≤ _ := setLIntegral_le_lintegral _ _
+  have hR : ⊤ ≤ ∫⁻ s, k s * m {x | s ≤ v x} ∂ν :=
+    calc ⊤ = ∫⁻ s in Iic t, k s * ⊤ ∂ν := by
+          rw [lintegral_mul_const'' _ hk.restrict, ENNReal.mul_top hFt]
+      _ ≤ ∫⁻ s in Iic t, k s * m {x | s ≤ v x} ∂ν := by
+          refine setLIntegral_mono' measurableSet_Iic fun s hs ↦ ?_
+          gcongr
+          exact ht ▸ measure_mono fun x (hx : t ≤ v x) ↦ le_trans hs hx
+      _ ≤ _ := setLIntegral_le_lintegral _ _
+  rw [top_le_iff.1 hL, top_le_iff.1 hR]
+
+/-- A function `k ≥ 0` vanishes almost everywhere on the levels `t` with `∫_{(-∞, t]} k = 0`. -/
+private theorem ae_eq_zero_of_setLIntegral_Iic_eq_zero {ν : Measure ℝ} {k : ℝ → ℝ≥0∞}
+    (hk : AEMeasurable k ν) : ∀ᵐ t ∂ν, ∫⁻ s in Iic t, k s ∂ν = 0 → k t = 0 := by
+  obtain ⟨T, hTA, hT, hTcov⟩ := exists_countable_subset_forall_le
+    (A := Neg.neg ⁻¹' {t | ∫⁻ s in Iic t, k s ∂ν = 0}) fun a b hab ha ↦
+      nonpos_iff_eq_zero.1 ((lintegral_mono_set (Iic_subset_Iic.2 (neg_le_neg hab))).trans_eq ha)
+  have h0 : ∀ᵐ t ∂ν, ∀ s ∈ T, t ∈ Iic (-s) → k t = 0 :=
+    (ae_ball_iff hT).2 fun s hs ↦ (ae_restrict_iff'₀ measurableSet_Iic.nullMeasurableSet).1
+      ((lintegral_eq_zero_iff' hk.restrict).1 (hTA hs))
+  filter_upwards [h0] with t ht ht0
+  obtain ⟨s, hs, hst⟩ := hTcov (-t) (by simpa using ht0)
+  exact ht s hs (le_neg.1 hst)
+
 /-- **Layer cake from `-∞`**: `∫ (∫_{(-∞, u x]} k dν) dm x = ∫ k t · m {t ≤ u} dν t`. -/
 theorem lintegral_setLIntegral_Iic_eq {ν : Measure ℝ} [SFinite ν]
     (hu : AEMeasurable u m) {k : ℝ → ℝ≥0∞} (hk : AEMeasurable k ν) :
@@ -112,26 +153,11 @@ theorem lintegral_setLIntegral_Iic_eq {ν : Measure ℝ} [SFinite ν]
   set F : ℝ → ℝ≥0∞ := fun y ↦ ∫⁻ t in Iic y, k t ∂ν
   have hFm : Monotone F := fun a b hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
   by_cases htop : ∃ t, F t ≠ 0 ∧ m {x | t ≤ v x} = ⊤
-  · -- both sides are infinite
-    obtain ⟨t, hFt, ht⟩ := htop
-    have hL : ⊤ ≤ ∫⁻ x, F (v x) ∂m :=
-      calc ⊤ = ∫⁻ _ in {x | t ≤ v x}, F t ∂m := by
-            rw [setLIntegral_const, ht, ENNReal.mul_top hFt]
-        _ ≤ ∫⁻ x in {x | t ≤ v x}, F (v x) ∂m :=
-            setLIntegral_mono (hFm.measurable.comp hv) fun x hx ↦ hFm hx
-        _ ≤ _ := setLIntegral_le_lintegral _ _
-    have hR : ⊤ ≤ ∫⁻ s, k s * m {x | s ≤ v x} ∂ν :=
-      calc ⊤ = ∫⁻ s in Iic t, k s * ⊤ ∂ν := by
-            rw [lintegral_mul_const'' _ hk.restrict, ENNReal.mul_top hFt]
-        _ ≤ ∫⁻ s in Iic t, k s * m {x | s ≤ v x} ∂ν := by
-            refine setLIntegral_mono' measurableSet_Iic fun s hs ↦ ?_
-            gcongr
-            exact ht ▸ measure_mono fun x (hx : t ≤ v x) ↦ le_trans hs hx
-        _ ≤ _ := setLIntegral_le_lintegral _ _
-    rw [top_le_iff.1 hL, top_le_iff.1 hR]
+  · obtain ⟨t, hFt, ht⟩ := htop
+    exact lintegral_setLIntegral_Iic_eq_of_measure_eq_top hv hk hFt ht
   -- otherwise `m` is σ-finite where the integrand of the left side does not vanish
   push Not at htop
-  set A : Set ℝ := {t | F t ≠ 0} with hAdef
+  set A : Set ℝ := {t | F t ≠ 0}
   have hA : IsUpperSet A := fun a b hab ha hb ↦
     ha (nonpos_iff_eq_zero.1 ((hFm hab).trans_eq hb))
   set N := {x | v x ∈ A}
@@ -149,15 +175,7 @@ theorem lintegral_setLIntegral_Iic_eq {ν : Measure ℝ} [SFinite ν]
     · exact ⟨_, mem_insert _ _, hx⟩
   have hL : ∫⁻ x, F (v x) ∂m = ∫⁻ x, F (v x) ∂(m.restrict N) :=
     (setLIntegral_eq_of_support_subset fun x hx ↦ hx).symm
-  have hk0 : ∀ᵐ t ∂ν, F t = 0 → k t = 0 := by
-    obtain ⟨T, hTA, hT, hTcov⟩ := exists_countable_subset_forall_le
-      (A := Neg.neg ⁻¹' Aᶜ) fun a b hab ha hb ↦ ha (hA (neg_le_neg hab) hb)
-    have h0 : ∀ᵐ t ∂ν, ∀ s ∈ T, t ∈ Iic (-s) → k t = 0 :=
-      (ae_ball_iff hT).2 fun s hs ↦ (ae_restrict_iff'₀ measurableSet_Iic.nullMeasurableSet).1
-        ((lintegral_eq_zero_iff' hk.restrict).1 (not_not.1 (hTA hs)))
-    filter_upwards [h0] with t ht ht0
-    obtain ⟨s, hs, hst⟩ := hTcov (-t) (by simpa [hAdef] using ht0)
-    exact ht s hs (le_neg.1 hst)
+  have hk0 : ∀ᵐ t ∂ν, F t = 0 → k t = 0 := ae_eq_zero_of_setLIntegral_Iic_eq_zero hk
   have hR : ∫⁻ t, k t * m {x | t ≤ v x} ∂ν = ∫⁻ t, k t * m.restrict N {x | t ≤ v x} ∂ν := by
     refine lintegral_congr_ae (hk0.mono fun t ht ↦ ?_)
     by_cases h : F t = 0

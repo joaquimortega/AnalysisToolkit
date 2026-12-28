@@ -440,6 +440,93 @@ private theorem abs_add_mul_sub_le {V φ' h u : Cn n → ℝ} {z : Cn n} {ε t �
   have a6 := mul_nonneg hε (logWeight_nonneg z)
   constructor <;> linarith [hu.1, hu.2]
 
+/-- The function `χ (h + M)`, with `χ` a cut-off and `h ≥ -M`. -/
+private theorem cutoff_mul_add_properties {h χ : Cn n → ℝ} {M : ℝ} (hh : ContDiff ℝ ∞ h)
+    (hM : ∀ z, -M ≤ h z) (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    (hχ01 : ∀ z, χ z ∈ Icc (0 : ℝ) 1) :
+    ContDiff ℝ ∞ (fun z ↦ χ z * (h z + M)) ∧ HasCompactSupport (fun z ↦ χ z * (h z + M)) ∧
+      (∀ z, 0 ≤ χ z * (h z + M)) ∧ ∀ z, χ z * (h z + M) - M ≤ h z := by
+  refine ⟨hχ.mul (hh.add contDiff_const), hχc.mul_right,
+    fun z ↦ mul_nonneg (hχ01 z).1 (by linarith [hM z]), fun z ↦ ?_⟩
+  have := mul_le_of_le_one_left (show 0 ≤ h z + M by linarith [hM z]) (hχ01 z).2
+  linarith
+
+/-- Bounds for `logWeight` and for a continuous function on the support of `f`. -/
+private theorem exists_bounds_on_tsupport {f h : Cn n → ℝ} (hfc : HasCompactSupport f)
+    (hh : Continuous h) : ∃ κ H : ℝ, 0 ≤ κ ∧ 0 ≤ H ∧ (∀ z ∈ tsupport f, logWeight z ≤ κ) ∧
+      ∀ z ∈ tsupport f, |h z| ≤ H := by
+  obtain ⟨κ, hκ⟩ := (hfc.isCompact.insert 0).bddAbove_image (f := logWeight)
+    isSmoothPsh_logWeight.contDiff.continuous.continuousOn
+  obtain ⟨H, hH⟩ := (hfc.isCompact.insert 0).exists_bound_of_continuousOn hh.continuousOn
+  refine ⟨κ, H, (logWeight_nonneg _).trans (hκ (mem_image_of_mem _ (mem_insert 0 (tsupport f)))),
+    (norm_nonneg _).trans (hH _ (mem_insert 0 (tsupport f))),
+    fun z hz ↦ hκ (mem_image_of_mem _ (mem_insert_of_mem 0 hz)), fun z hz ↦ ?_⟩
+  exact (Real.norm_eq_abs _) ▸ hH z (mem_insert_of_mem 0 hz)
+
+/-- Weak continuity of the Monge–Ampère densities: if `u i` tends to `V` uniformly on the support of
+`f` and `ψ` is at distance at most `E` from `V` there, then eventually the integral against `u i`
+exceeds the one against `ψ` by at most `Cw E + η`. -/
+private theorem eventually_integral_maDensity_le {f V ψ : Cn n → ℝ} {u : ℕ → Cn n → ℝ}
+    {Cw L E η : ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) (hCw : 0 ≤ Cw)
+    (hweak : ∀ u v : Cn n → ℝ, IsSmoothPsh u → HasLogGrowth L u → IsSmoothPsh v →
+      HasLogGrowth L v → ∀ δ : ℝ, 0 ≤ δ → (∀ z ∈ tsupport f, |u z - v z| ≤ δ) →
+        |∫ z, f z * (maDensity u z - maDensity v z)| ≤ Cw * δ)
+    (hψ : IsSmoothPsh ψ) (hψg : HasLogGrowth L ψ) (hu : ∀ i, IsSmoothPsh (u i))
+    (hug : ∀ i, HasLogGrowth L (u i)) (hunif : TendstoUniformlyOn u V atTop (tsupport f))
+    (hE : 0 ≤ E) (hψV : ∀ z ∈ tsupport f, |ψ z - V z| ≤ E) (hη : 0 < η) :
+    ∀ᶠ i in atTop,
+      (∫ z, f z * maDensity (u i) z) ≤ (∫ z, f z * maDensity ψ z) + Cw * E + η := by
+  have hη' : 0 < η / (Cw + 1) := by positivity
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif _ hη'] with i hi
+  have hclose : ∀ z ∈ tsupport f, |ψ z - u i z| ≤ E + η / (Cw + 1) := fun z hz ↦
+    (abs_sub_le _ (V z) _).trans
+      (add_le_add (hψV z hz) (le_of_lt ((Real.dist_eq _ _) ▸ hi z hz)))
+  have hw := hweak ψ (u i) hψ hψg (hu i) (hug i) _ (add_nonneg hE hη'.le) hclose
+  have hint : ∀ g : Cn n → ℝ, IsSmoothPsh g → Integrable fun z ↦ f z * maDensity g z :=
+    fun g hg ↦ (hf.mul (continuous_maDensity hg.contDiff)).integrable_of_hasCompactSupport
+      hfc.mul_right
+  simp only [mul_sub] at hw
+  rw [integral_sub (hint ψ hψ) (hint _ (hu i)), abs_le] at hw
+  have hηC : Cw * (η / (Cw + 1)) ≤ η := by
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    nlinarith
+  linarith [hw.1]
+
+/-- A smooth weight `φ'` close to `V + ε logWeight`, such that `ψ = φ' + t h` is a good weight
+close to `V` on a set where `logWeight` and `h` are bounded. -/
+private theorem exists_isGoodWeight_add_mul_near {V h : Cn n → ℝ} {ε t B M κ H C₁ C₂ : ℝ}
+    {S : Set (Cn n)} (hVs : IsSubmean V) (hVu : UniformContinuous V) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hC₁ : ∀ z, logWeight z - C₁ ≤ V z) (hC₂ : ∀ z, V z ≤ logWeight z + C₂) (hh : IsSmoothPsh h)
+    (hB : 0 ≤ B) (hhB : HasLogGrowth B h) (hM : ∀ z, -M ≤ h z) (ht : 0 ≤ t) (ht1 : t ≤ 1)
+    (hκ : ∀ z ∈ S, logWeight z ≤ κ) (hH : ∀ z ∈ S, |h z| ≤ H) :
+    ∃ φ' : Cn n → ℝ, IsGoodWeight φ' ε (1 + ε) ∧
+      (∀ z, V z + ε * logWeight z ≤ φ' z) ∧ (∀ z, φ' z ≤ V z + ε + ε * logWeight z) ∧
+      IsGoodWeight (fun z ↦ φ' z + t * h z) ε (1 + ε + t * B) ∧
+      HasLogGrowth (2 + B) (fun z ↦ φ' z + t * h z) ∧
+      ∀ z ∈ S, |φ' z + t * h z - V z| ≤ ε * (1 + κ) + t * H := by
+  obtain ⟨φ', hφ', hVφ', hφ'V⟩ := exists_isGoodWeight_near hVs hVu hε hε1 hC₁ hC₂
+  have hψ : IsGoodWeight (fun z ↦ φ' z + t * h z) ε (1 + ε + t * B) :=
+    isGoodWeight_add_mul hφ' hh hhB hM ht
+  have htB : t * B ≤ B := mul_le_of_le_one_left hB ht1
+  refine ⟨φ', hφ', hVφ', hφ'V, hψ, hψ.upper.mono (by linarith), fun z hz ↦ ?_⟩
+  have := abs_add_mul_sub_le (u := V) (η := 0) hε.le ht (hκ z hz) (hH z hz)
+    (by simp) (hVφ' z) (hφ'V z)
+  simpa using this
+
+/-- The envelope of a weight with growth bound, once it is continuous: uniformly continuous,
+sub-mean, and at bounded distance from `logWeight`. -/
+private theorem exists_polyEnvelope_bounds (hK : IsCompact K) (hφ : Continuous φ)
+    (hbdd : BddBelow (φ '' K)) (hgr : HasGrowthBound K φ)
+    (hV : Continuous (polyEnvelope K φ)) :
+    UniformContinuous (polyEnvelope K φ) ∧ IsSubmean (polyEnvelope K φ) ∧
+      ∃ C₁ C₂ : ℝ, (∀ z, logWeight z - C₁ ≤ polyEnvelope K φ z) ∧
+        ∀ z, polyEnvelope K φ z ≤ logWeight z + C₂ := by
+  obtain ⟨C₁, hC₁⟩ := exists_logWeight_sub_le_polyEnvelope hK.isBounded hbdd hgr
+  obtain ⟨C₂, hC₂⟩ := hgr.hasLogGrowth
+  simp only [one_mul] at hC₂ hC₁
+  exact ⟨uniformContinuous_polyEnvelope hK hφ.continuousOn hgr hV,
+    isSubmean_polyEnvelope hgr hbdd hV, C₁, C₂, hC₁, hC₂⟩
+
 /-- **The lower bound**: for all large `k` and `i`, `∫ χ (h + M) maDensity (u i) - M - δ ≤ N_k⁻¹ ∫ h
 B_k dμ`, where `B_k` is the Bergman function of `(μ, φ)` and `N_k` the dimension. Here `h` is
 smooth, plurisubharmonic, of logarithmic growth, and at least `-M`; `χ` is a smooth function of
@@ -463,52 +550,37 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
     hlim.continuous (Eventually.of_forall fun i ↦ (hu i).contDiff.continuous).frequently
   obtain ⟨B, hB, hhB⟩ : ∃ B, 0 ≤ B ∧ HasLogGrowth B h :=
     ⟨max B 0, le_max_right _ _, hhB.mono (le_max_left _ _)⟩
-  set V := polyEnvelope K φ with hVdef
-  have hVu : UniformContinuous V := uniformContinuous_polyEnvelope hK hφ.continuousOn hgr hV
-  have hVs : IsSubmean V := isSubmean_polyEnvelope hgr hbdd hV
-  obtain ⟨C₁, hC₁⟩ := exists_logWeight_sub_le_polyEnvelope hK.isBounded hbdd hgr
-  obtain ⟨C₂, hC₂⟩ := hgr.hasLogGrowth
-  simp only [one_mul, ← hVdef] at hC₂ hC₁
+  set V := polyEnvelope K φ
+  obtain ⟨hVu, hVs, C₁, C₂, hC₁, hC₂⟩ := exists_polyEnvelope_bounds hK hφ hbdd hgr hV
   -- the cut-off function and the constants that do not depend on `ε`, `t`
-  set f : Cn n → ℝ := fun z ↦ χ z * (h z + M) with hfdef
-  have hf : ContDiff ℝ ∞ f := hχ.mul (hh.contDiff.add contDiff_const)
-  have hfc : HasCompactSupport f := hχc.mul_right
-  have hf0 : ∀ z, 0 ≤ f z := fun z ↦ mul_nonneg (hχ01 z).1 (by linarith [hM z])
-  have hfh : ∀ z, f z - M ≤ h z := fun z ↦ by
-    have := mul_le_of_le_one_left (show 0 ≤ h z + M by linarith [hM z]) (hχ01 z).2
-    simp only [hfdef]
-    linarith
+  set f : Cn n → ℝ := fun z ↦ χ z * (h z + M) with _hfdef
+  obtain ⟨hf, hfc, hf0, hfh⟩ : ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ (∀ z, 0 ≤ f z) ∧
+      ∀ z, f z - M ≤ h z := cutoff_mul_add_properties hh.contDiff hM hχ hχc hχ01
   obtain ⟨F, hF⟩ := hf.continuous.bounded_above_of_compact_support hfc
   have hfF : ∀ z, f z ≤ F := fun z ↦ (le_abs_self _).trans (hF z)
   obtain ⟨Cw, hCw, hweak⟩ := exists_abs_integral_maDensity_sub_le hf hfc
     (L := 2 + B) (by linarith)
   obtain ⟨κ, hκ⟩ := hK.bddAbove_image (f := logWeight)
     isSmoothPsh_logWeight.contDiff.continuous.continuousOn
-  obtain ⟨κ', hκ'⟩ := (hfc.isCompact.insert 0).bddAbove_image (f := logWeight)
-    isSmoothPsh_logWeight.contDiff.continuous.continuousOn
-  obtain ⟨H, hH⟩ := (hfc.isCompact.insert 0).exists_bound_of_continuousOn
-    hh.contDiff.continuous.continuousOn
-  have hκ'0 : 0 ≤ κ' :=
-    (logWeight_nonneg _).trans (hκ' (mem_image_of_mem _ (mem_insert 0 (tsupport f))))
-  have hH0 : 0 ≤ H := (norm_nonneg _).trans (hH _ (mem_insert 0 (tsupport f)))
+  obtain ⟨κ', H, hκ'0, hH0, hκ', hH⟩ := exists_bounds_on_tsupport hfc hh.contDiff.continuous
   -- the choice of `t`, and `ε = t²`
   have hδ6 : 0 < δ / 6 := by positivity
   obtain ⟨t, ht, ht1, hsA, hsB, hsC⟩ := exists_small_param n F B Cw κ κ' H hδ6
   set ε := t ^ 2 with hεdef
   have hε : 0 < ε := by positivity
   have hε1 : ε ≤ 1 := pow_le_one₀ ht.le ht1.le
-  -- the smooth weight
-  obtain ⟨φ', hφ', hVφ', hφ'V⟩ := exists_isGoodWeight_near hVs hVu hε hε1 hC₁ hC₂
+  -- the smooth weight `φ'` and `ψ = φ' + t h`
+  obtain ⟨φ', hφ', hVφ', hφ'V, hψ, hψg, hψV⟩ := exists_isGoodWeight_add_mul_near hVs hVu hε hε1
+    hC₁ hC₂ hh hB hhB hM ht.le ht1.le hκ' hH
   set ψ : Cn n → ℝ := fun z ↦ φ' z + t * h z
-  have hψ : IsGoodWeight ψ ε (1 + ε + t * B) := isGoodWeight_add_mul hφ' hh hhB hM ht.le
-  have htB : t * B ≤ B := mul_le_of_le_one_left hB ht1.le
-  have hψg : HasLogGrowth (2 + B) ψ := hψ.upper.mono (by linarith)
+  have hE : 0 ≤ ε * (1 + κ') + t * H :=
+    add_nonneg (mul_nonneg hε.le (by linarith)) (mul_nonneg ht.le hH0)
   -- the choice of `i₀`
   have hunif : TendstoUniformlyOn u V atTop (tsupport f) :=
     (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hfc.isCompact).1
       hlim.tendstoLocallyUniformlyOn
-  have hη : 0 < δ / 6 / (Cw + 1) := by positivity
-  obtain ⟨i₀, hi₀⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hunif _ hη)
+  obtain ⟨i₀, hi₀⟩ := eventually_atTop.1 (eventually_integral_maDensity_le hf.continuous hfc hCw
+    hweak hψ.isSmoothPsh hψg hu (fun i ↦ (hug i).mono (by linarith)) hunif hE hψV hδ6)
   -- the choice of `k₀`
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (eventually_maDensity_le_integral_bergman hK hμ hφ hgr hBM
     he hh.contDiff.continuous hM ht hε hφ' hψ hVφ'
@@ -518,36 +590,14 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
       linarith [hφ'V z]) hf.continuous hfc hf0 hfF hfh hδ6)
   refine ⟨k₀, i₀, fun k hk i hi ↦ ?_⟩
   have h1 := hk₀ k hk
-  -- weak continuity of the Monge-Ampère densities
-  have hclose : ∀ z ∈ tsupport f, |ψ z - u i z| ≤
-      ε * (1 + κ') + t * H + δ / 6 / (Cw + 1) := fun z hz ↦
-    abs_add_mul_sub_le hε.le ht.le
-      (hκ' (mem_image_of_mem _ (mem_insert_of_mem 0 hz)))
-      ((Real.norm_eq_abs _) ▸ hH z (mem_insert_of_mem 0 hz))
-      (le_of_lt ((Real.dist_eq _ _) ▸ hi₀ i hi z hz)) (hVφ' z) (hφ'V z)
-  have h0 : 0 ≤ ε * (1 + κ') + t * H + δ / 6 / (Cw + 1) := by
-    have := mul_nonneg hε.le (show 0 ≤ 1 + κ' by linarith)
-    have := mul_nonneg ht.le hH0
-    positivity
-  have hw1 := hweak ψ (u i) hψ.isSmoothPsh hψg (hu i) ((hug i).mono (by linarith)) _ h0 hclose
-  have hint : ∀ g : Cn n → ℝ, IsSmoothPsh g → Integrable fun z ↦ f z * maDensity g z :=
-    fun g hg ↦
-      (hf.continuous.mul (continuous_maDensity hg.contDiff)).integrable_of_hasCompactSupport
-      hfc.mul_right
-  simp only [mul_sub] at hw1
-  rw [integral_sub (hint ψ hψ.isSmoothPsh) (hint _ (hu i)), abs_le] at hw1
-  have hηC : Cw * (δ / 6 / (Cw + 1)) ≤ δ / 6 := by
-    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-    nlinarith
+  have h2 := hi₀ i hi
   have hsC' : ε * (2 + κ) / t ≤ δ / 6 := by
     have : ε * (2 + κ) / t = t * (2 + κ) := by
       rw [hεdef]; field_simp
     linarith
-  have htarget : (∫ z, χ z * (h z + M) * maDensity (u i) z) =
-      ∫ z, f z * maDensity (u i) z := rfl
-  rw [htarget]
-  have : Cw * (ε * (1 + κ') + t * H + δ / 6 / (Cw + 1)) =
-      Cw * (t ^ 2 * (1 + κ') + t * H) + Cw * (δ / 6 / (Cw + 1)) := by rw [hεdef]; ring
-  linarith [hw1.1]
+  -- fold the cut-off function `f = χ (h + M)` in the goal
+  change (∫ z, f z * maDensity (u i) z) - M - δ ≤ _
+  have : Cw * (ε * (1 + κ') + t * H) = Cw * (t ^ 2 * (1 + κ') + t * H) := by rw [hεdef]
+  linarith
 
 end AnalysisToolkit.Pluripotential

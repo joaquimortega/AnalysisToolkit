@@ -239,6 +239,60 @@ private theorem exists_le_sphereMeasure_cap (hd : 1 ≤ d) : ∃ c : ℝ, 0 < c 
   congr 1
   ring
 
+/-- The volume of a Euclidean annulus of radius `ρ` and relative width `t`. -/
+private theorem volume_annulus_le (hd : 1 ≤ d) {t ρ : ℝ} (hρ0 : 0 ≤ ρ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) ≤
+      ENNReal.ofReal (d * t * ρ ^ d) * volume (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
+  have h1t : 0 ≤ 1 - t := by linarith
+  have hbern : 1 - (1 - t) ^ d ≤ d * t := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -t by linarith) d
+    rw [← sub_eq_add_neg] at this
+    linarith
+  have hle : (1 - t) * ρ ≤ ρ := mul_le_of_le_one_left hρ0 (by linarith)
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  rw [measure_sdiff (ball_subset_closedBall.trans (closedBall_subset_closedBall hle))
+    measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne,
+    Measure.addHaar_closedBall volume _ hρ0,
+    Measure.addHaar_ball volume _ (mul_nonneg h1t hρ0),
+    finrank_euclideanSpace_fin, ← ENNReal.sub_mul (fun _ _ ↦ measure_ball_lt_top.ne),
+    ← ENNReal.ofReal_sub _ (pow_nonneg (mul_nonneg h1t hρ0) _)]
+  gcongr
+  rw [mul_pow, ← one_sub_mul]
+  gcongr
+
+/-- The measure of a spherical annulus of relative width `t` is controlled by the volume of the
+corresponding Euclidean annulus. Here `ρ = min δ π`. -/
+private theorem sphereMeasure_cap_diff_le_volume {K : ℝ≥0}
+    (hK : ∀ (z : Sph d) (ι : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] (𝔼 d))
+      (hι : ∀ w, inner ℝ (z : 𝔼 d) (ι w) = (0 : ℝ)),
+      (∀ b : 𝔼 d, inner ℝ (z : 𝔼 d) b = (0 : ℝ) → ∃ w, ι w = b) →
+      ∀ (δ : ℝ) (A : Set (Sph d)), MeasurableSet A → (∀ v ∈ A, geoDist z v ≤ δ) →
+        sphereMeasure d A ≤ K * volume (expSph z ι hι ⁻¹' A ∩ closedBall 0 δ))
+    (u : Sph d) {t δ ρ : ℝ} (hρδ : ρ ≤ δ) (hρ : ρ = min δ Real.pi) (ht1 : t ≤ 1) :
+    sphereMeasure d (sphericalCap u δ \ sphericalCap u ((1 - t) * δ)) ≤
+      K * volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) := by
+  have hρπ : ρ ≤ Real.pi := hρ ▸ min_le_right _ _
+  obtain ⟨ι, hι, hsurj⟩ := exists_frame u
+  set S : Set (Sph d) := {v | (1 - t) * ρ ≤ geoDist u v ∧ geoDist u v ≤ ρ}
+  have hSm : MeasurableSet S :=
+    (measurableSet_le measurable_const (continuous_geoDist u).measurable).inter
+      (measurableSet_le (continuous_geoDist u).measurable measurable_const)
+  have hsub : sphericalCap u δ \ sphericalCap u ((1 - t) * δ) ⊆ S := by
+    rintro v ⟨hv1, hv2⟩
+    refine ⟨?_, hρ ▸ le_min (le_of_lt hv1) (geoDist_le_pi _ _)⟩
+    refine le_trans ?_ (not_lt.1 hv2)
+    exact mul_le_mul_of_nonneg_left hρδ (by linarith)
+  have hpre : expSph u ι hι ⁻¹' S ∩ closedBall 0 ρ ⊆
+      closedBall 0 ρ \ ball 0 ((1 - t) * ρ) := by
+    rintro w ⟨hw1, hw2⟩
+    refine ⟨hw2, fun hw3 ↦ ?_⟩
+    have hwρ := mem_closedBall_zero_iff.1 hw2
+    have := hw1.1
+    rw [geoDist_expSph hι (hwρ.trans hρπ)] at this
+    exact absurd (mem_ball_zero_iff.1 hw3) (not_lt.2 this)
+  refine (measure_mono hsub).trans ((hK u ι hι hsurj ρ S hSm fun v hv ↦ hv.2).trans ?_)
+  gcongr
+
 /-- **Thin annuli have small surface measure**: for `d ≥ 1` and every `η > 0` there is
 `t ∈ (0, 1)`, which depends only on `d` and `η`, such that
 `σ(cap u δ \ cap u ((1 - t) δ)) ≤ η σ(cap u δ)` for every centre `u` and every radius `δ > 0`,
@@ -263,41 +317,12 @@ theorem exists_sphereMeasure_cap_diff_le (hd : 1 ≤ d) {η : ℝ≥0} (hη : 0 
   set ρ := min δ Real.pi
   have hρ0 : 0 < ρ := lt_min hδ Real.pi_pos
   have hρπ : ρ ≤ Real.pi := min_le_right _ _
-  obtain ⟨ι, hι, hsurj⟩ := exists_frame u
-  set S : Set (Sph d) := {v | (1 - t) * ρ ≤ geoDist u v ∧ geoDist u v ≤ ρ}
-  have hSm : MeasurableSet S :=
-    (measurableSet_le measurable_const (continuous_geoDist u).measurable).inter
-      (measurableSet_le (continuous_geoDist u).measurable measurable_const)
-  have hsub : sphericalCap u δ \ sphericalCap u ((1 - t) * δ) ⊆ S := by
-    rintro v ⟨hv1, hv2⟩
-    refine ⟨?_, le_min (le_of_lt hv1) (geoDist_le_pi _ _)⟩
-    refine le_trans ?_ (not_lt.1 hv2)
-    exact mul_le_mul_of_nonneg_left (min_le_left _ _) (by linarith)
-  have hpre : expSph u ι hι ⁻¹' S ∩ closedBall 0 ρ ⊆
-      closedBall 0 ρ \ ball 0 ((1 - t) * ρ) := by
-    rintro w ⟨hw1, hw2⟩
-    refine ⟨hw2, fun hw3 ↦ ?_⟩
-    have hwρ := mem_closedBall_zero_iff.1 hw2
-    have := hw1.1
-    rw [geoDist_expSph hι (hwρ.trans hρπ)] at this
-    exact absurd (mem_ball_zero_iff.1 hw3) (not_lt.2 this)
-  have h1t : 0 ≤ 1 - t := by linarith
-  have hbern : 1 - (1 - t) ^ d ≤ d * t := by
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -t by linarith) d
-    rw [← sub_eq_add_neg] at this
-    linarith
   have hvol : volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) ≤
-      ENNReal.ofReal (d * t * ρ ^ d) * V := by
-    have hle : (1 - t) * ρ ≤ ρ := mul_le_of_le_one_left hρ0.le (by linarith)
-    rw [measure_sdiff (ball_subset_closedBall.trans (closedBall_subset_closedBall hle))
-      measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne,
-      Measure.addHaar_closedBall volume _ hρ0.le,
-      Measure.addHaar_ball volume _ (mul_nonneg h1t hρ0.le),
-      finrank_euclideanSpace_fin, ← hVv, ← ENNReal.sub_mul (fun _ _ ↦ ENNReal.coe_ne_top),
-      ← ENNReal.ofReal_sub _ (pow_nonneg (mul_nonneg h1t hρ0.le) _)]
-    gcongr
-    rw [mul_pow, ← one_sub_mul]
-    gcongr
+      ENNReal.ofReal (d * t * ρ ^ d) * V := hVv ▸ volume_annulus_le hd hρ0.le ht0.le ht1.le
+  -- `d` is the dimension of the tangent space, in which the annulus is computed
+  have hann : sphereMeasure d (sphericalCap u δ \ sphericalCap u ((1 - t) * δ)) ≤
+      K * volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) ρ \ ball 0 ((1 - t) * ρ)) :=
+    sphereMeasure_cap_diff_le_volume hK u (min_le_left _ _) rfl ht1.le
   have hfinal : (K : ℝ) * (d * t * ρ ^ d * V) ≤ η * (c₀ * ρ ^ d) := by
     have h2 : M * t ≤ η * c₀ := by
       have h3 : t * (M + 1) ≤ η * c₀ := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
@@ -307,13 +332,8 @@ theorem exists_sphereMeasure_cap_diff_le (hd : 1 ≤ d) {η : ℝ≥0} (hη : 0 
           ring
       _ ≤ η * c₀ * ρ ^ d := by gcongr
       _ = η * (c₀ * ρ ^ d) := mul_assoc _ _ _
-  calc sphereMeasure d (sphericalCap u δ \ sphericalCap u ((1 - t) * δ)) ≤ sphereMeasure d S :=
-    measure_mono hsub
-    _ ≤ K * volume (expSph u ι hι ⁻¹' S ∩ closedBall 0 ρ) :=
-        hK u ι hι hsurj ρ S hSm fun v hv ↦ hv.2
-    _ ≤ K * (ENNReal.ofReal (d * t * ρ ^ d) * V) := by
-        gcongr
-        exact (measure_mono hpre).trans hvol
+  calc sphereMeasure d (sphericalCap u δ \ sphericalCap u ((1 - t) * δ))
+      ≤ K * (ENNReal.ofReal (d * t * ρ ^ d) * V) := hann.trans (by gcongr)
     _ ≤ η * ENNReal.ofReal (c₀ * ρ ^ d) := by
         rw [← ENNReal.ofReal_coe_nnreal (p := η), ← ENNReal.ofReal_coe_nnreal (p := K),
           ← ENNReal.ofReal_coe_nnreal (p := V), ← ENNReal.ofReal_mul (by positivity),

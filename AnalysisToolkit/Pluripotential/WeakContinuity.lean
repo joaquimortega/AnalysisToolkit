@@ -183,6 +183,83 @@ private lemma norm_trace_adjugate_mul_le_det_add {A F H : Matrix (Fin n) (Fin n)
   rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
   exact mul_le_mul_of_nonneg_left (trace_adjugate_mul_le_det_add hA hH) (div_nonneg hb0 ha.le)
 
+/-- The integral of `f (maDensity u - maDensity v)` through the determinants of the Hessians. -/
+private lemma integral_mul_maDensity_sub {f u v : Cn n → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hc : HasCompactSupport f) (hu : ContDiff ℝ ∞ u) (hv : ContDiff ℝ ∞ v) :
+    ∫ z, f z * (maDensity u z - maDensity v z) = n.factorial / Real.pi ^ n *
+      (∫ z, (f z : ℂ) * ((complexHessian u z).det - (complexHessian v z).det)).re := by
+  set F : Cn n → ℂ := fun z ↦
+    (f z : ℂ) * ((complexHessian u z).det - (complexHessian v z).det) with hF
+  have hFi : Integrable F := by
+    refine Continuous.integrable_of_hasCompactSupport ?_ ?_
+    · exact (Complex.continuous_ofReal.comp hf.continuous).mul
+        ((contDiff_det_complexHessian hu).continuous.sub
+          (contDiff_det_complexHessian hv).continuous)
+    · exact HasCompactSupport.intro hc.isCompact fun z hz ↦ by
+        simp [hF, image_eq_zero_of_notMem_tsupport hz]
+  have e := integral_re hFi
+  simp only [RCLike.re_eq_complex_re] at e
+  rw [← e, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
+  simp only [maDensity, hF, Complex.re_ofReal_mul, Complex.sub_re]
+  ring
+
+/-- The first variation at a plurisubharmonic `w` of growth `L`, in a direction `g` with `|g| ≤ δ`
+on the support of `f`. Here `a` bounds the Hessian of `logWeight` from below on that support and `b`
+bounds the Hessian of `f`. -/
+private lemma norm_integral_mul_trace_adjugate_le {f g w : Cn n → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hw : IsSmoothPsh w) {L : ℝ} (hL : 0 ≤ L) (hgw : HasLogGrowth L w) {a b δ : ℝ} (ha : 0 < a)
+    (hb0 : 0 ≤ b) (hδ : 0 ≤ δ)
+    (hℓ : ∀ z ∈ tsupport f,
+      (complexHessian (logWeight : Cn n → ℝ) z - (a : ℂ) • 1).PosSemidef)
+    (hb : ∀ z, ∑ i, ∑ j, ‖complexHessian f z i j‖ ≤ b) (hg : ∀ z ∈ tsupport f, |g z| ≤ δ) :
+    ‖∫ z, ((g z : ℝ) : ℂ) * ((complexHessian w z).adjugate * complexHessian f z).trace‖ ≤
+      δ * (b / a) * ((L + 1) ^ n / (n.factorial / Real.pi ^ n)) := by
+  have hc0 : (0 : ℝ) < n.factorial / Real.pi ^ n := by positivity
+  -- add `logWeight` to get a strictly positive Hessian
+  set W : Cn n → ℝ := fun z ↦ 1 * w z + 1 * logWeight z with hW
+  have hWs : IsSmoothPsh W := hw.combo isSmoothPsh_logWeight zero_le_one zero_le_one
+  have hWg : HasLogGrowth (L + 1) W := by
+    obtain ⟨Cw, hCw⟩ := hgw
+    refine ⟨Cw, fun z ↦ ?_⟩
+    simp only [hW]
+    linear_combination hCw z
+  obtain ⟨hWi, hWle⟩ := hWs.integral_maDensity_le (by positivity) hWg
+  have hpt (z : Cn n) : ‖((g z : ℝ) : ℂ) *
+      ((complexHessian w z).adjugate * complexHessian f z).trace‖ ≤
+        δ * (b / a) / (n.factorial / Real.pi ^ n) * maDensity W z := by
+    have hrhs : δ * (b / a) / (n.factorial / Real.pi ^ n) * maDensity W z =
+        δ * (b / a * (complexHessian W z).det.re) := by
+      rw [maDensity]
+      field_simp
+    rw [hrhs]
+    have hdet : 0 ≤ (complexHessian W z).det.re := by
+      simpa using (Complex.le_def.1 (hWs.posSemidef z).det_nonneg).1
+    by_cases hz : z ∈ tsupport f
+    swap
+    · rw [complexHessian_eq_zero_of_notMem_tsupport hz]
+      simp only [mul_zero, Matrix.trace_zero, norm_zero]
+      positivity
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    refine mul_le_mul (hg z hz) ?_ (norm_nonneg _) hδ
+    have h2 {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) : ContDiffAt ℝ 2 g z :=
+      (contDiff_infty.1 hg 2).contDiffAt
+    have hsplit : complexHessian W z =
+        complexHessian w z + complexHessian (logWeight : Cn n → ℝ) z := by
+      have e : W = fun z ↦ w z + logWeight z := by
+        funext z
+        simp only [hW, one_mul]
+      rw [e, complexHessian_add (h2 hw.contDiff) (h2 isSmoothPsh_logWeight.contDiff)]
+    rw [hsplit]
+    exact norm_trace_adjugate_mul_le_det_add (hw.posSemidef z)
+      (isHermitian_complexHessian (h2 hf)) (isSmoothPsh_logWeight.posSemidef z) ha
+      (hℓ z hz) (hb z)
+  refine (norm_integral_le_of_norm_le (hWi.const_mul _) (Eventually.of_forall hpt)).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left hWle
+    (div_nonneg (mul_nonneg hδ (div_nonneg hb0 ha.le)) hc0.le)).trans_eq ?_
+  ring
+
 /-- **Weak continuity** of the Monge–Ampère density: `|∫ f (maDensity u - maDensity v)| ≤ C δ` for
 smooth plurisubharmonic `u`, `v` of growth at most `L` with `|u - v| ≤ δ` on the support of `f`. The
 constant depends only on the smooth function `f` of compact support, on `L` and on `n`. -/
@@ -203,31 +280,14 @@ theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff �
   have hb0 : 0 ≤ b := (norm_nonneg _).trans (hb 0)
   have hc0 : (0 : ℝ) < n.factorial / Real.pi ^ n := by positivity
   refine ⟨b / a * (L + 1) ^ n, by positivity, fun u v hu hgu hv hgv δ hδ huv ↦ ?_⟩
-  have hdu : Continuous fun z ↦ (complexHessian u z).det :=
-    (contDiff_det_complexHessian hu.contDiff).continuous
-  have hdv : Continuous fun z ↦ (complexHessian v z).det :=
-    (contDiff_det_complexHessian hv.contDiff).continuous
-  set F : Cn n → ℂ := fun z ↦
-    (f z : ℂ) * ((complexHessian u z).det - (complexHessian v z).det) with hF
-  have hFi : Integrable F := by
-    refine Continuous.integrable_of_hasCompactSupport ?_ ?_
-    · exact (Complex.continuous_ofReal.comp hf.continuous).mul (hdu.sub hdv)
-    · exact HasCompactSupport.intro hc.isCompact fun z hz ↦ by
-        simp [hF, image_eq_zero_of_notMem_tsupport hz]
-  have hLHS : ∫ z, f z * (maDensity u z - maDensity v z) =
-      n.factorial / Real.pi ^ n * (∫ z, F z).re := by
-    have e := integral_re hFi
-    simp only [RCLike.re_eq_complex_re] at e
-    rw [← e, ← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    simp only [maDensity, hF, Complex.re_ofReal_mul, Complex.sub_re]
-    ring
-  have hbound : ‖∫ z, F z‖ ≤ δ * (b / a) * ((L + 1) ^ n / (n.factorial / Real.pi ^ n)) := by
-    rw [hF, integral_mul_det_sub hu.contDiff hv.contDiff hf hc]
+  have hbound : ‖∫ z, (f z : ℂ) * ((complexHessian u z).det - (complexHessian v z).det)‖ ≤
+      δ * (b / a) * ((L + 1) ^ n / (n.factorial / Real.pi ^ n)) := by
+    rw [integral_mul_det_sub hu.contDiff hv.contDiff hf hc]
     refine (intervalIntegral.norm_integral_le_of_norm_le_const
       (C := δ * (b / a) * ((L + 1) ^ n / (n.factorial / Real.pi ^ n))) fun s hs ↦ ?_).trans
       (by simp)
     rw [uIoc_of_le zero_le_one] at hs
+    -- the segment from `v` to `u`
     set ws : Cn n → ℝ := fun w ↦ v w + s * (u w - v w) with hws
     have hwss : IsSmoothPsh ws := by
       have h := hu.combo hv hs.1.le (sub_nonneg.2 hs.2)
@@ -236,52 +296,18 @@ theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff �
         simp only [hws]
         ring
       rwa [e]
-    set W : Cn n → ℝ := fun z ↦ 1 * ws z + 1 * logWeight z with hW
-    have hWs : IsSmoothPsh W := hwss.combo isSmoothPsh_logWeight zero_le_one zero_le_one
-    have hWg : HasLogGrowth (L + 1) W := by
+    have hwsg : HasLogGrowth L ws := by
       obtain ⟨Cu, hCu⟩ := hgu
       obtain ⟨Cv, hCv⟩ := hgv
       refine ⟨s * Cu + (1 - s) * Cv, fun z ↦ ?_⟩
       have h1 := mul_le_mul_of_nonneg_left (hCu z) hs.1.le
       have h2 := mul_le_mul_of_nonneg_left (hCv z) (sub_nonneg.2 hs.2)
-      simp only [hW, hws]
+      simp only [hws]
       linear_combination h1 + h2
-    obtain ⟨hWi, hWle⟩ := hWs.integral_maDensity_le (by positivity) hWg
-    have hpt (z : Cn n) : ‖((u z - v z : ℝ) : ℂ) *
-        ((complexHessian ws z).adjugate * complexHessian f z).trace‖ ≤
-          δ * (b / a) / (n.factorial / Real.pi ^ n) * maDensity W z := by
-      have hrhs : δ * (b / a) / (n.factorial / Real.pi ^ n) * maDensity W z =
-          δ * (b / a * (complexHessian W z).det.re) := by
-        rw [maDensity]
-        field_simp
-      rw [hrhs]
-      have hdet : 0 ≤ (complexHessian W z).det.re := by
-        simpa using (Complex.le_def.1 (hWs.posSemidef z).det_nonneg).1
-      by_cases hz : z ∈ tsupport f
-      swap
-      · rw [complexHessian_eq_zero_of_notMem_tsupport hz]
-        simp only [mul_zero, Matrix.trace_zero, norm_zero]
-        positivity
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-      refine mul_le_mul (huv z hz) ?_ (norm_nonneg _) hδ
-      have h2 {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) : ContDiffAt ℝ 2 g z :=
-        (contDiff_infty.1 hg 2).contDiffAt
-      have hsplit : complexHessian W z =
-          complexHessian ws z + complexHessian (logWeight : Cn n → ℝ) z := by
-        have e : W = fun z ↦ ws z + logWeight z := by
-          funext z
-          simp only [hW, one_mul]
-        rw [e, complexHessian_add (h2 hwss.contDiff) (h2 isSmoothPsh_logWeight.contDiff)]
-      rw [hsplit]
-      exact norm_trace_adjugate_mul_le_det_add (hwss.posSemidef z)
-        (isHermitian_complexHessian (h2 hf)) (isSmoothPsh_logWeight.posSemidef z) ha
-        (hℓ z (by simpa using hR hz)) ((Real.le_norm_self _).trans (hb z))
-    refine (norm_integral_le_of_norm_le (hWi.const_mul _) (Eventually.of_forall hpt)).trans ?_
-    rw [integral_const_mul]
-    refine (mul_le_mul_of_nonneg_left hWle
-      (div_nonneg (mul_nonneg hδ (div_nonneg hb0 ha.le)) hc0.le)).trans_eq ?_
-    ring
-  rw [hLHS, abs_mul, abs_of_pos hc0]
+    exact norm_integral_mul_trace_adjugate_le (g := fun z ↦ u z - v z) hf hwss hL hwsg ha hb0 hδ
+      (fun z hz ↦ hℓ z (by simpa using hR hz))
+      (fun z ↦ (Real.le_norm_self _).trans (hb z)) huv
+  rw [integral_mul_maDensity_sub hf hc hu.contDiff hv.contDiff, abs_mul, abs_of_pos hc0]
   refine (mul_le_mul_of_nonneg_left ((Complex.abs_re_le_norm _).trans hbound) hc0.le).trans_eq ?_
   field_simp
 

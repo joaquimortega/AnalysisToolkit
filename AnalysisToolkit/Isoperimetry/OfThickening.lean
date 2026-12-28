@@ -76,12 +76,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
+omit [I.Boundaryless] in
+/-- If the `ε`-neighbourhoods of the closure of `A` have volume at most `|A| + ε q`, then the
+closure of `A` has the volume of `A`. -/
+private theorem riemannianVolume_closure_eq_of_thickening {A : Set M} {q : NNReal}
+    (h : letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+      ∀ᶠ ε : ℝ in 𝓝[>] 0, riemannianVolume I M (Metric.thickening ε (closure A)) ≤
+        riemannianVolume I M A + ENNReal.ofReal ε * q) :
+    riemannianVolume I M (closure A) = riemannianVolume I M A := by
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  refine le_antisymm ?_ (measure_mono subset_closure)
+  have hlim : Tendsto (fun ε : ℝ ↦ riemannianVolume I M A + ENNReal.ofReal ε * q)
+      (𝓝[>] 0) (𝓝 (riemannianVolume I M A + ENNReal.ofReal 0 * q)) :=
+    (tendsto_const_nhds.add (ENNReal.Tendsto.mul_const
+      (ENNReal.tendsto_ofReal tendsto_id) (Or.inr ENNReal.coe_ne_top))).mono_left
+      nhdsWithin_le_nhds
+  rw [ENNReal.ofReal_zero, zero_mul, add_zero] at hlim
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [h, self_mem_nhdsWithin] with ε hε hε0
+  exact (measure_mono (Metric.self_subset_thickening hε0 _)).trans hε
+
 /-- **An isoperimetric inequality from the comparison of neighbourhoods**: `h |A| ≤ |∂A|²` for the
 Riemannian volume, if the values `x ∈ (0, |M|)` of the volume are of the form `v r` with
 `r ∈ (0, R)`, `v` has on `(0, R)` a derivative `v' ≥ 0` with `v'² = h ∘ v`, and every compact set of
 volume `v r`, `r ∈ (0, R)`, has for small `ε > 0` an `ε`-neighbourhood of volume at least
 `v (r + ε)`. The neighbourhoods are those of the Riemannian distance. -/
-theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
+theorem IsoperimetricInequality.of_thickening {h v v' : ℝ → ℝ} {R : ℝ≥0∞}
     (hsurj : ∀ x ∈ massInterval (riemannianVolume I M univ), ∃ r ∈ massInterval R, v r = x)
     (hderiv : ∀ r ∈ massInterval R, HasDerivAt v (v' r) r)
     (hsq : ∀ r ∈ massInterval R, 0 ≤ v' r ∧ v' r ^ 2 = h (v r))
@@ -107,17 +127,8 @@ theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → �
       rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_coe_nnreal]
       exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hq, ENNReal.toReal_nonneg.trans_lt hq⟩
     have hev := HasSmoothBoundary.eventually_riemannianVolume_thickening_le hA hAc hsm hq'
-    have hcl : riemannianVolume I M (closure A) = riemannianVolume I M A := by
-      refine le_antisymm ?_ (measure_mono subset_closure)
-      have hlim : Tendsto (fun ε : ℝ ↦ riemannianVolume I M A + ENNReal.ofReal ε * q)
-          (𝓝[>] 0) (𝓝 (riemannianVolume I M A + ENNReal.ofReal 0 * q)) :=
-        (tendsto_const_nhds.add (ENNReal.Tendsto.mul_const
-          (ENNReal.tendsto_ofReal tendsto_id) (Or.inr ENNReal.coe_ne_top))).mono_left
-          nhdsWithin_le_nhds
-      rw [ENNReal.ofReal_zero, zero_mul, add_zero] at hlim
-      refine ge_of_tendsto hlim ?_
-      filter_upwards [hev, self_mem_nhdsWithin] with ε hε hε0
-      exact (measure_mono (Metric.self_subset_thickening hε0 _)).trans hε
+    have hcl : riemannianVolume I M (closure A) = riemannianVolume I M A :=
+      riemannianVolume_closure_eq_of_thickening hev
     have hth := hthick (closure A) hAc r hr
       (by rw [hcl, hvr, hx, ENNReal.ofReal_toReal hAfin])
     have hslope := (hderiv r hr).tendsto_slope_zero_right

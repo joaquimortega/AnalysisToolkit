@@ -4,9 +4,9 @@ Releases are tags and are never moved. Public names are only added; a name that 
 
 ## v0.6.0 (in preparation)
 
-Only additions in the library; the names of v0.5.0 do not change.
+Only additions in the library; the names of v0.5.0 do not change. Five of its theorems lose a type-class hypothesis that they did not use: `IsProjectionKernel.integrable_norm_sq`, `integrable_intensityTwo` and `lintegral_one_add_dist_div_pow_le` (`SFinite`), `integrable_of_compl_null` (`SecondCountableTopologyEither`), `lowerDensity_le_mul_of_eventually_le` (`NeBot`).
 
-- **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a smooth weight with a lower bound of its Levi form, with a smooth solution, and the parts of its proof
+- **The equation `∂̄u = g` in several variables** (`Dbar/Several/`): Hörmander's `L²` theorem on `ℂⁿ` for a `C²` weight with a constant lower bound of its Levi form and smooth data, with a smooth solution, for forms as antilinear maps and in coordinates, and the parts of its proof
   that are useful alone (basic estimate, duality, mollification, weakly holomorphic functions).
 - **Fekete points and Lagrange functions** (`Kernels/{Lagrange, Fekete}`), for a finite dimensional space of functions with values in a normed field: existence, Lagrange functions bounded by `1`, separation from a Bernstein inequality.
 - **The sphere of `ℂⁿ` and `ℂℙⁿ`** (`Sphere/Complex/`): invariance and uniqueness of the measure of the sphere, integrals of monomials, laws of blocks of coordinates, change of variables to the affine chart with the
@@ -24,12 +24,13 @@ Only additions in the library; the names of v0.5.0 do not change.
   Laplacian; finite propagation speed; bounds of the supremum and of the gradient of sums of eigenfunctions; volume of balls and annuli uniformly in the centre. Also an abstract form (`SpectralSystem`) and Karamata's Tauberian theorem (`Special/TauberianKaramata`).
 - **Coarea formula, superlevel sets and isoperimetric inequalities on manifolds** (`Manifold/Coarea`, `Manifold/Minkowski/`, `Manifold/Superlevel/`, `Isoperimetry/`): coarea for `C¹` functions; the volume of the superlevel sets of a function with `Δu ≥ -c`, compared with the
   solution of a differential equation; polarization in metric spaces with reflections; the inequality for sets with smooth boundary in `ℝⁿ`, on `𝕊²` and in the hyperbolic plane.
-- **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm.
-- **Half-plane** (`HalfPlane/`): P. Jones's bounded solution of `∂̄u = ν` for a Carleson measure as datum.
+- **Gaussian analytic functions** (`GaussianAnalytic/`): the random function of an orthonormal system, its law, the measure of its zeros, almost sure simplicity of the zeros, mean and variance of the linear statistics of the zeros with the dilogarithm (`Special/Dilog`). The zeros are a random measure (`aemeasurable_zeroMeasure`).
+- **Half-plane** (`HalfPlane/`): the pseudohyperbolic distance and infinite Blaschke products; division of a bounded function by its zeros; Carleson's interpolation theorem for the bounded holomorphic functions, with the two characterizations
+  (uniformly separated; separated and with a Carleson measure) and an explicit bound of the constant; P. Jones's interpolation formula, and his bounded solution of `∂̄u = ν` for a Carleson measure as datum; the least harmonic majorant of the modulus of a bounded function.
 - **Small additions**: cut-off functions with bounds of the first two derivatives and `‖∇χ‖² ≤ C χ / (R - r)²` (`Analysis/Cutoff`; `smoothCutoff` is now there, and `Weights/AveragingKernel` still gives it), harmonic functions composed with holomorphic ones (`Complex/HarmonicComp`), finite separated subsets of totally bounded sets,
   the integral of `1/((x - a)² + y²)`.
 - **Scripts for the papers**: `make_challenge.py` handles `open N hiding …` when the names are on several lines, when no name is left to hide (the namespace is still opened), before `in`, and when another namespace
-  has a copied declaration with the same name. Four new test cases, which fail with the script of v0.5.0.
+  has a copied declaration with the same name; and it keeps a local notation that the statements use, also when a variable of the notation has the last name of a declaration of the library. Five new test cases, which fail with the script of v0.5.0.
 
 ## v0.5.0 (2026-12-25): Monge–Ampère densities and Bergman measures, torus, Riemannian manifolds
 
