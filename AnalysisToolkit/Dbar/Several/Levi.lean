@@ -366,7 +366,9 @@ private theorem circle_mean_le {w : ℂ → ℝ} {ρ : ℝ} (hρ : 1 < ρ)
 be `C²` on the open set `U`, and let the closed disc `z + t v`, `‖t‖ ≤ 1`, be contained in `U`
 and have `L_u(v, v) ≥ 0`. Then `u z` is at most the average of `u` on the circle `‖t‖ = 1`.
 The converse, for smooth functions on `ℂⁿ`, is
-`AnalysisToolkit.Pluripotential.IsSubmean.isSmoothPsh`. -/
+`AnalysisToolkit.Pluripotential.IsSubmean.isSmoothPsh`. Tau Ceti's
+`TauCeti.le_average_toSphere_of_laplacian_nonneg` is the sub-mean value inequality for averages
+over spheres in any dimension, for functions with nonnegative Laplacian. -/
 theorem le_circleAverage_of_re_leviForm_nonneg {U : Set V} (hU : IsOpen U) {u : V → ℝ}
     (hu : ContDiffOn ℝ 2 u U) {z v : V} (hz : ∀ t : ℂ, ‖t‖ ≤ 1 → z + t • v ∈ U)
     (h : ∀ t : ℂ, ‖t‖ ≤ 1 → 0 ≤ (leviForm u (z + t • v) v v).re) :
