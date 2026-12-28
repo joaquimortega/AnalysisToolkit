@@ -797,7 +797,7 @@ private lemma le_mul_levelInv (hiso : IsoperimetricInequality I (riemannianVolum
     filter_upwards [self_mem_nhdsWithin] with s hs'
     exact ENNReal.toReal_mono hAt (measure_mono fun x hx ↦
       ⟨hx.1, lt_of_lt_of_le (mem_Ioi.1 hs') hx.2⟩)
-  have h1 := hiso.le_sq A hA hAc hAs (by rw [hvol]; exact hmass)
+  have h1 := hiso.le_sq hA hAc hAs (by rw [hvol]; exact hmass)
   rw [hvol] at h1
   have h2 : ENNReal.ofReal (h (μ t)) ≤
       ENNReal.ofReal (c * μ t) * levelInv I u U t := by

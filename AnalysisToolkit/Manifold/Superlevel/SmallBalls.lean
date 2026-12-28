@@ -302,18 +302,6 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
     _ ≤ C₁ ^ 2 * (2 ^ n * t) := by gcongr
     _ = _ := by ring
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The isoperimetric inequality for a set whose volume is given as a real number. -/
-theorem IsoperimetricInequality.le_sq {V : Measure M} {h : ℝ → ℝ}
-    (hiso : IsoperimetricInequality I V h) (A : Set M) (hA : IsOpen A)
-    (hAc : IsCompact (closure A)) (hAs : HasSmoothBoundary I A)
-    (hm : (V A).toReal ∈ massInterval (V univ)) :
-    ENNReal.ofReal (h (V A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2 := by
-  obtain ⟨h0, h1⟩ := hm
-  have h2 := ENNReal.toReal_pos_iff.1 h0
-  rw [ENNReal.ofReal_toReal h2.2.ne] at h1
-  exact hiso A hA hAc hAs h2.1 h1
-
 /-- On a compact manifold of dimension at least `2`, `H(x) ≤ C (|M| - x)` for `x` near `|M|`. -/
 theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
     (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ} (hiso : IsoperimetricInequality I (riemannianVolume I M) h) :
@@ -336,7 +324,7 @@ theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
     · ring
     · exact (ENNReal.ofReal_le_iff_le_toReal hVt).2 (by linarith [hx.1])
     · exact hVt
-  have h1 := hiso.le_sq A hAo isClosed_closure.isCompact hAs (by rw [hAx]; exact hx)
+  have h1 := hiso.le_sq hAo isClosed_closure.isCompact hAs (by rw [hAx]; exact hx)
   rw [hAx] at h1
   exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hK.le (sub_nonneg.2 hxV.le))).1 (h1.trans hAa)
 
