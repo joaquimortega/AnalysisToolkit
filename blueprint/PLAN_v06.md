@@ -8,7 +8,10 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 |---|---|---|---|
 | 1 | `Dbar/Several/` | MR2217685 (six identical copies; the variant of MR3805019 is a subset) | `dbarn` |
 | 2 | `Kernels/{Lagrange,Fekete}` | MR3459956, MR2956935, MR3831027, MR2726443 | `fekete` |
-| 3–6, 8, 9 | to be written after the surveys | | |
+| 3 | `Sphere/Complex/` | arXiv 2603.14568, MR3403969 | `csphere` |
+| 4 | `FinitePerimeter/` | MR4805837 | `perimeter` |
+| 5 | `GaussianAnalytic/` | MR3254523 | `gaf` |
+| 6, 8, 9 | to be written after the survey | | |
 | 7, 10 | manifolds: written by their maintainer; definitions of `Manifold/` | | `spectral`, `coarea` |
 
 ## 1. Hörmander's L² theorem for ∂̄ in ℂⁿ
@@ -31,3 +34,32 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
   if the functions of `V` bounded by `1` are `K`-Lipschitz, distinct Fekete points are at distance `≥ 1/K`. Bridge to Mathlib's `Lagrange.basis`.
 - **Weights** need no second definition: use the space `{p · w}`. **Out**: noncompact existence with a weight, sampling and interpolation, β-ensembles.
 - Tau Ceti's `Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` is not compiled in the store: proof from Mathlib, and its name in the docstring. In Mathlib and Tau Ceti "Fekete" is the subadditive lemma.
+
+## 3. The unit sphere of `ℂⁿ` and `ℂℙⁿ`
+
+- **Measure**: Tau Ceti's `Probability.uniformSphereMeasure E`; no new definition. `normSphereMeasure` of the library is the same for `E = ℝ^{d+1}`: the name stays, with the lemma `normSphereMeasure_eq_uniformSphereMeasure`.
+- **Model**: `Metric.sphere (0 : E) 1` with `E` a finite dimensional complex inner product space for what has no coordinates; `EuclideanSpace ℂ ι`, `ι` a finite type, for coordinates. No abbreviations for these spaces.
+- **`ℂℙⁿ`**: the image measure on Tau Ceti's `ComplexProjectiveSpace n` (sphere modulo circle). Mathlib's `Projectivization` is another model; Tau Ceti's bridge is not compiled in the store: only named in the docstring.
+- **New definition**: `fubiniStudyMeasure`, on `EuclideanSpace ℂ (Fin d)`: `d!/π^d (1 + ‖z‖²)^{-(d+1)} dz`, a probability measure.
+- **Main statements**: a finite measure on the sphere invariant under unitary maps is a multiple of the uniform one; integrals of `∏ |ζ_i|^{2α_i}` and orthogonality of different monomials; law of `|⟨η, ζ⟩|²` (the measure of a cap, and as `betaMeasure 1 d`);
+  direction and norm are independent for a radial density; change of variables between circle-invariant functions on the sphere and functions on the affine chart; the measure of `ℂℙⁿ`: probability, invariance, uniqueness.
+- **From Tau Ceti, not ported**: polar coordinates, area of the sphere, direction of a Gaussian vector, Dirichlet laws of the real coordinates (use them for the law of `|⟨η, ζ⟩|²` if it is shorter).
+- **Out**: decomposition in complex lines through a point (one user), caps and asymmetries, norms of polynomials with binomial factors, the manifold structure of `ℂℙⁿ`.
+
+## 4. Sets of finite perimeter
+
+- **Definitions of Tau Ceti**: `totalVariationOn`, `perimeter`, `MemBV`, `essentialBoundary`, all with `volume` and the whole space. Those of the source are equal to them and are dropped. The weak gradient is `HasWeakFDerivOn` if the
+  bridge with vector fields as test functions is short; otherwise `IsWeakGradient` stays, with the bridge.
+- **New definitions**: `interaction p K f` (`∫∫ |f x - f y|^p / |x - y|^p K`), the constant `bbmConst n p` with its values, the three kinds of radial mollifiers.
+- **Main statements**: the limits of Bourgain–Brezis–Mironescu (`1 < p`) and Dávila (`p = 1`) with the constants, for integrable, weak and asymptotically radial mollifiers; the upper bounds of the interaction; lower semicontinuity under regularization;
+  the formula `∫ |⟨v, ξ⟩|^p` on the sphere; the perimeter as the Hausdorff measure of the essential boundary for every measurable set, in every dimension `≥ 1` and with the value `∞` allowed; measurability of the essential boundary, interior and exterior.
+- **In Tau Ceti**: De Giorgi's and Federer's theorems for `n ≥ 2` and locally finite perimeter. They go to the index.
+- **Out**: signed kernels (one user), spherical versions, jump formulas, `sphereArea`.
+
+## 5. Gaussian analytic functions
+
+- **Complex Gaussian**: Tau Ceti's `properComplexGaussianScalar` and `properComplexGaussianMeasure`; `stdComplexGaussian` of the source is equal and is dropped.
+- **New definitions**: `IsGaussianSeq a P`; `covKernel u`, `gaf u a ω`, `corr u`, `normGaf`, `IsGAFSystem u`; `dilog`; `zeroMeasure f : Measure ℂ` (zeros with multiplicity), with the lemma that for an entire `f ≠ 0` it is a `PointMeasure` of Tau Ceti.
+- **Main statements**: almost sure locally uniform convergence and holomorphy; the joint law of the values, also normalized; the Poincaré–Lelong formula for `zeroMeasure`; `E log|ζ| = -γ/2`; `cov(log|X₀|, log|X₁|) = Li₂(|θ|²)/4`; mean (Edelman–Kostlan) and variance of a
+  smooth linear statistic of the zeros; the zeros are almost surely simple.
+- **Layout**: `Basic`, `Law`, `Zeros`, `LogCovariance` (in two files), `MeanVariance`. **Out**: function spaces, large deviations, central limit theorem, hole probabilities, the upper bound of the variance (it needs decay outside the diagonal).
