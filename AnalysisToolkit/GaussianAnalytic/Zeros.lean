@@ -257,11 +257,9 @@ private theorem integral_log_norm_mul_laplacian {Ω : Set ℂ} {n : ℂ → ℕ}
 
 variable {f : ℂ → ℂ}
 
-/-- **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense
-of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting
-measure of the zeros of `f`, which is holomorphic on `Ω` and not identically zero near any point
-of `Ω`. -/
-theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω)
+/-- The Poincaré–Lelong formula on an open set where `f` is not identically zero near any point. -/
+private theorem integral_zeroMeasure_of_analyticOrderAt_ne_top {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    (hf : AnalyticOnNhd ℂ f Ω)
     (hf0 : ∀ z ∈ Ω, analyticOrderAt f z ≠ ⊤) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
     (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ Ω) :
     ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
@@ -280,15 +278,85 @@ theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : An
   have hz' : (analyticOrderNatAt f z : ℝ) ≠ 0 ∧ ψ z ≠ 0 := mul_ne_zero_iff.1 hz
   exact (Set.Finite.coe_toFinset hfin).symm ▸ ⟨subset_tsupport _ hz'.2, by exact_mod_cast hz'.1⟩
 
+/-- **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense
+of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting
+measure of the zeros of `f`, which is holomorphic on `Ω`. In the components of `Ω` where `f` is
+identically zero, `n` and `log ‖f‖` are `0` in Lean. -/
+theorem integral_zeroMeasure_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) (hf : AnalyticOnNhd ℂ f Ω)
+    {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ) (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ Ω) :
+    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
+  -- the components where `f` vanishes and the other ones
+  set Z : Set ℂ := {z ∈ Ω | analyticOrderAt f z = ⊤} with hZ
+  set W : Set ℂ := {z ∈ Ω | analyticOrderAt f z ≠ ⊤} with hW
+  have hclopen := hf.isClopen_setOfPred_analyticOrderAt_eq_top
+  have hZo : IsOpen Z := by
+    convert hΩ.isOpenMap_subtypeVal _ hclopen.isOpen using 1
+    ext z
+    simp [hZ, and_comm]
+  have hWo : IsOpen W := by
+    convert hΩ.isOpenMap_subtypeVal _ hclopen.compl.isOpen using 1
+    ext z
+    simp only [hW, mem_ofPred_eq, mem_image, mem_compl_iff, Subtype.exists, exists_and_left,
+      exists_prop, exists_eq_right_right]
+    exact and_comm
+  -- `ψ` on the second ones
+  set χ : ℂ → ℝ := W.indicator ψ with hχ
+  have hχW : ∀ z ∈ W, χ =ᶠ[𝓝 z] ψ := fun z hz ↦
+    (hWo.eventually_mem hz).mono fun w hw ↦ indicator_of_mem hw _
+  have hχZ : ∀ z ∈ Z, χ =ᶠ[𝓝 z] 0 := fun z hz ↦
+    (hZo.eventually_mem hz).mono fun w hw ↦ indicator_of_notMem (fun h : w ∈ W ↦ h.2 hw.2) _
+  have hψΩ : ∀ z ∉ Ω, ψ =ᶠ[𝓝 z] 0 := fun z hz ↦
+    notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hs h)
+  have hχΩ : ∀ z ∉ Ω, χ =ᶠ[𝓝 z] 0 := fun z hz ↦ (hψΩ z hz).mono fun w hw ↦ by
+    by_cases h : w ∈ W <;> simp [hχ, h, hw]
+  have hcases (z : ℂ) : z ∈ W ∨ z ∈ Z ∨ z ∉ Ω := by
+    by_cases h : z ∈ Ω
+    · by_cases h' : analyticOrderAt f z = ⊤
+      · exact .inr (.inl ⟨h, h'⟩)
+      · exact .inl ⟨h, h'⟩
+    · exact .inr (.inr h)
+  have hχ2 : ContDiff ℝ 2 χ := contDiff_iff_contDiffAt.2 fun z ↦ by
+    rcases hcases z with h | h | h
+    · exact hψ.contDiffAt.congr_of_eventuallyEq (hχW z h)
+    · exact contDiffAt_const.congr_of_eventuallyEq (hχZ z h)
+    · exact contDiffAt_const.congr_of_eventuallyEq (hχΩ z h)
+  have hχc : HasCompactSupport χ := hc.mono (support_indicator.trans_subset inter_subset_right)
+  have hχs : tsupport χ ⊆ W := fun z hz ↦ by
+    rcases hcases z with h | h | h
+    · exact h
+    · exact (notMem_tsupport_iff_eventuallyEq.2 (hχZ z h) hz).elim
+    · exact (notMem_tsupport_iff_eventuallyEq.2 (hχΩ z h) hz).elim
+  have key := integral_zeroMeasure_of_analyticOrderAt_ne_top hWo (hf.mono fun _ h ↦ h.1)
+    (fun _ h ↦ h.2) hχ2 hχc hχs
+  -- the two integrals do not change
+  have hZ0 : zeroMeasure f Z = 0 := by
+    rw [zeroMeasure, Measure.sum_apply _ hZo.measurableSet, tsum_eq_zero_iff]
+    intro z
+    by_cases h : z ∈ Z
+    · simp [analyticOrderNatAt, h.2]
+    · simp [h]
+  have h1 : ∫ z, ψ z ∂zeroMeasure f = ∫ z, χ z ∂zeroMeasure f := by
+    refine integral_congr_ae ?_
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ0] with z hz
+    rcases hcases z with h | h | h
+    · exact (hχW z h).self_of_nhds.symm
+    · exact (hz h).elim
+    · rw [(hψΩ z h).self_of_nhds, (hχΩ z h).self_of_nhds]
+  have h2 (z : ℂ) : Δ ψ z * Real.log ‖f z‖ = Δ χ z * Real.log ‖f z‖ := by
+    rcases hcases z with h | h | h
+    · rw [(laplacian_congr_nhds (hχW z h)).self_of_nhds]
+    · simp [(analyticOrderAt_eq_top.1 h.2).self_of_nhds]
+    · rw [(laplacian_congr_nhds (hψΩ z h)).self_of_nhds,
+        (laplacian_congr_nhds (hχΩ z h)).self_of_nhds]
+  rw [h1, key]
+  simp_rw [h2]
+
 /-- **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions,
 tested against `C²` functions with compact support, where `n` is the counting measure of the zeros
 of the entire function `f`.  For `f = 0` both sides are `0` in Lean. -/
 theorem integral_zeroMeasure (hf : Differentiable ℂ f) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 2 ψ)
     (hψc : HasCompactSupport ψ) :
-    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simp
-  exact integral_zeroMeasure_of_isOpen isOpen_univ (fun w _ ↦ hf.analyticAt w)
-    (fun z _ ↦ analyticOrderAt_ne_top_of_ne_zero hf hf0 z) hψ hψc (subset_univ _)
+    ∫ z, ψ z ∂zeroMeasure f = (2 * Real.pi)⁻¹ * ∫ z, Δ ψ z * Real.log ‖f z‖ :=
+  integral_zeroMeasure_of_isOpen isOpen_univ (fun w _ ↦ hf.analyticAt w) hψ hψc (subset_univ _)
 
 end AnalysisToolkit

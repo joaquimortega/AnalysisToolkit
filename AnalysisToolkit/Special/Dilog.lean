@@ -17,7 +17,8 @@ Tau Ceti has the principal polylogarithms `TauCeti.Polylog.polylog : ℤ → ℂ
 `Li₂(1) = π² / 6` in `TauCeti.Polylog.polylog_two_one`. For `|t| ≤ 1` the function here is
 `(TauCeti.Polylog.polylog 2 t).re`, by `TauCeti.Polylog.polylog_eq_tsum_of_norm_le_one`
 (`TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc`, not compiled in the package store).
-For `|t| > 1` they are different: here the value is `0`.
+For `|t| > 1` the value here is `0`, and Tau Ceti's function is the principal branch of the analytic
+continuation.
 
 ## Main definitions
 
