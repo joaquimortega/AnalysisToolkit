@@ -7,12 +7,14 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Weights.RadialKernel
+public import AnalysisToolkit.Analysis.Cutoff
 
 /-!
 # The averaging kernel of two radii
 
 For `0 < a < b` let `σ = smoothCutoff a b` be the smooth nonincreasing cut-off which is `1` on
-`(-∞, a]` and `0` on `[b, ∞)`, and `p = averagingProfile a b = σ / ∫₀ᵇ σ`. Then `p` is a radial
+`(-∞, a]` and `0` on `[b, ∞)` (defined in `AnalysisToolkit.Analysis.Cutoff`), and
+`p = averagingProfile a b = σ / ∫₀ᵇ σ`. Then `p` is a radial
 profile with support bound `b`, so that the results of `AnalysisToolkit.Weights.RadialKernel` apply.
 The kernel `averagingKernel a b z = σ(|z|²) / (π ∫₀ᵇ σ)` is smooth, of mass `1`, supported in the
 disc of radius `√b`, and comparable to the normalized indicator of a disc:
@@ -37,10 +39,6 @@ namespace AnalysisToolkit
 
 @[expose] public section Definitions
 
-/-- The smooth cut-off in the variable `t = |z|²`: `1` on `(-∞, a]`, `0` on `[b, ∞)`,
-nonincreasing (for `a < b`). It is a function on `ℝ`, to be composed with `|z|²`. -/
-noncomputable def smoothCutoff (a b t : ℝ) : ℝ := 1 - Real.smoothTransition ((t - a) / (b - a))
-
 /-- The normalized cut-off `smoothCutoff a b / ∫₀ᵇ smoothCutoff a b`, a radial profile with support
 bound `b` when `0 < a < b`. -/
 noncomputable def averagingProfile (a b t : ℝ) : ℝ :=
@@ -55,28 +53,6 @@ end Definitions
 variable {a b : ℝ}
 
 /-! ### The cut-off -/
-
-/-- The cut-off is smooth. -/
-theorem contDiff_smoothCutoff (a b : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (smoothCutoff a b) :=
-  contDiff_const.sub (Real.smoothTransition.contDiff.comp
-    ((contDiff_id.sub contDiff_const).div_const _))
-
-/-- The cut-off is `1` on `(-∞, a]`. -/
-theorem smoothCutoff_of_le (hab : a < b) {t : ℝ} (ht : t ≤ a) : smoothCutoff a b t = 1 := by
-  rw [smoothCutoff, Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
-    (by linarith) (by linarith)), sub_zero]
-
-/-- The cut-off is `0` on `[b, ∞)`. -/
-theorem smoothCutoff_of_ge (hab : a < b) {t : ℝ} (ht : b ≤ t) : smoothCutoff a b t = 0 := by
-  rw [smoothCutoff, Real.smoothTransition.one_of_one_le, sub_self]
-  rw [le_div_iff₀ (by linarith)]
-  linarith
-
-/-- The cut-off takes values in `[0, 1]`. -/
-theorem smoothCutoff_mem_Icc (a b t : ℝ) : smoothCutoff a b t ∈ Icc (0 : ℝ) 1 := by
-  have h1 := Real.smoothTransition.nonneg ((t - a) / (b - a))
-  have h2 := Real.smoothTransition.le_one ((t - a) / (b - a))
-  exact ⟨by rw [smoothCutoff]; linarith, by rw [smoothCutoff]; linarith⟩
 
 /-- The cut-off is antitone. -/
 private theorem antitone_smoothCutoff (hab : a < b) : Antitone (smoothCutoff a b) :=
@@ -202,13 +178,6 @@ theorem indicator_le_averagingKernel (ha : 0 < a) (hab : a < b) (z : ℂ) :
     exact (isRadialProfile_averagingProfile ha hab).radialKernel_nonneg z
 
 /-! ### Dilations -/
-
-/-- Dilation of the cut-off: the squared radii `a`, `b` are multiplied by `ε ^ 2`. -/
-theorem smoothCutoff_scale (a b : ℝ) {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
-    smoothCutoff (ε ^ 2 * a) (ε ^ 2 * b) t = smoothCutoff a b (t / ε ^ 2) := by
-  rw [smoothCutoff, smoothCutoff, ← mul_sub]
-  congr 2
-  field_simp
 
 private theorem averagingProfile_scale (a b : ℝ) {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
     averagingProfile (ε ^ 2 * a) (ε ^ 2 * b) t = averagingProfile a b (t / ε ^ 2) / ε ^ 2 := by
