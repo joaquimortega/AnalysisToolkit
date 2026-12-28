@@ -62,10 +62,14 @@ jointly continuous near `t₀`. Compare Mathlib's `hasFDerivAt_integral_of_conti
 theorem hasDerivAt_integral_of_compactSpace {𝕜 G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
     [NormedSpace ℝ G] [NormedSpace 𝕜 G] [TopologicalSpace X] [CompactSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
-    {F F' : 𝕜 → X → G} {t₀ : 𝕜} {U : Set 𝕜} (hU : U ∈ 𝓝 t₀) (hUc : IsCompact U)
+    {F F' : 𝕜 → X → G} {t₀ : 𝕜} {U : Set 𝕜} (hU : U ∈ 𝓝 t₀)
     (hF : ∀ t ∈ U, Continuous (F t)) (hF' : ContinuousOn (Function.uncurry F') (U ×ˢ Set.univ))
     (h : ∀ t ∈ U, ∀ x, HasDerivAt (fun s ↦ F s x) (F' t x) t) :
     HasDerivAt (fun t ↦ ∫ x, F t x ∂μ) (∫ x, F' t₀ x ∂μ) t₀ := by
+  wlog hUc : IsCompact U generalizing U
+  · obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds hU
+    exact this hK (fun t ht ↦ hF t (hKU ht)) (hF'.mono (Set.prod_mono_left hKU))
+      (fun t ht ↦ h t (hKU ht)) hKc
   have h0 : t₀ ∈ U := mem_of_mem_nhds hU
   obtain ⟨B, hB⟩ := (hUc.prod (isCompact_univ (X := X))).exists_bound_of_continuousOn hF'
   have hc' : Continuous (F' t₀) :=

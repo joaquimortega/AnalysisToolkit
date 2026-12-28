@@ -228,8 +228,7 @@ private theorem hasDerivAt_weighted_energy {X : Type*} [TopologicalSpace X] [Com
     (F := fun s x ↦ θ (ψ x - a * s) * (w s x ^ 2 + Q s x))
     (F' := fun s x ↦ deriv θ (ψ x - a * s) * (-a) * (w s x ^ 2 + Q s x) +
       θ (ψ x - a * s) * (2 * w s x * L s x + 2 * P s x))
-    (Metric.closedBall_mem_nhds s one_pos) (isCompact_closedBall s 1)
-    (fun t _ ↦ hE.comp (Continuous.prodMk_right t))
+    Filter.univ_mem (fun t _ ↦ hE.comp (Continuous.prodMk_right t))
     (Continuous.continuousOn ?_) fun s _ x ↦ ?_
   · exact (((hθ'.comp harg).mul continuous_const).mul ((hw.pow 2).add hQ)).add
       ((hθc.comp harg).mul (((continuous_const.mul hw).mul hL).add (continuous_const.mul hP)))
@@ -436,7 +435,7 @@ private theorem hasSum_cos_mul_coef_zero (h : S.IsLaplace I) {f v : M → ℝ}
   let μ := riemannianVolume I M
   -- the partial sums
   set α : S.ι → ℝ := fun i ↦ S.coef f i
-  set b : S.ι → ℝ := fun i ↦ S.coef v i with hbdef
+  set b : S.ι → ℝ := fun i ↦ S.coef v i
   set Sf : Finset S.ι → M → ℝ := fun F x ↦ ∑ i ∈ F, α i * S.φ i x with hSf
   set w : Finset S.ι → M → ℝ := fun F x ↦
     ∑ i ∈ F, α i * Real.cos (s * S.freq i) * S.φ i x with hwdef

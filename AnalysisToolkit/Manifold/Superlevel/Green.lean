@@ -105,20 +105,20 @@ lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
 omit [I.Boundaryless] [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] [MeasurableSpace M]
   [BorelSpace M] in
-/-- A function of class `Cⁿ` on an open set `U` is, near a compact set `K ⊆ U`, equal to a function
+/-- A function of class `Cⁿ` on an open set `U` is, near a closed set `K ⊆ U`, equal to a function
 of class `Cⁿ` on the whole manifold. -/
 lemma exists_contMDiff_eventuallyEq {n : ℕ∞} (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) n u U)
-    {K : Set M} (hK : IsCompact K) (hKU : K ⊆ U) :
+    {K : Set M} (hK : IsClosed K) (hKU : K ⊆ U) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) n g ∧ ∀ x ∈ K, g =ᶠ[𝓝 x] u := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨L, hL, hKL, hLU⟩ := exists_compact_between hK hUo hKU
+  obtain ⟨V, hV, hKV, hVU⟩ := normal_exists_closure_subset hK hUo hKU
   obtain ⟨χ, h1, h0, -⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := n)
-    hK.isClosed hKL
+    hK (hKV.trans (interior_maximal subset_closure hV))
   refine ⟨fun x ↦ χ x * u x, fun x ↦ ?_, fun x hx ↦ ?_⟩
   · by_cases hx : x ∈ U
     · exact (χ.contMDiff x).mul (hu.contMDiffAt (hUo.mem_nhds hx))
     · refine contMDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
-      filter_upwards [hL.isClosed.isOpen_compl.mem_nhds fun h ↦ hx (hLU h)] with y hy
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds fun h ↦ hx (hVU h)] with y hy
       rw [h0 y hy, zero_mul]
   · filter_upwards [h1.filter_mono (nhds_le_nhdsSet hx)] with y hy
     rw [hy, one_mul]
@@ -223,7 +223,7 @@ private lemma setLIntegral_comp_mul_sq_le (hu : IsSuperlevelAdmissible I u U τ 
   obtain ⟨hFs, hFsupp⟩ := contMDiff_indicator_comp hu.isOpen hu.contMDiffOn hK hφs hφ0
   set F := U.indicator (φ ∘ u)
   have hFc : HasCompactSupport F := hK.of_isClosed_subset (isClosed_tsupport _) hFsupp
-  obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK
+  obtain ⟨g, hg, hgu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hK.isClosed
     (fun x hx ↦ hx.1)
   set Q := U.indicator fun x ↦ ψ (u x) * ‖mgradient I u x‖ ^ 2 with hQ
   have hinner : ∀ x, inner ℝ (mgradient I F x) (mgradient I g x) = Q x :=

@@ -517,13 +517,15 @@ variable (I M) in
 /-- The volume of the annuli: `vol (B(z, r + t) \ B(z, r)) ≤ C t (r + t)^(m - 1)`, where `m ≥ 1`
 is the dimension. -/
 theorem exists_volume_annulus_le (hm : 1 ≤ finrank ℝ E) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (z : M) (r t : ℝ), 0 ≤ r → 0 < t →
+    ∃ C : ℝ, 0 < C ∧ ∀ (z : M) (r t : ℝ), 0 ≤ r → 0 ≤ t →
       (riemannianVolume I M).real (Metric.ball z (r + t) \ Metric.ball z r) ≤
         C * t * (r + t) ^ (finrank ℝ E - 1) := by
   choose N hN C hC0 hC using fun z₀ : M ↦ exists_nhds_volume_annulus_le (I := I) hm z₀
   obtain ⟨s, -, hs⟩ := isCompact_univ.elim_nhds_subcover N fun z _ ↦ hN z
   have hsum : 0 ≤ ∑ z ∈ s, C z := Finset.sum_nonneg fun z _ ↦ hC0 z
   refine ⟨(∑ z ∈ s, C z) + 1, by linarith, fun z r t hr ht ↦ ?_⟩
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
   obtain ⟨z₀, hz₀, hz⟩ := mem_iUnion₂.1 (hs (mem_univ z))
   refine (hC z₀ z hz r t hr ht).trans ?_
   have hle : C z₀ ≤ (∑ z ∈ s, C z) + 1 :=

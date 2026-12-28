@@ -23,14 +23,14 @@ the convergence of `∑ a_i`, and for `γ < 0` the weights are `0`.
 
 ## Implementation notes
 
-For `γ > 0` and `x i ≥ 0` the proof is Karamata's: the limit of `t^γ ∑ a_i e^{-t x_i} q(e^{-t x_i})` exists for monomials `q`,
-hence for polynomials, continuous functions, and `q(u) = u⁻¹ 1_{u ≥ 1/e}`, which gives the counting
-function. The two continuous approximations of the last one are `(max u e⁻²)⁻¹` times a piecewise
-linear function of `u`. Points `x i < 0`, of which there are finitely many, are treated by a
-translation.
+For `γ > 0` and `x i ≥ 0` the proof is Karamata's: the limit of
+`t^γ ∑ a_i e^{-t x_i} q(e^{-t x_i})` exists for monomials `q`, hence for polynomials, continuous
+functions, and `q(u) = u⁻¹ 1_{u ≥ 1/e}`, which gives the counting function. The two continuous
+approximations of the last one are `(max u e⁻²)⁻¹` times a piecewise linear function of `u`. Points
+`x i < 0`, of which there are finitely many, are treated by a translation.
 
 **Provenance.** MR2956935, `BeurlingLandau/Karamata.lean` (same author, Apache-2.0). Changes: names
-of the library, long proofs divided, the points `x i < 0` and the exponents `γ ≤ 0` are allowed, the
+of the library, long proofs divided, points `x i < 0` and exponents `γ ≤ 0` are allowed, the
 statement for one family of weights is new.
 -/
 
@@ -532,7 +532,8 @@ private theorem lapLim_step (κ : ℝ) {γ : ℝ} (hγ : 0 < γ) :
   field_simp
 
 /-- `karamata_tauberian_uniform` for `γ > 0` and `x i ≥ 0`. -/
-private theorem karamata_tauberian_uniform_of_pos {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
+private theorem karamata_tauberian_uniform_of_pos {Y ι : Type*} {a : Y → ι → ℝ}
+    (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
     (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ} (hγ : 0 < γ)
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
     (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
@@ -592,12 +593,12 @@ private theorem karamata_tauberian_uniform_zero {Y ι : Type*} {a : Y → ι →
         Real.exp (-(t / 2) * X) * ∑' i, a y i * Real.exp (-(t / 2) * x i) := by
       classical
       have h1 := (hasSum_sum_of_ne_finset_zero (s := (hfin X).toFinset)
-        (f := fun i ↦ if x i ≤ X then a y i else 0) fun i hi ↦ if_neg fun hiX ↦
+        (f := fun i ↦ if x i ≤ X then a y i else 0) fun i hi ↦ ite_eq_right fun hiX ↦
           hi ((hfin X).mem_toFinset.2 hiX)).add
         ((hsum y (t / 2) (half_pos ht)).hasSum.mul_left (Real.exp (-(t / 2) * X)))
       have hs : ∑ i ∈ (hfin X).toFinset, (if x i ≤ X then a y i else 0) =
           ∑ i ∈ (hfin X).toFinset, a y i :=
-        Finset.sum_congr rfl fun i hi ↦ if_pos ((hfin X).mem_toFinset.1 hi)
+        Finset.sum_congr rfl fun i hi ↦ ite_eq_left ((hfin X).mem_toFinset.1 hi)
       rw [hs] at h1
       refine hasSum_le (fun i ↦ ?_) (hsum y t ht).hasSum h1
       have he : 0 ≤ Real.exp (-(t / 2) * X) * (a y i * Real.exp (-(t / 2) * x i)) := by
@@ -727,7 +728,7 @@ theorem karamata_tauberian_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : �
       exact H₁ t ht (htt.trans_le (min_le_left _ _)) y
   intro η hη
   set K := κ / Real.Gamma (γ + 1)
-  obtain ⟨X₁, hX₁, H⟩ := key (η / 4) (by positivity)
+  obtain ⟨X₁, -, H⟩ := key (η / 4) (by positivity)
   have hlim : Tendsto (fun X : ℝ ↦ η / 4 * ((X + c) ^ γ / X ^ γ) + |K| * |(X + c) ^ γ / X ^ γ - 1|)
       atTop (𝓝 (η / 4)) := by
     have h1 := tendsto_add_rpow_div c γ

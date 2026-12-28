@@ -97,16 +97,9 @@ private lemma setLIntegral_le_mul_comp {X Y : Type*} [EMetricSpace X] [Measurabl
     (h : X → ℝ≥0∞) (d : ℕ) :
     ∫⁻ x in s, h x ∂μHE[d] ≤ (K : ℝ≥0∞) ^ d * ∫⁻ y in t, h (ψ y) ∂μHE[d] := by
   have hm : AEMeasurable ψ (μHE[d].restrict t) := hψ.continuousOn.aemeasurable ht
-  have hle : μHE[d].restrict s ≤ (K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t) := by
-    refine Measure.le_iff.2 fun A hA ↦ ?_
-    rw [Measure.restrict_apply hA, smul_apply, smul_eq_mul,
-      Measure.map_apply_of_aemeasurable hm hA, Measure.restrict_apply' ht]
-    have hsub : A ∩ s ⊆ ψ '' (ψ ⁻¹' A ∩ t) := by
-      rintro x ⟨hxA, hxs⟩
-      obtain ⟨y, hy, rfl⟩ := hs hxs
-      exact ⟨y, ⟨hxA, hy⟩, rfl⟩
-    exact (measure_mono hsub).trans
-      ((hψ.mono inter_subset_right).euclideanHausdorffMeasure_image_le d)
+  have hle : μHE[d].restrict s ≤ (K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t) :=
+    (Measure.restrict_mono hs le_rfl).trans
+      (hψ.restrict_euclideanHausdorffMeasure_image_le_smul_map d ht.nullMeasurableSet)
   calc ∫⁻ x in s, h x ∂μHE[d]
       ≤ ∫⁻ x, h x ∂((K : ℝ≥0∞) ^ d • Measure.map ψ (μHE[d].restrict t)) :=
         lintegral_mono' hle le_rfl

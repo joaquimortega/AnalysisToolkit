@@ -105,9 +105,9 @@ private theorem fderiv_comp_symm_ne_zero {F : Type*} [NormedAddCommGroup F] [Nor
   simp [φ.left_inv hx]
 
 omit [SecondCountableTopology M] in
-/-- **Local graphs.** Every boundary point has a graph chart, for every `0 < η < 1`. -/
+/-- **Local graphs.** Every boundary point has a graph chart, for every `η > 0`. -/
 theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I A)
-    {p : M} (hp : p ∈ frontier A) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1) :
+    {p : M} (hp : p ∈ frontier A) {η : ℝ≥0} (hη : 0 < η) :
     ∃ Φ : GraphChart I A η, p ∈ Φ.chart.source ∧ (Φ.chart p).fst = Φ.base ∧
       (Φ.chart p).snd = Φ.graph Φ.base := by
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
@@ -130,7 +130,7 @@ theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I
     ((hφ.contMDiffAt (φ.open_source.mem_nhds hpφ)).mdifferentiableAt (by simp)) hdρ hfd.hasFDerivAt
   have h00 : f (φ p) = 0 := by simp [hfdef, φ.left_inv hpφ, hρp]
   obtain ⟨T, g, hg, hg0, a, ha, hgr⟩ :=
-    exists_isometry_lipschitz_graph hfd hL0 h00 hη hη1 (hVo.mem_nhds hpV)
+    exists_isometry_lipschitz_graph hfd hL0 h00 hη (hVo.mem_nhds hpV)
   set ψ := φ.transHomeomorph T.toHomeomorph
   have hval : ∀ x ∈ ψ.source, dist (ψ x).fst (T (φ p)).fst < a →
       dist (ψ x).snd (g (T (φ p)).fst) < a → x ∈ W ∧ (ρ x < 0 ↔ (ψ x).snd < g (ψ x).fst) ∧

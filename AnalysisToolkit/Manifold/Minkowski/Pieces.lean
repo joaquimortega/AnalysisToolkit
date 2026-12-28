@@ -341,7 +341,7 @@ private theorem exists_box [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
     (htop : m (frontier A) ≠ ⊤) {p : M} (hp : p ∈ frontier A) :
     ∃ (Φ : GraphChart I A η) (s : ℝ), s ∈ Ioo 0 Φ.radius ∧ p ∈ Φ.openBox s ∧
       m ((frontier A ∩ Φ.box s) \ Φ.openBox s) = 0 := by
-  obtain ⟨Φ, hps, hp1, hp2⟩ := exists_graphChart hA hsm hp hη0 hη1
+  obtain ⟨Φ, hps, hp1, hp2⟩ := exists_graphChart hA hsm hp hη0
   obtain ⟨s, hs, hs0⟩ := Φ.exists_null_radius hη1 m htop
   refine ⟨Φ, s, hs, ⟨hps, ?_, ?_⟩, hs0⟩
   · rw [hp1, dist_self]

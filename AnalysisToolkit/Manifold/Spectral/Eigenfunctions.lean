@@ -101,7 +101,7 @@ private theorem multiplierKernel_spectralSystem (h : IsLaplaceEigenbasis d V φ 
           H (√(lam i) / L) * φ i x * φ i y := by
     refine (Finset.sum_subset (fun i hi ↦ hG i (Finset.mem_filter.1 hi).2) fun i _ hi ↦
       hzero i fun hlt ↦ hi ?_).symm
-    exact Finset.mem_filter.2 ⟨(Set.Finite.mem_toFinset _).2 (Set.mem_setOf.2 hlt.le), hlt⟩
+    exact Finset.mem_filter.2 ⟨(Set.Finite.mem_toFinset _).2 (Set.mem_ofPred.2 hlt.le), hlt⟩
   exact (hsum _ fun i hi ↦ (mem_idx_spectralSystem h hV hL.le).2 hi.le).trans (hsum F hF).symm
 
 /-- **The local Weyl law**: `∑_{lam_i ≤ L²} φ_i(x)² = (4π)^{-d/2} / Γ(d/2 + 1) L^d + o(L^d)` as
@@ -230,8 +230,8 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M] [Borel
 
 /-- **Decay of the kernels of functions of the Laplacian.** If `H` is smooth, even and zero outside
 `(-1, 1)`, the kernel `∑ H(√lam_i / L) φ_i(x) φ_i(y)` is at most `C L^d (1 + L d(x, y))^{-N}`, for
-every `N`. The sum is over any finite set of indices that contains those with `lam_i < L²`; the other
-terms are `0`. -/
+every `N`. The sum is over any finite set of indices that contains those with `lam_i < L²`; the
+other terms are `0`. -/
 theorem IsLaplaceEigenbasis.exists_kernel_le (h : IsLaplaceEigenbasis d V φ lam)
     (hV : IsRiemannianVolume d V) {H : ℝ → ℝ} (hH : ContDiff ℝ ∞ H) (hHe : ∀ x, H (-x) = H x)
     (hH0 : ∀ x, 1 ≤ |x| → H x = 0) (N : ℕ) :
@@ -243,7 +243,8 @@ theorem IsLaplaceEigenbasis.exists_kernel_le (h : IsLaplaceEigenbasis d V φ lam
     ⟨hH, hHe, hH0⟩ N
   refine ⟨C, hC, fun L hL F hF x y ↦ ?_⟩
   have := hb L hL x y
-  rw [multiplierKernel_spectralSystem h hV hH0 (by linarith) hF, finrank_euclideanSpace_fin] at this
+  rw [multiplierKernel_spectralSystem h hV hH0 (by linarith) hF,
+    finrank_euclideanSpace_fin] at this
   exact this
 
 /-- **Lipschitz bound of the kernels of functions of the Laplacian**: if `d(x, x') ≤ 1 / L`, the
@@ -293,7 +294,7 @@ theorem IsRiemannianVolume.exists_abs_real_ball_sub_le (hV : IsRiemannianVolume 
 /-- The volume of an annulus of width `t` is at most `C t (r + t)^{d-1}`, uniformly in the centre
 and in the radii. -/
 theorem IsRiemannianVolume.exists_real_annulus_le (hV : IsRiemannianVolume d V) (hd : 1 ≤ d) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (x : M) (r t : ℝ), 0 ≤ r → 0 < t →
+    ∃ C : ℝ, 0 < C ∧ ∀ (x : M) (r t : ℝ), 0 ≤ r → 0 ≤ t →
       V.real (Metric.ball x (r + t) \ Metric.ball x r) ≤ C * t * (r + t) ^ (d - 1) := by
   have := exists_volume_annulus_le (I := 𝓡 d) (M := M) (by simpa using hd)
   rw [← hV.eq_riemannianVolume, finrank_euclideanSpace_fin] at this

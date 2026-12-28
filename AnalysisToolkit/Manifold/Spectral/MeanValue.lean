@@ -123,7 +123,7 @@ theorem hasDerivAt_integral_mul (hg : IsApproxHeatKernel I C s₀ g g') (y : M) 
     exact (hw'.continuousOn.mul ((hg.continuousOn y).comp hc.continuousOn hmap)).sub
       (hw.continuousOn.mul ((hg.continuousOn' y).comp hc.continuousOn hmap))
   refine hasDerivAt_integral_of_compactSpace (riemannianVolume I M)
-    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε) (isCompact_closedBall t₀ ε)
+    (F' := fun t x ↦ F' (t, x)) (Metric.closedBall_mem_nhds t₀ hε)
     (fun t h ↦ (hw.comp (f := fun x ↦ (t, x)) (by fun_prop)).mul
       (hg.continuous y (hmem t h).1 (hmem t h).2)) hcont fun t h x ↦ ?_
   have h1 := (hg.hasDerivAt y _ (hmem t h).1 (hmem t h).2 x).comp t
