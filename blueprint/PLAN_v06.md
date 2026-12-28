@@ -11,7 +11,9 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 | 3 | `Sphere/Complex/` | arXiv 2603.14568, MR3403969 | `csphere` |
 | 4 | `FinitePerimeter/` | MR4805837 | `perimeter` |
 | 5 | `GaussianAnalytic/` | MR3254523 | `gaf` |
-| 6, 8, 9 | to be written after the survey | | |
+| 6 | `Complex/HarmonicComp`, `Analysis/Cutoff`, one corollary in `Sequences/Separated`; `consumer/make_challenge.py` | many | `tools`, scripts in `v06` |
+| 8 | `HalfPlane/` | MR2500512, MR2036925 | `halfplane` |
+| 9 | `Sphere/Jacobi/`, `Sphere/Euclidean/{Zonal,Peak,ReproducingKernel}` | MR3550366, MR2726443 | `jacobi` |
 | 7, 10 | manifolds: written by their maintainer; definitions of `Manifold/` | | `spectral`, `coarea` |
 
 ## 1. Hörmander's L² theorem for ∂̄ in ℂⁿ
@@ -63,3 +65,33 @@ Public names of v0.5.0 do not change. **The repository is public**: no local pat
 - **Main statements**: almost sure locally uniform convergence and holomorphy; the joint law of the values, also normalized; the Poincaré–Lelong formula for `zeroMeasure`; `E log|ζ| = -γ/2`; `cov(log|X₀|, log|X₁|) = Li₂(|θ|²)/4`; mean (Edelman–Kostlan) and variance of a
   smooth linear statistic of the zeros; the zeros are almost surely simple.
 - **Layout**: `Basic`, `Law`, `Zeros`, `LogCovariance` (in two files), `MeanVariance`. **Out**: function spaces, large deviations, central limit theorem, hole probabilities, the upper bound of the variance (it needs decay outside the diagonal).
+
+## 6. Small tools
+
+- **Harmonic ∘ holomorphic**: `HarmonicAt.comp_analyticAt`, `HarmonicOnNhd.comp_analyticOnNhd`, values in a normed space if free; from `ddbar_comp_of_analyticAt`. Neither Mathlib nor Tau Ceti has it.
+- **Maximal separated subsets**: the library has them, `exists_subset_separated_cover`. New: only the corollary with a `Finset` for a totally bounded set of a pseudometric space.
+- **Cut-offs** on a finite dimensional real inner product space, with constants that depend on nothing else: (a) `1` on the ball of radius `r`, support in that of radius `R`, `‖∇χ‖ ≤ C/(R-r)` and `‖∇²χ‖ ≤ C/(R-r)²`;
+  (b) the same with `‖∇χ‖² ≤ C χ/(R-r)²`; (c) an exhausting sequence with `‖∇χ_k‖ ≤ C/(k+1)`; (d) bounds of the first two derivatives of `smoothCutoff a b`. Cut-offs of a special geometry stay in the papers. The one that group 1 brings is replaced by (c) when merging.
+- **`∫ ((x-a)²+y²)⁻¹ = π/|y|`** with integrability: one lemma, a shift of Mathlib's `integral_univ_inv_one_add_mul_sq`.
+- **`make_challenge.py`**, `open N hiding …`: names on several lines; nothing left to hide keeps `open N`; a name is decided by `N.a` and not by another `M.a`. Test case `Hiding`, one namespace for each fault, that fails with the script of v0.5.0.
+
+## 8. Blaschke products, Jones, bounded interpolation in the half-plane
+
+- The library has already the Carleson measures of the first family (`Sequences.{Carleson,CarlesonLine}`) and its layer cake lemma (`Measures.LayerCakeExp`): they are used, not ported.
+- **Definitions, one of each**: the pseudohyperbolic distance `‖(z-w)/(z-conj w)‖` for complex numbers, with bridges to Mathlib's distance of `ℍ` (`tanh (dist/2)`) and, by the Cayley map, to the one of the disc;
+  the Blaschke factor and the product over an indexed family `Z : ι → ℂ` (sets by `Subtype.val`, multiplicities allowed), modulus = product of distances; `carlesonDelta Z` (uniform separation) by that product; `IsHInftyInterpolating Z` and its constant.
+  Carleson measures are `IsCarlesonWith`. No predicate `IsSequence`: `Injective Z` and `0 < (Z j).im` are hypotheses where they are needed.
+- **Main statements**: convergence, modulus `≤ 1`, modulus `1` on the line and zeros of the product; division of a bounded function by its zeros; Carleson and separated imply uniformly separated, with a constant; Carleson's interpolation theorem `IsHInftyInterpolating Z ↔ 0 < carlesonDelta Z`
+  with the bound of the constant; the interpolation formula of Jones; the bounded solution of `∂̄u = ν` of Jones on a strip.
+- **The two formulas of Jones** are different theorems (values at points; a measure as datum) with the same exponential weight. Both stay, and the docstrings say so. The support in `10 ≤ im w` of the source is a normalization: state it for `h ≤ im w`, `h > 0`, by scaling.
+- **Out**: spaces of Bernstein type, `sigmaDist`, canonical products of genus one (Tau Ceti has them), uniformly separated implies Carleson (in no source), a common form for disc and half-plane.
+- **Order**: distance and product first; then the interpolation family and the `∂̄` formula, independent. If the unification of the products needs new mathematics or more than a day, stop and leave the group out.
+
+## 9. Jacobi polynomials and zonal kernels
+
+- `jacobiPoly d n` of the sources is by definition Tau Ceti's `Polynomial.jacobi (d/2) (d/2 - 1) n`: no new definition. Tau Ceti has the differential equation, recurrences, orthogonality; it has no bounds for the polynomials.
+- **Main statements**: on `[-1,1]`, `|P_n^{(α,β)}(x)| ≤ P_n(1)`, and by `|P_n(-1)|` to the left of `(β-α)/(α+β+1)` (Sonin; general `α ≥ β > -1/2` or what the proof gives); the size of `P_n(±1)`; for `(d/2, d/2-1)` the decay `C n^{-1/2} sin(θ/2)^{-(d+1)/2} cos(θ/2)^{-(d-1)/2}`
+  on `[c/n, π - c/n]` (exponents as in the source) and `|P_n(cos θ)| (1 + nθ) ≤ C P_n(1)`; the law of one coordinate and integrals of zonal functions; zonal peak functions with any polynomial decay; the weighted sub-mean value property for a doubling measure;
+  the zonal reproducing kernels of the harmonics of one degree and of the polynomials.
+- Source of the maximum theorems: the short version of MR2726443; the rest from MR3550366. For kernels first compare with `Kernels.FiniteDimensional` and `Kernels.Projection`; for doubling with `Measures/`.
+- **Out**: the sharp asymptotics (`JacobiMean`, `JacobiBounds`, `JacobiU`, `JacobiIntegral`), constants for one paper.
