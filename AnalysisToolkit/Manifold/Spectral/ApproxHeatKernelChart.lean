@@ -381,6 +381,16 @@ private lemma exists_abs_indicator_sub_le_add_mul_norm (hχ : IsChartCutoff r χ
   rw [hΦy] at hpt
   exact ⟨B, hB0, hpt⟩
 
+omit [T2Space M] [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The integral of the Gaussian function of the matrix of the metric at `y` is `1 / ρ(y)`. -/
+private lemma integral_gaussian_chartGram (hy : y ∈ (extChartAt I p).target) {s : ℝ} (hs : 0 < s) :
+    Integrable (gaussian (finBasis ℝ E) (chartGram I p y) s) (finBasis ℝ E).addHaar ∧
+      ∫ v, gaussian (finBasis ℝ E) (chartGram I p y) s v ∂(finBasis ℝ E).addHaar =
+        (chartDensity I p y)⁻¹ := by
+  rw [show chartDensity I p y = √(chartGram I p y).det from chartVolumeDensity_def p _]
+  exact integral_gaussian (e := finBasis ℝ E) (posDef_chartGram hy) hs
+
 omit [T2Space M] in
 /-- `chartGaussian` is an approximate identity at the point `φ⁻¹ y` as `s → 0`. -/
 lemma tendsto_integral_mul_chartGaussian (hχ : IsChartCutoff r χ) (hr : 0 < r)
@@ -404,15 +414,11 @@ lemma tendsto_integral_mul_chartGaussian (hχ : IsChartCutoff r χ) (hr : 0 < r)
   have hUm : MeasurableSet U := measurableSet_closedBall
   have hyU : y ∈ U := Metric.closedBall_subset_closedBall (by linarith) hy
   set A := chartGram I p y
-  have hApos : A.PosDef := posDef_chartGram (hUt hyU)
   set Γ : ℝ → E → ℝ := fun s ↦ gaussian (finBasis ℝ E) A s
   have hΓ0 : ∀ s, 0 < s → ∀ v, 0 ≤ Γ s v := fun s hs v ↦ gaussian_nonneg A hs v
-  have hΓc : ∀ s, Continuous (Γ s) := fun s ↦ (contDiff_gaussian A s).continuous
-  have hρA : chartDensity I p y = √A.det := chartVolumeDensity_def p _
   have hΓint : ∀ s, 0 < s → Integrable (Γ s) (finBasis ℝ E).addHaar ∧
-      ∫ v, Γ s v ∂(finBasis ℝ E).addHaar = (chartDensity I p y)⁻¹ := fun s hs ↦ by
-    rw [hρA]
-    exact integral_gaussian (e := finBasis ℝ E) hApos hs
+      ∫ v, Γ s v ∂(finBasis ℝ E).addHaar = (chartDensity I p y)⁻¹ := fun s hs ↦
+    integral_gaussian_chartGram (hUt hyU) hs
   have hρyy : 0 < chartDensity I p y := hm0.trans_le hρy
   have hρc : ContinuousOn (chartDensity I p) U :=
     (contDiffOn_chartDensity (I := I) (p := p)).continuousOn.mono hUt
@@ -430,27 +436,24 @@ lemma tendsto_integral_mul_chartGaussian (hχ : IsChartCutoff r χ) (hr : 0 < r)
   rw [Metric.tendsto_nhds]
   intro ε hε
   set ε' : ℝ := ε * m / 2 with hε'
-  have hε'0 : 0 < ε' := by positivity
+  have : 0 < ε' := by positivity
   set a : ℝ := chartDensity I p y * f ((extChartAt I p).symm y) with ha
   obtain ⟨B, hB0, hpt⟩ : ∃ B : ℝ, 0 ≤ B ∧ ∀ x, |Φ x - a| ≤ ε' + B * ‖x - y‖ :=
-    exists_abs_indicator_sub_le_add_mul_norm hχ hr hUt hy hball hR0 hρR hf hε'0
+    exists_abs_indicator_sub_le_add_mul_norm hχ hr hUt hy hball hR0 hρR hf this
   have htend : Tendsto (fun s : ℝ ↦ B * (A1 * √s)) (𝓝[>] 0) (𝓝 0) := by
-    have h : Continuous (fun s : ℝ ↦ B * (A1 * √s)) := by fun_prop
-    have h0 := h.tendsto 0
-    rw [Real.sqrt_zero, mul_zero, mul_zero] at h0
-    exact h0.mono_left nhdsWithin_le_nhds
+    exact ((by fun_prop : Continuous fun s : ℝ ↦ B * (A1 * √s)).tendsto' 0 0 (by simp)
+      ).mono_left nhdsWithin_le_nhds
   filter_upwards [htend.eventually_lt_const (half_pos hε), self_mem_nhdsWithin] with s h1 hs
   replace hs : 0 < s := hs
-  obtain ⟨hmi, hmv⟩ := hmom s hs (Γ s) (hΓc s) (hΓ0 s hs) (hΓle s hs)
+  obtain ⟨hmi, hmv⟩ := hmom s hs (Γ s) (contDiff_gaussian A s).continuous (hΓ0 s hs) (hΓle s hs)
   have h2 := abs_integral_mul_sub_le (hΓ0 s hs) (hΓint s hs).1 hmi hΦm (y := y) hpt
   have h3 : a * (chartDensity I p y)⁻¹ = f ((extChartAt I p).symm y) := by
     rw [ha]
     field_simp
   rw [(hΓint s hs).2, h3, ← hI] at h2
-  rw [Real.dist_eq]
-  refine h2.trans_lt ?_
+  refine (Real.dist_eq _ _).trans_lt (h2.trans_lt ?_)
   have h4 : ε' * (chartDensity I p y)⁻¹ ≤ ε / 2 := by
-    refine (mul_le_mul_of_nonneg_left (inv_anti₀ hm0 hρy) hε'0.le).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_left (inv_anti₀ hm0 hρy) this.le).trans_eq ?_
     rw [hε']
     field_simp
   have h5 := mul_le_mul_of_nonneg_left hmv hB0
@@ -501,6 +504,44 @@ private lemma abs_indicator_chartDensity_mul_sq_sub_le (hχ : IsChartCutoff r χ
     linarith
 
 omit [T2Space M] [I.Boundaryless] in
+/-- `(8πs)^{n/2} ∫ g²` for `g = chartGaussian` as an integral in the chart against the Gaussian
+function of time `s / 2`. -/
+private lemma integral_sq_chartGaussian (hχ : IsChartCutoff r χ)
+    (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
+    (hball : Metric.closedBall y (2 * r) ⊆ Metric.closedBall (extChartAt I p p) (4 * r))
+    {s : ℝ} (hs : 0 < s) :
+    (8 * Real.pi * s) ^ ((finrank ℝ E : ℝ) / 2) *
+      ∫ z, chartGaussian I p y χ s z ^ 2 ∂riemannianVolume I M =
+      ∫ x, (Metric.closedBall (extChartAt I p p) (4 * r)).indicator
+          (fun x ↦ chartDensity I p x * χ (x - y) ^ 2) x *
+        gaussian (finBasis ℝ E) (chartGram I p y) (s / 2) (x - y) ∂(finBasis ℝ E).addHaar := by
+  set c := extChartAt I p p
+  set U := Metric.closedBall c (4 * r)
+  have hUm : MeasurableSet U := measurableSet_closedBall
+  set A := chartGram I p y
+  set Γ : ℝ → E → ℝ := fun s ↦ gaussian (finBasis ℝ E) A s
+  change _ = ∫ x, U.indicator (fun x ↦ chartDensity I p x * χ (x - y) ^ 2) x *
+    Γ (s / 2) (x - y) ∂(finBasis ℝ E).addHaar -- unfold `Γ`
+  set Φ : E → ℝ := U.indicator fun x ↦ chartDensity I p x * χ (x - y) ^ 2 with hΦ
+  have h := integral_mul_chartLift (I := I) (p := p) (y := y) hUm hUt hball
+    (hχ.mul_eq_zero (Γ s)) (F := fun t ↦ t ^ 2) (zero_pow two_ne_zero) (fun _ ↦ 1)
+  simp only [one_mul] at h
+  rw [chartGaussian, h, ← integral_indicator hUm, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ U
+  swap
+  · simp only [hΦ]
+    rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, zero_mul, mul_zero]
+  have h1 : Γ s (x - y) ^ 2 =
+      (8 * Real.pi * s) ^ (-(finrank ℝ E : ℝ) / 2) * Γ (s / 2) (x - y) := gaussian_sq A hs _
+  have h2 : (8 * Real.pi * s) ^ ((finrank ℝ E : ℝ) / 2) *
+      (8 * Real.pi * s) ^ (-(finrank ℝ E : ℝ) / 2) = 1 := by
+    rw [← Real.rpow_add (by positivity), neg_div, add_neg_cancel, Real.rpow_zero]
+  simp only [hΦ]
+  rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, mul_pow, h1]
+  linear_combination (chartDensity I p x * χ (x - y) ^ 2 * Γ (s / 2) (x - y)) * h2
+
+omit [T2Space M] [I.Boundaryless] in
 /-- The square of the `L²` norm of `chartGaussian` is `(8πs)^{-n/2} (1 + O(√s))`. -/
 lemma abs_integral_sq_chartGaussian_sub_le (hχ : IsChartCutoff r χ) (hr : 0 < r)
     (hUt : Metric.closedBall (extChartAt I p p) (4 * r) ⊆ (extChartAt I p).target)
@@ -528,45 +569,26 @@ lemma abs_integral_sq_chartGaussian_sub_le (hχ : IsChartCutoff r χ) (hr : 0 < 
   have hUm : MeasurableSet U := measurableSet_closedBall
   have hyU : y ∈ U := Metric.closedBall_subset_closedBall (by linarith) hy
   set A := chartGram I p y
-  have hApos : A.PosDef := posDef_chartGram (hUt hyU)
   set Γ : ℝ → E → ℝ := fun s ↦ gaussian (finBasis ℝ E) A s
   have hΓ0 : ∀ s, 0 < s → ∀ v, 0 ≤ Γ s v := fun s hs v ↦ gaussian_nonneg A hs v
   have hΓc : ∀ s, Continuous (Γ s) := fun s ↦ (contDiff_gaussian A s).continuous
-  have hρA : chartDensity I p y = √A.det := chartVolumeDensity_def p _
   have hΓint : ∀ s, 0 < s → Integrable (Γ s) (finBasis ℝ E).addHaar ∧
-      ∫ v, Γ s v ∂(finBasis ℝ E).addHaar = (chartDensity I p y)⁻¹ := fun s hs ↦ by
-    rw [hρA]
-    exact integral_gaussian (e := finBasis ℝ E) hApos hs
+      ∫ v, Γ s v ∂(finBasis ℝ E).addHaar = (chartDensity I p y)⁻¹ := fun s hs ↦
+    integral_gaussian_chartGram (hUt hyU) hs
   have hρc : ContinuousOn (chartDensity I p) U :=
     (contDiffOn_chartDensity (I := I) (p := p)).continuousOn.mono hUt
   have hχc := hχ.contDiff.continuous
   set Lsq : ℝ := L + 2 * R / r
   have hLsq0 : 0 ≤ Lsq := by positivity
   have hs2 : 0 < s / 2 := by positivity
-  set Φ : E → ℝ := U.indicator fun x ↦ chartDensity I p x * χ (x - y) ^ 2 with hΦ
+  set Φ : E → ℝ := U.indicator fun x ↦ chartDensity I p x * χ (x - y) ^ 2
   have hΦm : AEStronglyMeasurable Φ (finBasis ℝ E).addHaar := by
     refine (aestronglyMeasurable_indicator_iff hUm).2 (ContinuousOn.aestronglyMeasurable ?_ hUm)
     exact hρc.mul ((hχc.comp (continuous_id.sub continuous_const)).pow 2).continuousOn
   have hI : (8 * Real.pi * s) ^ ((finrank ℝ E : ℝ) / 2) *
       ∫ z, chartGaussian I p y χ s z ^ 2 ∂riemannianVolume I M =
-      ∫ x, Φ x * Γ (s / 2) (x - y) ∂(finBasis ℝ E).addHaar := by
-    have h := integral_mul_chartLift (I := I) (p := p) (y := y) hUm hUt hball
-      (hχ.mul_eq_zero (Γ s)) (F := fun t ↦ t ^ 2) (zero_pow two_ne_zero) (fun _ ↦ 1)
-    simp only [one_mul] at h
-    rw [chartGaussian, h, ← integral_indicator hUm, ← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ U
-    swap
-    · simp only [hΦ]
-      rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, zero_mul, mul_zero]
-    have h1 : Γ s (x - y) ^ 2 =
-        (8 * Real.pi * s) ^ (-(finrank ℝ E : ℝ) / 2) * Γ (s / 2) (x - y) := gaussian_sq A hs _
-    have h2 : (8 * Real.pi * s) ^ ((finrank ℝ E : ℝ) / 2) *
-        (8 * Real.pi * s) ^ (-(finrank ℝ E : ℝ) / 2) = 1 := by
-      rw [← Real.rpow_add (by positivity), neg_div, add_neg_cancel, Real.rpow_zero]
-    simp only [hΦ]
-    rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, mul_pow, h1]
-    linear_combination (chartDensity I p x * χ (x - y) ^ 2 * Γ (s / 2) (x - y)) * h2
+      ∫ x, Φ x * Γ (s / 2) (x - y) ∂(finBasis ℝ E).addHaar :=
+    integral_sq_chartGaussian hχ hUt hball hs
   have hpt : ∀ x, |Φ x - chartDensity I p y| ≤ 0 + Lsq * ‖x - y‖ := fun x ↦ by
     rw [zero_add]
     exact abs_indicator_chartDensity_mul_sq_sub_le hχ hr hy hR0 hρR hL0 hρL x
