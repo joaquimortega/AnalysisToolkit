@@ -261,12 +261,24 @@ related = [
 
 [[topic]]
 title = "The sphere 𝕊^d in Euclidean space"
-intro = "`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Jacobi polynomials are not here."
-modules = ["Sphere.Euclidean.Defs", "Sphere.Euclidean.Geodesic", "Sphere.Euclidean.Surface", "Sphere.Euclidean.Caps", "Sphere.Euclidean.Annulus", "Sphere.Euclidean.PlaneRotations", "Sphere.Euclidean.Polynomials", "Sphere.Euclidean.Derivatives", "Sphere.Euclidean.Bernstein", "Sphere.Euclidean.Harmonics", "Sphere.Euclidean.Dimension", "Sphere.Euclidean.Plane", "Sphere.Euclidean.Polar", "Sphere.Euclidean.Zonal"]
+intro = "`Sph d` is the unit sphere of `EuclideanSpace ℝ (Fin (d + 1))`, `sphereMeasure d` its area and `normSphereMeasure d` the probability measure. The geodesic distance `geoDist` and the caps are for the unit sphere of any real inner product space. `spherePolys d L` are the restrictions of the polynomials of degree at most `L`. Integrals of zonal functions are in `Sphere.Euclidean.Zonal`, the reproducing kernels of `spherePolys d L` (`d ≥ 1`) and of the spherical harmonics of one degree (`d ≥ 2`) in `Sphere.Euclidean.ReproducingKernel`, and polynomials that peak at a point, with a weighted sub-mean value property for doubling measures, in `Sphere.Euclidean.Peak`."
+modules = ["Sphere.Euclidean.Defs", "Sphere.Euclidean.Geodesic", "Sphere.Euclidean.Surface", "Sphere.Euclidean.Caps", "Sphere.Euclidean.Annulus", "Sphere.Euclidean.PlaneRotations", "Sphere.Euclidean.Polynomials", "Sphere.Euclidean.Derivatives", "Sphere.Euclidean.Bernstein", "Sphere.Euclidean.Harmonics", "Sphere.Euclidean.Dimension", "Sphere.Euclidean.Plane", "Sphere.Euclidean.Polar", "Sphere.Euclidean.Zonal", "Sphere.Euclidean.ZonalPolynomials", "Sphere.Euclidean.ReproducingKernel", "Sphere.Euclidean.Peak"]
 related = [
   { names = ["MeasureTheory.Measure.toSphere_singleton", "LinearIsometryEquiv.map_toSphere"], module = "TauCeti.MeasureTheory.Constructions.HaarToSphere", text = "points have area zero, and the area is invariant under isometries" },
   { names = ["MvPolynomial.sphereEval", "MvPolynomial.topologicalClosure_iSup_range_harmonicSphereRestriction"], module = "TauCeti.Analysis.MvPolynomial.Sphere", text = "the restriction of polynomials to the sphere, and the density of the spherical harmonics" },
   { names = ["MvPolynomial.harmonicSubmodule"], module = "TauCeti.RingTheory.MvPolynomial.Harmonic", text = "homogeneous harmonic polynomials" },
+  { names = ["TauCeti.Probability.map_inner_uniformSphereMeasure"], module = "TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate", text = "the law of the scalar product with a point, for the uniform probability on a sphere" },
+  { names = ["TauCeti.IsDoubling"], module = "TauCeti.MeasureTheory.Measure.Doubling", text = "doubling measures, the hypothesis of `exists_peak_mul_le`" },
+]
+
+[[topic]]
+title = "Jacobi and Gegenbauer polynomials on [-1, 1]"
+intro = "Bounds for Tau Ceti's `Polynomial.jacobi`: the sizes of `P_n(±1)`, the maximum of `|P_n|` on `[-1, 1]` (at `1` for `-1 < β ≤ α`, `-1/2 ≤ α`; on the left part of the interval, at `-1`, for `-1 < α`, `-1/2 ≤ β`), the decay estimates for `(α, β) = (d/2, d/2 - 1)` with `d ≥ 1`, and Gegenbauer polynomials written as Jacobi polynomials. Asymptotics with the main term are not here."
+modules = ["Sphere.Jacobi.Maximum", "Sphere.Jacobi.Sonin", "Sphere.Jacobi.Asymptotic", "Sphere.Jacobi.Gegenbauer"]
+related = [
+  { names = ["Polynomial.jacobi"], module = "TauCeti.RingTheory.Polynomial.Jacobi.Basic", text = "the Jacobi polynomials" },
+  { names = ["Polynomial.gegenbauer"], module = "TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer", text = "the Gegenbauer polynomials" },
+  { names = ["Polynomial.jacobiMeasure"], module = "TauCeti.Analysis.SpecialFunctions.Jacobi.Measure", text = "the weight `(1-x)^α (1+x)^β` on `(-1, 1)`" },
 ]
 
 [[topic]]
