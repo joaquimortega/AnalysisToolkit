@@ -243,15 +243,17 @@ related = [
 
 [[topic]]
 title = "Gaussian analytic functions"
-intro = "The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`."
-modules = ["GaussianAnalytic.Basic", "GaussianAnalytic.Law", "GaussianAnalytic.Zeros", "GaussianAnalytic.SimpleZeros", "GaussianAnalytic.LogMoments", "GaussianAnalytic.LogCovariance", "GaussianAnalytic.MeanVariance"]
+intro = "`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. Functions on a domain are not covered, nor are hole probabilities and limit theorems."
+modules = ["GaussianAnalytic.Basic", "GaussianAnalytic.Law", "GaussianAnalytic.Zeros", "GaussianAnalytic.RandomZeros", "GaussianAnalytic.SimpleZeros", "GaussianAnalytic.LogMoments", "Special.Dilog", "GaussianAnalytic.LogCovariance", "GaussianAnalytic.MeanVariance"]
 related = [
   { names = ["TauCeti.Probability.properComplexGaussianScalar", "TauCeti.Probability.properComplexGaussianMeasure"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic", text = "the laws of the coefficients and of the values" },
   { names = ["TauCeti.Probability.map_norm_sq_properComplexGaussianScalar"], module = "TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus", text = "`‖ζ‖²` has the exponential law of rate `1`" },
-  { names = ["TauCeti.PointMeasure"], module = "TauCeti.MeasureTheory.Measure.PointMeasure.Basic", text = "point measures; `zeroPointMeasure` is the one of the zeros of an entire function" },
+  { names = ["TauCeti.PointMeasure"], module = "TauCeti.MeasureTheory.Measure.PointMeasure.Basic", text = "point measures, simple point measures" },
+  { names = ["MeasureTheory.Measure.intensity"], module = "TauCeti.Probability.RandomMeasure.Intensity", text = "the mean measure of a random measure" },
   { names = ["MeromorphicOn.divisor"], module = "Mathlib.Analysis.Meromorphic.Divisor", text = "the divisor of a meromorphic function, as a function and not as a measure" },
   { names = ["ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le"], module = "TauCeti.Probability.IndependentSeries.LevyOttaviani", text = "the Lévy–Ottaviani inequality" },
   { names = ["Real.integral_Ioi_inv_mul_exp_neg_mul_sub"], module = "TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp", text = "Frullani's integral for the exponential" },
+  { names = ["TauCeti.rationalPolylogSeries"], module = "TauCeti.RingTheory.PowerSeries.Polylog", text = "the formal power series of the polylogarithm (not compiled in the package store)" },
 ]
 
 [[topic]]

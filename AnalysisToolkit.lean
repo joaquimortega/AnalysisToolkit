@@ -64,6 +64,7 @@ public import AnalysisToolkit.GaussianAnalytic.Law
 public import AnalysisToolkit.GaussianAnalytic.LogCovariance
 public import AnalysisToolkit.GaussianAnalytic.LogMoments
 public import AnalysisToolkit.GaussianAnalytic.MeanVariance
+public import AnalysisToolkit.GaussianAnalytic.RandomZeros
 public import AnalysisToolkit.GaussianAnalytic.SimpleZeros
 public import AnalysisToolkit.GaussianAnalytic.Zeros
 public import AnalysisToolkit.HalfPlane.Jones.Estimates
@@ -181,6 +182,7 @@ public import AnalysisToolkit.Sequences.SeparatedReal
 public import AnalysisToolkit.Sequences.Variants
 public import AnalysisToolkit.Sequences.WeakLimits
 public import AnalysisToolkit.Sequences.WeakTranslates
+public import AnalysisToolkit.Special.Dilog
 public import AnalysisToolkit.Special.PoissonTails
 public import AnalysisToolkit.Special.TauberianKaramata
 public import AnalysisToolkit.Spectral.Basic

@@ -1528,40 +1528,42 @@ For a finite dimensional space `V` of functions `X → 𝕜`, `𝕜` a normed fi
 
 ## Gaussian analytic functions
 
-The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` independent standard proper complex Gaussians (`IsGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`). `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`, `corr` is the normalized kernel `θ` and `normGaf` the normalized function. `zeroMeasure f` counts the zeros of `f` with multiplicity (`zeroMeasure 0 = 0`); `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f‖` with `Δ` the usual Laplacian. `dilog t = ∑ tⁿ / n²`.
+`gaf u a ω = ∑ aₙ(ω) uₙ` with `aₙ` independent standard complex Gaussians (`IsStdComplexGaussianSeq`, density `π⁻¹ e^{-‖z‖²}`, so `E‖aₙ‖² = 1`) and `uₙ` entire with `∑ ‖uₙ‖²` bounded on compact sets (`IsGAFSystem`); `covKernel u z w = ∑ uₙ(z) conj (uₙ(w))`. Main results: convergence and law, the zeros as a random measure, the formula of Edelman and Kostlan for the mean and the variance of a `C²` linear statistic, simple zeros. `zeroMeasure f` counts the zeros with multiplicity (`zeroMeasure 0 = 0`) and `Δ` is the standard Laplacian. Functions on a domain are not covered, nor are hole probabilities and limit theorems.
 
 ### `AnalysisToolkit.GaussianAnalytic.Basic`
 
 - **`covKernel`**: The covariance kernel `K(z, w) = ∑ₙ uₙ(z) conj (uₙ(w))` of the random function `∑ₙ aₙ uₙ`.
-- **`corr`**: The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the normalized function.
+- **`corrKernel`**: The correlation `θ(z, w) = K(z, w) / (K(z, z) K(w, w))^{1/2}`, the covariance kernel of the normalized function.
 - **`IsGAFSystem`**: The hypotheses under which `∑ aₙ uₙ` is a Gaussian analytic function: the `uₙ` are entire and `∑ ‖uₙ‖²` is bounded on compact sets.
-- **`IsGaussianSeq`**: `(aₙ)` is a sequence of independent random variables, each with the standard proper complex Gaussian law (density `π⁻¹ e^{-‖z‖²}`).
+- **`IsStdComplexGaussianSeq`**: `(aₙ)` is a sequence of independent random variables, each with the standard proper complex Gaussian law (density `π⁻¹ e^{-‖z‖²}`).
 - **`gaf`**: The random function `∑ₙ aₙ(ω) uₙ(z)`, the limit of the partial sums in the order of `ℕ` (the series need not converge absolutely).
 - **`normGaf`**: The normalized function `f̂(z) = f(z) / K(z, z)^{1/2}`, where `f = gaf u a ω`.
+- `exists_isStdComplexGaussianSeq`: There is a sequence of independent standard complex Gaussians, on the countable product of the law of one of them.
 - `IsGAFSystem.summable`: For a system of this kind `∑ |uₙ(z)|²` converges at every point.
-- `summable_mul_conj`: The series `∑ uₙ(z) conj uₙ(w)` converges.
 - `covKernel_self`: `K(z, z) = ∑ ‖uₙ(z)‖²`.
 - `conj_covKernel`: The covariance kernel is Hermitian.
+- `hasSum_covKernel`: If `∑ ‖uₙ‖²` converges at every point, the series of the covariance kernel converges to it.
+- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
+- `norm_corrKernel_le_one`: `|θ(z, w)| ≤ 1` if `∑ ‖uₙ‖²` converges at every point.
+- `corrKernel_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
+- `posSemidef_corrKernel`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite if `∑ ‖uₙ‖²` converges at every point.
+- `conj_corrKernel`: The normalized correlation is Hermitian.
+- `norm_corrKernel_comm`: The modulus of the normalized correlation is symmetric.
 - `IsGAFSystem.continuous_covKernel`: The covariance kernel is continuous.
 - `IsGAFSystem.differentiable_covKernel`: The covariance kernel is holomorphic in the first variable.
-- `posSemidef_covKernel`: The matrix `(K(zᵢ, zⱼ))` is positive semidefinite.
-- `norm_corr_le_one`: `|θ(z, w)| ≤ 1`.
-- `corr_self`: `θ(z, z) = 1` where `K(z, z) > 0`.
-- `posSemidef_corr`: The matrix `(θ(zᵢ, zⱼ))` is positive semidefinite.
-- `conj_corr`: The normalized correlation is Hermitian.
-- `norm_corr_comm`: The modulus of the normalized correlation is symmetric.
-- `IsGAFSystem.continuous_corr`: The correlation is continuous if the kernel is positive on the diagonal.
+- `IsGAFSystem.continuous_corrKernel`: The correlation is continuous if the kernel is positive on the diagonal.
 
 ### `AnalysisToolkit.GaussianAnalytic.Law`
 
 - `properComplexGaussianScalar_absolutelyContinuous`: A standard proper complex Gaussian has a density.
 - `ae_ne_zero_properComplexGaussianScalar`: A standard proper complex Gaussian is almost surely not zero.
-- `IsGaussianSeq.isProbabilityMeasure`: A space which carries a sequence of independent Gaussians is a probability space.
-- `IsGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
+- `IsStdComplexGaussianSeq.isProbabilityMeasure`: A space which carries a sequence of independent Gaussians is a probability space.
+- `IsStdComplexGaussianSeq.exists_measurable`: The coefficients can be replaced by measurable ones.
 - `ae_tendstoLocallyUniformly_gaf`: Almost surely the series `∑ aₙ uₙ` converges locally uniformly.
 - `ae_differentiable_gaf`: Almost surely `∑ aₙ uₙ` is entire.
 - `exists_measurable_gaf`: Joint measurability of `(ω, z) ↦ ∑ aₙ(ω) uₙ(z)`, up to a null set of `ω`.
-- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function.
+- `hasLaw_gaf`: The finite-dimensional distributions of a Gaussian analytic function: `(f(zᵢ))ᵢ` is a proper complex Gaussian vector with mean `0` and covariance `K(zᵢ, zⱼ)`.
+- `integral_gaf_mul_conj_gaf`: **The covariance of a Gaussian analytic function**: `E f(z) conj f(w) = K(z, w)`.
 - `hasLaw_normGaf`: The finite-dimensional distributions of `f̂`: proper complex Gaussians whose covariance is the correlation `θ(zᵢ, zⱼ)`.
 - `hasLaw_normGaf_apply`: If `K(z, z) > 0` then `f̂(z)` is a standard complex Gaussian.
 
@@ -1569,23 +1571,32 @@ The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` indep
 
 - **`zeroMeasure`**: The counting measure of the zeros of `f`, with multiplicity: the mass of a point is the order of `f` there, `analyticOrderNatAt f z`.
 - `zeroMeasure_zero`: The zero function has no zeros counted by `zeroMeasure`.
-- `zeroMeasure_lt_top`: A bounded set contains finitely many zeros of an entire function, counted with multiplicity.
-- `zeroMeasure_eq_zero_iff`: For a measurable set `U`, a nonzero entire function has no zeros in `U` if and only if its counting measure vanishes on `U`.
-- `isFiniteMeasureOnCompacts_zeroMeasure`: The counting measure of the zeros of an entire function is finite on compact sets.
+- `zeroMeasure_singleton`: The mass of a point for `zeroMeasure f` is the order of `f` there.
+- `zeroMeasure_lt_top`: A nonzero entire function has finitely many zeros in a bounded set, counted with multiplicity.
+- `zeroMeasure_eq_zero_iff`: A nonzero entire function has no zeros in a set `U` if and only if its counting measure vanishes on `U`.
+- `isFiniteMeasureOnCompacts_zeroMeasure`: The counting measure of the zeros of an entire function is finite on compact sets (it is `0` for `f = 0`).
 - `isIntegerValued_zeroMeasure`: The counting measure of the zeros is integer-valued.
-- **`zeroPointMeasure`**: The zeros of an entire function, with multiplicity, as a point measure.
+- **`zeroPointMeasure`**: The zeros of an entire function, with multiplicity, as a point measure (it is `0` for `f = 0`).
 - `toMeasure_zeroPointMeasure`: The measure underlying `zeroPointMeasure` is `zeroMeasure`.
-- `locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for an entire function `f`.
-- `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, where `n` is the counting measure of the zeros of the entire function `f`.
-- `countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
+- `Differentiable.locallyIntegrable_log_norm`: `log ‖f‖` is locally integrable for a nonzero entire function `f`; for `f = 0` it is the function `0` in Lean.
+- `Differentiable.countable_setOf_eq_zero`: The zeros of a nonzero entire function form a countable set.
+- `integral_zeroMeasure_of_isOpen`: **Poincaré–Lelong formula** in one variable, on an open set `Ω`: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support in `Ω`; `n` is the counting measure of the zeros of `f`, which is holomorphic on `Ω` and not identically zero near any point of `Ω`.
+- `integral_zeroMeasure`: **Poincaré–Lelong formula** in one variable: `Δ log ‖f‖ = 2π n` in the sense of distributions, tested against `C²` functions with compact support, where `n` is the counting measure of the zeros of the entire function `f`.
+
+### `AnalysisToolkit.GaussianAnalytic.RandomZeros`
+
 - `ae_gaf_ne_zero`: If `K(z, z) > 0` then almost surely the Gaussian analytic function does not vanish at `z`.
-- `ae_integral_zeroMeasure_gaf`: The linear statistics in terms of the normalized function `f̂`.
-- `aemeasurable_integral_zeroMeasure`: The smooth linear statistics of the zeros are random variables.
-- `aemeasurable_zeroMeasure`: The number of zeros in a bounded open set is a random variable.
+- `IsGAFSystem.ae_covKernel_self_pos`: **Positivity of the kernel**: if one of the `uₙ` is not zero, then `K(z, z) > 0` for almost every `z`.
+- `IsGAFSystem.locallyIntegrable_log_covKernel`: `log K(z, z)` is locally integrable for every system; where `K(z, z) = 0` its value is `0` in Lean.
+- `ae_integral_zeroMeasure_gaf`: **The linear statistics in terms of the normalized function** `f̂`: almost surely `∫ ψ dn = (2π)⁻¹ ∫ Δψ log ‖f̂‖ + (4π)⁻¹ ∫ Δψ log K(z, z)`, where `n` is the counting measure of the zeros.
+- `aemeasurable_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are random variables.
+- `aemeasurable_zeroMeasure`: **The zeros form a random measure**: `ω ↦ zeroMeasure (gaf u a ω)` is a.e. measurable.
+- `exists_measurable_zeroPointMeasure`: **The zeros as a point process**: there is a random element of `TauCeti.PointMeasure ℂ` which is almost surely the counting measure of the zeros.
 
 ### `AnalysisToolkit.GaussianAnalytic.SimpleZeros`
 
-- `ae_deriv_ne_zero`: **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does not vanish at any zero `z` with `K(z, z) > 0`.
+- `ae_deriv_gaf_ne_zero`: **The zeros of a Gaussian analytic function are simple**: almost surely the derivative does not vanish at any zero `z` with `K(z, z) > 0`.
+- `ae_zeroMeasure_gaf_singleton_le_one`: **The zeros of a Gaussian analytic function are simple**, in terms of the counting measure: almost surely every `z` with `K(z, z) > 0` has mass at most one.
 
 ### `AnalysisToolkit.GaussianAnalytic.LogMoments`
 
@@ -1594,28 +1605,39 @@ The random entire function `gaf u a ω = ∑ₙ aₙ(ω) uₙ` with `aₙ` indep
 - `integral_exp_neg_mul_norm_add_sq_properComplexGaussianScalar`: `E exp(-v ‖w + s ζ‖²)` for a standard complex Gaussian `ζ` and `v ≥ 0`.
 - `integral_exp_neg_pair_properComplexGaussianScalar`: The joint Laplace transform of `‖X‖²` and `‖Y‖²`, where `X = ζ₁` and `Y = conj θ ζ₁ + (1 - ‖θ‖²)^{1/2} ζ₂` with `ζ₁, ζ₂` independent standard complex Gaussians, so that `E X conj Y = θ`.
 
-### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
+### `AnalysisToolkit.Special.Dilog`
 
 - **`dilog`**: The dilogarithm `Li₂(t) = ∑_{n ≥ 1} tⁿ / n²`, as a real series (`0` where it diverges).
-- `summable_dilog`: The series of the dilogarithm converges on `[0, 1]`.
-- `dilog_bounds`: `t ≤ Li₂(t) ≤ 2 t` on `[0, 1]`.
+- `summable_dilog`: The series of the dilogarithm converges for `|t| ≤ 1`.
+- `le_dilog`: `t ≤ Li₂(t)` for `0 ≤ t ≤ 1`.
+- `dilog_le_two_mul`: `Li₂(t) ≤ 2 t` for `0 ≤ t ≤ 1`.
+- `dilog_one`: `Li₂(1) = π² / 6`.
+
+### `AnalysisToolkit.GaussianAnalytic.LogCovariance`
+
 - `posSemidef_fin_two_of_norm_le_one`: The matrix with rows `(1, θ)` and `(conj θ, 1)` is positive semidefinite if `‖θ‖ ≤ 1`.
 - `covariance_log_norm`: **Covariance of the logarithms of two complex Gaussian variables**: if `(ξ, η)` is proper complex Gaussian with unit variances and `E ξ η̄ = θ`, then `Cov(log ‖ξ‖, log ‖η‖) = Li₂(‖θ‖²) / 4`.
 
 ### `AnalysisToolkit.GaussianAnalytic.MeanVariance`
 
-- `integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log |f̂| dm` is in `L²(P)`, has mean `-(γ/2) ∫ h dm` and variance `¼ ∬ h(z) h(w) Li₂(|θ(z, w)|²)`.
-- `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros; the linear statistic is moreover in `L²`.
-- `variance_integral_zeroMeasure`: The variance of a smooth linear statistic of the zeros.
+- `covariance_log_norm_normGaf`: **Covariance of the logarithms** of two values of the normalized function: `Cov(log ‖f̂(z)‖, log ‖f̂(w)‖) = Li₂(‖θ(z, w)‖²) / 4` if `K(z, z) > 0` and `K(w, w) > 0`.
+- `memLp_integral_mul_log_normGaf`: For `h` continuous with compact support, `∫ h log ‖f̂‖` is in `L²(P)`.
+- `integral_integral_mul_log_normGaf`: `E ∫ h log ‖f̂‖ = -(γ/2) ∫ h` for `h` continuous with compact support, if `K(z, z) > 0` for almost every `z`.
+- `variance_integral_mul_log_normGaf`: `Var ∫ h log ‖f̂‖ = ¼ ∬ h(z) h(w) Li₂(‖θ(z, w)‖²)` for `h` continuous with compact support.
+- `memLp_integral_zeroMeasure`: The linear statistics `∫ ψ dn` of the zeros, for `ψ` of class `C²` with compact support, are square integrable.
+- `integral_integral_zeroMeasure`: **The Edelman–Kostlan formula**: `E ∫ ψ dn = (4π)⁻¹ ∫ Δψ(z) log K(z, z)`, where `n` is the counting measure of the zeros and `ψ` is of class `C²` with compact support.
+- `variance_integral_zeroMeasure`: **The variance of a smooth linear statistic** of the zeros: `Var ∫ ψ dn = (16π²)⁻¹ ∬ Δψ(z) Δψ(w) Li₂(‖θ(z, w)‖²)`, for `ψ` of class `C²` with compact support.
 
 ### In Mathlib and Tau Ceti
 
 - `TauCeti.Probability.properComplexGaussianScalar`, `TauCeti.Probability.properComplexGaussianMeasure`: the laws of the coefficients and of the values (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic`)
 - `TauCeti.Probability.map_norm_sq_properComplexGaussianScalar`: `‖ζ‖²` has the exponential law of rate `1` (`TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus`)
-- `TauCeti.PointMeasure`: point measures; `zeroPointMeasure` is the one of the zeros of an entire function (`TauCeti.MeasureTheory.Measure.PointMeasure.Basic`)
+- `TauCeti.PointMeasure`: point measures, simple point measures (`TauCeti.MeasureTheory.Measure.PointMeasure.Basic`)
+- `MeasureTheory.Measure.intensity`: the mean measure of a random measure (`TauCeti.Probability.RandomMeasure.Intensity`)
 - `MeromorphicOn.divisor`: the divisor of a meromorphic function, as a function and not as a measure (`Mathlib.Analysis.Meromorphic.Divisor`)
 - `ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_norm_partialSum_le`: the Lévy–Ottaviani inequality (`TauCeti.Probability.IndependentSeries.LevyOttaviani`)
 - `Real.integral_Ioi_inv_mul_exp_neg_mul_sub`: Frullani's integral for the exponential (`TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp`)
+- `TauCeti.rationalPolylogSeries`: the formal power series of the polylogarithm (not compiled in the package store) (`TauCeti.RingTheory.PowerSeries.Polylog`)
 
 ## The sphere 𝕊² in the plane model
 
