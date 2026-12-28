@@ -212,7 +212,6 @@ theorem exists_harmonicOnNhd_sub_ae_eq (h : IsSubharmonicWeight Ω φ μ) (hsub 
   filter_upwards [hae, hatom, ae_restrict_of_ae (ν.ae_integrable_logarithmicKernel hmom)]
     with z hz hz0 hzi
   rw [integral_log_norm_sub_div (by positivity) hz0 hzi]
-  change _ = U z
   linarith
 
 /-- On a disc of finite mass a weight lies below the real part of a holomorphic function, which
@@ -438,7 +437,6 @@ theorem exists_differentiableOn_re_approx_of_le_smul (h : IsSubharmonicWeight Ω
       (setLIntegral_ball_log_div_norm_sub_le_of_le_smul hM hz)
     rw [mul_div_cancel_left₀ _ Real.two_pi_pos.ne'] at hlow
     have : φ z - (g z).re = U z := heq hz
-    change _ ≤ U z at hlow
     linarith
   · rw [heq hz, heq hw]
     exact hUL hz hw

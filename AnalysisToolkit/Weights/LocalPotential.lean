@@ -313,7 +313,6 @@ private theorem logDom_nonneg {Λ ρ : ℝ} (hΛ : 0 ≤ Λ) (hρ1 : ρ ≤ 1) (
   · rw [indicator_of_notMem hmem]
 
 private theorem measurable_logDom (Λ ρ : ℝ) (z : ℂ) : Measurable (logDom Λ ρ z) := by
-  change Measurable ((ball z ρ).indicator fun ζ ↦ Λ * (1 + Real.log (1 / ‖z - ζ‖)))
   refine Measurable.indicator ?_ measurableSet_ball
   exact measurable_const.mul (measurable_const.add (Real.measurable_log.comp (by fun_prop)))
 
