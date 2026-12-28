@@ -209,10 +209,16 @@ private lemma exists_inverse_hasDerivAt {Φ Φ' : ℝ → ℝ} {a b : ℝ} (hab 
 up to some `b < V` are enough for the time `t - s`. -/
 theorem exists_isProfileSolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b s t : ℝ} (ha : a ∈ massInterval V)
-    (hb : b ∈ massInterval V) (hab : a ≤ b)
-    (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
+    (hb : b ∈ massInterval V) (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
     ∃ g : ℝ → ℝ, g t = a ∧ IsProfileSolution h c g (Icc s t) ∧
       ∀ r ∈ Icc s t, a ≤ g r ∧ g r ≤ b := by
+  rcases lt_or_ge t s with hts | hts
+  · exact ⟨fun _ ↦ a, rfl, by simp [IsProfileSolution, Icc_eq_empty hts.not_ge],
+      by simp [Icc_eq_empty hts.not_ge]⟩
+  have hab : a ≤ b := by
+    refine ((strictMonoOn_primitive hh hpos ha).le_iff_le ha hb).1 ?_
+    rw [intervalIntegral.integral_same]
+    exact (div_nonneg (sub_nonneg.2 hts) hc.le).trans htime
   have hJ : IsOpen (massInterval V) := isOpen_massInterval V
   obtain ⟨a', ha'a, ha'⟩ : ∃ a' < a, a' ∈ massInterval V :=
     Eventually.exists_lt (hJ.mem_nhds ha)

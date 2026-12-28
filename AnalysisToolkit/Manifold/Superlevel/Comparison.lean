@@ -17,6 +17,9 @@ inequality hold with the regular profile `h`, and let `μ(t) = |{u ≥ t}|`.
 
 ## Main results
 
+* `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.superlevelVolume_anti`,
+  `.superlevelVolume_pos`, `.superlevelVolume_mem_massInterval`: `μ` does not increase, and its
+  values above `τ` are in `(0, |M|)` where they are positive and not the total volume.
 * `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.sub_div_le_integral`:
   `(t - s) / c ≤ ∫_{μ t}^{μ s} y / h y dy`.
 * `AnalysisToolkit.RiemannianManifold.IsSuperlevelAdmissible.exists_isProfileSolution`: the
@@ -74,24 +77,25 @@ private theorem exists_le_integral_div_h [CompactSpace M]
 
 omit [I.Boundaryless] [T3Space M] in
 /-- The superlevel sets above `τ` have finite volume. -/
-private theorem volume_superlevel_lt_top (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
-    (ht : τ < t) : riemannianVolume I M {x ∈ U | t ≤ u x} < ⊤ :=
+theorem IsSuperlevelAdmissible.riemannianVolume_superlevel_lt_top
+    (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ} (ht : τ < t) :
+    riemannianVolume I M {x ∈ U | t ≤ u x} < ⊤ :=
   (hu.isCompact t ht).measure_lt_top
 
 omit [I.Boundaryless] [T3Space M] in
-/-- The distribution function does not increase above `τ`. -/
-private theorem superlevelVolume_anti (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ}
-    (hs : τ < s) (hst : s ≤ t) :
+/-- The distribution function `μ(t) = |{u ≥ t}|` does not increase above `τ`. -/
+theorem IsSuperlevelAdmissible.superlevelVolume_anti (hu : IsSuperlevelAdmissible I u U τ c)
+    {s t : ℝ} (hs : τ < s) (hst : s ≤ t) :
     superlevelVolume (riemannianVolume I M) u U t ≤
       superlevelVolume (riemannianVolume I M) u U s :=
-  ENNReal.toReal_mono (volume_superlevel_lt_top hu hs).ne
+  ENNReal.toReal_mono (hu.riemannianVolume_superlevel_lt_top hs).ne
     (measure_mono fun _ hx ↦ ⟨hx.1, hst.trans hx.2⟩)
 
 omit [I.Boundaryless] [T3Space M] in
 /-- `μ(t) > 0` if `u` takes values larger than `t`. -/
-private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
+theorem IsSuperlevelAdmissible.superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hne : ∃ x ∈ U, t < u x) : 0 < superlevelVolume (riemannianVolume I M) u U t := by
-  refine ENNReal.toReal_pos (ne_of_gt ?_) (volume_superlevel_lt_top hu ht).ne
+  refine ENNReal.toReal_pos (ne_of_gt ?_) (hu.riemannianVolume_superlevel_lt_top ht).ne
   have ho : IsOpen (U ∩ u ⁻¹' Ioi t) :=
     hu.contMDiffOn.continuousOn.isOpen_inter_preimage hu.isOpen isOpen_Ioi
   exact (ho.measure_pos _ hne).trans_le
@@ -99,11 +103,13 @@ private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t
 
 omit [I.Boundaryless] [T3Space M] in
 /-- `μ(t)` is in `(0, |M|)` if it is positive and `{u ≥ t}` does not have full volume. -/
-private theorem superlevelVolume_mem_massInterval (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
-    (ht : τ < t) (hpos : 0 < superlevelVolume (riemannianVolume I M) u U t)
+theorem IsSuperlevelAdmissible.superlevelVolume_mem_massInterval
+    (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ} (ht : τ < t)
+    (hpos : 0 < superlevelVolume (riemannianVolume I M) u U t)
     (hlt : riemannianVolume I M {x ∈ U | t ≤ u x} < riemannianVolume I M univ) :
     superlevelVolume (riemannianVolume I M) u U t ∈ massInterval (riemannianVolume I M univ) :=
-  ⟨hpos, by rwa [superlevelVolume, ENNReal.ofReal_toReal (volume_superlevel_lt_top hu ht).ne]⟩
+  ⟨hpos, by
+    rwa [superlevelVolume, ENNReal.ofReal_toReal (hu.riemannianVolume_superlevel_lt_top ht).ne]⟩
 
 omit [I.Boundaryless] [T3Space M] in
 /-- The distribution function of a `δ`-approximation `w` of `u` lies between `μ(r + δ)` and
@@ -120,12 +126,12 @@ private lemma superlevelVolume_approx_bounds (hu : IsSuperlevelAdmissible I u U 
     ha.trans (EReal.coe_lt_coe_iff.2 (by linarith))
   constructor
   · refine ENNReal.toReal_mono
-      (volume_superlevel_lt_top hw (EReal.coe_lt_coe_iff.2 hr)).ne (measure_mono ?_)
+      (hw.riemannianVolume_superlevel_lt_top (EReal.coe_lt_coe_iff.2 hr)).ne (measure_mono ?_)
     intro x hx
     have hxW : x ∈ W := hKW ⟨hx.1, by linarith [hx.2]⟩
     have := abs_lt.1 (hwu x hxW)
     exact ⟨hxW, by linarith [hx.2]⟩
-  · refine ENNReal.toReal_mono (volume_superlevel_lt_top hu haτ).ne (measure_mono ?_)
+  · refine ENNReal.toReal_mono (hu.riemannianVolume_superlevel_lt_top haτ).ne (measure_mono ?_)
     intro x hx
     have := abs_lt.1 (hwu x hx.1)
     exact ⟨hWU hx.1, by linarith [hx.2]⟩
@@ -144,7 +150,7 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
       ∫ y in (superlevelVolume (riemannianVolume I M) u U t)..
         (superlevelVolume (riemannianVolume I M) u U s), y / h y := by
   set μ := superlevelVolume (riemannianVolume I M) u U
-  have hts : μ t ≤ μ s := superlevelVolume_anti hu hs hst.le
+  have hts : μ t ≤ μ s := hu.superlevelVolume_anti hs hst.le
   have hμt : μ t ∈ massInterval (riemannianVolume I M univ) :=
     ⟨ht, (ENNReal.ofReal_le_ofReal hts).trans_lt hV.2⟩
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
@@ -174,9 +180,9 @@ private theorem IsSuperlevelAdmissible.sub_sub_div_add_le_integral [Nontrivial E
     have har : a + δ < r := by linarith [hr.1]
     constructor
     · refine le_trans ?_ (low r har)
-      exact superlevelVolume_anti hu (haτ _ (by linarith)) (by linarith [hr.2])
+      exact hu.superlevelVolume_anti (haτ _ (by linarith)) (by linarith [hr.2])
     · exact (upp r har).trans
-        (superlevelVolume_anti hu (haτ _ has) (by linarith [hr.1]))
+        (hu.superlevelVolume_anti (haτ _ has) (by linarith [hr.1]))
   have hac : AbsolutelyContinuousOnInterval (Φ ∘ ν) (s + δ) (t - δ) :=
     hΦL.comp_absolutelyContinuousOnInterval hrange
       (hw.absolutelyContinuousOnInterval hwm hs' ht')
@@ -254,7 +260,7 @@ theorem IsSuperlevelAdmissible.sub_div_le_integral
   rcases hst.eq_or_lt with rfl | hst
   · simp
   rcases le_or_gt c 0 with hc | hc
-  · have hts := superlevelVolume_anti hu hs hst.le
+  · have hts := hu.superlevelVolume_anti hs hst.le
     exact (div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hst.le) hc).trans
       (hreg.integral_div_nonneg ⟨ht, (ENNReal.ofReal_le_ofReal hts).trans_lt hV.2⟩ hV hts)
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -264,7 +270,8 @@ theorem IsSuperlevelAdmissible.sub_div_le_integral
     have huniv : {x ∈ U | s ≤ u x} = univ :=
       Subsingleton.eq_univ_of_nonempty ⟨x, hx.1, hst.le.trans hx.2⟩
     have h1 := hV.2
-    rw [superlevelVolume, ENNReal.ofReal_toReal (volume_superlevel_lt_top hu hs).ne, huniv] at h1
+    rw [superlevelVolume, ENNReal.ofReal_toReal (hu.riemannianVolume_superlevel_lt_top hs).ne,
+      huniv] at h1
     exact h1.false.elim
   obtain ⟨a, ha, has⟩ := EReal.lt_iff_exists_real_btwn.1 hs
   replace has : a < s := EReal.coe_lt_coe_iff.1 has
@@ -325,9 +332,9 @@ private theorem IsSuperlevelAdmissible.exists_isProfileSolution_of_full
   have hτ : ∀ r, t₁ ≤ r → τ < (r : EReal) := fun r hr ↦
     h1.trans_le (EReal.coe_le_coe_iff.2 hr)
   have hanti : ∀ r ∈ Icc t₁ t₂, μ t₂ ≤ μ r ∧ μ r ≤ μ t₁ := fun r hr ↦
-    ⟨superlevelVolume_anti hu (hτ _ hr.1) hr.2, superlevelVolume_anti hu h1 hr.1⟩
+    ⟨hu.superlevelVolume_anti (hτ _ hr.1) hr.2, hu.superlevelVolume_anti h1 hr.1⟩
   have hK := hu.isCompact t₁ h1
-  have hfin := volume_superlevel_lt_top hu h1
+  have hfin := hu.riemannianVolume_superlevel_lt_top h1
   have hKV : riemannianVolume I M {x ∈ U | t₁ ≤ u x} = V :=
     le_antisymm (measure_mono (subset_univ _)) hlt
   have hVtop : V ≠ ⊤ := (hKV ▸ hfin).ne
@@ -345,11 +352,10 @@ private theorem IsSuperlevelAdmissible.exists_isProfileSolution_of_full
     simpa [h0] using hasDerivWithinAt_const r (Icc t₁ t₂) V.toReal
   have h2mass : μ t₂ ∈ massInterval V :=
     ⟨h2pos, (ENNReal.ofReal_lt_iff_lt_toReal h2pos.le hVtop).2 h2lt⟩
-  obtain ⟨b, hb, hab, htime⟩ := exists_le_integral_div_h hiso hreg (hdim hcpt) hVtop h2mass
+  obtain ⟨b, hb, -, htime⟩ := exists_le_integral_div_h hiso hreg (hdim hcpt) hVtop h2mass
     ((t₂ - t₁) / c)
   obtain ⟨g, hg2, hg, hgb⟩ := RiemannianManifold.exists_isProfileSolution hc hh
-    hreg.pos h2mass
-    hb hab htime
+    hreg.pos h2mass hb htime
   have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
     ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt hb.2⟩
   refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, ?_⟩⟩
@@ -380,19 +386,18 @@ theorem IsSuperlevelAdmissible.exists_isProfileSolution
   set μ := superlevelVolume (riemannianVolume I M) u U
   have hτ : ∀ r, t₁ ≤ r → τ < (r : EReal) := fun r hr ↦
     h1.trans_le (EReal.coe_le_coe_iff.2 hr)
-  have h2pos : 0 < μ t₂ := superlevelVolume_pos hu (hτ _ h12) h2
+  have h2pos : 0 < μ t₂ := hu.superlevelVolume_pos (hτ _ h12) h2
   have hanti : ∀ r ∈ Icc t₁ t₂, μ t₂ ≤ μ r ∧ μ r ≤ μ t₁ := fun r hr ↦
-    ⟨superlevelVolume_anti hu (hτ _ hr.1) hr.2, superlevelVolume_anti hu h1 hr.1⟩
+    ⟨hu.superlevelVolume_anti (hτ _ hr.1) hr.2, hu.superlevelVolume_anti h1 hr.1⟩
   have comp := hu.solution_le_superlevelVolume hiso hreg h1 h12 h2pos
   by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < V
-  · have h1mass : μ t₁ ∈ massInterval V := superlevelVolume_mem_massInterval hu h1
+  · have h1mass : μ t₁ ∈ massInterval V := hu.superlevelVolume_mem_massInterval h1
       (h2pos.trans_le (hanti t₁ (left_mem_Icc.2 h12)).1) hlt
     have h12' := (hanti t₁ (left_mem_Icc.2 h12)).1
     have h2mass : μ t₂ ∈ massInterval V :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h12').trans_lt h1mass.2⟩
     obtain ⟨g, hg2, hg, hgb⟩ := RiemannianManifold.exists_isProfileSolution hc hh
-      hreg.pos h2mass
-      h1mass h12' (hu.sub_div_le_integral hiso hreg h1 h12 h2pos h1mass)
+      hreg.pos h2mass h1mass (hu.sub_div_le_integral hiso hreg h1 h12 h2pos h1mass)
     have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
       ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt h1mass.2⟩
     refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, comp g hg2 hg hgV r hr ?_⟩⟩
@@ -414,10 +419,10 @@ theorem IsSuperlevelAdmissible.isProfileSolution_le
   have ht1 : t₁ ∈ Icc t₁ t₂ := left_mem_Icc.2 h12
   have ht2 : t₂ ∈ Icc t₁ t₂ := right_mem_Icc.2 h12
   have h2pos : 0 < superlevelVolume (riemannianVolume I M) u U t₂ := (hgV t₂ ht2).1.trans_le h2
-  have h21 := superlevelVolume_anti hu h1 h12
-  have hfin := volume_superlevel_lt_top hu h1
+  have h21 := hu.superlevelVolume_anti h1 h12
+  have hfin := hu.riemannianVolume_superlevel_lt_top h1
   by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < riemannianVolume I M univ
-  · have h1mass := superlevelVolume_mem_massInterval hu h1 (h2pos.trans_le h21) hlt
+  · have h1mass := hu.superlevelVolume_mem_massInterval h1 (h2pos.trans_le h21) hlt
     have h2mass : superlevelVolume (riemannianVolume I M) u U t₂ ∈ massInterval
       (riemannianVolume I M univ) :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h21).trans_lt h1mass.2⟩
@@ -447,7 +452,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le
   set μ := superlevelVolume (riemannianVolume I M) u U with hμ
   set S : Set ℝ := {t | τ < (t : EReal)}
   have hS : IsOpen S := isOpen_Ioi.preimage continuous_coe_real_ereal
-  have hanti : AntitoneOn μ S := fun a ha b _ hab ↦ superlevelVolume_anti hu ha hab
+  have hanti : AntitoneOn μ S := fun a ha b _ hab ↦ hu.superlevelVolume_anti ha hab
   have hmono : MonotoneOn (-μ) S := fun a ha b hb hab ↦ neg_le_neg (hanti ha hb hab)
   filter_upwards [hmono.ae_differentiableWithinAt_of_mem] with t hdiff ht
   have hd : DifferentiableAt ℝ μ t := by
@@ -461,7 +466,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le
   have hμnn : 0 ≤ μ t := ENNReal.toReal_nonneg
   rcases hμnn.eq_or_lt with hμ0 | hpos
   · rwa [← hμ0, mul_zero, div_zero, neg_zero]
-  have hfin := volume_superlevel_lt_top hu ht
+  have hfin := hu.riemannianVolume_superlevel_lt_top ht
   by_cases hlt : riemannianVolume I M {x ∈ U | t ≤ u x} < riemannianVolume I M univ
   swap
   · push Not at hlt
@@ -471,7 +476,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le
       rw [hμ, superlevelVolume, hV]
       exact hreg.eq_zero (hV ▸ hfin).ne
     simpa [h0] using hd0
-  have htmass := superlevelVolume_mem_massInterval hu ht hpos hlt
+  have htmass := hu.superlevelVolume_mem_massInterval ht hpos hlt
   rcases le_or_gt c 0 with hc | hc
   · exact hd0.trans (neg_nonneg.2 (div_nonpos_of_nonneg_of_nonpos (hreg.pos _ htmass).le
       (mul_nonpos_of_nonpos_of_nonneg hc hpos.le)))

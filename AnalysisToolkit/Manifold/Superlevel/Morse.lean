@@ -54,7 +54,7 @@ private lemma ae_levelGrad_le [Nontrivial E] (hu : IsSuperlevelAdmissible I u U 
     by_cases hq : τ < (q : ℝ)
     swap
     · exact Eventually.of_forall fun r h ↦ (hq h).elim
-    filter_upwards [ae_levelGrad_le_of_lt hu hc hq] with r hr _ h
+    filter_upwards [ae_levelGrad_le_of_lt hu hq] with r hr _ h
     rw [ENNReal.ofReal_mul hc.le, superlevelVolume,
       ENNReal.ofReal_toReal (hu.isCompact _ hq).measure_lt_top.ne]
     exact hr h

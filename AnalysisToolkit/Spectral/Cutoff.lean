@@ -17,7 +17,7 @@ by `H(√(-Δ) / L)` in the case of the Laplacian.
 
 ## Main results
 
-* `exists_isCutoff`: cut-off functions exist for `0 < ε < 1`.
+* `exists_isCutoff`: cut-off functions exist for every `ε > 0`.
 * `SpectralSystem.transform_eq_sum`: the transform multiplies the `i`-th coefficient by
   `H(freq i / L)`.
 * `SpectralSystem.transform_two_mul`: the transform of a cut-off of parameter `1/2` at level `2 L`
@@ -28,7 +28,7 @@ by `H(√(-Δ) / L)` in the case of the Laplacian.
 
 ## Implementation notes
 
-The cut-off is `β(x) = smoothTransition ((1 - x²) / (1 - (1 - ε)²))`.
+For `ε < 1` the cut-off is `β(x) = smoothTransition ((1 - x²) / (1 - (1 - ε)²))`.
 
 **Provenance.** MR2956935, `BeurlingLandau/Basics.lean` (same author, Apache-2.0). Changes: names of
 the library, no assumption on the space or the measure.
@@ -53,8 +53,11 @@ structure IsCutoff (ε : ℝ) (β : ℝ → ℝ) : Prop extends IsMultiplier β 
   /-- The function decreases on `[0, ∞)`. -/
   antitone : AntitoneOn β (Set.Ici 0)
 
-/-- Cut-off functions exist for `0 < ε < 1`. -/
-theorem exists_isCutoff {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) : ∃ β, IsCutoff ε β := by
+/-- Cut-off functions exist for every `ε > 0`. -/
+theorem exists_isCutoff {ε : ℝ} (h0 : 0 < ε) : ∃ β, IsCutoff ε β := by
+  wlog h1 : ε < 1 generalizing ε
+  · obtain ⟨β, hβ⟩ := this (ε := 1 / 2) (by norm_num) (by norm_num)
+    exact ⟨β, { hβ with eq_one := fun x hx ↦ hβ.eq_one x (by linarith) }⟩
   have hd : 0 < 1 - (1 - ε) ^ 2 := by nlinarith
   refine ⟨fun x ↦ Real.smoothTransition ((1 - x ^ 2) / (1 - (1 - ε) ^ 2)),
     { contDiff := Real.smoothTransition.contDiff.comp
