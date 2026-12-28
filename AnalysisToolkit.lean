@@ -1,5 +1,6 @@
 module
 
+public import AnalysisToolkit.Analysis.Cutoff
 public import AnalysisToolkit.CirclePolynomials.Arcs
 public import AnalysisToolkit.CirclePolynomials.Basic
 public import AnalysisToolkit.CirclePolynomials.Bernstein
@@ -13,6 +14,7 @@ public import AnalysisToolkit.CirclePolynomials.RieszProjections
 public import AnalysisToolkit.CirclePolynomials.RieszRealPart
 public import AnalysisToolkit.CirclePolynomials.Trigonometric
 public import AnalysisToolkit.Complex.CauchyTransform
+public import AnalysisToolkit.Complex.HarmonicComp
 public import AnalysisToolkit.Complex.JensenZeros
 public import AnalysisToolkit.Complex.LocalEstimates
 public import AnalysisToolkit.Complex.LogModulus
