@@ -37,6 +37,19 @@ open SphereRiesz
 
 variable {d : ℕ}
 
+/-- A function with values in `[0, 1]` that is `1` on `F ⊆ A` differs from the indicator of `A`
+by at most its excess over `1_F` plus `1_{A \ F}`. -/
+private lemma abs_sub_indicator_le {α : Type*} {F A : Set α} (hFA : F ⊆ A) {h : α → ℝ}
+    (h1 : ∀ x, h x ∈ Icc (0 : ℝ) 1) (hF : ∀ x ∈ F, h x = 1) (x : α) :
+    |h x - A.indicator 1 x| ≤
+      h x - F.indicator 1 x + (A.indicator 1 x - F.indicator 1 x) := by
+  have hFh : F.indicator (1 : α → ℝ) x ≤ h x :=
+    indicator_le' (fun y hy ↦ (hF y hy).ge) (fun y _ ↦ (h1 y).1) x
+  have hFA' : F.indicator (1 : α → ℝ) x ≤ A.indicator 1 x :=
+    indicator_le_indicator_of_subset hFA (fun _ ↦ zero_le_one) x
+  rw [abs_le]
+  constructor <;> linarith
+
 /-- Indicators of measurable sets are approximated in `L¹` by Lipschitz functions with values in
 `[0, 1]`. -/
 private theorem exists_lipschitz_approx {A : Set (Sph d)} (hA : MeasurableSet A) {ε : ℝ}
@@ -61,17 +74,8 @@ private theorem exists_lipschitz_approx {A : Set (Sph d)} (hA : MeasurableSet A)
     (ae_of_all _ fun x ↦ by rw [Real.norm_of_nonneg (h1 x).1]; exact (h1 x).2)
   have hi : ∀ S : Set (Sph d), MeasurableSet S → Integrable (S.indicator (1 : Sph d → ℝ)) μ :=
     fun S hS ↦ (integrable_const (1 : ℝ)).indicator hS
-  have hpt : ∀ x, |h x - A.indicator 1 x| ≤
-      h x - F.indicator 1 x + (A.indicator 1 x - F.indicator 1 x) := by
-    intro x
-    have hFh : F.indicator (1 : Sph d → ℝ) x ≤ h x := by
-      refine indicator_le' (fun y hy ↦ ?_) (fun y _ ↦ (h1 y).1) x
-      change 1 ≤ ((thickenedIndicator (hδ k) F y : ℝ≥0) : ℝ)
-      rw [thickenedIndicator_one (hδ k) F hy, NNReal.coe_one]
-    have hFA' : F.indicator (1 : Sph d → ℝ) x ≤ A.indicator 1 x :=
-      indicator_le_indicator_of_subset hFA (fun _ ↦ zero_le_one) x
-    rw [abs_le]
-    constructor <;> linarith
+  have hpt := abs_sub_indicator_le hFA h1 fun y hy ↦ by
+    simp only [hh, thickenedIndicator_one (hδ k) F hy, NNReal.coe_one]
   have hb : ∫ x, h x ∂μ ≤ μ.real F + ε / 2 := by
     have e : ∫⁻ x, ENNReal.ofReal (h x) ∂μ = ∫⁻ x, (thickenedIndicator (hδ k) F x : ℝ≥0∞) ∂μ :=
       lintegral_congr fun x ↦ ENNReal.ofReal_coe_nnreal

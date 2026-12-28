@@ -318,6 +318,31 @@ private lemma tendsto_capStep (c t : ℝ) :
     refine tendsto_const_nhds.congr fun n ↦ (Real.smoothTransition.zero_of_nonpos ?_).symm
     exact mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (sub_nonpos.2 (not_lt.1 ht))
 
+/-- A vector tangent at `x`, of norm at most `1`, has a component along `e` of absolute value at
+most `sin d(e, x)`. -/
+private lemma abs_inner_le_sin_geoDist (e x : Sph d) {w : EuclideanSpace ℝ (Fin (d + 1))}
+    (hw : ⟪w, (x : EuclideanSpace ℝ (Fin (d + 1)))⟫_ℝ = 0) (h1 : ‖w‖ ≤ 1) :
+    |⟪(e : EuclideanSpace ℝ (Fin (d + 1))), w⟫_ℝ| ≤ Real.sin (geoDist e x) := by
+  have hs : 0 ≤ Real.sin (geoDist e x) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (geoDist_nonneg _ _) (geoDist_le_pi _ _)
+  have hcos : Real.cos (geoDist e x) = ⟪(e : EuclideanSpace ℝ (Fin (d + 1))), x⟫_ℝ :=
+    cos_geoDist e x
+  -- `⟨e, w⟩ = ⟨e - ⟨e, x⟩ x, w⟩`, and the first vector has norm `sin θ`
+  set v : EuclideanSpace ℝ (Fin (d + 1)) := e - ⟪(e : EuclideanSpace ℝ (Fin (d + 1))), x⟫_ℝ • x
+  have hv : ⟪v, w⟫_ℝ = ⟪(e : EuclideanSpace ℝ (Fin (d + 1))), w⟫_ℝ := by
+    rw [real_inner_comm] at hw
+    rw [inner_sub_left, real_inner_smul_left, hw, mul_zero, sub_zero]
+  have hn : ‖v‖ ^ 2 = Real.sin (geoDist e x) ^ 2 := by
+    rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.sin_sq, hcos]
+    simp only [norm_eq_of_mem_sphere, one_pow, mul_one, Real.norm_eq_abs, sq_abs]
+    ring
+  have hn' : ‖v‖ = Real.sin (geoDist e x) := by
+    rwa [sq_eq_sq₀ (norm_nonneg _) hs] at hn
+  calc _ = |⟪v, w⟫_ℝ| := by rw [hv]
+    _ ≤ ‖v‖ * ‖w‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖v‖ * 1 := by gcongr
+    _ = _ := by rw [mul_one, hn']
+
 /-- Integration by parts against a smooth step. -/
 private lemma integral_capStep_mul_sphereDiv_le (e : Sph d) (c : ℝ) (n : ℕ)
     {φ : EuclideanSpace ℝ (Fin (d + 1)) → EuclideanSpace ℝ (Fin (d + 1))} (hφ : ContDiff ℝ ∞ φ)
@@ -367,28 +392,11 @@ private lemma integral_capStep_mul_sphereDiv_le (e : Sph d) (c : ℝ) (n : ℕ)
   rw [h4]
   refine integral_mono (hint c2.neg) (hint ((hd'.comp (Real.continuous_cos.comp hgeo)).mul
     (Real.continuous_sin.comp hgeo))) fun x ↦ ?_
-  have hs : 0 ≤ Real.sin (geoDist e x) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (geoDist_nonneg _ _) (geoDist_le_pi _ _)
-  -- `⟨e, φ x⟩ = ⟨e - ⟨e, x⟩ x, φ x⟩`, and the first vector has norm `sin θ`
-  have h6 : |⟪(e : EuclideanSpace ℝ (Fin (d + 1))), φ x⟫_ℝ| ≤ Real.sin (geoDist e x) := by
-    set v : EuclideanSpace ℝ (Fin (d + 1)) := e - ⟪(e : EuclideanSpace ℝ (Fin (d + 1))), x⟫_ℝ • x
-    have hv : ⟪v, φ x⟫_ℝ = ⟪(e : EuclideanSpace ℝ (Fin (d + 1))), φ x⟫_ℝ := by
-      have hx := ht x
-      rw [real_inner_comm] at hx
-      rw [inner_sub_left, real_inner_smul_left, hx, mul_zero, sub_zero]
-    have hn : ‖v‖ ^ 2 = Real.sin (geoDist e x) ^ 2 := by
-      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.sin_sq, hcos]
-      simp only [norm_eq_of_mem_sphere, one_pow, mul_one, Real.norm_eq_abs, sq_abs]
-      ring
-    have hn' : ‖v‖ = Real.sin (geoDist e x) := by
-      rwa [sq_eq_sq₀ (norm_nonneg _) hs] at hn
-    calc _ = |⟪v, φ x⟫_ℝ| := by rw [hv]
-      _ ≤ ‖v‖ * ‖φ x‖ := abs_real_inner_le_norm _ _
-      _ ≤ ‖v‖ * 1 := by gcongr; exact h1 x
-      _ = _ := by rw [mul_one, hn']
+  -- the integrand on the left is `-fderiv ℝ h x (φ x)`
   change -fderiv ℝ h x (φ x) ≤ _
   rw [hder, ← mul_neg]
-  exact mul_le_mul_of_nonneg_left ((neg_le_abs _).trans h6)
+  exact mul_le_mul_of_nonneg_left
+    ((neg_le_abs _).trans (abs_inner_le_sin_geoDist e x (ht x) (h1 x)))
     (monotone_capStep c n).deriv_nonneg
 
 /-- `∫ (H_n)'(cos θ) sin θ dσ` is at most `ω_{d-1}/ω_d` times a bound of `sin^{d-1}` on the support
@@ -436,6 +444,37 @@ private lemma integral_deriv_capStep_le (hd : 1 ≤ d) (e : Sph d) {c : ℝ} {n 
         linarith
     _ = M := one_mul M
 
+/-- The integrals of the smooth steps at height `cos r` tend to the integral over the ball of
+radius `r`. -/
+private lemma tendsto_integral_capStep_mul (e : Sph d) {r : ℝ} (hr : r ∈ Ioo 0 Real.pi)
+    {D : Sph d → ℝ} (hD : Continuous D) :
+    Tendsto (fun n ↦ ∫ x : Sph d, capStep (Real.cos r) n (Real.cos (geoDist e x)) * D x
+        ∂normSphereMeasure d) atTop
+      (𝓝 (∫ x : Sph d, (sphericalCap e r).indicator 1 x * D x ∂normSphereMeasure d)) := by
+  set c := Real.cos r
+  have hgeo : Continuous fun x : Sph d ↦ geoDist e x := continuous_geoDist e
+  refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖D x‖)
+    (fun n ↦ (((contDiff_capStep c n).continuous.comp
+      (Real.continuous_cos.comp hgeo)).mul hD).aestronglyMeasurable)
+    (hD.norm.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+    (fun n ↦ Eventually.of_forall fun x ↦ ?_) (Eventually.of_forall fun x ↦ ?_)
+  · rw [norm_mul]
+    refine mul_le_of_le_one_left (norm_nonneg _) ?_
+    -- the step is a value of the smooth transition
+    change ‖Real.smoothTransition _‖ ≤ 1
+    rw [Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
+    exact Real.smoothTransition.le_one _
+  · have h2 : (sphericalCap e r).indicator (1 : Sph d → ℝ) x =
+        (Ioi c).indicator 1 (Real.cos (geoDist e x)) := by
+      have h3 : geoDist e x < r ↔ c < Real.cos (geoDist e x) :=
+        (Real.strictAntiOn_cos.lt_iff_gt ⟨hr.1.le, hr.2.le⟩
+          ⟨geoDist_nonneg _ _, geoDist_le_pi _ _⟩).symm
+      by_cases h : geoDist e x < r
+      · simp [sphericalCap, h, h3.1 h]
+      · simp [sphericalCap, h, mt h3.2 h]
+    rw [h2]
+    exact (tendsto_capStep c _).mul_const _
+
 /-- The smooth steps give the upper bound of the perimeter of a ball. -/
 private lemma spherePerimeter_sphericalCap_le_value (hd : 1 ≤ d) (e : Sph d) {r : ℝ}
     (hr : r ∈ Ioo 0 Real.pi) :
@@ -446,32 +485,8 @@ private lemma spherePerimeter_sphericalCap_le_value (hd : 1 ≤ d) (e : Sph d) {
   rw [spherePerimeter, sphereTotalVariation_eq]
   refine iSup₂_le fun φ hφ ↦ iSup₂_le fun ht h1 ↦ ENNReal.ofReal_le_ofReal ?_
   set c := Real.cos r with hc
-  have hgeo : Continuous fun x : Sph d ↦ geoDist e x := continuous_geoDist e
-  have hdiv := continuous_sphereDiv (hφ.of_le (by simp) : ContDiff ℝ 1 φ)
-  -- the left side as a limit
-  have hlim : Tendsto (fun n ↦ ∫ x : Sph d, capStep c n (Real.cos (geoDist e x)) * sphereDiv φ x
-      ∂normSphereMeasure d) atTop (𝓝 (∫ x : Sph d, (sphericalCap e r).indicator 1 x *
-        sphereDiv φ x ∂normSphereMeasure d)) := by
-    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖sphereDiv φ x‖)
-      (fun n ↦ (((contDiff_capStep c n).continuous.comp
-        (Real.continuous_cos.comp hgeo)).mul hdiv).aestronglyMeasurable)
-      (hdiv.norm.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
-      (fun n ↦ Eventually.of_forall fun x ↦ ?_) (Eventually.of_forall fun x ↦ ?_)
-    · rw [norm_mul]
-      refine mul_le_of_le_one_left (norm_nonneg _) ?_
-      change ‖Real.smoothTransition _‖ ≤ 1
-      rw [Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
-      exact Real.smoothTransition.le_one _
-    · have h2 : (sphericalCap e r).indicator (1 : Sph d → ℝ) x =
-          (Ioi c).indicator 1 (Real.cos (geoDist e x)) := by
-        have h3 : geoDist e x < r ↔ c < Real.cos (geoDist e x) :=
-          (Real.strictAntiOn_cos.lt_iff_gt ⟨hr.1.le, hr.2.le⟩
-            ⟨geoDist_nonneg _ _, geoDist_le_pi _ _⟩).symm
-        by_cases h : geoDist e x < r
-        · simp [sphericalCap, h, h3.1 h]
-        · simp [sphericalCap, h, mt h3.2 h]
-      rw [h2]
-      exact (tendsto_capStep c _).mul_const _
+  have hlim := tendsto_integral_capStep_mul e hr
+    (continuous_sphereDiv (hφ.of_le (by simp) : ContDiff ℝ 1 φ))
   -- the bound of `sin^{d-1}` near the boundary
   refine le_of_forall_pos_le_add fun η hη ↦ ?_
   set F : ℝ → ℝ := fun t ↦ √(1 - t ^ 2) ^ (d - 1) with hF
