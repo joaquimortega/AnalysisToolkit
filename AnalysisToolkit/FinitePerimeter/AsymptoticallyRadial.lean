@@ -86,7 +86,7 @@ private lemma setLIntegral_preimage_norm_eq_dist (x₀ : E) (g : ℝ → ℝ≥0
     (MeasurableEquiv.addLeft x₀).measurableEmbedding (fun y ↦ g (dist x₀ y)) ((dist x₀) ⁻¹' s)
   simpa only [preimage, mem_ofPred_eq, dist_self_add_right] using h
 
-/-- The radial functions of condition (c) carry asymptotically the whole mass in the unit ball
+/-- The radial profiles of the mollifiers carry asymptotically the whole mass in the unit ball
 around a point of `K`, and none of it away from its centre. -/
 private lemma tendsto_lintegral_ball_of_asymp {p : ℝ} (hp0 : 0 < p) {Ω : Set E}
     {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l p Ω ϱ) {K : Set E} (hK : IsCompact K)
@@ -135,7 +135,7 @@ private lemma tendsto_lintegral_ball_of_asymp {p : ℝ} (hp0 : 0 < p) {Ω : Set 
       (le_iSup₂ (f := fun x _ ↦ ∫⁻ y in (Metric.ball x δ)ᶜ, ϱ i x y / edist x y ^ p) x₀ hx₀)
   · exact sdiff_subset
 
-/-- The radial functions of condition (c), cut off at a radius `δ < 1`, are radial mollifiers. -/
+/-- The radial profiles of the mollifiers, cut off at a radius `δ < 1`, are radial mollifiers. -/
 private lemma isRadialMollifier_of_asymp {p : ℝ} (hp0 : 0 < p) {Ω : Set E}
     {ϱ : ι → E → E → ℝ≥0∞} (hϱ : IsAsympRadialMollifier l p Ω ϱ) {K : Set E} (hK : IsCompact K)
     (hs : K ⊆ Ω) {x₀ : E} (hx₀ : x₀ ∈ K) {H : ι → ℝ → ℝ} (hHm : ∀ i, Measurable (H i))
@@ -301,7 +301,7 @@ private lemma tendsto_interaction_of_close_to_radial {p : ℝ} (hp : 1 ≤ p) {f
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hupp
     (fun i ↦ tsub_le_iff_right.2 (hBA i)) hAB
 
-/-- Theorem 2.9 from the norm representation for radial mollifiers: near the diagonal the
+/-- The case of asymptotically radial mollifiers from the norm representation for radial mollifiers: near the diagonal the
 asymptotically radial mollifiers are replaced by radial ones. -/
 private lemma tendsto_interaction_asympRadial_of_forall {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
     (hf : MemLp f (ENNReal.ofReal p)) (hc : HasCompactSupport f) {Ω : Set E}

@@ -126,8 +126,7 @@ private lemma IsWeakRadialMollifier.isRadialMollifier {p : ℝ} (hp : 0 ≤ p) {
       simpa using ENNReal.div_le_div_left h1 (ϱ i ‖x‖)
     · exact zero_le
 
-/-- The norm representation for radial functions with (a), (b), from the one for radial
-mollifiers. -/
+/-- The norm representation for weak radial mollifiers, from the one for radial mollifiers. -/
 private lemma tendsto_interaction_of_weak_of_forall [Nontrivial E] {p : ℝ} (hp : 1 ≤ p) {f : E → ℝ}
     (hf : MemLp f (ENNReal.ofReal p)) {ϱ : ι → ℝ → ℝ≥0∞} (hϱ : IsWeakRadialMollifier E l p ϱ)
     {L : ℝ≥0∞} (hL : ∀ ψ : ι → ℝ → ℝ≥0∞, IsRadialMollifier E l ψ →
