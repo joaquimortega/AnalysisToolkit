@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.Isoperimetry.SphereRiesz.Polarization
+import AnalysisToolkit.Isoperimetry.SphereRiesz.Radius
 import AnalysisToolkit.Measures.LocallyDoubling
 import AnalysisToolkit.Sphere.Euclidean.Surface
 
@@ -83,7 +84,7 @@ private theorem integral_two_sphereReflect (v : Sph d) {F : Sph d → ℝ}
   have i1 : Integrable (fun x ↦ F (sphereReflect v x)) (normSphereMeasure d) :=
     hR.integrable_comp_of_integrable hF
   refine ⟨hF.add i1, ?_⟩
-  rw [integral_add hF i1, integral_comp_self hR hF, two_mul]
+  rw [integral_add hF i1, integral_comp_self hR hF.1, two_mul]
 
 /-- If `x` is on the side of `e`, its mirror image is farther from `e`. -/
 private theorem anti_reflect_le {v e x : Sph d}
@@ -196,9 +197,21 @@ private theorem exists_density_point [IsUnifLocDoublingMeasure (normSphereMeasur
   filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
   exact Metric.mem_closedBall_self (by simpa using hδ.le)
 
-/-- The area measure of `𝕊^d`, `d ≥ 1`, is doubling. -/
-private theorem isUnifLocDoublingMeasure_normSphereMeasure (hd : 1 ≤ d) :
+/-- The area measure of `𝕊^d` is doubling. -/
+private theorem isUnifLocDoublingMeasure_normSphereMeasure (d : ℕ) :
     IsUnifLocDoublingMeasure (normSphereMeasure d) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · refine isUnifLocDoublingMeasure_of_measure_ball_two_mul_le (C := 2) (r₀ := 1) one_pos
+      fun x r _ ↦ ?_
+    rcases le_or_gt r 0 with hr | hr
+    · rw [Metric.ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
+      simp
+    calc normSphereMeasure 0 (Metric.ball x (2 * r)) ≤ 2 * (1 / 2) := by
+          rw [one_div, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]
+          exact prob_le_one
+      _ ≤ _ := by
+          rw [normSphereMeasure_zero_apply x, indicator_of_mem (Metric.mem_ball_self hr)]
+          exact mul_le_mul_right ((mul_one _).ge.trans le_self_add) _
   obtain ⟨D, hD⟩ := exists_sphereMeasure_ball_two_mul_le hd
   refine isUnifLocDoublingMeasure_of_measure_ball_two_mul_le (C := D) (r₀ := 1) one_pos
     fun x r _ ↦ ?_
@@ -210,13 +223,10 @@ private theorem isUnifLocDoublingMeasure_normSphereMeasure (hd : 1 ≤ d) :
   gcongr
   exact hD x r hr
 
--- The next proof adapts the private `exists_reflection_density` of
--- `Monotonicity/Isoperimetric/Polarization.lean` (two sets instead of a compact set and a ball).
-
 /-- **Density step.** If all points of `A` are nearer to `e` than all points of `B`, and both sets
 have positive measure, then some reflection towards `e` moves a set of positive measure of `A`
 into `B`. -/
-private theorem exists_reflect_density (hd : 1 ≤ d) {e : Sph d} {A B : Set (Sph d)}
+private theorem exists_reflect_density {e : Sph d} {A B : Set (Sph d)}
     (hB : MeasurableSet B) (hA0 : normSphereMeasure d A ≠ 0)
     (hB0 : normSphereMeasure d B ≠ 0) (hlt : ∀ x ∈ A, ∀ y ∈ B, dist x e < dist y e) :
     ∃ (v : Sph d) (E : Set (Sph d)),
@@ -224,7 +234,7 @@ private theorem exists_reflect_density (hd : 1 ≤ d) {e : Sph d} {A B : Set (Sp
       normSphereMeasure d E ≠ 0 ∧ ∀ w ∈ E,
         0 ≤ inner ℝ (w : EuclideanSpace ℝ (Fin (d + 1))) (v : EuclideanSpace ℝ (Fin (d + 1))) ∧
           w ∈ A ∧ sphereReflect v w ∈ B := by
-  have := isUnifLocDoublingMeasure_normSphereMeasure hd
+  have := isUnifLocDoublingMeasure_normSphereMeasure d
   set m := normSphereMeasure d
   obtain ⟨x, hx, hxd⟩ := exists_density_point hA0
   obtain ⟨y, hy, hyd⟩ := exists_density_point hB0
@@ -267,7 +277,7 @@ private theorem exists_reflect_density (hd : 1 ≤ d) {e : Sph d} {A B : Set (Sp
   exact ⟨P ∩ Q, (hse e hxy).le, hPQ, fun w hw ↦ ⟨(hsδ w hw.1.2).le, hw.1.1, hw.2.1⟩⟩
 
 /-- If `f` is not equal to its rearrangement `f'`, some polarization is strictly closer to `f'`. -/
-theorem exists_integral_sub_sq_spherePolarize_lt (hd : 1 ≤ d) {e : Sph d} {f f' : Sph d → ℝ}
+theorem exists_integral_sub_sq_spherePolarize_lt {e : Sph d} {f f' : Sph d → ℝ}
     (hf : Continuous f)
     (hanti : ∀ x y, dist x e ≤ dist y e → f' y ≤ f' x)
     (heq : ∀ t, normSphereMeasure d {x | t < f' x} = normSphereMeasure d {x | t < f x})
@@ -284,7 +294,7 @@ theorem exists_integral_sub_sq_spherePolarize_lt (hd : 1 ≤ d) {e : Sph d} {f f
     (measurableSet_lt measurable_const hf.measurable)
   have hlt : ∀ x ∈ A, ∀ y ∈ B, dist x e < dist y e := fun x hx y hy ↦
     lt_of_not_ge fun h ↦ (hy.1.trans_lt hx.2).not_ge (hanti y x h)
-  obtain ⟨v, E, hv, hE0, hE⟩ := exists_reflect_density hd hBm hA0 hB0 hlt
+  obtain ⟨v, E, hv, hE0, hE⟩ := exists_reflect_density hBm hA0 hB0 hlt
   refine ⟨v, hv, ?_⟩
   obtain ⟨hpm, hpb⟩ := measurable_spherePolarize v hf
   have h1 := integral_two_sphereReflect v (integrable_sub_sq hf.measurable hfsm

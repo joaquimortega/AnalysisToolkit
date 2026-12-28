@@ -82,7 +82,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
     ENNReal.ofReal √((normSphereMeasure 2).real A * (1 - (normSphereMeasure 2).real A)) ≤
       spherePerimeter A := by
   obtain ⟨e⟩ : Nonempty (Sph 2) := (normSphereMeasure 2).nonempty_of_neZero
-  obtain ⟨r, hr⟩ := exists_sphericalCap_measure_eq one_le_two e A
+  obtain ⟨r, hr⟩ := exists_sphericalCap_measure_eq e A
   have hr' : (normSphereMeasure 2).real (sphericalCap e r) = (normSphereMeasure 2).real A :=
     congrArg ENNReal.toReal hr
   rcases le_or_gt r 0 with h0 | h0
@@ -100,7 +100,7 @@ theorem sqrt_le_spherePerimeter {A : Set (Sph 2)}
       linarith
     rw [← hr', le_antisymm measureReal_le_one h2]
     simp
-  refine le_trans (le_of_eq ?_) (spherePerimeter_sphericalCap_le one_le_two hA e hr)
+  refine le_trans (le_of_eq ?_) (spherePerimeter_sphericalCap_le hA e hr)
   rw [spherePerimeter_sphericalCap one_le_two e ⟨h0, h1⟩, sphereArea_one_div_two, ← hr',
     normSphereMeasure_real_sphericalCap e ⟨h0.le, h1.le⟩]
   congr 1

@@ -7,9 +7,11 @@ module
 
 public import Mathlib
 public import AnalysisToolkit.FinitePerimeter.Sphere.Defs
+import AnalysisToolkit.FinitePerimeter.Sphere.Calculus
 import AnalysisToolkit.FinitePerimeter.Sphere.Representation
 import AnalysisToolkit.Isoperimetry.SphereRiesz
 import AnalysisToolkit.Sphere.Euclidean.Caps
+import AnalysisToolkit.Sphere.Euclidean.Surface
 import AnalysisToolkit.Sphere.Euclidean.Zonal
 
 /-!
@@ -17,10 +19,9 @@ import AnalysisToolkit.Sphere.Euclidean.Zonal
 
 ## Main results
 
-* `spherePerimeter_sphericalCap_le`: for `d ≥ 1`, among the measurable subsets of `𝕊^d` of a given
-  measure, the geodesic balls have the least perimeter.
-* `spherePerimeter_congr`: the perimeter depends only on the class of the set up to null sets.
-* `exists_isSphereMollifier`: mollifiers exist.
+* `spherePerimeter_sphericalCap_le`: among the measurable subsets of `𝕊^d` of a given measure, the
+  geodesic balls have the least perimeter.
+* `isSphereMollifier_indicator_sphericalCap`: an example of mollifiers.
 
 The perimeter is the total variation of the indicator, `spherePerimeter`, so nothing is assumed on
 the boundary of the set. The values for balls are in `AnalysisToolkit.Isoperimetry.SphereCap`.
@@ -113,11 +114,32 @@ private lemma isSphereMollifier_trunc (hd : 1 ≤ d) (e : Sph d) :
     have : ¬ geoDist x y ≤ ε := not_le.2 (hε.2.trans_le hx)
     simp [truncWeight, this]
 
-/-- There are mollifiers on `𝕊^d`, `d ≥ 1`. -/
-theorem exists_isSphereMollifier (hd : 1 ≤ d) :
-    ∃ ϱ : ℝ → ℝ → ℝ≥0∞, IsSphereMollifier d (𝓝[>] (0 : ℝ)) ϱ :=
-  let ⟨e⟩ : Nonempty (Sph d) := (normSphereMeasure d).nonempty_of_neZero
-  ⟨_, isSphereMollifier_trunc hd e⟩
+/-- An example of mollifiers on `𝕊^d`: the indicators of the geodesic balls of radius `ε → 0`,
+divided by the measure of the ball. The measure does not depend on the centre `e`. -/
+theorem isSphereMollifier_indicator_sphericalCap (e : Sph d) :
+    IsSphereMollifier d (𝓝[>] (0 : ℝ)) fun ε ↦
+      (Iio ε).indicator fun _ ↦ (normSphereMeasure d (sphericalCap e ε))⁻¹ where
+  measurable _ := measurable_const.indicator measurableSet_Iio
+  tendsto_lintegral y := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+    have h (x : Sph d) : (Iio ε).indicator (fun _ ↦ (normSphereMeasure d (sphericalCap e ε))⁻¹)
+        (geoDist x y) = (sphericalCap y ε).indicator
+          (fun _ ↦ (normSphereMeasure d (sphericalCap e ε))⁻¹) x := by
+      simp [indicator, geoDist_comm x y, mem_sphericalCap]
+    have h0 : normSphereMeasure d (sphericalCap e ε) ≠ 0 :=
+      mul_ne_zero (ENNReal.inv_ne_zero.2 (measure_ne_top _ _))
+        (sphereMeasure_sphericalCap_ne_zero e hε)
+    simp only [h]
+    rw [lintegral_indicator_const (isOpen_sphericalCap y ε).measurableSet,
+      normSphereMeasure_sphericalCap_eq y e ε, ENNReal.inv_mul_cancel h0 (measure_ne_top _ _)]
+  tendsto_compl_cap y δ hδ := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
+    have hs : MeasurableSet {x : Sph d | δ ≤ geoDist x y} :=
+      measurableSet_le measurable_const (continuous_geoDist_left y).measurable
+    refine (setLIntegral_eq_zero hs fun x (hx : δ ≤ geoDist x y) ↦ ?_).symm
+    exact indicator_of_notMem (not_lt.2 (hε.2.le.trans hx)) _
 
 /-! ### The interaction of a set -/
 
@@ -128,10 +150,8 @@ private def pairMass (ε : ℝ) (A : Set (Sph d)) : ℝ≥0∞ :=
 
 private lemma measurable_indicator_geoDist (ε : ℝ) :
     Measurable fun q : Sph d × Sph d ↦ (Iic ε).indicator (1 : ℝ → ℝ≥0∞) (geoDist q.1 q.2) := by
-  have h : Measurable fun q : Sph d × Sph d ↦ geoDist q.1 q.2 := by
-    unfold geoDist
-    exact (Real.continuous_arccos.comp (by fun_prop)).measurable
-  exact (measurable_one.indicator measurableSet_Iic).comp h
+  exact (measurable_one.indicator measurableSet_Iic).comp
+    SphereRotation.continuous_geoDist_prod.measurable
 
 private lemma pairMass_ne_top (ε : ℝ) (A : Set (Sph d)) : pairMass ε A ≠ ⊤ := by
   refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
@@ -227,7 +247,7 @@ private lemma sphereInteraction_indicator_add (hd : 1 ≤ d) (e : Sph d) (ε : �
   rw [lintegral_geoDist hd x hm, lintegral_geoDist hd e hm]
 
 /-- **Riesz's inequality** for the pairs of points at distance at most `ε`. -/
-private lemma pairMass_le (hd : 1 ≤ d) {A : Set (Sph d)} (hA : MeasurableSet A) (e : Sph d) {r : ℝ}
+private lemma pairMass_le {A : Set (Sph d)} (hA : MeasurableSet A) (e : Sph d) {r : ℝ}
     (h : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) {ε : ℝ}
     (hε : ε ∈ Icc 0 Real.pi) : pairMass ε A ≤ pairMass ε (sphericalCap e r) := by
   have hk (x y : Sph d) : (Iic ε).indicator (1 : ℝ → ℝ≥0∞) (geoDist x y) =
@@ -244,16 +264,18 @@ private lemma pairMass_le (hd : 1 ≤ d) {A : Set (Sph d)} (hA : MeasurableSet A
     · simp [hx, mt hiff.2 hx]
   have hr := isSymmRearrangement_indicator_sphericalCap h
   simp only [pairMass, hk]
-  refine lintegral_mul_mul_le_of_isSymmRearrangement hd (measurable_one.indicator hA)
+  refine lintegral_mul_mul_le_of_isSymmRearrangement (measurable_one.indicator hA)
     (measurable_one.indicator hA) hr hr fun s _ t _ hst ↦ ?_
   by_cases ht : t ≤ 2 * Real.sin (ε / 2)
   · simp [ht, hst.trans ht]
   · simp [ht]
 
-private lemma spherePerimeter_sphericalCap_le_of_measurableSet (hd : 1 ≤ d) {A : Set (Sph d)}
-    (hA : MeasurableSet A)
-    (e : Sph d) {r : ℝ} (h : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) :
+private lemma spherePerimeter_sphericalCap_le_of_measurableSet {A : Set (Sph d)}
+    (hA : MeasurableSet A) (e : Sph d) {r : ℝ}
+    (h : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) :
     spherePerimeter (sphericalCap e r) ≤ spherePerimeter A := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [spherePerimeter, sphereTotalVariation_of_dim_zero]
   have hC : MeasurableSet (sphericalCap e r) := (isOpen_sphericalCap e r).measurableSet
   have hK : ENNReal.ofReal (bbmConst d 1) ≠ 0 := by
     simpa using bbmConst_pos hd (by norm_num : (-1 : ℝ) < 1)
@@ -262,8 +284,8 @@ private lemma spherePerimeter_sphericalCap_le_of_measurableSet (hd : 1 ≤ d) {A
     (integrable_const 1).indicator hB
   have hϱ := isSphereMollifier_trunc hd e
   refine (ENNReal.mul_le_mul_iff_right hK ENNReal.ofReal_ne_top).1 ?_
-  refine le_of_tendsto_of_tendsto (tendsto_sphereInteraction_one hd (hint hC) hϱ)
-    (tendsto_sphereInteraction_one hd (hint hA) hϱ) ?_
+  refine le_of_tendsto_of_tendsto (tendsto_sphereInteraction_one (hint hC) hϱ)
+    (tendsto_sphereInteraction_one (hint hA) hϱ) ?_
   filter_upwards [Ioo_mem_nhdsGT Real.pi_pos] with ε hε
   have hc : truncConst e ε ≠ ⊤ := ENNReal.inv_ne_top.2 (lintegral_truncWeight_pos hd hε.1 e)
   have h1 := sphereInteraction_indicator_add hd e ε hC
@@ -273,25 +295,18 @@ private lemma spherePerimeter_sphericalCap_le_of_measurableSet (hd : 1 ≤ d) {A
     ENNReal.mul_ne_top hc (ENNReal.mul_ne_top (by simp) (pairMass_ne_top _ _))
   refine (ENNReal.add_le_add_iff_right hfin).1 (h1.le.trans ?_)
   gcongr
-  exact pairMass_le hd hA e h ⟨hε.1.le, hε.2.le⟩
+  exact pairMass_le hA e h ⟨hε.1.le, hε.2.le⟩
 
-/-- The perimeter does not change if the set is modified on a set of measure zero. -/
-theorem spherePerimeter_congr {A B : Set (Sph d)} (h : A =ᵐ[normSphereMeasure d] B) :
-    spherePerimeter A = spherePerimeter B := by
-  simp only [spherePerimeter, sphereTotalVariation_eq]
-  refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦
-    congrArg _ (integral_congr_ae ?_)
-  filter_upwards [indicator_ae_eq_of_ae_eq_set (f := (1 : Sph d → ℝ)) h] with x hx
-  rw [hx]
-
-/-- **The isoperimetric inequality on the sphere** `𝕊^d`, `d ≥ 1`: among the measurable sets of
-given measure the geodesic balls have the smallest perimeter. -/
-theorem spherePerimeter_sphericalCap_le (hd : 1 ≤ d) {A : Set (Sph d)}
+/-- **The isoperimetric inequality on the sphere** `𝕊^d`: among the measurable sets of given measure
+the geodesic balls have the smallest perimeter. For `d = 0` all the perimeters are zero. -/
+theorem spherePerimeter_sphericalCap_le {A : Set (Sph d)}
     (hA : NullMeasurableSet A (normSphereMeasure d)) (e : Sph d) {r : ℝ}
     (h : normSphereMeasure d (sphericalCap e r) = normSphereMeasure d A) :
     spherePerimeter (sphericalCap e r) ≤ spherePerimeter A := by
   obtain ⟨B, -, hB, hBA⟩ := hA.exists_measurable_superset_ae_eq
-  rw [← spherePerimeter_congr hBA]
-  exact spherePerimeter_sphericalCap_le_of_measurableSet hd hB e (h.trans (measure_congr hBA).symm)
+  have hBA' := hBA
+  rw [normSphereMeasure_eq_uniformSphereMeasure] at hBA'
+  exact (spherePerimeter_sphericalCap_le_of_measurableSet hB e
+    (h.trans (measure_congr hBA).symm)).trans_eq (spherePerimeter_congr hBA')
 
 end AnalysisToolkit

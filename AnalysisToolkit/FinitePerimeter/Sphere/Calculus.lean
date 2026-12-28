@@ -352,6 +352,27 @@ theorem IsSphereC1.continuous_sphereGrad {f : Sph d → ℝ} (hf : IsSphereC1 f)
   exact (InnerProductSpace.toDual ℝ (Amb d)).symm.continuous.comp
     (h.comp_continuous continuous_subtypeVal ne_zero_of_mem_unit_sphere)
 
+/-- On the two points of `𝕊^0` the divergence of every field is zero. -/
+theorem sphereDiv_of_dim_zero (φ : Amb 0 → Amb 0) (x : Sph 0) : sphereDiv φ x = 0 := by
+  set L := fderiv ℝ φ x
+  have h : L = (innerSL ℝ (x : Amb 0)).smulRight (L x) := by
+    ext1 v
+    have hv : v = ⟪(x : Amb 0), v⟫_ℝ • (x : Amb 0) := by
+      refine sub_eq_zero.1 (eq_zero_of_inner_eq_zero (ne_zero_of_mem_unit_sphere x) ?_)
+      rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere,
+        real_inner_comm v]
+      ring
+    conv_lhs => rw [hv, map_smul]
+    rfl
+  have h1 : LinearMap.trace ℝ (Amb 0) (L : Amb 0 →ₗ[ℝ] Amb 0) = ⟪(x : Amb 0), L x⟫_ℝ := by
+    conv_lhs => rw [h]
+    exact trace_clm_smulRight _ _
+  rw [sphereDiv, h1, real_inner_comm, sub_self]
+
+/-- On the two points of `𝕊^0` every function has total variation zero. -/
+theorem sphereTotalVariation_of_dim_zero (f : Sph 0 → ℝ) : sphereTotalVariation f = 0 := by
+  simp [sphereTotalVariation, sphereDiv_of_dim_zero]
+
 /-- The derivative along the geodesic `t ↦ g γ(t)`. -/
 theorem IsSphereC1.hasDerivAt_geodesic {f : Sph d → ℝ} (hf : IsSphereC1 f) (g : Rot d) (t : ℝ) :
     HasDerivAt (fun s ↦ f (g • greatCirclePoint d s))

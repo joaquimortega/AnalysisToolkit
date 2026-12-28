@@ -290,11 +290,12 @@ private theorem two_point (v : Sph d) (f g : Sph d → ℝ) {ψ : ℝ → ℝ} (
       min_comm (g (sphereReflect v y))] at h
     linarith
 
-/-- A measure preserving map does not change the integral of an integrable function. -/
+/-- A measure preserving map does not change the integral of an almost everywhere strongly
+measurable function; the map need not be an embedding, as in `MeasurePreserving.integral_comp`. -/
 theorem integral_comp_self {α : Type*} [MeasurableSpace α] {ν : Measure α} {T : α → α}
-    (hT : MeasurePreserving T ν ν) {F : α → ℝ} (hF : Integrable F ν) :
+    (hT : MeasurePreserving T ν ν) {F : α → ℝ} (hF : AEStronglyMeasurable F ν) :
     ∫ z, F (T z) ∂ν = ∫ z, F z ∂ν := by
-  have h := integral_map (f := F) hT.aemeasurable (by rw [hT.map_eq]; exact hF.aestronglyMeasurable)
+  have h := integral_map (f := F) hT.aemeasurable (by rwa [hT.map_eq])
   rw [hT.map_eq] at h
   exact h.symm
 
@@ -321,13 +322,13 @@ private theorem integral_four_sphereReflect (v : Sph d) {F : Sph d × Sph d → 
       ((normSphereMeasure d).prod (normSphereMeasure d)) := h3.integrable_comp_of_integrable hF
   have j1 : ∫ p : Sph d × Sph d, F (sphereReflect v p.1, p.2)
       ∂(normSphereMeasure d).prod (normSphereMeasure d) =
-      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h1 hF
+      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h1 hF.1
   have j2 : ∫ p : Sph d × Sph d, F (p.1, sphereReflect v p.2)
       ∂(normSphereMeasure d).prod (normSphereMeasure d) =
-      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h2 hF
+      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h2 hF.1
   have j3 : ∫ p : Sph d × Sph d, F (sphereReflect v p.1, sphereReflect v p.2)
       ∂(normSphereMeasure d).prod (normSphereMeasure d) =
-      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h3 hF
+      ∫ p, F p ∂(normSphereMeasure d).prod (normSphereMeasure d) := integral_comp_self h3 hF.1
   have k1 : Integrable (fun p : Sph d × Sph d ↦ F p + F (sphereReflect v p.1, p.2))
       ((normSphereMeasure d).prod (normSphereMeasure d)) := hF.add i1
   have k2 : Integrable (fun p : Sph d × Sph d ↦

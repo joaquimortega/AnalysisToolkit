@@ -47,10 +47,28 @@ structure IsSymmRearrangement (e : Sph d) (f g : Sph d → ℝ≥0∞) : Prop wh
   /-- The superlevel sets have the same measure as those of the function. -/
   measure_eq : ∀ t, normSphereMeasure d {x | t < g x} = normSphereMeasure d {x | t < f x}
 
+/-- On the two points of `𝕊^0` the rearrangement has the larger value at the pole. -/
+private theorem exists_isSymmRearrangement_dim_zero (e : Sph 0) (f : Sph 0 → ℝ≥0∞) :
+    ∃ f', IsSymmRearrangement e f f' := by
+  classical
+  have hne : -e ≠ e := (ne_neg_of_mem_unit_sphere ℝ e).symm
+  refine ⟨fun x ↦ if x = e then max (f e) (f (-e)) else min (f e) (f (-e)),
+    Measurable.ite (measurableSet_singleton e) measurable_const measurable_const,
+    fun x y hxy ↦ ?_, fun t ↦ ?_⟩
+  · by_cases hy : y = e
+    · have hx : x = e := by simpa [hy] using hxy
+      simp [hx, hy]
+    · by_cases hx : x = e <;> simp [hx, hy]
+  · simp only [normSphereMeasure_zero_apply e, indicator, mem_ofPred_eq, ite_true, ite_eq_right hne,
+      lt_max_iff, lt_min_iff, Pi.one_apply]
+    by_cases h1 : t < f e <;> by_cases h2 : t < f (-e) <;> simp [h1, h2]
+
 /-- Every function has a symmetric decreasing rearrangement. If `f` is not measurable, the sets
 `{f > t}` are measured with the outer measure. -/
-theorem exists_isSymmRearrangement (hd : 1 ≤ d) (e : Sph d) (f : Sph d → ℝ≥0∞) :
+theorem exists_isSymmRearrangement (e : Sph d) (f : Sph d → ℝ≥0∞) :
     ∃ f', IsSymmRearrangement e f f' := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exact exists_isSymmRearrangement_dim_zero e f
   set F : ℝ → ℝ≥0∞ := fun r ↦ normSphereMeasure d {x | dist x e < r}
   set G : ℝ≥0∞ → ℝ≥0∞ := fun t ↦ normSphereMeasure d {x | t < f x}
   set f' : Sph d → ℝ≥0∞ := fun x ↦ sSup {t | F (dist x e) < G t}

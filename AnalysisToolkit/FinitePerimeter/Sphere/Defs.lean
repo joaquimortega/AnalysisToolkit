@@ -68,7 +68,8 @@ measure. It is meaningful for measurable `A`. -/
 def spherePerimeter (A : Set (sphere (0 : E) 1)) : ℝ≥0∞ :=
   sphereTotalVariation (A.indicator 1)
 
-/-- The total variation depends only on the almost everywhere class of the function. -/
+/-- The total variation depends only on the almost everywhere class of the function. On `𝕊^d` the
+measure is `normSphereMeasure d` (`normSphereMeasure_eq_uniformSphereMeasure`). -/
 theorem sphereTotalVariation_congr_ae {f g : sphere (0 : E) 1 → ℝ}
     (h : f =ᵐ[uniformSphereMeasure E] g) : sphereTotalVariation f = sphereTotalVariation g := by
   refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦
@@ -76,7 +77,8 @@ theorem sphereTotalVariation_congr_ae {f g : sphere (0 : E) 1 → ℝ}
   filter_upwards [h] with x hx
   rw [hx]
 
-/-- The perimeter does not change if the set is modified on a set of measure zero. -/
+/-- The perimeter does not change if the set is modified on a set of measure zero. On `𝕊^d` the
+measure is `normSphereMeasure d` (`normSphereMeasure_eq_uniformSphereMeasure`). -/
 theorem spherePerimeter_congr {A B : Set (sphere (0 : E) 1)}
     (h : A =ᵐ[uniformSphereMeasure E] B) : spherePerimeter A = spherePerimeter B :=
   sphereTotalVariation_congr_ae (indicator_ae_eq_of_ae_eq_set h)
