@@ -20,8 +20,9 @@ For a family `f : ι → X → K` of functions on an arbitrary set `X` with valu
 
 ## Main results
 
-* `AnalysisToolkit.linearIndependent_iff_exists_det_ne_zero`: a finite family of functions is
-  linearly independent if and only if its determinant is not zero at some points.
+* `AnalysisToolkit.linearIndependent_iff_exists_det_ne_zero`: a finite family of functions with
+  values in an integral domain is linearly independent if and only if its determinant is not zero
+  at some points.
 * `AnalysisToolkit.lagrangeFunction_apply`, `AnalysisToolkit.sum_mul_lagrangeFunction`: if the
   determinant at `x` is not zero, the Lagrange functions are dual to the points and interpolate.
 * `AnalysisToolkit.lagrangeFunction_basis_eq`: two bases of the same space of functions have the
@@ -58,13 +59,7 @@ private theorem of_update_eq_updateCol (f : ι → X → K) (x : ι → X) (j : 
   simp only [Matrix.updateCol_apply, Matrix.of_apply, Function.update_apply]
   split_ifs <;> rfl
 
-/-- A finite family of functions with values in a field is linearly independent if and only if the
-determinant `det (f i (x k))` is not zero for some points `x`.
-
-For square matrices with columns in a set of vectors, compare with
-`Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` of Tau Ceti;
-`Matrix.exists_det_ne_zero_iff`, in the same module, is an equivalence, for the rows. -/
-theorem linearIndependent_iff_exists_det_ne_zero {f : ι → X → K} :
+private theorem linearIndependent_iff_exists_det_ne_zero_field {f : ι → X → K} :
     LinearIndependent K f ↔ ∃ x : ι → X, (Matrix.of fun i k ↦ f i (x k)).det ≠ 0 := by
   constructor
   · intro hf
@@ -101,6 +96,27 @@ theorem linearIndependent_iff_exists_det_ne_zero {f : ι → X → K} :
       Matrix.linearIndependent_row_iff_isUnit.2
         ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hx))
     exact LinearIndependent.of_comp (LinearMap.funLeft K K x) hrow
+
+/-- A finite family of functions with values in an integral domain is linearly independent if and
+only if the determinant `det (f i (x k))` is not zero for some points `x`.
+
+For square matrices with columns in a set of vectors, compare with
+`Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero` of Tau Ceti;
+`Matrix.exists_det_ne_zero_iff`, in the same module, is an equivalence, for the rows. -/
+theorem linearIndependent_iff_exists_det_ne_zero {R : Type*} [CommRing R] [IsDomain R]
+    {f : ι → X → R} :
+    LinearIndependent R f ↔ ∃ x : ι → X, (Matrix.of fun i k ↦ f i (x k)).det ≠ 0 := by
+  let L : (X → R) →ₗ[R] (X → FractionRing R) := (Algebra.linearMap R (FractionRing R)).compLeft X
+  have hinj := IsFractionRing.injective R (FractionRing R)
+  have hL : LinearMap.ker L = ⊥ :=
+    LinearMap.ker_eq_bot.2 fun g h e ↦ funext fun p ↦ hinj (congrFun e p)
+  have hdet (x : ι → X) : (Matrix.of fun i k ↦ L (f i) (x k)).det =
+      algebraMap R (FractionRing R) (Matrix.of fun i k ↦ f i (x k)).det := by
+    rw [RingHom.map_det]
+    rfl
+  rw [← L.linearIndependent_iff hL, LinearIndependent.iff_fractionRing R (FractionRing R),
+    linearIndependent_iff_exists_det_ne_zero_field]
+  simp only [Function.comp_apply, hdet, ne_eq, map_eq_zero_iff _ hinj]
 
 /-- The determinant of a basis of a space of functions is not zero at some points. -/
 theorem exists_det_ne_zero_of_basis {V : Submodule K (X → K)} (b : Basis ι K V) :
