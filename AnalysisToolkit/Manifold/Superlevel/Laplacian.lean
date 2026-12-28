@@ -26,6 +26,8 @@ for `u = -|x|²` in the plane, with `h x = 4πx` and `c = 4`.
 ## Main results
 
 * `IsRiemannianVolume.lintegral_mul_enorm_gradient_eq`: the coarea formula.
+* `IsRiemannianVolume.lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero`: the coarea formula
+  with critical points.
 * `IsRiemannianVolume.ae_deriv_superlevelVolume_le`: `μ' ≤ -h(μ) / (c μ)` at almost every level.
 * `IsRiemannianVolume.sub_div_le_integral_superlevelVolume`: the integral form,
   `(t - s) / c ≤ ∫ y / h(y) dy` between `μ(t)` and `μ(s)`.
@@ -67,6 +69,23 @@ theorem lintegral_mul_enorm_gradient_eq (hV : IsRiemannianVolume d V) {u : M →
   rw [hV.eq_riemannianVolume, gradient_eq_mgradient]
   exact RiemannianManifold.lintegral_mul_enorm_mgradient_eq hU hu
     (fun x hx ↦ gradient_eq_mgradient d u ▸ hcrit x hx) hf
+
+/-- **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and
+`f ≥ 0` measurable, `∫_U f |∇u| dV` is the integral in `t` of the integrals of `f` over the points
+of `U ∩ {u = t}` with `∇u ≠ 0`. -/
+theorem lintegral_mul_enorm_gradient_eq_lintegral_setOf_ne_zero (hV : IsRiemannianVolume d V)
+    {u : M → ℝ} {U : Set M} (hU : IsOpen U) (hu : ContMDiffOn (𝓡 d) 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x in U, f x * ‖gradient d u x‖ₑ ∂V =
+      ∫⁻ t : ℝ, ∫⁻ x in {x ∈ U | gradient d u x ≠ 0} ∩ u ⁻¹' {t}, f x
+        ∂hypersurfaceMeasure (𝓡 d) M := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · have h0 (x : M) : gradient 0 u x = 0 :=
+      Subsingleton.elim (α := EuclideanSpace ℝ (Fin 0)) _ _
+    simp [h0]
+  have : NeZero d := ⟨hd.ne'⟩
+  rw [hV.eq_riemannianVolume, gradient_eq_mgradient]
+  exact RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero hU hu hf
 
 variable {h : ℝ → ℝ} {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ}
 

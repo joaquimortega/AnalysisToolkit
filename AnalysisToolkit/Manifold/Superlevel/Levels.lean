@@ -91,27 +91,13 @@ omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M
 lemma regularSet_subset : regularSet I u U ⊆ U := fun _ hx ↦ hx.1
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-/-- The length `|∇u|` of the gradient of a `C²` function is continuous on `U`. -/
-lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
-    ContinuousOn (fun x ↦ ‖mgradient I u x‖) U := by
-  intro x hx
-  have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by
-    rw [one_add_one_eq_two]; exact hu.contMDiffAt (hUo.mem_nhds hx)
-  have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
-  have h := (contMDiffAt_mgradient (n := 1) h2).continuousAt
-  have h' := (h.inner_bundle (F := E) h).sqrt
-  refine (h'.congr (Eventually.of_forall fun y ↦ ?_)).continuousWithinAt
-  change Real.sqrt (inner ℝ (mgradient I u y) (mgradient I u y)) = _
-  rw [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
-
-omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- The set of points of `U` with `∇u ≠ 0` is open. -/
 lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     IsOpen (regularSet I u U) := by
   have h : regularSet I u U = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
     ext x; simp [regularSet]
   rw [h]
-  exact (continuousOn_norm_mgradient hUo hu).isOpen_inter_preimage hUo isOpen_Ioi
+  exact (continuousOn_norm_mgradient hUo (hu.of_le one_le_two)).isOpen_inter_preimage hUo isOpen_Ioi
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in
 /-- `|∇u|`, extended by `0` outside the regular set, is measurable. -/
@@ -123,7 +109,7 @@ lemma measurable_indicator_enorm_mgradient (hUo : IsOpen U)
   have h : ContinuousOn (fun x ↦ ‖mgradient I u x‖ₑ) (regularSet I u U) := by
     simp_rw [← ofReal_norm]
     exact ENNReal.continuous_ofReal.comp_continuousOn
-      ((continuousOn_norm_mgradient hUo hu).mono regularSet_subset)
+      ((continuousOn_norm_mgradient hUo (hu.of_le one_le_two)).mono regularSet_subset)
   exact h.measurable_piecewise continuousOn_const hV.measurableSet
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] in

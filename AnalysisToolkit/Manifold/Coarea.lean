@@ -19,6 +19,8 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 * `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq`: for `u` of class `C¹`
   without critical points on an open set `U` and `f ≥ 0` measurable,
   `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`.
+* `AnalysisToolkit.RiemannianManifold.lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero`: the
+  same with critical points, the inner integral being over the points of `{u = t}` with `∇u ≠ 0`.
 * `AnalysisToolkit.RiemannianManifold.aemeasurable_lintegral_level`: the inner integral is an
   a.e.-measurable function of the level `t`.
 
@@ -32,7 +34,12 @@ surjective derivative on a measurable set. Here it is transferred to a Riemannia
 functions only: it is applied in almost isometric charts
 (`AnalysisToolkit.RiemannianManifold.exists_chart_lipschitzOnWith`), on countably many disjoint
 pieces the two sides are compared up to powers of the Lipschitz constant `r` of the charts, and `r`
-tends to `1`. Critical points of `u` are not allowed here.
+tends to `1`.
+
+The Euclidean result with critical points is in Tau Ceti:
+`TauCeti.MeasureTheory.Function.Coarea.Critical` shows that almost every level meets the set where
+the derivative vanishes in a null set. Here the critical points are excluded from the inner
+integral.
 
 **Provenance.** MR4929479, `Monotonicity/Geometry/Coarea.lean`; the Euclidean step in a chart is now
 a lemma of its own.
@@ -54,6 +61,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
+
+omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- The length `|∇u|` of the gradient of a `C¹` function on an open set is continuous there. -/
+lemma continuousOn_norm_mgradient {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) : ContinuousOn (fun x ↦ ‖mgradient I u x‖) U := by
+  intro x hx
+  have h1 : ContMDiffAt I 𝓘(ℝ) (0 + 1) u x := by
+    rw [zero_add]; exact hu.contMDiffAt (hU.mem_nhds hx)
+  have : IsManifold I (0 + 1) M := by rw [zero_add]; infer_instance
+  have h := (contMDiffAt_mgradient (n := 0) h1).continuousAt
+  have h' := (h.inner_bundle (F := E) h).sqrt
+  refine (h'.congr (Eventually.of_forall fun y ↦ ?_)).continuousWithinAt
+  change Real.sqrt (inner ℝ (mgradient I u y) (mgradient I u y)) = _
+  rw [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
 
 /-- A set covered by the image of a set under a `K`-Lipschitz map `ψ` has integrals for `μHE[d]`
 bounded by `K ^ d` times the integrals of the pull-back by `ψ`. -/
@@ -173,7 +195,7 @@ private lemma euclidean_coarea_real {n : ℕ} {S : Set (EuclideanSpace ℝ (Fin 
   rw [hdim] at hm
   exact ⟨hm, hco⟩
 
-/-- The estimates on one piece of a frozen chart: the level integrals are compared with an
+/-- The estimates on one piece of a almost isometric chart: the level integrals are compared with an
 a.e.-measurable function `G` given by the Euclidean coarea formula in the chart. -/
 private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
@@ -252,7 +274,8 @@ private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     rw [hco] at h
   exacts [h.1, h.2]
 
-/-- The estimates on the whole of `U`: countably many frozen charts with constant `r` and disjoint
+/-- The estimates on the whole of `U`: countably many almost isometric charts with constant
+`r` and disjoint
 pieces. -/
 private lemma exists_approx {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
@@ -368,5 +391,29 @@ theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpe
     refine (lintegral_mono (h1 k)).trans ?_
     rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
     exact mul_le_mul_right (h4 k) _
+
+/-- **The coarea formula with critical points**: for `u` of class `C¹` on the open set `U` and
+`f ≥ 0` measurable, `∫_U f |∇u| dVol` is the integral in `t` of the integrals of `f` over the points
+of `U ∩ {u = t}` with `∇u ≠ 0`. -/
+theorem lintegral_mul_enorm_mgradient_eq_lintegral_setOf_ne_zero {u : M → ℝ} {U : Set M}
+    (hU : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) {f : M → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
+      ∫⁻ t : ℝ, ∫⁻ x in {x ∈ U | mgradient I u x ≠ 0} ∩ u ⁻¹' {t}, f x
+        ∂hypersurfaceMeasure I M := by
+  set V := {x ∈ U | mgradient I u x ≠ 0} with hVdef
+  have hV : IsOpen V := by
+    have h : V = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
+      ext x; simp [hVdef]
+    rw [h]
+    exact (continuousOn_norm_mgradient hU hu).isOpen_inter_preimage hU isOpen_Ioi
+  rw [← lintegral_mul_enorm_mgradient_eq hV (hu.mono fun x hx ↦ hx.1) (fun x hx ↦ hx.2) hf,
+    ← lintegral_indicator hU.measurableSet, ← lintegral_indicator hV.measurableSet]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : mgradient I u x = 0
+  · simp [indicator, hx]
+  · have h : x ∈ V ↔ x ∈ U := and_iff_left hx
+    by_cases hxU : x ∈ U
+    · rw [indicator_of_mem hxU, indicator_of_mem (h.2 hxU)]
+    · rw [indicator_of_notMem hxU, indicator_of_notMem (mt h.1 hxU)]
 
 end AnalysisToolkit.RiemannianManifold
