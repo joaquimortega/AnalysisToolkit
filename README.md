@@ -1,10 +1,11 @@
 # AnalysisToolkit
 
-A Lean 4 library of tools of complex and harmonic analysis, mostly in one variable, with some tools for `ℂⁿ`, the torus and manifolds, common to the formalizations of the papers of J. Ortega-Cerdà and
+A Lean 4 library of tools of complex and harmonic analysis, in one variable and, for some topics, in `ℂⁿ`, on spheres, on the torus and on manifolds, common to the formalizations of the papers of J. Ortega-Cerdà and
 coauthors: calculus with ∂ and ∂̄, weak solutions, Weyl's lemma, Cauchy transform, local estimates, Hörmander's weighted L² theorem, subharmonic weights and
 their Riesz measure, geometry of the disc, separated sequences, Carleson measures, Beurling densities, doubling measures, Paley–Wiener spaces,
 polynomials on the circle and on the sphere, reproducing kernels in finite dimension and frames, determinantal processes, Fourier analysis on the torus,
-Monge–Ampère densities and Bergman measures in `ℂⁿ`, volume, Laplacian and eigenfunctions on Riemannian manifolds.
+Monge–Ampère densities and Bergman measures in `ℂⁿ`, volume, Laplacian and eigenfunctions on Riemannian manifolds. Since v0.6 also Hörmander's theorem in `ℂⁿ`, Fekete points, the sphere of `ℂⁿ` and `ℂℙⁿ`,
+Jacobi polynomials and zonal kernels, sets of finite perimeter, isoperimetric inequalities, the coarea formula, Weyl's law on compact manifolds, Gaussian analytic functions, and Blaschke products and Carleson's interpolation theorem in the half-plane.
 
 **[INDEX.md](INDEX.md) lists every definition and theorem with a one-line statement**, and the results of Mathlib and Tau Ceti on the same topics.
 Look there first.
@@ -34,6 +35,11 @@ papers wait for, such as the Plancherel–Pólya inequality for all exponents, w
 - Kernels are linear in the first variable: `K x y = ∑ e i x * conj (e i y)`, and `f x = ∫ K x y f y`. Mathlib's inner product is linear in the second one.
 - The sphere `𝕊²` in the plane has the chordal distance with maximum `1` and the **probability** measure `chordalMeasure`. On `𝕊^d ⊂ ℝ^{d+1}`, `sphereMeasure` is the area and
   `normSphereMeasure` the probability measure; `geoDist` is the angle, and the caps `sphericalCap u r` are open with angular radius `r`.
+- The complex derivatives in `ℂⁿ` are Tau Ceti's: `conjWirtingerDeriv u z v`, with the factor `1/2`, and `leviForm φ z v v`, which in one variable is `ddbar φ z * ‖v‖ ^ 2`.
+- On the unit sphere of `ℂⁿ` the measure is Tau Ceti's **probability** measure `uniformSphereMeasure`, and `fubiniStudyMeasure` and `projectiveMeasure` are probability measures. The perimeter `spherePerimeter` is taken with the probability measure too: divide the usual
+  perimeter by the area of the sphere. The Euclidean `perimeter` is not normalized.
+- `carlesonDelta Z` and the Blaschke products of the half-plane are for families `Z : ι → ℂ`, with multiplicities; for a set take the inclusion.
+- The coefficients of a Gaussian analytic function are standard complex Gaussians of density `π⁻¹ e^{-|z|²}`, so `E|a|² = 1`, and `zeroMeasure f` counts zeros with multiplicity.
 - In `Pluripotential` the weights enter as `|p|² e^{-kφ}`, so the model weight is `log (1 + ‖z‖²)`, without the factor `½`, and the envelope of the weight `0` is twice the
   usual extremal function. `maDensity u = (n!/πⁿ) det (∂²u/∂zᵢ∂z̄ⱼ)` has mass `1` for the model weight.
 - The torus is `ι → Circle` with `ι` countable, finite or infinite, and the Haar **probability** measure; `coeff f α = ∫ f conj(z^α)`, and `MemHardy p` is for `p ≥ 1`.
