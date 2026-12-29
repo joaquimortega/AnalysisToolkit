@@ -85,7 +85,10 @@ def cone (ι : Type*) : Set (ι →₀ ℤ) := {α | ∀ i, 0 ≤ α i}
 outside `ℕ^(ι)`. This is the usual Hardy space for `p ≥ 1`. It must not be used for `p < 1`: every
 function of `L^p` that is not integrable satisfies the condition, because its coefficients `coeff`
 are `0` by convention, and for `p < 1` the functions with `MemHardy p` do not form a vector space
-(if there is at least one variable). -/
+(if there is at least one variable).
+
+This is not `AnalysisToolkit.MemHardy`, the Hardy space of the unit disc, which is a property of
+holomorphic functions `ℂ → ℂ`. -/
 structure MemHardy [Countable ι] (p : ℝ≥0∞) (f : (ι → Circle) → ℂ) : Prop where
   /-- The function is in `L^p`. -/
   memLp : MemLp f p (haarT ι)
