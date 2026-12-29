@@ -342,7 +342,7 @@ theorem hasSum_riesz_weight (t : ℝ) :
     Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (sq_nonneg _)]
   field_simp
 
-/-- **M. Riesz's interpolation formula**: for an entire function `f` of exponential type at most
+/-- **Marcel Riesz's interpolation formula**: for an entire function `f` of exponential type at most
 `t` bounded on the real line,
 `f' x = ∑_{n ∈ ℤ} (4 t (-1)^n / (π² (2n+1)²)) f (x + π (2n+1) / (2t))`.
 For `t = 0` both sides vanish. -/
