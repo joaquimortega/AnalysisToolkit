@@ -2,7 +2,7 @@
 
 Releases are tags and are never moved. Public names are only added; a name that changes keeps a deprecated alias.
 
-## v0.6.0 (in preparation)
+## v0.6.0 (2026-12-29): several variables, half-plane, Gaussian analytic functions, finite perimeter, spectrum and isoperimetry
 
 Only additions in the library; the names of v0.5.0 do not change, and papers of v0.2.0 to v0.5.0 build without changes (tried with all 43 that use the library). Five of its theorems lose a type-class hypothesis that they did not use: `IsProjectionKernel.integrable_norm_sq`, `integrable_intensityTwo` and `lintegral_one_add_dist_div_pow_le` (`SFinite`), `integrable_of_compl_null` (`SecondCountableTopologyEither`), `lowerDensity_le_mul_of_eventually_le` (`NeBot`).
 

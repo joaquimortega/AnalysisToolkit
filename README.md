@@ -73,7 +73,7 @@ which faults it has.
 
 ## How to cite
 
-J. Ortega-Cerdà, *AnalysisToolkit: a Lean 4 library of tools of complex analysis in one variable*, version of the tag used,
+J. Ortega-Cerdà, *AnalysisToolkit: a Lean 4 library of tools of complex and harmonic analysis*, version of the tag used,
 https://github.com/joaquimortega/AnalysisToolkit.
 
 The proofs were written by Claude (Anthropic) under the direction of J. Ortega-Cerdà. License: Apache-2.0.
