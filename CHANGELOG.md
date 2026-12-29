@@ -2,6 +2,27 @@
 
 Releases are tags and are never moved. Public names are only added; a name that changes keeps a deprecated alias.
 
+## v0.7.0 (2026-12-29): Hardy and Bergman spaces of the disc, the Bergman projection, the unit ball of `ℂⁿ`
+
+Only additions in the library; the names and statements of v0.6.0 do not change, and papers of v0.2.0 to v0.6.0 build without changes (tried with all that use the library).
+
+- **Taylor coefficients in the disc** (`Disc/TaylorCoeff`): `taylorCoeff f n = f⁽ⁿ⁾(0)/n!`, the series, uniqueness, products, dilations, and the bridge to `TauCeti.taylorSeries`.
+- **Hardy spaces of the unit disc** (`Disc/Hardy/`), for `0 < p ≤ ∞` if no other range is given: the norm as the supremum of the `L^p` norms on circles, which increase with the radius; F. Riesz's factorization for `0 < p < ∞`; the radial maximal theorem `∫ sup_r |f(rζ)|^p ≤ C ‖f‖_p^p` for `0 < p < ∞`, with the same `C` for all `p`;
+  radial limits, `‖f*‖_p = ‖f‖_p`, and convergence in `L^p` for `p < ∞`; Poisson means of functions with values in a Banach space; `H²` by the Taylor coefficients, equal to Tau Ceti's `HardySpace` of the circle; the Szegő kernel; `f ∈ H¹` as the Poisson integral of its
+  radial limits; sums, products with bounded functions, completeness; convergence of the dilations and density of the polynomials for `p < ∞`.
+- **Weighted Bergman spaces of the unit disc** (`Disc/Bergman/`), with the probability measure `(α+1)/π (1-|z|²)^α dA`, `α > -1`: moments, the norm of `A²_α` by the Taylor coefficients, the sharp pointwise estimate and Möbius invariance, monotonicity in `α`, convergence of the dilations and density of the polynomials
+  for `0 < p < ∞`, completeness for `0 < p ≤ ∞`, the kernel `(1 - z w̄)^{-(α+2)}` with its reproducing formula for every integrable holomorphic function, the comparison with `H^p` and the limit `α ↓ -1`. `A²_α` is Tau Ceti's `weightedBergmanSpace` of this measure, with the same kernel.
+  For papers that write `α - 2` for the exponent of the weight and `A^p_1 = H^p`: `bergmanMeasure_sub_two` translates, and here the norm for `α = -1` is `0`, not the Hardy norm.
+- **Forelli–Rudin estimates and the Bergman projection** (`Special/HypergeometricBounds`, `Disc/Bergman/{ForelliRudin, KernelNorm, Projection}`, `Ball/{ForelliRudin, ForelliRudinVolume}`): the integrals of the powers of `|1 - z w̄|` on the disc, the circle, the ball of `ℂⁿ` and its sphere (`n ≥ 1`) are each a value of
+  Mathlib's hypergeometric function `₂F₁(b, b; γ; |z|²)`; upper and lower bounds in the three cases (bounded, logarithm, power), with explicit sharp constants in the first and the third; the same for the weight `(1-|w|²)^α` and Lebesgue measure; the norm of the Bergman kernel `K_α(·, w)` in `A^p_β`, `0 < p ≤ ∞`, `β > -1`.
+  The projection `P_α` is bounded in `L^p(dA_β)` for `1 ≤ p < ∞`, `α, β > -1`, `β + 1 < p(α+1)`, also with the modulus of the kernel and for functions with values in a Banach space; it maps onto `A^p_β`, and for `p = 2`, `β = α` it is Tau Ceti's orthogonal projection.
+- **Schur's test with weights** (`Measures/SchurTestWeight`), for a kernel on the product of two measure spaces, `1 < p < ∞`.
+- **The unit ball of `ℂⁿ`** (`Ball/`): the involutions `φ_a`, their differential and Jacobians, and the pseudohyperbolic distance; the invariant metric as the Levi form of `-log(1-‖z‖²)`; the normalized, weighted and invariant volumes, with polar coordinates and the change of variables by `φ_a`; the non-isotropic distance
+  of the sphere and the size of its balls (a doubling measure); homogeneous expansion and Parseval; integration by slices; the Poisson–Szegő kernel, its formula and the approximate identity in `L¹`; the Cauchy–Szegő formula; Hardy, weighted Bergman and Bloch spaces with their elementary properties, the pointwise estimates in `H^p` and, sharp, in `A^p_α`, and the
+  agreement of the measures and of the Hardy and Bergman spaces with those of the disc for `n = 1` (`Ball/Disc`). The names of the function spaces are in `AnalysisToolkit.Ball`.
+- **Several complex variables**: a section of `INDEX.md` says where the general theory is in Mathlib and Tau Ceti.
+- The uniqueness theorem for Fourier coefficients on the circle (`Torus/CircleUniqueness`) now uses the Poisson integral of `Disc/Hardy/Poisson`; its statements are the same.
+
 ## v0.6.0 (2026-12-29): several variables, half-plane, Gaussian analytic functions, finite perimeter, spectrum and isoperimetry
 
 Only additions in the library; the names of v0.5.0 do not change, and papers of v0.2.0 to v0.5.0 build without changes (tried with all 43 that use the library). Five of its theorems lose a type-class hypothesis that they did not use: `IsProjectionKernel.integrable_norm_sq`, `integrable_intensityTwo` and `lintegral_one_add_dist_div_pow_le` (`SFinite`), `integrable_of_compl_null` (`SecondCountableTopologyEither`), `lowerDensity_le_mul_of_eventually_le` (`NeBot`).

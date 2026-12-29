@@ -18,7 +18,8 @@ project:
     Monge–Ampère densities and Bergman measures in ℂⁿ, the Laplacian on Riemannian manifolds and Weyl's
     law, the coarea formula, isoperimetric inequalities, sets of finite perimeter, Hörmander's theorem in
     ℂⁿ, Fekete points, the sphere of ℂⁿ and ℂℙⁿ, Jacobi polynomials and zonal kernels, Gaussian analytic
-    functions, and Blaschke products and Carleson's interpolation theorem in the half-plane.
+    functions, Blaschke products and Carleson's interpolation theorem in the half-plane, Hardy and Bergman
+    spaces of the unit disc, Forelli–Rudin estimates and the Bergman projection, and the unit ball of ℂⁿ.
 
     It is not the formalization of a paper. A result enters if at least two papers need it and neither
     Mathlib nor Tau Ceti has it. INDEX.md lists all the definitions and theorems.

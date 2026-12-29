@@ -4,7 +4,7 @@ A topic enters when a second paper needs it. The queue is the list of papers wai
 
 ## Next
 
-In this order, if nothing else is proposed (`TOOLKIT_PROPOSALS.md` in the workers' folder):
+In this order, if nothing else is proposed:
 
 - **The extremal problem for point evaluation in `PW^p`** (MR4802989, MR5028029), between 4000 and 7000 lines.
 - **Fock spaces with doubling weights** (MR2006561, MR2538941, MR2754834, MR2914603, MR3254523), about 8600 lines: Bergman kernel and Fekete points; they use the radius of mass one, which is here. The multiplier theorem of MR1949832 (an entire
@@ -13,7 +13,7 @@ In this order, if nothing else is proposed (`TOOLKIT_PROPOSALS.md` in the worker
 - **Equality of the Monge–Ampère measures under a holomorphic change of variables**, which MR3805019 needs to use `exists_mongeAmpereMeasure` with its definition of equilibrium measure (for all charts).
 - **Weak products** (MR2993031, MR3885157).
 - **Asymptotics of Jacobi polynomials with the main term** (MR3550366); the library has the maximum, decay estimates and the kernels.
-- **The Riesz projection on the torus** (MR2993031), in the model `ι → Circle` of `Torus/`, and Poisson means (MR3858278, MR4198688).
+- **The Riesz projection on the torus** (MR2993031), in the model `ι → Circle` of `Torus/`.
 
 Small additions:
 
@@ -38,7 +38,9 @@ Small additions:
   (`TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`); the rest when a second paper asks for it.
 - **Harmonic measure of a closed set in a domain, and superharmonic functions in the sense of Perron** (MR2297888). MR2914779 may need them; decide it when that paper starts.
 - **A common form of the formulas of P. Jones for the disc and the half-plane.** The library has both for the half-plane; the disc (MR1682065 for measures far from the boundary) needs a new proof.
-- **Hardy spaces of holomorphic functions** on the disc and on the polydisc, and their boundary values (MR2993031, MR3240999, MR3858278). The spaces `H^p` of functions on the torus are in `Torus/`.
+- **Hardy spaces of the polydisc**, and the link between `H^p` of the disc and `Torus.MemHardy` in one variable (MR2993031, MR3858278).
+- **More on the function spaces of the disc**: almost everywhere radial convergence of Poisson integrals; the Bergman projection for `p = 1` and `p = ∞`, and duality; norms with derivatives; Carleson measures of Bergman spaces.
+- **More on the unit ball of `ℂⁿ`**: the Bergman kernel and projection, completeness of `H^p` and `A^p_α`, boundary values.
 - **Manifolds and several variables**: sections of positive line bundles (MR3459956); on a compact manifold, sampling and interpolation, which stay in their papers (MR2956935, MR3010851); isoperimetric inequalities on spheres and hyperbolic spaces of higher
   dimension in terms of the area of a smooth boundary; that balls are the only minimizers.
 - **Gaussian analytic functions**: on a domain, hole probabilities, limit theorems (MR3254523).

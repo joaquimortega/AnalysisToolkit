@@ -3,7 +3,8 @@
 # lock).  Usage, from the root of a worktree: scripts/lbuild <lake build args>
 # `scripts/lbuild --file F.lean` elaborates a single file with the options of the lakefile.
 set -uo pipefail
-exec 9>/tmp/AnalysisToolkit-lean-build.lock
+# Another value of PROJECT is another lane: only if the memory allows two builds.
+exec 9>"/tmp/${PROJECT:-AnalysisToolkit}-lean-build.lock"
 flock 9
 if [ "${1:-}" = "--file" ]; then
   opts="$(python3 consumer/project.py options "$2")" || exit 1; mapfile -t opts <<< "$opts"
