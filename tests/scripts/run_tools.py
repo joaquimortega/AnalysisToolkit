@@ -185,6 +185,21 @@ try:
     code, out = run("scripts/merge_impl.sh", "z", "Change")
     check("merge_impl: keeps the branch if a statement changed", code == 1 and wt.exists(), out)
 
+    # Nothing is committed before the build has passed.
+    run("git", "reset", "--merge")
+    run("scripts/new_worktree.sh", "v")
+    wv = tmp / "wt-MR0000001/v"
+    (wv / "Paper/V.lean").write_text(HEAD + "theorem of_v : one = one := rfl\n\nend Paper\n")
+    run("git", "add", "Paper", cwd=wv)
+    run("git", "commit", "-qm", "v", cwd=wv)
+    head = run("git", "rev-parse", "HEAD")[1]
+    (paper / "BREAK").touch()
+    code, out = run("scripts/merge_impl.sh", "v", "Add V")
+    check("merge_impl: a build that fails is not committed", code == 1 and "NOT COMMITTED" in out and run("git", "rev-parse", "HEAD")[1] == head and wv.exists(), out)
+    (paper / "BREAK").unlink()
+    code, out = run("scripts/merge_impl.sh", "--continue", "v", "Add V")
+    check("merge_impl: --continue commits after the repair", code == 0 and run("git", "rev-parse", "HEAD")[1] != head and not wv.exists(), out)
+
     # A merge that runs in a worktree: it finds the worktree of the other branch by the name of the paper.
     for t in ("base", "part"):
         run("scripts/new_worktree.sh", t)
